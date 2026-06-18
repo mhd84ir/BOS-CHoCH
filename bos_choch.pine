@@ -5,9 +5,12 @@ leftBars  = input.int(3, "Left Bars", minval=1, group="Swing")
 rightBars = input.int(3, "Right Bars", minval=1, group="Swing")
 minBars   = input.int(5, "Min Bars After Pivot", minval=1, group="BOS")
 
+HISTORICAL = "Historical"
+PRESENT    = "Present"
 maxLines   = input.int(200, "Max Lines on Chart", minval=1, maxval=500, group="Display")
-maxSwings  = input.int(500, "Max Stored Swings", minval=50, maxval=2000, group="Display")
+maxSwings  = input.int(200, "Max Stored Swings", minval=50, maxval=2000, group="Display")
 lineWidth  = input.int(2, "Line Width", minval=1, maxval=4, group="Display")
+modeInput  = input.string(PRESENT, "Mode", options=[HISTORICAL, PRESENT], group="Display")
 showBOS    = input.bool(true, "Show BOS", group="Display")
 showCHoCH  = input.bool(true, "Show CHoCH", group="Display")
 
@@ -38,21 +41,33 @@ var int   structCeilBar  = na
 var float lastBosHigh   = na
 var float lastBosLow    = na
 
+var float legRunMaxHigh    = na
+var int   legRunMaxHighBar = na
+var float legRunMinLow     = na
+var int   legRunMinLowBar  = na
+
 var line[]  drawLines  = array.new_line()
 var label[] drawLabels = array.new_label()
 
 eligibleOffset = rightBars + minBars
 
-f_trim() =>
-    while array.size(drawLines) > maxLines
-        line.delete(array.shift(drawLines))
-        label.delete(array.shift(drawLabels))
+f_trim(line[] lines, label[] labels) =>
+    while array.size(lines) > maxLines
+        line.delete(array.shift(lines))
+        label.delete(array.shift(labels))
 
-f_hline(int x1, float y, int x2, string txt, color col) =>
+f_clear_drawings(line[] lines, label[] labels) =>
+    while array.size(lines) > 0
+        line.delete(array.shift(lines))
+        label.delete(array.shift(labels))
+
+f_hline(int x1, float y, int x2, string txt, color col, line[] lines, label[] labels) =>
+    if modeInput == PRESENT
+        f_clear_drawings(lines, labels)
     mx = int(math.round((x1 + x2) / 2.0))
-    array.push(drawLines, line.new(x1, y, x2, y, color=col, width=lineWidth))
-    array.push(drawLabels, label.new(mx, y, txt, style=label.style_none, textcolor=col, size=size.small))
-    f_trim()
+    array.push(lines, line.new(x1, y, x2, y, color=col, width=lineWidth))
+    array.push(labels, label.new(mx, y, txt, style=label.style_none, textcolor=col, size=size.small))
+    f_trim(lines, labels)
 
 f_trim_swings(array<int> bars, array<float> px) =>
     while array.size(bars) > maxSwings
@@ -64,28 +79,28 @@ f_store(array<int> bars, array<float> px, int bar, float price) =>
     array.push(px, price)
     f_trim_swings(bars, px)
 
-f_pivot_low_before(int beforeBar) =>
+f_pivot_low_before(int beforeBar, array<int> bars, array<float> px) =>
     float p = na
     int   b = na
-    n = array.size(swingLowBars)
+    n = array.size(bars)
     if n > 0
         for i = n - 1 to 0
-            bi = array.get(swingLowBars, i)
+            bi = array.get(bars, i)
             if bi < beforeBar
-                p := array.get(swingLowPrices, i)
+                p := array.get(px, i)
                 b := bi
                 break
     [p, b]
 
-f_pivot_high_before(int beforeBar) =>
+f_pivot_high_before(int beforeBar, array<int> bars, array<float> px) =>
     float p = na
     int   b = na
-    n = array.size(swingHighBars)
+    n = array.size(bars)
     if n > 0
         for i = n - 1 to 0
-            bi = array.get(swingHighBars, i)
+            bi = array.get(bars, i)
             if bi < beforeBar
-                p := array.get(swingHighPrices, i)
+                p := array.get(px, i)
                 b := bi
                 break
     [p, b]
@@ -102,14 +117,14 @@ f_range_extreme(int x1, int x2, bool wantLow) =>
                 exBar := b
     [exPx, exBar]
 
-f_pick_high(int sinceBar, bool wantHighest, float minPx) =>
+f_pick_high(int sinceBar, bool wantHighest, float minPx, array<int> bars, array<float> px) =>
     float sp = na
     int   sb = na
-    n = array.size(swingHighBars)
+    n = array.size(bars)
     if n > 0
         for i = 0 to n - 1
-            b = array.get(swingHighBars, i)
-            p = array.get(swingHighPrices, i)
+            b = array.get(bars, i)
+            p = array.get(px, i)
             if b > sinceBar
                 ok = not wantHighest or na(minPx) or p > minPx
                 if ok
@@ -122,14 +137,14 @@ f_pick_high(int sinceBar, bool wantHighest, float minPx) =>
                         sb := b
     [sp, sb]
 
-f_pick_low(int sinceBar, bool wantLowest, float maxPx) =>
+f_pick_low(int sinceBar, bool wantLowest, float maxPx, array<int> bars, array<float> px) =>
     float sp = na
     int   sb = na
-    n = array.size(swingLowBars)
+    n = array.size(bars)
     if n > 0
         for i = 0 to n - 1
-            b = array.get(swingLowBars, i)
-            p = array.get(swingLowPrices, i)
+            b = array.get(bars, i)
+            p = array.get(px, i)
             if b > sinceBar
                 ok = not wantLowest or na(maxPx) or p < maxPx
                 if ok
@@ -142,115 +157,179 @@ f_pick_low(int sinceBar, bool wantLowest, float maxPx) =>
                         sb := b
     [sp, sb]
 
+f_rescan_active_swings(int leg, int originBar, float bosHigh, float bosLow, int curHiBar, float curHiPx, int curLoBar, float curLoPx, array<int> hiBars, array<float> hiPrices, array<int> loBars, array<float> loPrices) =>
+    int   hiBar = na
+    float hiPx  = na
+    int   loBar = na
+    float loPx  = na
+    bullLeg = leg == LEG_AFTER_BOS_PLUS or leg == LEG_AFTER_CHOCH_PLUS
+    bearLeg = leg == LEG_AFTER_BOS_MINUS or leg == LEG_AFTER_CHOCH_MINUS
+    canP    = leg == LEG_NONE or bullLeg
+    canM    = leg == LEG_NONE or bearLeg
+
+    if canP
+        [tp, tb] = f_pick_high(originBar, leg == LEG_AFTER_BOS_PLUS, leg == LEG_AFTER_BOS_PLUS ? bosHigh : na, hiBars, hiPrices)
+        if not na(tp)
+            hiBar := tb
+            hiPx  := tp
+        else if leg == LEG_AFTER_BOS_PLUS
+            hiBar := curHiBar
+            hiPx  := curHiPx
+    if canM
+        [tp, tb] = f_pick_low(originBar, leg == LEG_AFTER_BOS_MINUS, leg == LEG_AFTER_BOS_MINUS ? bosLow : na, loBars, loPrices)
+        if not na(tp)
+            loBar := tb
+            loPx  := tp
+        else if leg == LEG_AFTER_BOS_MINUS
+            loBar := curLoBar
+            loPx  := curLoPx
+    [hiBar, hiPx, loBar, loPx]
+
 ph = ta.pivothigh(high, leftBars, rightBars)
 pl = ta.pivotlow(low, leftBars, rightBars)
 
 if not na(ph)
-    f_store(swingHighBars, swingHighPrices, bar_index - rightBars, ph)
+    pivotBar = bar_index - rightBars
+    f_store(swingHighBars, swingHighPrices, pivotBar, ph)
+
 if not na(pl)
-    f_store(swingLowBars, swingLowPrices, bar_index - rightBars, pl)
+    pivotBar = bar_index - rightBars
+    f_store(swingLowBars, swingLowPrices, pivotBar, pl)
+
+if not na(ph) or not na(pl)
+    [_hiBar, _hiPx, _loBar, _loPx] = f_rescan_active_swings(structureLeg, legOriginBar, lastBosHigh, lastBosLow, activeHighBar, activeHighPrice, activeLowBar, activeLowPrice, swingHighBars, swingHighPrices, swingLowBars, swingLowPrices)
+    activeHighBar   := _hiBar
+    activeHighPrice := _hiPx
+    activeLowBar    := _loBar
+    activeLowPrice  := _loPx
 
 isBull = structureLeg == LEG_AFTER_BOS_PLUS or structureLeg == LEG_AFTER_CHOCH_PLUS
 isBear = structureLeg == LEG_AFTER_BOS_MINUS or structureLeg == LEG_AFTER_CHOCH_MINUS
-canPlus  = structureLeg == LEG_NONE or isBull
-canMinus = structureLeg == LEG_NONE or isBear
 
-if canPlus
-    [tp, tb] = f_pick_high(legOriginBar, structureLeg == LEG_AFTER_BOS_PLUS, structureLeg == LEG_AFTER_BOS_PLUS ? lastBosHigh : na)
-    if not na(tp)
-        activeHighBar   := tb
-        activeHighPrice := tp
-    else if structureLeg != LEG_AFTER_BOS_PLUS
-        activeHighBar   := na
-        activeHighPrice := na
+if isBull and not na(structFloorBar)
+    if na(legRunMaxHigh) or high > legRunMaxHigh
+        legRunMaxHigh    := high
+        legRunMaxHighBar := bar_index
 
-if canMinus
-    [tp, tb] = f_pick_low(legOriginBar, structureLeg == LEG_AFTER_BOS_MINUS, structureLeg == LEG_AFTER_BOS_MINUS ? lastBosLow : na)
-    if not na(tp)
-        activeLowBar   := tb
-        activeLowPrice := tp
-    else if structureLeg != LEG_AFTER_BOS_MINUS
-        activeLowBar   := na
-        activeLowPrice := na
+if isBear and not na(structCeilBar)
+    if na(legRunMinLow) or low < legRunMinLow
+        legRunMinLow    := low
+        legRunMinLowBar := bar_index
 
 // ── CHoCH ─────────────────────────────────────────────────────────────────────
-// CHoCH- : از bar کف leg → کندل شکست، y = همان کف شکسته‌شده
-// بعدش سقف leg = max(high) همان بازه → برای CHoCH+ بعدی
 if showCHoCH and not na(protectLevel) and isBull and not na(structFloorBar)
     if close < protectLevel
         x1 = structFloorBar
         x2 = bar_index
         lineY = protectLevel
-        f_hline(x1, lineY, x2, "CHoCH -", colorBear)
-        [ceilPx, ceilBar] = f_range_extreme(x1, x2, false)
+        f_hline(x1, lineY, x2, "CHoCH -", colorBear, drawLines, drawLabels)
+        ceilPx  = legRunMaxHigh
+        ceilBar = legRunMaxHighBar
+        if na(ceilBar)
+            [ceilPx, ceilBar] = f_range_extreme(x1, x2, false)
         protectLevel   := ceilPx
         structCeilBar  := ceilBar
         structFloorBar := na
+        legRunMaxHigh    := na
+        legRunMaxHighBar := na
         structureLeg   := LEG_AFTER_CHOCH_MINUS
         legOriginBar   := x2
         activeHighBar   := na
         activeHighPrice := na
         activeLowBar    := na
         activeLowPrice  := na
+        [_hiBar, _hiPx, _loBar, _loPx] = f_rescan_active_swings(structureLeg, legOriginBar, lastBosHigh, lastBosLow, activeHighBar, activeHighPrice, activeLowBar, activeLowPrice, swingHighBars, swingHighPrices, swingLowBars, swingLowPrices)
+        activeHighBar   := _hiBar
+        activeHighPrice := _hiPx
+        activeLowBar    := _loBar
+        activeLowPrice  := _loPx
 
-// CHoCH+ : از bar سقف leg → کندل شکست، y = همان سقف شکسته‌شده
-// بعدش کف leg = min(low) همان بازه → برای CHoCH- بعدی
 if showCHoCH and not na(protectLevel) and isBear and not na(structCeilBar)
     if close > protectLevel
         x1 = structCeilBar
         x2 = bar_index
         lineY = protectLevel
-        f_hline(x1, lineY, x2, "CHoCH +", colorBull)
-        [flPx, flBar] = f_range_extreme(x1, x2, true)
+        f_hline(x1, lineY, x2, "CHoCH +", colorBull, drawLines, drawLabels)
+        flPx  = legRunMinLow
+        flBar = legRunMinLowBar
+        if na(flBar)
+            [flPx, flBar] = f_range_extreme(x1, x2, true)
         protectLevel   := flPx
         structFloorBar := flBar
         structCeilBar  := na
+        legRunMinLow    := na
+        legRunMinLowBar := na
         structureLeg   := LEG_AFTER_CHOCH_PLUS
         legOriginBar   := x2
         activeHighBar   := na
         activeHighPrice := na
         activeLowBar    := na
         activeLowPrice  := na
+        [_hiBar, _hiPx, _loBar, _loPx] = f_rescan_active_swings(structureLeg, legOriginBar, lastBosHigh, lastBosLow, activeHighBar, activeHighPrice, activeLowBar, activeLowPrice, swingHighBars, swingHighPrices, swingLowBars, swingLowPrices)
+        activeHighBar   := _hiBar
+        activeHighPrice := _hiPx
+        activeLowBar    := _loBar
+        activeLowPrice  := _loPx
 
 isBullBos = structureLeg == LEG_AFTER_BOS_PLUS or structureLeg == LEG_AFTER_CHOCH_PLUS
 isBearBos = structureLeg == LEG_AFTER_BOS_MINUS or structureLeg == LEG_AFTER_CHOCH_MINUS
 canPlusBos  = structureLeg == LEG_NONE or isBullBos
 canMinusBos = structureLeg == LEG_NONE or isBearBos
 
-// ── BOS+ : از bar قله → کندل شکست، y = قیمت قله ───────────────────────────────
+// ── BOS+ ──────────────────────────────────────────────────────────────────────
 if showBOS and canPlusBos and not na(activeHighPrice)
     if bar_index >= activeHighBar + eligibleOffset and close > activeHighPrice
         x1 = activeHighBar
         x2 = bar_index
         lineY = activeHighPrice
-        f_hline(x1, lineY, x2, "BOS +", colorBull)
-        [vlPx, vlBar] = f_pivot_low_before(x1)
+        f_hline(x1, lineY, x2, "BOS +", colorBull, drawLines, drawLabels)
+        [vlPx, vlBar] = f_pivot_low_before(x1, swingLowBars, swingLowPrices)
         if na(vlBar)
             [vlPx, vlBar] = f_range_extreme(x1, x2, true)
         protectLevel   := vlPx
         structFloorBar := vlBar
         structCeilBar  := na
+        [_runMax, _runMaxBar] = f_range_extreme(vlBar, x2, false)
+        legRunMaxHigh    := _runMax
+        legRunMaxHighBar := _runMaxBar
+        legRunMinLow    := na
+        legRunMinLowBar := na
         structureLeg   := LEG_AFTER_BOS_PLUS
         legOriginBar   := x2
         lastBosHigh    := activeHighPrice
         activeHighBar   := na
         activeHighPrice := na
+        [_hiBar, _hiPx, _loBar, _loPx] = f_rescan_active_swings(structureLeg, legOriginBar, lastBosHigh, lastBosLow, activeHighBar, activeHighPrice, activeLowBar, activeLowPrice, swingHighBars, swingHighPrices, swingLowBars, swingLowPrices)
+        activeHighBar   := _hiBar
+        activeHighPrice := _hiPx
+        activeLowBar    := _loBar
+        activeLowPrice  := _loPx
 
-// ── BOS- : از bar دره → کندل شکست، y = قیمت دره ────────────────────────────────
+// ── BOS- ──────────────────────────────────────────────────────────────────────
 if showBOS and canMinusBos and not na(activeLowPrice)
     if bar_index >= activeLowBar + eligibleOffset and close < activeLowPrice
         x1 = activeLowBar
         x2 = bar_index
         lineY = activeLowPrice
-        f_hline(x1, lineY, x2, "BOS -", colorBear)
-        [phPx, phBar] = f_pivot_high_before(x1)
+        f_hline(x1, lineY, x2, "BOS -", colorBear, drawLines, drawLabels)
+        [phPx, phBar] = f_pivot_high_before(x1, swingHighBars, swingHighPrices)
         if na(phBar)
             [phPx, phBar] = f_range_extreme(x1, x2, false)
         protectLevel   := phPx
         structCeilBar  := phBar
         structFloorBar := na
+        [_runMin, _runMinBar] = f_range_extreme(phBar, x2, true)
+        legRunMinLow    := _runMin
+        legRunMinLowBar := _runMinBar
+        legRunMaxHigh    := na
+        legRunMaxHighBar := na
         structureLeg   := LEG_AFTER_BOS_MINUS
         legOriginBar   := x2
         lastBosLow     := activeLowPrice
         activeLowBar   := na
         activeLowPrice := na
+        [_hiBar, _hiPx, _loBar, _loPx] = f_rescan_active_swings(structureLeg, legOriginBar, lastBosHigh, lastBosLow, activeHighBar, activeHighPrice, activeLowBar, activeLowPrice, swingHighBars, swingHighPrices, swingLowBars, swingLowPrices)
+        activeHighBar   := _hiBar
+        activeHighPrice := _hiPx
+        activeLowBar    := _loBar
+        activeLowPrice  := _loPx
