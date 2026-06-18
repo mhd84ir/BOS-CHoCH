@@ -187,15 +187,16 @@ if showCHoCH and not na(protectLevel)
             activeLowBar    := na
             activeLowPrice  := na
 
-// ── BOS+ : قله → کندل شکست ────────────────────────────────────────────────────
+// ── BOS+ : از bar قله → کندل شکست، سطح = قیمت قله شکسته‌شده ─────────────────
 if showBOS and canPlus and not na(activeHighPrice)
     if bar_index >= activeHighBar + eligibleOffset and close > activeHighPrice
         x1 = activeHighBar
         x2 = bar_index
-        [lineY, loBar] = f_range_floor(x1, x2)
-        if not na(lineY)
+        lineY = activeHighPrice
+        [flPx, loBar] = f_range_floor(x1, x2)
+        if not na(flPx)
             f_hline(x1, lineY, x2, "BOS +", colorBull)
-            protectLevel := lineY
+            protectLevel := flPx
             valleyBar    := na(loBar) ? x1 : loBar
             peakBar      := x1
             structureLeg := LEG_AFTER_BOS_PLUS
@@ -204,15 +205,16 @@ if showBOS and canPlus and not na(activeHighPrice)
             activeHighBar   := na
             activeHighPrice := na
 
-// ── BOS- : دره → کندل شکست ────────────────────────────────────────────────────
+// ── BOS- : از bar دره → کندل شکست، سطح = قیمت دره شکسته‌شده ─────────────────
 if showBOS and canMinus and not na(activeLowPrice)
     if bar_index >= activeLowBar + eligibleOffset and close < activeLowPrice
         x1 = activeLowBar
         x2 = bar_index
-        [lineY, hiBar] = f_range_ceiling(x1, x2)
-        if not na(lineY)
+        lineY = activeLowPrice
+        [ceilPx, hiBar] = f_range_ceiling(x1, x2)
+        if not na(ceilPx)
             f_hline(x1, lineY, x2, "BOS -", colorBear)
-            protectLevel := lineY
+            protectLevel := ceilPx
             peakBar      := na(hiBar) ? x1 : hiBar
             valleyBar    := x1
             structureLeg := LEG_AFTER_BOS_MINUS
