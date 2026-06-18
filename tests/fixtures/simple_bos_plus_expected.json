@@ -1,0 +1,30 @@
+[
+  {
+    "bar": 33,
+    "type": "BOS+",
+    "line_y": 102.5,
+    "x1": 20,
+    "x2": 33,
+    "leg_before": 0,
+    "leg_after": 1,
+    "leg_before_name": "LEG_NONE",
+    "leg_after_name": "LEG_AFTER_BOS_PLUS",
+    "protect_level": 99.33,
+    "active_high_bar": 20,
+    "active_low_bar": null
+  },
+  {
+    "bar": 49,
+    "type": "CHoCH-",
+    "line_y": 99.33,
+    "x1": 24,
+    "x2": 49,
+    "leg_before": 1,
+    "leg_after": 3,
+    "leg_before_name": "LEG_AFTER_BOS_PLUS",
+    "leg_after_name": "LEG_AFTER_CHOCH_MINUS",
+    "protect_level": 103.7,
+    "active_high_bar": null,
+    "active_low_bar": null
+  }
+]

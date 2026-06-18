@@ -41,11 +41,6 @@ var int   structCeilBar  = na
 var float lastBosHigh   = na
 var float lastBosLow    = na
 
-var float legRunMaxHigh    = na
-var int   legRunMaxHighBar = na
-var float legRunMinLow     = na
-var int   legRunMinLowBar  = na
-
 var line[]  drawLines  = array.new_line()
 var label[] drawLabels = array.new_label()
 
@@ -78,32 +73,6 @@ f_store(array<int> bars, array<float> px, int bar, float price) =>
     array.push(bars, bar)
     array.push(px, price)
     f_trim_swings(bars, px)
-
-f_pivot_low_before(int beforeBar, array<int> bars, array<float> px) =>
-    float p = na
-    int   b = na
-    n = array.size(bars)
-    if n > 0
-        for i = n - 1 to 0
-            bi = array.get(bars, i)
-            if bi < beforeBar
-                p := array.get(px, i)
-                b := bi
-                break
-    [p, b]
-
-f_pivot_high_before(int beforeBar, array<int> bars, array<float> px) =>
-    float p = na
-    int   b = na
-    n = array.size(bars)
-    if n > 0
-        for i = n - 1 to 0
-            bi = array.get(bars, i)
-            if bi < beforeBar
-                p := array.get(px, i)
-                b := bi
-                break
-    [p, b]
 
 f_range_extreme(int x1, int x2, bool wantLow) =>
     float exPx = na
@@ -206,32 +175,17 @@ if not na(ph) or not na(pl)
 isBull = structureLeg == LEG_AFTER_BOS_PLUS or structureLeg == LEG_AFTER_CHOCH_PLUS
 isBear = structureLeg == LEG_AFTER_BOS_MINUS or structureLeg == LEG_AFTER_CHOCH_MINUS
 
-if isBull and not na(structFloorBar)
-    if na(legRunMaxHigh) or high > legRunMaxHigh
-        legRunMaxHigh    := high
-        legRunMaxHighBar := bar_index
-
-if isBear and not na(structCeilBar)
-    if na(legRunMinLow) or low < legRunMinLow
-        legRunMinLow    := low
-        legRunMinLowBar := bar_index
-
-// ── CHoCH ─────────────────────────────────────────────────────────────────────
-if showCHoCH and not na(protectLevel) and isBull and not na(structFloorBar)
+// ── CHoCH- : شکست کف (min low بازه BOS+/CHoCH+) ───────────────────────────────
+if showCHoCH and isBull and not na(protectLevel) and not na(structFloorBar)
     if close < protectLevel
         x1 = structFloorBar
         x2 = bar_index
         lineY = protectLevel
         f_hline(x1, lineY, x2, "CHoCH -", colorBear, drawLines, drawLabels)
-        ceilPx  = legRunMaxHigh
-        ceilBar = legRunMaxHighBar
-        if na(ceilBar)
-            [ceilPx, ceilBar] = f_range_extreme(x1, x2, false)
+        [ceilPx, ceilBar] = f_range_extreme(x1, x2, false)
         protectLevel   := ceilPx
         structCeilBar  := ceilBar
         structFloorBar := na
-        legRunMaxHigh    := na
-        legRunMaxHighBar := na
         structureLeg   := LEG_AFTER_CHOCH_MINUS
         legOriginBar   := x2
         activeHighBar   := na
@@ -244,21 +198,17 @@ if showCHoCH and not na(protectLevel) and isBull and not na(structFloorBar)
         activeLowBar    := _loBar
         activeLowPrice  := _loPx
 
-if showCHoCH and not na(protectLevel) and isBear and not na(structCeilBar)
+// ── CHoCH+ : شکست سقف (max high بازه BOS-/CHoCH-) ─────────────────────────────
+if showCHoCH and isBear and not na(protectLevel) and not na(structCeilBar)
     if close > protectLevel
         x1 = structCeilBar
         x2 = bar_index
         lineY = protectLevel
         f_hline(x1, lineY, x2, "CHoCH +", colorBull, drawLines, drawLabels)
-        flPx  = legRunMinLow
-        flBar = legRunMinLowBar
-        if na(flBar)
-            [flPx, flBar] = f_range_extreme(x1, x2, true)
+        [flPx, flBar] = f_range_extreme(x1, x2, true)
         protectLevel   := flPx
         structFloorBar := flBar
         structCeilBar  := na
-        legRunMinLow    := na
-        legRunMinLowBar := na
         structureLeg   := LEG_AFTER_CHOCH_PLUS
         legOriginBar   := x2
         activeHighBar   := na
@@ -271,29 +221,20 @@ if showCHoCH and not na(protectLevel) and isBear and not na(structCeilBar)
         activeLowBar    := _loBar
         activeLowPrice  := _loPx
 
-isBullBos = structureLeg == LEG_AFTER_BOS_PLUS or structureLeg == LEG_AFTER_CHOCH_PLUS
-isBearBos = structureLeg == LEG_AFTER_BOS_MINUS or structureLeg == LEG_AFTER_CHOCH_MINUS
-canPlusBos  = structureLeg == LEG_NONE or isBullBos
-canMinusBos = structureLeg == LEG_NONE or isBearBos
+canPlusBos  = structureLeg == LEG_NONE or isBull
+canMinusBos = structureLeg == LEG_NONE or isBear
 
-// ── BOS+ ──────────────────────────────────────────────────────────────────────
+// ── BOS+ : قله → شکست؛ کف = min(low) بازه ─────────────────────────────────────
 if showBOS and canPlusBos and not na(activeHighPrice)
     if bar_index >= activeHighBar + eligibleOffset and close > activeHighPrice
         x1 = activeHighBar
         x2 = bar_index
         lineY = activeHighPrice
         f_hline(x1, lineY, x2, "BOS +", colorBull, drawLines, drawLabels)
-        [vlPx, vlBar] = f_pivot_low_before(x1, swingLowBars, swingLowPrices)
-        if na(vlBar)
-            [vlPx, vlBar] = f_range_extreme(x1, x2, true)
-        protectLevel   := vlPx
-        structFloorBar := vlBar
+        [flPx, flBar] = f_range_extreme(x1, x2, true)
+        protectLevel   := flPx
+        structFloorBar := flBar
         structCeilBar  := na
-        [_runMax, _runMaxBar] = f_range_extreme(vlBar, x2, false)
-        legRunMaxHigh    := _runMax
-        legRunMaxHighBar := _runMaxBar
-        legRunMinLow    := na
-        legRunMinLowBar := na
         structureLeg   := LEG_AFTER_BOS_PLUS
         legOriginBar   := x2
         lastBosHigh    := activeHighPrice
@@ -305,24 +246,17 @@ if showBOS and canPlusBos and not na(activeHighPrice)
         activeLowBar    := _loBar
         activeLowPrice  := _loPx
 
-// ── BOS- ──────────────────────────────────────────────────────────────────────
+// ── BOS- : دره → شکست؛ سقف = max(high) بازه ───────────────────────────────────
 if showBOS and canMinusBos and not na(activeLowPrice)
     if bar_index >= activeLowBar + eligibleOffset and close < activeLowPrice
         x1 = activeLowBar
         x2 = bar_index
         lineY = activeLowPrice
         f_hline(x1, lineY, x2, "BOS -", colorBear, drawLines, drawLabels)
-        [phPx, phBar] = f_pivot_high_before(x1, swingHighBars, swingHighPrices)
-        if na(phBar)
-            [phPx, phBar] = f_range_extreme(x1, x2, false)
-        protectLevel   := phPx
-        structCeilBar  := phBar
+        [clPx, clBar] = f_range_extreme(x1, x2, false)
+        protectLevel   := clPx
+        structCeilBar  := clBar
         structFloorBar := na
-        [_runMin, _runMinBar] = f_range_extreme(phBar, x2, true)
-        legRunMinLow    := _runMin
-        legRunMinLowBar := _runMinBar
-        legRunMaxHigh    := na
-        legRunMaxHighBar := na
         structureLeg   := LEG_AFTER_BOS_MINUS
         legOriginBar   := x2
         lastBosLow     := activeLowPrice
