@@ -16,7 +16,8 @@
 | Left Bars | 3 | تعداد کندل سمت چپ برای تشخیص pivot |
 | Right Bars | 3 | تعداد کندل سمت راست برای تشخیص pivot |
 | Min Bars After Pivot | 5 | حداقل کندل بعد از تشکیل قله/دره قبل از تأیید BOS |
-| Max Lines on Chart | 50 | حداکثر خطوط نمایش‌داده‌شده |
+| Max Lines on Chart | 200 | حداکثر خطوط نمایش‌داده‌شده |
+| Max Stored Swings | 500 | حداکثر pivot ذخیره‌شده (جلوگیری از کندی) |
 | Show BOS / Show CHoCH | true | نمایش/عدم نمایش هر نوع رویداد |
 
 ## منطق
