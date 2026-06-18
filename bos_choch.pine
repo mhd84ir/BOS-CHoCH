@@ -1,5 +1,5 @@
 //@version=5
-indicator("BOS / CHoCH", overlay=true, max_lines_count=500, max_labels_count=500)
+indicator("BOS / CHoCH", overlay=true, max_lines_count=500, max_labels_count=500, max_bars_back=5000)
 
 leftBars  = input.int(3, "Left Bars", minval=1, group="Swing")
 rightBars = input.int(3, "Right Bars", minval=1, group="Swing")
@@ -18,8 +18,6 @@ LEG_AFTER_BOS_PLUS    = 1
 LEG_AFTER_BOS_MINUS   = 2
 LEG_AFTER_CHOCH_MINUS = 3
 LEG_AFTER_CHOCH_PLUS  = 4
-
-MAX_SWINGS = 2000
 
 var swingHighBars   = array.new_int()
 var swingHighPrices = array.new_float()
@@ -43,6 +41,7 @@ var label[] drawLabels = array.new_label()
 
 eligibleOffset = rightBars + minBars
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
 f_trim() =>
     while array.size(drawLines) > maxLines
         line.delete(array.shift(drawLines))
@@ -57,42 +56,12 @@ f_hline(int x1, float y, int x2, string txt, color col) =>
 f_store_swing(array<int> bars, array<float> prices, int bar, float price) =>
     array.push(bars, bar)
     array.push(prices, price)
-    while array.size(bars) > MAX_SWINGS
-        array.shift(bars)
-        array.shift(prices)
 
-f_swing_floor(int fromBar, int toBar) =>
-    float px = na
-    int   bi = na
-    n = array.size(swingLowBars)
-    if n > 0
-        for i = n - 1 to 0
-            b = array.get(swingLowBars, i)
-            if b > fromBar and b < toBar
-                px := array.get(swingLowPrices, i)
-                bi := b
-                break
-    [px, bi]
-
-f_swing_ceiling(int fromBar, int toBar) =>
-    float px = na
-    int   bi = na
-    n = array.size(swingHighBars)
-    if n > 0
-        for i = n - 1 to 0
-            b = array.get(swingHighBars, i)
-            if b > fromBar and b < toBar
-                px := array.get(swingHighPrices, i)
-                bi := b
-                break
-    [px, bi]
-
-// fallback: کمترین low / بالاترین high واقعی کندل‌ها
-f_bar_floor(int fromBar, int toBar) =>
+// کمترین low از startBar تا endBar (شامل هر دو — کل بازه خط)
+f_range_min_low(int startBar, int endBar) =>
     float mn = na
-    int   mb = na
-    lo = math.max(fromBar + 1, 0)
-    hi = math.min(toBar - 1, bar_index)
+    lo = math.max(startBar, 0)
+    hi = endBar
     if lo <= hi
         for b = lo to hi
             off = bar_index - b
@@ -100,14 +69,13 @@ f_bar_floor(int fromBar, int toBar) =>
                 v = low[off]
                 if na(mn) or v < mn
                     mn := v
-                    mb := b
-    [mn, mb]
+    mn
 
-f_bar_ceiling(int fromBar, int toBar) =>
+// بالاترین high از startBar تا endBar (شامل هر دو — کل بازه خط)
+f_range_max_high(int startBar, int endBar) =>
     float mx = na
-    int   mb = na
-    lo = math.max(fromBar + 1, 0)
-    hi = math.min(toBar - 1, bar_index)
+    lo = math.max(startBar, 0)
+    hi = endBar
     if lo <= hi
         for b = lo to hi
             off = bar_index - b
@@ -115,22 +83,7 @@ f_bar_ceiling(int fromBar, int toBar) =>
                 v = high[off]
                 if na(mx) or v > mx
                     mx := v
-                    mb := b
-    [mx, mb]
-
-f_leg_floor(int fromBar, int toBar) =>
-    [sp, sb] = f_swing_floor(fromBar, toBar)
-    if na(sp)
-        f_bar_floor(fromBar, toBar)
-    else
-        [sp, sb]
-
-f_leg_ceiling(int fromBar, int toBar) =>
-    [sp, sb] = f_swing_ceiling(fromBar, toBar)
-    if na(sp)
-        f_bar_ceiling(fromBar, toBar)
-    else
-        [sp, sb]
+    mx
 
 f_pick_high(int sinceBar, bool wantHighest, float minPx) =>
     float selPx = na
@@ -172,7 +125,7 @@ f_pick_low(int sinceBar, bool wantLowest, float maxPx) =>
                         selBar := b
     [selPx, selBar]
 
-// ── Pivots ────────────────────────────────────────────────────────────────────
+// ── Pivots: ذخیره همه از bar 0 ───────────────────────────────────────────────
 pivotHigh = ta.pivothigh(high, leftBars, rightBars)
 pivotLow  = ta.pivotlow(low, leftBars, rightBars)
 
@@ -185,7 +138,6 @@ isBull = structureLeg == LEG_AFTER_BOS_PLUS or structureLeg == LEG_AFTER_CHOCH_P
 isBear = structureLeg == LEG_AFTER_BOS_MINUS or structureLeg == LEG_AFTER_CHOCH_MINUS
 canPlus  = structureLeg == LEG_NONE or isBull
 canMinus = structureLeg == LEG_NONE or isBear
-
 wantHH = structureLeg == LEG_AFTER_BOS_PLUS
 wantLL = structureLeg == LEG_AFTER_BOS_MINUS
 
@@ -201,32 +153,32 @@ if canMinus
         activeLowBar   := tBar
         activeLowPrice := tPx
 
-// ── CHoCH (قبل از BOS) ────────────────────────────────────────────────────────
-// صعودی: شکست کف → CHoCH- | نزولی: شکست سقف → CHoCH+
-// بعد CHoCH+ : قله بالاتر → BOS+ | کف CHoCH → CHoCH-
-// بعد CHoCH- : دره پایین‌تر → BOS- | سقف CHoCH → CHoCH+
+// ── CHoCH ─────────────────────────────────────────────────────────────────────
+// مثبت: دره خط = min(low) از شروع تا پایان | منفی: سقف خط = max(high) از شروع تا پایان
 if showCHoCH and not na(protectLevel)
     if isBull and close < protectLevel
-        origin = legOriginBar
-        f_hline(protectBar, protectLevel, bar_index, "CHoCH -", colorBear)
-        [cp, cb] = f_leg_ceiling(origin, bar_index)
+        startBar = protectBar
+        endBar   = bar_index
+        lineY    = f_range_max_high(startBar, endBar)
+        f_hline(startBar, lineY, endBar, "CHoCH -", colorBear)
         structureLeg := LEG_AFTER_CHOCH_MINUS
-        legOriginBar := bar_index
-        protectLevel := cp
-        protectBar   := na(cb) ? origin : cb
+        legOriginBar := endBar
+        protectBar   := startBar
+        protectLevel := lineY
         activeHighBar   := na
         activeHighPrice := na
         activeLowBar    := na
         activeLowPrice  := na
 
     if isBear and close > protectLevel
-        origin = legOriginBar
-        f_hline(protectBar, protectLevel, bar_index, "CHoCH +", colorBull)
-        [fp, fb] = f_leg_floor(origin, bar_index)
+        startBar = protectBar
+        endBar   = bar_index
+        lineY    = f_range_min_low(startBar, endBar)
+        f_hline(startBar, lineY, endBar, "CHoCH +", colorBull)
         structureLeg := LEG_AFTER_CHOCH_PLUS
-        legOriginBar := bar_index
-        protectLevel := fp
-        protectBar   := na(fb) ? origin : fb
+        legOriginBar := endBar
+        protectBar   := startBar
+        protectLevel := lineY
         activeHighBar   := na
         activeHighPrice := na
         activeLowBar    := na
@@ -235,31 +187,29 @@ if showCHoCH and not na(protectLevel)
 // ── BOS+ ──────────────────────────────────────────────────────────────────────
 if showBOS and canPlus and not na(activeHighPrice)
     if bar_index >= activeHighBar + eligibleOffset and close > activeHighPrice
-        peakBar = activeHighBar
-        peakPx  = activeHighPrice
-        origin  = legOriginBar
-        f_hline(peakBar, peakPx, bar_index, "BOS +", colorBull)
-        [fp, fb] = f_leg_floor(origin, peakBar)
+        startBar = activeHighBar
+        endBar   = bar_index
+        lineY    = f_range_min_low(startBar, endBar)
+        f_hline(startBar, lineY, endBar, "BOS +", colorBull)
         structureLeg := LEG_AFTER_BOS_PLUS
-        protectLevel := fp
-        protectBar   := na(fb) ? peakBar : fb
-        legOriginBar := bar_index
-        lastBosHigh  := peakPx
+        protectBar   := startBar
+        protectLevel := lineY
+        legOriginBar := endBar
+        lastBosHigh  := activeHighPrice
         activeHighBar   := na
         activeHighPrice := na
 
 // ── BOS- ──────────────────────────────────────────────────────────────────────
 if showBOS and canMinus and not na(activeLowPrice)
     if bar_index >= activeLowBar + eligibleOffset and close < activeLowPrice
-        valBar = activeLowBar
-        valPx  = activeLowPrice
-        origin = legOriginBar
-        f_hline(valBar, valPx, bar_index, "BOS -", colorBear)
-        [cp, cb] = f_leg_ceiling(origin, valBar)
+        startBar = activeLowBar
+        endBar   = bar_index
+        lineY    = f_range_max_high(startBar, endBar)
+        f_hline(startBar, lineY, endBar, "BOS -", colorBear)
         structureLeg := LEG_AFTER_BOS_MINUS
-        protectLevel := cp
-        protectBar   := na(cb) ? valBar : cb
-        legOriginBar := bar_index
-        lastBosLow   := valPx
+        protectBar   := startBar
+        protectLevel := lineY
+        legOriginBar := endBar
+        lastBosLow   := activeLowPrice
         activeLowBar   := na
         activeLowPrice := na
