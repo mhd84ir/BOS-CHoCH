@@ -1,0 +1,220 @@
+//@version=5
+indicator("BOS / CHoCH", overlay=true, max_lines_count=500, max_labels_count=500)
+
+// پیش‌فرض متعادل برای طلا 30m
+leftBars  = input.int(3, "Left Bars", minval=1, group="Swing")
+rightBars = input.int(3, "Right Bars", minval=1, group="Swing")
+minBars   = input.int(5, "Min Bars After Pivot", minval=1, group="BOS")
+
+maxLines  = input.int(50, "Max Lines on Chart", minval=1, maxval=500, group="Display")
+lineWidth = input.int(2, "Line Width", minval=1, maxval=4, group="Display")
+showBOS   = input.bool(true, "Show BOS", group="Display")
+showCHoCH = input.bool(true, "Show CHoCH", group="Display")
+
+colorBull = input.color(#26a69a, "Bullish Color", group="Display")
+colorBear = input.color(#ef5350, "Bearish Color", group="Display")
+
+LEG_NONE              = 0
+LEG_AFTER_BOS_PLUS    = 1
+LEG_AFTER_BOS_MINUS   = 2
+LEG_AFTER_CHOCH_MINUS = 3
+LEG_AFTER_CHOCH_PLUS  = 4
+
+MAX_SWINGS = 500
+
+// ── ذخیره همه سقف/کف از ابتدای چارت ─────────────────────────────────────────
+var swingHighBars   = array.new_int()
+var swingHighPrices = array.new_float()
+var swingLowBars    = array.new_int()
+var swingLowPrices  = array.new_float()
+
+var int   activeHighBar   = na
+var float activeHighPrice = na
+var int   activeLowBar    = na
+var float activeLowPrice  = na
+
+var int   structureLeg  = LEG_NONE
+var int   legOriginBar  = -1
+var float chochLevel    = na
+var int   chochStartBar = na
+var float lastBosHigh   = na
+var float lastBosLow    = na
+
+var line[]  drawLines  = array.new_line()
+var label[] drawLabels = array.new_label()
+
+eligibleOffset = rightBars + minBars
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+f_trim() =>
+    while array.size(drawLines) > maxLines
+        line.delete(array.shift(drawLines))
+        label.delete(array.shift(drawLabels))
+
+f_hline(int x1, float y, int x2, string txt, color col) =>
+    mx = int(math.round((x1 + x2) / 2.0))
+    array.push(drawLines, line.new(x1, y, x2, y, color=col, width=lineWidth))
+    array.push(drawLabels, label.new(mx, y, txt, style=label.style_none, textcolor=col, size=size.small))
+    f_trim()
+
+f_store_swing(array<int> bars, array<float> prices, int bar, float price) =>
+    array.push(bars, bar)
+    array.push(prices, price)
+    while array.size(bars) > MAX_SWINGS
+        array.shift(bars)
+        array.shift(prices)
+
+// هدف BOS+ از کل تاریخچه: ادامه → بالاترین HH | شروع/CHoCH → آخرین قله
+f_pick_bos_high(int sinceBar, bool wantHighest, float minPrice) =>
+    float selPx = na
+    int   selBar = na
+    n = array.size(swingHighBars)
+    if n > 0
+        for i = 0 to n - 1
+            b = array.get(swingHighBars, i)
+            p = array.get(swingHighPrices, i)
+            if b > sinceBar
+                passHH = not wantHighest or na(minPrice) or p > minPrice
+                if passHH
+                    if wantHighest
+                        if na(selPx) or p > selPx
+                            selPx  := p
+                            selBar := b
+                    else
+                        if na(selBar) or b > selBar
+                            selPx  := p
+                            selBar := b
+    [selPx, selBar]
+
+// هدف BOS- از کل تاریخچه: ادامه → پایین‌ترین LL | شروع/CHoCH → آخرین دره
+f_pick_bos_low(int sinceBar, bool wantLowest, float maxPrice) =>
+    float selPx = na
+    int   selBar = na
+    n = array.size(swingLowBars)
+    if n > 0
+        for i = 0 to n - 1
+            b = array.get(swingLowBars, i)
+            p = array.get(swingLowPrices, i)
+            if b > sinceBar
+                passLL = not wantLowest or na(maxPrice) or p < maxPrice
+                if passLL
+                    if wantLowest
+                        if na(selPx) or p < selPx
+                            selPx  := p
+                            selBar := b
+                    else
+                        if na(selBar) or b > selBar
+                            selPx  := p
+                            selBar := b
+    [selPx, selBar]
+
+// کف leg برای CHoCH- : آخرین دره ذخیره‌شده بین origin و قله
+f_leg_floor(int fromBar, int peakBar) =>
+    float p = na
+    int   b = na
+    n = array.size(swingLowBars)
+    if n > 0
+        for i = n - 1 to 0
+            bi = array.get(swingLowBars, i)
+            if bi > fromBar and bi < peakBar
+                p := array.get(swingLowPrices, i)
+                b := bi
+                break
+    [p, b]
+
+// سقف leg برای CHoCH+ : آخرین قله ذخیره‌شده بین origin و دره
+f_leg_ceiling(int fromBar, int valleyBar) =>
+    float p = na
+    int   b = na
+    n = array.size(swingHighBars)
+    if n > 0
+        for i = n - 1 to 0
+            bi = array.get(swingHighBars, i)
+            if bi > fromBar and bi < valleyBar
+                p := array.get(swingHighPrices, i)
+                b := bi
+                break
+    [p, b]
+
+// ── Pivots: همیشه ذخیره (بدون فیلتر) ────────────────────────────────────────
+pivotHigh = ta.pivothigh(high, leftBars, rightBars)
+pivotLow  = ta.pivotlow(low, leftBars, rightBars)
+
+if not na(pivotHigh)
+    f_store_swing(swingHighBars, swingHighPrices, bar_index - rightBars, pivotHigh)
+
+if not na(pivotLow)
+    f_store_swing(swingLowBars, swingLowPrices, bar_index - rightBars, pivotLow)
+
+// ── زنجیره دومینو: هر bar هدف را از کل آرایه به‌روز کن ───────────────────────
+canPlus  = structureLeg == LEG_NONE or structureLeg == LEG_AFTER_BOS_PLUS or structureLeg == LEG_AFTER_CHOCH_PLUS
+canMinus = structureLeg == LEG_NONE or structureLeg == LEG_AFTER_BOS_MINUS or structureLeg == LEG_AFTER_CHOCH_MINUS
+
+wantHighestHigh = structureLeg == LEG_AFTER_BOS_PLUS
+wantLowestLow   = structureLeg == LEG_AFTER_BOS_MINUS
+
+if canPlus
+    [tPx, tBar] = f_pick_bos_high(legOriginBar, wantHighestHigh, wantHighestHigh ? lastBosHigh : na)
+    if not na(tPx)
+        activeHighBar   := tBar
+        activeHighPrice := tPx
+
+if canMinus
+    [tPx, tBar] = f_pick_bos_low(legOriginBar, wantLowestLow, wantLowestLow ? lastBosLow : na)
+    if not na(tPx)
+        activeLowBar   := tBar
+        activeLowPrice := tPx
+
+// ── CHoCH (قبل از BOS — فقط بعد از BOS قبلی) ─────────────────────────────────
+if showCHoCH and not na(chochLevel)
+    if structureLeg == LEG_AFTER_BOS_PLUS and close < chochLevel
+        f_hline(chochStartBar, chochLevel, bar_index, "CHoCH -", colorBear)
+        structureLeg := LEG_AFTER_CHOCH_MINUS
+        legOriginBar := bar_index
+        chochLevel   := na
+        activeHighBar   := na
+        activeHighPrice := na
+        activeLowBar    := na
+        activeLowPrice  := na
+
+    if structureLeg == LEG_AFTER_BOS_MINUS and close > chochLevel
+        f_hline(chochStartBar, chochLevel, bar_index, "CHoCH +", colorBull)
+        structureLeg := LEG_AFTER_CHOCH_PLUS
+        legOriginBar := bar_index
+        chochLevel   := na
+        activeHighBar   := na
+        activeHighPrice := na
+        activeLowBar    := na
+        activeLowPrice  := na
+
+// ── BOS+ ──────────────────────────────────────────────────────────────────────
+if showBOS and canPlus and not na(activeHighPrice)
+    if bar_index >= activeHighBar + eligibleOffset and close > activeHighPrice
+        peakBar = activeHighBar
+        peakPx  = activeHighPrice
+        origin  = legOriginBar
+        f_hline(peakBar, peakPx, bar_index, "BOS +", colorBull)
+        [flPx, flBar] = f_leg_floor(origin, peakBar)
+        structureLeg  := LEG_AFTER_BOS_PLUS
+        chochLevel    := flPx
+        chochStartBar := na(flBar) ? peakBar : flBar
+        legOriginBar  := bar_index
+        lastBosHigh   := peakPx
+        activeHighBar   := na
+        activeHighPrice := na
+
+// ── BOS- ──────────────────────────────────────────────────────────────────────
+if showBOS and canMinus and not na(activeLowPrice)
+    if bar_index >= activeLowBar + eligibleOffset and close < activeLowPrice
+        valBar = activeLowBar
+        valPx  = activeLowPrice
+        origin = legOriginBar
+        f_hline(valBar, valPx, bar_index, "BOS -", colorBear)
+        [pkPx, pkBar] = f_leg_ceiling(origin, valBar)
+        structureLeg  := LEG_AFTER_BOS_MINUS
+        chochLevel    := pkPx
+        chochStartBar := na(pkBar) ? valBar : pkBar
+        legOriginBar  := bar_index
+        lastBosLow    := valPx
+        activeLowBar   := na
+        activeLowPrice := na
