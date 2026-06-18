@@ -32,6 +32,8 @@ var float activeLowPrice  = na
 var int   structureLeg  = LEG_NONE
 var int   legOriginBar  = -1
 var float protectLevel  = na
+var int   peakBar       = na
+var int   valleyBar     = na
 var float lastBosHigh   = na
 var float lastBosLow    = na
 
@@ -55,9 +57,10 @@ f_store(array<int> bars, array<float> px, int bar, float price) =>
     array.push(bars, bar)
     array.push(px, price)
 
-// دره خط (BOS+ / CHoCH+): کمترین low در [start..end]
-f_line_floor(int startBar, int endBar) =>
+// کمترین low + bar آن در [start..end]
+f_range_floor(int startBar, int endBar) =>
     float mn = na
+    int   mb = na
     lo = math.max(startBar, 0)
     hi = endBar
     if lo <= hi
@@ -67,11 +70,13 @@ f_line_floor(int startBar, int endBar) =>
                 v = low[off]
                 if na(mn) or v < mn
                     mn := v
-    mn
+                    mb := b
+    [mn, mb]
 
-// سقف خط (BOS- / CHoCH-): بالاترین high در [start..end]
-f_line_ceiling(int startBar, int endBar) =>
+// بالاترین high + bar آن در [start..end]
+f_range_ceiling(int startBar, int endBar) =>
     float mx = na
+    int   mb = na
     lo = math.max(startBar, 0)
     hi = endBar
     if lo <= hi
@@ -81,7 +86,8 @@ f_line_ceiling(int startBar, int endBar) =>
                 v = high[off]
                 if na(mx) or v > mx
                     mx := v
-    mx
+                    mb := b
+    [mx, mb]
 
 f_pick_high(int sinceBar, bool wantHighest, float minPx) =>
     float sp = na
@@ -123,7 +129,6 @@ f_pick_low(int sinceBar, bool wantLowest, float maxPx) =>
                         sb := b
     [sp, sb]
 
-// ── Pivots ────────────────────────────────────────────────────────────────────
 ph = ta.pivothigh(high, leftBars, rightBars)
 pl = ta.pivotlow(low, leftBars, rightBars)
 
@@ -149,15 +154,17 @@ if canMinus
         activeLowBar   := tb
         activeLowPrice := tp
 
-// ── CHoCH (شروع خط = legOriginBar — ابتدای leg فعلی) ─────────────────────────
+// ── CHoCH ─────────────────────────────────────────────────────────────────────
+// CHoCH- : از bar دره → کندل شکست | CHoCH+ : از bar قله → کندل شکست
 if showCHoCH and not na(protectLevel)
-    if isBull and close < protectLevel
-        x1    = legOriginBar < 0 ? 0 : legOriginBar
-        x2    = bar_index
-        lineY = f_line_ceiling(x1, x2)
+    if isBull and close < protectLevel and not na(valleyBar)
+        x1 = valleyBar
+        x2 = bar_index
+        [lineY, hiBar] = f_range_ceiling(x1, x2)
         if not na(lineY)
             f_hline(x1, lineY, x2, "CHoCH -", colorBear)
             protectLevel := lineY
+            peakBar      := hiBar
             structureLeg := LEG_AFTER_CHOCH_MINUS
             legOriginBar := x2
             activeHighBar   := na
@@ -165,13 +172,14 @@ if showCHoCH and not na(protectLevel)
             activeLowBar    := na
             activeLowPrice  := na
 
-    if isBear and close > protectLevel
-        x1    = legOriginBar < 0 ? 0 : legOriginBar
-        x2    = bar_index
-        lineY = f_line_floor(x1, x2)
+    if isBear and close > protectLevel and not na(peakBar)
+        x1 = peakBar
+        x2 = bar_index
+        [lineY, loBar] = f_range_floor(x1, x2)
         if not na(lineY)
             f_hline(x1, lineY, x2, "CHoCH +", colorBull)
             protectLevel := lineY
+            valleyBar    := loBar
             structureLeg := LEG_AFTER_CHOCH_PLUS
             legOriginBar := x2
             activeHighBar   := na
@@ -179,30 +187,34 @@ if showCHoCH and not na(protectLevel)
             activeLowBar    := na
             activeLowPrice  := na
 
-// ── BOS+ (شروع خط = bar قله) ──────────────────────────────────────────────────
+// ── BOS+ : قله → کندل شکست ────────────────────────────────────────────────────
 if showBOS and canPlus and not na(activeHighPrice)
     if bar_index >= activeHighBar + eligibleOffset and close > activeHighPrice
-        x1    = activeHighBar
-        x2    = bar_index
-        lineY = f_line_floor(x1, x2)
+        x1 = activeHighBar
+        x2 = bar_index
+        [lineY, loBar] = f_range_floor(x1, x2)
         if not na(lineY)
             f_hline(x1, lineY, x2, "BOS +", colorBull)
             protectLevel := lineY
+            valleyBar    := na(loBar) ? x1 : loBar
+            peakBar      := x1
             structureLeg := LEG_AFTER_BOS_PLUS
             legOriginBar := x2
             lastBosHigh  := activeHighPrice
             activeHighBar   := na
             activeHighPrice := na
 
-// ── BOS- (شروع خط = bar دره) ──────────────────────────────────────────────────
+// ── BOS- : دره → کندل شکست ────────────────────────────────────────────────────
 if showBOS and canMinus and not na(activeLowPrice)
     if bar_index >= activeLowBar + eligibleOffset and close < activeLowPrice
-        x1    = activeLowBar
-        x2    = bar_index
-        lineY = f_line_ceiling(x1, x2)
+        x1 = activeLowBar
+        x2 = bar_index
+        [lineY, hiBar] = f_range_ceiling(x1, x2)
         if not na(lineY)
             f_hline(x1, lineY, x2, "BOS -", colorBear)
             protectLevel := lineY
+            peakBar      := na(hiBar) ? x1 : hiBar
+            valleyBar    := x1
             structureLeg := LEG_AFTER_BOS_MINUS
             legOriginBar := x2
             lastBosLow   := activeLowPrice
