@@ -1,7 +1,6 @@
 //@version=5
 indicator("BOS / CHoCH", overlay=true, max_lines_count=500, max_labels_count=500)
 
-// پیش‌فرض متعادل برای طلا 30m
 leftBars  = input.int(3, "Left Bars", minval=1, group="Swing")
 rightBars = input.int(3, "Right Bars", minval=1, group="Swing")
 minBars   = input.int(5, "Min Bars After Pivot", minval=1, group="BOS")
@@ -20,9 +19,8 @@ LEG_AFTER_BOS_MINUS   = 2
 LEG_AFTER_CHOCH_MINUS = 3
 LEG_AFTER_CHOCH_PLUS  = 4
 
-MAX_SWINGS = 500
+MAX_SWINGS = 2000
 
-// ── ذخیره همه سقف/کف از ابتدای چارت ─────────────────────────────────────────
 var swingHighBars   = array.new_int()
 var swingHighPrices = array.new_float()
 var swingLowBars    = array.new_int()
@@ -35,8 +33,8 @@ var float activeLowPrice  = na
 
 var int   structureLeg  = LEG_NONE
 var int   legOriginBar  = -1
-var float chochLevel    = na
-var int   chochStartBar = na
+var float protectLevel  = na
+var int   protectBar    = na
 var float lastBosHigh   = na
 var float lastBosLow    = na
 
@@ -45,7 +43,6 @@ var label[] drawLabels = array.new_label()
 
 eligibleOffset = rightBars + minBars
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 f_trim() =>
     while array.size(drawLines) > maxLines
         line.delete(array.shift(drawLines))
@@ -64,8 +61,78 @@ f_store_swing(array<int> bars, array<float> prices, int bar, float price) =>
         array.shift(bars)
         array.shift(prices)
 
-// هدف BOS+ از کل تاریخچه: ادامه → بالاترین HH | شروع/CHoCH → آخرین قله
-f_pick_bos_high(int sinceBar, bool wantHighest, float minPrice) =>
+f_swing_floor(int fromBar, int toBar) =>
+    float px = na
+    int   bi = na
+    n = array.size(swingLowBars)
+    if n > 0
+        for i = n - 1 to 0
+            b = array.get(swingLowBars, i)
+            if b > fromBar and b < toBar
+                px := array.get(swingLowPrices, i)
+                bi := b
+                break
+    [px, bi]
+
+f_swing_ceiling(int fromBar, int toBar) =>
+    float px = na
+    int   bi = na
+    n = array.size(swingHighBars)
+    if n > 0
+        for i = n - 1 to 0
+            b = array.get(swingHighBars, i)
+            if b > fromBar and b < toBar
+                px := array.get(swingHighPrices, i)
+                bi := b
+                break
+    [px, bi]
+
+// fallback: کمترین low / بالاترین high واقعی کندل‌ها
+f_bar_floor(int fromBar, int toBar) =>
+    float mn = na
+    int   mb = na
+    lo = math.max(fromBar + 1, 0)
+    hi = math.min(toBar - 1, bar_index)
+    if lo <= hi
+        for b = lo to hi
+            off = bar_index - b
+            if off >= 0
+                v = low[off]
+                if na(mn) or v < mn
+                    mn := v
+                    mb := b
+    [mn, mb]
+
+f_bar_ceiling(int fromBar, int toBar) =>
+    float mx = na
+    int   mb = na
+    lo = math.max(fromBar + 1, 0)
+    hi = math.min(toBar - 1, bar_index)
+    if lo <= hi
+        for b = lo to hi
+            off = bar_index - b
+            if off >= 0
+                v = high[off]
+                if na(mx) or v > mx
+                    mx := v
+                    mb := b
+    [mx, mb]
+
+f_leg_floor(int fromBar, int toBar) =>
+    [sp, sb] = f_swing_floor(fromBar, toBar)
+    if na(sp)
+        f_bar_floor(fromBar, toBar)
+    else
+        [sp, sb]
+
+f_leg_ceiling(int fromBar, int toBar) =>
+    [sp, sb] = f_swing_ceiling(fromBar, toBar)
+    if na(sp)
+        f_bar_ceiling(fromBar, toBar)
+    else
+        [sp, sb]
+
+f_pick_high(int sinceBar, bool wantHighest, float minPx) =>
     float selPx = na
     int   selBar = na
     n = array.size(swingHighBars)
@@ -74,20 +141,18 @@ f_pick_bos_high(int sinceBar, bool wantHighest, float minPrice) =>
             b = array.get(swingHighBars, i)
             p = array.get(swingHighPrices, i)
             if b > sinceBar
-                passHH = not wantHighest or na(minPrice) or p > minPrice
-                if passHH
+                ok = not wantHighest or na(minPx) or p > minPx
+                if ok
                     if wantHighest
                         if na(selPx) or p > selPx
                             selPx  := p
                             selBar := b
-                    else
-                        if na(selBar) or b > selBar
-                            selPx  := p
-                            selBar := b
+                    else if na(selBar) or b > selBar
+                        selPx  := p
+                        selBar := b
     [selPx, selBar]
 
-// هدف BOS- از کل تاریخچه: ادامه → پایین‌ترین LL | شروع/CHoCH → آخرین دره
-f_pick_bos_low(int sinceBar, bool wantLowest, float maxPrice) =>
+f_pick_low(int sinceBar, bool wantLowest, float maxPx) =>
     float selPx = na
     int   selBar = na
     n = array.size(swingLowBars)
@@ -96,92 +161,72 @@ f_pick_bos_low(int sinceBar, bool wantLowest, float maxPrice) =>
             b = array.get(swingLowBars, i)
             p = array.get(swingLowPrices, i)
             if b > sinceBar
-                passLL = not wantLowest or na(maxPrice) or p < maxPrice
-                if passLL
+                ok = not wantLowest or na(maxPx) or p < maxPx
+                if ok
                     if wantLowest
                         if na(selPx) or p < selPx
                             selPx  := p
                             selBar := b
-                    else
-                        if na(selBar) or b > selBar
-                            selPx  := p
-                            selBar := b
+                    else if na(selBar) or b > selBar
+                        selPx  := p
+                        selBar := b
     [selPx, selBar]
 
-// کف leg برای CHoCH- : آخرین دره ذخیره‌شده بین origin و قله
-f_leg_floor(int fromBar, int peakBar) =>
-    float p = na
-    int   b = na
-    n = array.size(swingLowBars)
-    if n > 0
-        for i = n - 1 to 0
-            bi = array.get(swingLowBars, i)
-            if bi > fromBar and bi < peakBar
-                p := array.get(swingLowPrices, i)
-                b := bi
-                break
-    [p, b]
-
-// سقف leg برای CHoCH+ : آخرین قله ذخیره‌شده بین origin و دره
-f_leg_ceiling(int fromBar, int valleyBar) =>
-    float p = na
-    int   b = na
-    n = array.size(swingHighBars)
-    if n > 0
-        for i = n - 1 to 0
-            bi = array.get(swingHighBars, i)
-            if bi > fromBar and bi < valleyBar
-                p := array.get(swingHighPrices, i)
-                b := bi
-                break
-    [p, b]
-
-// ── Pivots: همیشه ذخیره (بدون فیلتر) ────────────────────────────────────────
+// ── Pivots ────────────────────────────────────────────────────────────────────
 pivotHigh = ta.pivothigh(high, leftBars, rightBars)
 pivotLow  = ta.pivotlow(low, leftBars, rightBars)
 
 if not na(pivotHigh)
     f_store_swing(swingHighBars, swingHighPrices, bar_index - rightBars, pivotHigh)
-
 if not na(pivotLow)
     f_store_swing(swingLowBars, swingLowPrices, bar_index - rightBars, pivotLow)
 
-// ── زنجیره دومینو: هر bar هدف را از کل آرایه به‌روز کن ───────────────────────
-canPlus  = structureLeg == LEG_NONE or structureLeg == LEG_AFTER_BOS_PLUS or structureLeg == LEG_AFTER_CHOCH_PLUS
-canMinus = structureLeg == LEG_NONE or structureLeg == LEG_AFTER_BOS_MINUS or structureLeg == LEG_AFTER_CHOCH_MINUS
+isBull = structureLeg == LEG_AFTER_BOS_PLUS or structureLeg == LEG_AFTER_CHOCH_PLUS
+isBear = structureLeg == LEG_AFTER_BOS_MINUS or structureLeg == LEG_AFTER_CHOCH_MINUS
+canPlus  = structureLeg == LEG_NONE or isBull
+canMinus = structureLeg == LEG_NONE or isBear
 
-wantHighestHigh = structureLeg == LEG_AFTER_BOS_PLUS
-wantLowestLow   = structureLeg == LEG_AFTER_BOS_MINUS
+wantHH = structureLeg == LEG_AFTER_BOS_PLUS
+wantLL = structureLeg == LEG_AFTER_BOS_MINUS
 
 if canPlus
-    [tPx, tBar] = f_pick_bos_high(legOriginBar, wantHighestHigh, wantHighestHigh ? lastBosHigh : na)
+    [tPx, tBar] = f_pick_high(legOriginBar, wantHH, wantHH ? lastBosHigh : na)
     if not na(tPx)
         activeHighBar   := tBar
         activeHighPrice := tPx
 
 if canMinus
-    [tPx, tBar] = f_pick_bos_low(legOriginBar, wantLowestLow, wantLowestLow ? lastBosLow : na)
+    [tPx, tBar] = f_pick_low(legOriginBar, wantLL, wantLL ? lastBosLow : na)
     if not na(tPx)
         activeLowBar   := tBar
         activeLowPrice := tPx
 
-// ── CHoCH (قبل از BOS — فقط بعد از BOS قبلی) ─────────────────────────────────
-if showCHoCH and not na(chochLevel)
-    if structureLeg == LEG_AFTER_BOS_PLUS and close < chochLevel
-        f_hline(chochStartBar, chochLevel, bar_index, "CHoCH -", colorBear)
+// ── CHoCH (قبل از BOS) ────────────────────────────────────────────────────────
+// صعودی: شکست کف → CHoCH- | نزولی: شکست سقف → CHoCH+
+// بعد CHoCH+ : قله بالاتر → BOS+ | کف CHoCH → CHoCH-
+// بعد CHoCH- : دره پایین‌تر → BOS- | سقف CHoCH → CHoCH+
+if showCHoCH and not na(protectLevel)
+    if isBull and close < protectLevel
+        origin = legOriginBar
+        f_hline(protectBar, protectLevel, bar_index, "CHoCH -", colorBear)
+        [cp, cb] = f_leg_ceiling(origin, bar_index)
         structureLeg := LEG_AFTER_CHOCH_MINUS
         legOriginBar := bar_index
-        chochLevel   := na
+        protectLevel := cp
+        protectBar   := na(cb) ? origin : cb
         activeHighBar   := na
         activeHighPrice := na
         activeLowBar    := na
         activeLowPrice  := na
 
-    if structureLeg == LEG_AFTER_BOS_MINUS and close > chochLevel
-        f_hline(chochStartBar, chochLevel, bar_index, "CHoCH +", colorBull)
+    if isBear and close > protectLevel
+        origin = legOriginBar
+        f_hline(protectBar, protectLevel, bar_index, "CHoCH +", colorBull)
+        [fp, fb] = f_leg_floor(origin, bar_index)
         structureLeg := LEG_AFTER_CHOCH_PLUS
         legOriginBar := bar_index
-        chochLevel   := na
+        protectLevel := fp
+        protectBar   := na(fb) ? origin : fb
         activeHighBar   := na
         activeHighPrice := na
         activeLowBar    := na
@@ -194,12 +239,12 @@ if showBOS and canPlus and not na(activeHighPrice)
         peakPx  = activeHighPrice
         origin  = legOriginBar
         f_hline(peakBar, peakPx, bar_index, "BOS +", colorBull)
-        [flPx, flBar] = f_leg_floor(origin, peakBar)
-        structureLeg  := LEG_AFTER_BOS_PLUS
-        chochLevel    := flPx
-        chochStartBar := na(flBar) ? peakBar : flBar
-        legOriginBar  := bar_index
-        lastBosHigh   := peakPx
+        [fp, fb] = f_leg_floor(origin, peakBar)
+        structureLeg := LEG_AFTER_BOS_PLUS
+        protectLevel := fp
+        protectBar   := na(fb) ? peakBar : fb
+        legOriginBar := bar_index
+        lastBosHigh  := peakPx
         activeHighBar   := na
         activeHighPrice := na
 
@@ -210,11 +255,11 @@ if showBOS and canMinus and not na(activeLowPrice)
         valPx  = activeLowPrice
         origin = legOriginBar
         f_hline(valBar, valPx, bar_index, "BOS -", colorBear)
-        [pkPx, pkBar] = f_leg_ceiling(origin, valBar)
-        structureLeg  := LEG_AFTER_BOS_MINUS
-        chochLevel    := pkPx
-        chochStartBar := na(pkBar) ? valBar : pkBar
-        legOriginBar  := bar_index
-        lastBosLow    := valPx
+        [cp, cb] = f_leg_ceiling(origin, valBar)
+        structureLeg := LEG_AFTER_BOS_MINUS
+        protectLevel := cp
+        protectBar   := na(cb) ? valBar : cb
+        legOriginBar := bar_index
+        lastBosLow   := valPx
         activeLowBar   := na
         activeLowPrice := na
