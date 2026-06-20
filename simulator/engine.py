@@ -49,6 +49,11 @@ class StructureEvent:
     protect_level: float | None = None
     active_high_bar: int | None = None
     active_low_bar: int | None = None
+    zone_bar: int | None = None
+    zone_level: float | None = None
+    zone_is_demand: bool | None = None
+    violated: bool = False
+    violated_at_bar: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -64,6 +69,11 @@ class StructureEvent:
             "protect_level": self.protect_level,
             "active_high_bar": self.active_high_bar,
             "active_low_bar": self.active_low_bar,
+            "zone_bar": self.zone_bar,
+            "zone_level": self.zone_level,
+            "zone_is_demand": self.zone_is_demand,
+            "violated": self.violated,
+            "violated_at_bar": self.violated_at_bar,
         }
 
 
@@ -204,6 +214,61 @@ def _rescan_active_swings(
     return hi_bar, hi_px, lo_bar, lo_px
 
 
+def _zone_candle(
+    event_type: str,
+    highs: list[float],
+    lows: list[float],
+    x1: int,
+    x2: int,
+) -> tuple[int | None, float | None, bool | None]:
+    if event_type in ("BOS+", "CHoCH+"):
+        _, zone_bar = _range_extreme(highs, lows, x1, x2, True)
+        if zone_bar is None:
+            return None, None, None
+        return zone_bar, lows[zone_bar], True
+    if event_type in ("BOS-", "CHoCH-"):
+        _, zone_bar = _range_extreme(highs, lows, x1, x2, False)
+        if zone_bar is None:
+            return None, None, None
+        return zone_bar, highs[zone_bar], False
+    return None, None, None
+
+
+def _apply_zone_violations(
+    events: list[StructureEvent],
+    highs: list[float],
+    lows: list[float],
+) -> None:
+    n = len(highs)
+    for ev in events:
+        if ev.zone_bar is None or ev.zone_level is None or ev.zone_is_demand is None:
+            continue
+        for b in range(ev.bar + 1, n):
+            if ev.zone_is_demand and lows[b] < ev.zone_level:
+                ev.violated = True
+                ev.violated_at_bar = b
+                break
+            if not ev.zone_is_demand and highs[b] > ev.zone_level:
+                ev.violated = True
+                ev.violated_at_bar = b
+                break
+
+
+def _zone_fields(
+    event_type: str,
+    highs: list[float],
+    lows: list[float],
+    x1: int,
+    x2: int,
+) -> dict[str, Any]:
+    zone_bar, zone_level, zone_is_demand = _zone_candle(event_type, highs, lows, x1, x2)
+    return {
+        "zone_bar": zone_bar,
+        "zone_level": zone_level,
+        "zone_is_demand": zone_is_demand,
+    }
+
+
 class BosChochEngine:
     def __init__(self, config: EngineConfig | None = None) -> None:
         self.config = config or EngineConfig()
@@ -310,6 +375,7 @@ class BosChochEngine:
                         leg_before=leg_before,
                         leg_after=structure_leg,
                         protect_level=protect_level,
+                        **_zone_fields("CHoCH-", highs, lows, x1, x2),
                     )
                 )
 
@@ -356,6 +422,7 @@ class BosChochEngine:
                         leg_before=leg_before,
                         leg_after=structure_leg,
                         protect_level=protect_level,
+                        **_zone_fields("CHoCH+", highs, lows, x1, x2),
                     )
                 )
 
@@ -403,6 +470,7 @@ class BosChochEngine:
                             leg_after=structure_leg,
                             protect_level=protect_level,
                             active_high_bar=saved_hi_bar,
+                            **_zone_fields("BOS+", highs, lows, x1, x2),
                         )
                     )
 
@@ -447,8 +515,11 @@ class BosChochEngine:
                             leg_after=structure_leg,
                             protect_level=protect_level,
                             active_low_bar=saved_lo_bar,
+                            **_zone_fields("BOS-", highs, lows, x1, x2),
                         )
                     )
+
+        _apply_zone_violations(events, highs, lows)
 
         return SimulationResult(
             events=events,

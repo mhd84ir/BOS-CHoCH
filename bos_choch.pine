@@ -13,6 +13,8 @@ lineWidth  = input.int(2, "Line Width", minval=1, maxval=4, group="Display")
 modeInput  = input.string(PRESENT, "Mode", options=[HISTORICAL, PRESENT], group="Display")
 showBOS    = input.bool(true, "Show BOS", group="Display")
 showCHoCH  = input.bool(true, "Show CHoCH", group="Display")
+showZones  = input.bool(true, "Show Zone Circles", group="Display")
+maxZones   = input.int(200, "Max Zone Circles", minval=1, maxval=500, group="Display")
 
 colorBull = input.color(#26a69a, "Bullish Color", group="Display")
 colorBear = input.color(#ef5350, "Bearish Color", group="Display")
@@ -44,6 +46,13 @@ var float lastBosLow    = na
 var line[]  drawLines  = array.new_line()
 var label[] drawLabels = array.new_label()
 
+var int[]   zoneBars     = array.new_int()
+var float[] zoneLevels   = array.new_float()
+var bool[]  zoneIsDemand = array.new_bool()
+var bool[]  zoneViolated = array.new_bool()
+var int[]   zoneEventBar = array.new_int()
+var label[] zoneCircles  = array.new_label()
+
 eligibleOffset = rightBars + minBars
 
 f_trim(line[] lines, label[] labels) =>
@@ -55,6 +64,57 @@ f_clear_drawings(line[] lines, label[] labels) =>
     while array.size(lines) > 0
         line.delete(array.shift(lines))
         label.delete(array.shift(labels))
+
+f_clear_zones(int[] bars, float[] levels, bool[] isDemand, bool[] violated, int[] eventBars, label[] circles) =>
+    while array.size(circles) > 0
+        label.delete(array.shift(circles))
+        array.shift(bars)
+        array.shift(levels)
+        array.shift(isDemand)
+        array.shift(violated)
+        array.shift(eventBars)
+
+f_trim_zones(int[] bars, float[] levels, bool[] isDemand, bool[] violated, int[] eventBars, label[] circles) =>
+    while array.size(circles) > maxZones
+        label.delete(array.shift(circles))
+        array.shift(bars)
+        array.shift(levels)
+        array.shift(isDemand)
+        array.shift(violated)
+        array.shift(eventBars)
+
+f_candle_low(int b) =>
+    off = bar_index - b
+    off >= 0 ? low[off] : na
+
+f_candle_high(int b) =>
+    off = bar_index - b
+    off >= 0 ? high[off] : na
+
+f_add_zone(int zoneBar, bool isDemand, int eventBar, color col, int[] bars, float[] levels, bool[] isDemandArr, bool[] violated, int[] eventBars, label[] circles) =>
+    lvl = isDemand ? f_candle_low(zoneBar) : f_candle_high(zoneBar)
+    if not na(lvl)
+        if modeInput == PRESENT
+            f_clear_zones(bars, levels, isDemandArr, violated, eventBars, circles)
+        array.push(bars, zoneBar)
+        array.push(levels, lvl)
+        array.push(isDemandArr, isDemand)
+        array.push(violated, false)
+        array.push(eventBars, eventBar)
+        yloc = isDemand ? yloc.belowbar : yloc.abovebar
+        array.push(circles, label.new(zoneBar, lvl, "", xloc=xloc.bar_index, yloc=yloc, style=label.style_circle, color=col, size=size.tiny, textcolor=color.new(col, 100)))
+        f_trim_zones(bars, levels, isDemandArr, violated, eventBars, circles)
+
+f_check_zone_violations(int[] bars, float[] levels, bool[] isDemand, bool[] violated, int[] eventBars, label[] circles) =>
+    n = array.size(bars)
+    if n > 0
+        for i = 0 to n - 1
+            if not array.get(violated, i) and bar_index > array.get(eventBars, i)
+                lvl = array.get(levels, i)
+                broken = array.get(isDemand, i) ? low < lvl : high > lvl
+                if broken
+                    array.set(violated, i, true)
+                    label.delete(array.get(circles, i))
 
 f_hline(int x1, float y, int x2, string txt, color col, line[] lines, label[] labels) =>
     if modeInput == PRESENT
@@ -175,6 +235,9 @@ if not na(ph) or not na(pl)
 isBull = structureLeg == LEG_AFTER_BOS_PLUS or structureLeg == LEG_AFTER_CHOCH_PLUS
 isBear = structureLeg == LEG_AFTER_BOS_MINUS or structureLeg == LEG_AFTER_CHOCH_MINUS
 
+if showZones
+    f_check_zone_violations(zoneBars, zoneLevels, zoneIsDemand, zoneViolated, zoneEventBar, zoneCircles)
+
 // ── CHoCH- : شکست کف (min low بازه BOS+/CHoCH+) ───────────────────────────────
 if showCHoCH and isBull and not na(protectLevel) and not na(structFloorBar)
     if close < protectLevel
@@ -183,6 +246,8 @@ if showCHoCH and isBull and not na(protectLevel) and not na(structFloorBar)
         lineY = protectLevel
         f_hline(x1, lineY, x2, "CHoCH -", colorBear, drawLines, drawLabels)
         [ceilPx, ceilBar] = f_range_extreme(x1, x2, false)
+        if showZones
+            f_add_zone(ceilBar, false, x2, colorBear, zoneBars, zoneLevels, zoneIsDemand, zoneViolated, zoneEventBar, zoneCircles)
         protectLevel   := ceilPx
         structCeilBar  := ceilBar
         structFloorBar := na
@@ -206,6 +271,8 @@ if showCHoCH and isBear and not na(protectLevel) and not na(structCeilBar)
         lineY = protectLevel
         f_hline(x1, lineY, x2, "CHoCH +", colorBull, drawLines, drawLabels)
         [flPx, flBar] = f_range_extreme(x1, x2, true)
+        if showZones
+            f_add_zone(flBar, true, x2, colorBull, zoneBars, zoneLevels, zoneIsDemand, zoneViolated, zoneEventBar, zoneCircles)
         protectLevel   := flPx
         structFloorBar := flBar
         structCeilBar  := na
@@ -232,6 +299,8 @@ if showBOS and canPlusBos and not na(activeHighPrice)
         lineY = activeHighPrice
         f_hline(x1, lineY, x2, "BOS +", colorBull, drawLines, drawLabels)
         [flPx, flBar] = f_range_extreme(x1, x2, true)
+        if showZones
+            f_add_zone(flBar, true, x2, colorBull, zoneBars, zoneLevels, zoneIsDemand, zoneViolated, zoneEventBar, zoneCircles)
         protectLevel   := flPx
         structFloorBar := flBar
         structCeilBar  := na
@@ -254,6 +323,8 @@ if showBOS and canMinusBos and not na(activeLowPrice)
         lineY = activeLowPrice
         f_hline(x1, lineY, x2, "BOS -", colorBear, drawLines, drawLabels)
         [clPx, clBar] = f_range_extreme(x1, x2, false)
+        if showZones
+            f_add_zone(clBar, false, x2, colorBear, zoneBars, zoneLevels, zoneIsDemand, zoneViolated, zoneEventBar, zoneCircles)
         protectLevel   := clPx
         structCeilBar  := clBar
         structFloorBar := na

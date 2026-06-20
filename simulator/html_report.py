@@ -39,6 +39,7 @@ def render_html(
 
     event_lines = []
     markers = []
+    zone_markers = []
     for ev in events:
         bull = ev.type in ("BOS+", "CHoCH+")
         color = BULL_COLOR if bull else BEAR_COLOR
@@ -61,6 +62,16 @@ def render_html(
                 "text": ev.type if len(events) <= 80 else "",
             }
         )
+        if ev.zone_bar is not None and ev.zone_level is not None and not ev.violated:
+            zone_markers.append(
+                {
+                    "time": _bar_time(ev.zone_bar),
+                    "position": "belowBar" if ev.zone_is_demand else "aboveBar",
+                    "color": color,
+                    "shape": "circle",
+                    "text": "D" if ev.zone_is_demand else "S",
+                }
+            )
 
     table_rows = []
     for ev in events:
@@ -74,6 +85,9 @@ def render_html(
                 "x2": ev.x2,
                 "leg": f"{LEG_NAMES[ev.leg_before]} → {LEG_NAMES[ev.leg_after]}",
                 "bull": bull,
+                "zone_bar": ev.zone_bar,
+                "zone_level": round(ev.zone_level, 5) if ev.zone_level is not None else None,
+                "violated": ev.violated,
             }
         )
 
@@ -85,6 +99,7 @@ def render_html(
         "candles": candles,
         "event_lines": event_lines,
         "markers": markers,
+        "zone_markers": zone_markers,
         "table": table_rows,
     }
 
@@ -167,6 +182,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
   <div class="legend">
     <span><i class="dot bull"></i> BOS+ / CHoCH+</span>
     <span><i class="dot bear"></i> BOS- / CHoCH-</span>
+    <span>D / S = ناحیه تقاضا / عرضه (تا نقض)</span>
   </div>
   <div id="chart"></div>
   <section>
@@ -175,7 +191,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       <thead>
         <tr>
           <th>Bar</th><th>نوع</th><th>سطح خط</th>
-          <th>از Bar</th><th>تا Bar</th><th>Leg</th>
+          <th>از Bar</th><th>تا Bar</th><th>ناحیه</th><th>نقض</th><th>Leg</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -209,7 +225,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       wickUpColor: "#26a69a", wickDownColor: "#ef5350",
     });
     candleSeries.setData(DATA.candles);
-    candleSeries.setMarkers(DATA.markers);
+    candleSeries.setMarkers([...DATA.markers, ...DATA.zone_markers]);
 
     DATA.event_lines.forEach(ev => {
       const s = chart.addLineSeries({
@@ -232,6 +248,8 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
         <td>${row.line_y}</td>
         <td>${row.x1}</td>
         <td>${row.x2}</td>
+        <td>${row.zone_bar ?? "—"} @ ${row.zone_level ?? "—"}</td>
+        <td>${row.violated ? "بله" : "خیر"}</td>
         <td style="font-size:11px;color:#787b86">${row.leg}</td>`;
       tr.onclick = () => {
         const t = 1700000000 + row.bar * 3600;

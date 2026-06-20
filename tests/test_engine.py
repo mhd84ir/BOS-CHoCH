@@ -91,6 +91,34 @@ class TestFixtures:
         bos = next(ev for ev in result.events if ev.type == "BOS+")
         assert bos.leg_after == LEG_AFTER_BOS_PLUS
 
+    def test_bos_plus_zone_is_demand_candle(self) -> None:
+        engine = BosChochEngine(EngineConfig())
+        df = _load("simple_bos_plus")
+        result = engine.run(df)
+        bos = next(ev for ev in result.events if ev.type == "BOS+")
+        assert bos.zone_is_demand is True
+        assert bos.zone_bar is not None
+        assert bos.zone_level == float(df["low"].iloc[bos.zone_bar])
+        assert bos.zone_level == bos.protect_level
+
+    def test_choch_minus_zone_is_supply_candle(self) -> None:
+        engine = BosChochEngine(EngineConfig())
+        df = _load("simple_bos_plus")
+        result = engine.run(df)
+        choch = next(ev for ev in result.events if ev.type == "CHoCH-")
+        assert choch.zone_is_demand is False
+        assert choch.zone_bar is not None
+        assert choch.zone_level == float(df["high"].iloc[choch.zone_bar])
+
+    def test_demand_zone_violated_when_price_breaks_low(self) -> None:
+        engine = BosChochEngine(EngineConfig())
+        df = _load("simple_bos_plus")
+        result = engine.run(df)
+        bos = next(ev for ev in result.events if ev.type == "BOS+")
+        assert bos.violated is True
+        assert bos.violated_at_bar is not None
+        assert float(df["low"].iloc[bos.violated_at_bar]) < bos.zone_level
+
 
 class TestEngineConfig:
     def test_respects_show_flags(self) -> None:
