@@ -65,7 +65,47 @@ default stays 200 unless the diff exceeds 2% of events.
 
 ## 4. E-04 — golden files: independent check of the first two events
 
-Pending (added by E-04).
+`tests/test_golden.py` compares `bar, type, line_y, x1, x2, leg_before,
+leg_after, protect_level, active_high_bar, active_low_bar` of every engine
+event with `tests/fixtures/<name>_expected.json` (floats within 1e-8). On
+2026-10-15 all three golden files passed against the E-03a engine **without
+regeneration**. `no_false_bos` has no events in either.
+
+The golden files are regression baselines, not an oracle, so the first two
+events of each event-bearing fixture were re-derived from the raw CSV using
+only the Pine rules (pivot = strict extreme over 3 bars each side, confirmed
+3 bars later; from `LEG_NONE` the active pivot is the latest confirmed one;
+BOS needs `bar >= pivot + 3 + 5` and a close strictly beyond the pivot;
+protect level = extreme of the inclusive range; CHoCH- fires on the first
+close strictly below the protect level unless a higher pivot is broken
+first). A reader can repeat the check with the CSV and a calculator.
+
+**simple_bos_plus.csv** — pivot highs (bar, price): (20, 102.5), (35, 103.7),
+(42, 102.95), (50, 100.62); pivot lows: (10, 94.8), (24, 99.33), (36, 100.95),
+(49, 98.6).
+
+| # | Derivation | Golden |
+|---|---|---|
+| 1 | Pivot high 102.5 at bar 20 is confirmed at bar 23 and eligible from bar 28. The first close above 102.5 at or after 28 is bar 33 (close 103.2). BOS+ at 33, x1 = 20, line 102.5. Protect level = min low over [20, 33] = 99.33 at bar 24 (demand zone bar 24). | BOS+ bar 33, x1 20, line_y 102.5, protect 99.33, active_high_bar 20 ✓ |
+| 2 | After the BOS+ only a pivot high above 102.5 could give another BOS+: 103.7 at bar 35 (confirmed 38, eligible 43) is never closed above before bar 49. The first close below 99.33 is bar 49 (close 98.85). CHoCH- at 49, x1 = 24, line 99.33. New protect level = max high over [24, 49] = 103.7 (bar 35, supply zone). | CHoCH- bar 49, x1 24, line_y 99.33, protect 103.7 ✓ |
+
+**bos_chain.csv** — pivot highs: (20, 201.62), (24, 202.3), (28, 202.42),
+(42, 205.72), (65, 199.5), (74, 197.32), (83, 200.02), (88, 201.42),
+(101, 199.4); pivot lows: (12, 195.5), (32, 201.78), (61, 197.83),
+(78, 195.8), (87, 194.95), (96, 197.9).
+
+| # | Derivation | Golden |
+|---|---|---|
+| 1 | The active high moves to each newer pivot as it is confirmed (20 → 24 at bar 27 → 28 at bar 31); none is closed above while active and eligible until bar 36: 202.42 (bar 28) is eligible from 36 and close[36] = 203.5 > 202.42. BOS+ at 36, x1 = 28, line 202.42. Protect level = min low over [28, 36] = 201.78 at bar 32. | BOS+ bar 36, x1 28, line_y 202.42, protect 201.78, active_high_bar 28 ✓ |
+| 2 | The only higher pivot, 205.72 at bar 42, is eligible from bar 50 and close[50] = 201.0 does not exceed it. close[50] = 201.0 < 201.78 is the first close below the protect level. CHoCH- at 50, x1 = 32, line 201.78. New protect level = max high over [32, 50] = 205.72 (bar 42). | CHoCH- bar 50, x1 32, line_y 201.78, protect 205.72 ✓ |
+
+Fixture repair performed in the same task: 26 of the 120 rows of
+`bos_chain.csv` had `open` outside `[low, high]`; each was clamped to the
+nearer of the row's own `low`/`high` and no other cell changed. The engine
+never reads `open`, and `tests/test_fixtures_valid.py` replays the 26
+original values and asserts identical events, zone events, final leg and
+final protect level; it also asserts that any `open` column (below `low`,
+above `high`, or absent) leaves every fixture's output unchanged.
 
 ## 5. E-05b — parity on real data
 
