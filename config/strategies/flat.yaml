@@ -1,0 +1,6 @@
+# Baseline flat (docs/HYPOTHESIS.md section 5): no exposure; its Sharpe is 0 by construction.
+strategy: flat
+variant: default
+params:
+  interval: 1h
+  unit_notional_usd: 1000

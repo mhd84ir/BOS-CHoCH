@@ -1,0 +1,50 @@
+"""Strategy catalog: ``strategy`` name → class, and construction from a :class:`~cts.config.loader.StrategyConfig`."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Final
+
+from cts.config.loader import StrategyConfig, load_strategy_config
+from cts.strategies.base import BaseStrategy, StrategyError
+from cts.strategies.baselines.buy_hold import BuyHoldStrategy
+from cts.strategies.baselines.donchian import DonchianStrategy
+from cts.strategies.baselines.flat import FlatStrategy
+from cts.strategies.baselines.tsm import TimeSeriesMomentumStrategy
+from cts.strategies.bos_choch import BosChochStrategy
+
+STRATEGY_CLASSES: Final[Mapping[str, type[BaseStrategy]]] = {
+    cls.strategy: cls
+    for cls in (BosChochStrategy, BuyHoldStrategy, FlatStrategy, TimeSeriesMomentumStrategy, DonchianStrategy)
+}
+
+CONFIG_DIR: Final[Path] = Path(__file__).resolve().parents[2] / "config" / "strategies"
+
+
+def strategy_ids() -> tuple[str, ...]:
+    return tuple(f"{name}/{v}" for name, cls in STRATEGY_CLASSES.items() for v in cls.variants)
+
+
+def build_strategy(config: StrategyConfig, symbol: str) -> BaseStrategy:
+    cls = STRATEGY_CLASSES.get(config.strategy)
+    if cls is None:
+        raise StrategyError(f"unknown strategy {config.strategy!r}; known: {sorted(STRATEGY_CLASSES)}")
+    return cls(config.variant, symbol, config.params)
+
+
+def load_strategy(name: str, variant: str | None = None, *, config_dir: Path = CONFIG_DIR) -> StrategyConfig:
+    """Read ``config/strategies/<name>.yaml``; ``variant`` overrides the file's variant (same hash rules apply)."""
+    path = config_dir / f"{name}.yaml"
+    if not path.is_file():
+        raise StrategyError(f"no strategy configuration {path}")
+    cfg = load_strategy_config(path)
+    if cfg.strategy != name:
+        raise StrategyError(f"{path}: file declares strategy {cfg.strategy!r}, expected {name!r}")
+    if variant is not None and variant != cfg.variant:
+        data: dict[str, object] = {"strategy": cfg.strategy, "variant": variant, "params": dict(cfg.params)}
+        cfg = StrategyConfig.from_mapping(data, source=f"{path}#variant={variant}")
+    return cfg
+
+
+__all__ = ["CONFIG_DIR", "STRATEGY_CLASSES", "build_strategy", "load_strategy", "strategy_ids"]
