@@ -123,7 +123,7 @@ def _pick_high(
 ) -> tuple[float | None, int | None]:
     sp: float | None = None
     sb: int | None = None
-    for b, p in zip(bars, prices):
+    for b, p in zip(bars, prices, strict=True):
         if b <= since_bar:
             continue
         ok = not want_highest or min_px is None or p > min_px
@@ -148,7 +148,7 @@ def _pick_low(
 ) -> tuple[float | None, int | None]:
     sp: float | None = None
     sb: int | None = None
-    for b, p in zip(bars, prices):
+    for b, p in zip(bars, prices, strict=True):
         if b <= since_bar:
             continue
         ok = not want_lowest or max_px is None or p < max_px

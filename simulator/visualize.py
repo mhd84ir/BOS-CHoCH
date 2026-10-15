@@ -6,6 +6,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
+from matplotlib.patches import Rectangle
 
 from simulator.engine import StructureEvent
 
@@ -27,14 +28,14 @@ def render_chart(
     for i in x:
         o = df["open"].iloc[i]
         h = df["high"].iloc[i]
-        l = df["low"].iloc[i]
+        lo = df["low"].iloc[i]
         c = df["close"].iloc[i]
         color = BULL_COLOR if c >= o else BEAR_COLOR
-        ax.plot([i, i], [l, h], color=color, linewidth=1)
+        ax.plot([i, i], [lo, h], color=color, linewidth=1)
         body_bottom = min(o, c)
-        body_height = abs(c - o) or (h - l) * 0.01
+        body_height = abs(c - o) or (h - lo) * 0.01
         ax.add_patch(
-            plt.Rectangle(
+            Rectangle(
                 (i - width / 2, body_bottom),
                 width,
                 body_height,

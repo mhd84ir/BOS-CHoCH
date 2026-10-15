@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 
-from simulator.engine import LEG_NAMES, BosChochEngine, EngineConfig
+from simulator.engine import LEG_NAMES, BosChochEngine, EngineConfig, SimulationResult
 from simulator.html_report import render_html
 from simulator.visualize import render_chart
 
@@ -52,11 +52,11 @@ def load_yfinance(symbol: str, interval: str, bars: int) -> pd.DataFrame:
     df = raw[["Open", "High", "Low", "Close"]].rename(
         columns={"Open": "open", "High": "high", "Low": "low", "Close": "close"}
     )
-    df = df.dropna().tail(bars)
-    return df
+    out: pd.DataFrame = df.dropna().tail(bars)
+    return out
 
 
-def write_report(path: Path, result, source: str, config: EngineConfig) -> None:
+def write_report(path: Path, result: SimulationResult, source: str, config: EngineConfig) -> None:
     counts: dict[str, int] = {}
     for ev in result.events:
         counts[ev.type] = counts.get(ev.type, 0) + 1
@@ -129,11 +129,11 @@ def main() -> None:
     )
 
     chart_path = out_dir / "chart.png"
-    render_chart(result.df, result.events, chart_path, title=f"BOS / CHoCH — {source}")
+    render_chart(df, result.events, chart_path, title=f"BOS / CHoCH — {source}")
 
     html_path = out_dir / "chart.html"
     config_summary = f"left={config.left_bars} right={config.right_bars} min={config.min_bars}"
-    render_html(result.df, result.events, html_path, source, config_summary)
+    render_html(df, result.events, html_path, source, config_summary)
 
     report_path = out_dir / "report.txt"
     write_report(report_path, result, source, config)
