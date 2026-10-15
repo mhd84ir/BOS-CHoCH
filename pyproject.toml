@@ -52,7 +52,7 @@ strict = true
 python_version = "3.13"
 warn_unreachable = true
 # Add "cts" here when plan task E-07 creates the package (CI runs `uv run mypy`).
-files = ["simulator"]
+files = ["simulator", "scripts"]
 
 [[tool.mypy.overrides]]
 module = ["yfinance", "yfinance.*"]
