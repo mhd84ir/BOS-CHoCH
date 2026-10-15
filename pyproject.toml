@@ -51,8 +51,7 @@ select = ["E", "F", "W", "I", "UP", "B"]
 strict = true
 python_version = "3.13"
 warn_unreachable = true
-# Add "cts" here when plan task E-07 creates the package (CI runs `uv run mypy`).
-files = ["simulator", "scripts"]
+files = ["cts", "simulator", "scripts"]
 
 [[tool.mypy.overrides]]
 module = ["yfinance", "yfinance.*"]
