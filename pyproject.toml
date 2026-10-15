@@ -19,6 +19,7 @@ dependencies = [
     "pytest>=8.0",
     "hypothesis>=6.100",
     "pyyaml>=6.0",
+    "certifi>=2024.2.2",
 ]
 
 [project.optional-dependencies]
