@@ -1,0 +1,607 @@
+"""Backtest harness: the event loop of plan D.3 over one symbol (plan task E-17).
+
+Per bar, in this order (every step is causal by construction):
+
+1. **open of bar t** — the simulator fills the orders decided at the close of *t−1*
+   (never earlier), then applies funding for every settlement inside the bar to the
+   position open at that instant, then marks the book at the close and runs the
+   liquidation check; the PnL identity and the venue/book reconciliation are asserted.
+2. **close of bar t** — the structure signal of the bar (precomputed causally, E-11),
+   the regime label (E-12a), the risk engine's per-bar update (halts, caps), the
+   strategy's target, the allocator's intents, one risk decision per intent, and the
+   OMS submission of every approved order into the simulator's queue for bar *t+1*.
+
+Warm-up bars (before ``start_ms``) feed the structure engine, the regime detector,
+the strategy and the risk engine's volatility state, but no order is ever created on
+them and they are absent from the equity curve and the per-bar log.
+
+The trial record (``trial.json``) is written **before** the loop starts (plan D.3
+step 7, G.7) and completed with status and metrics afterwards.
+
+TODO(E-18): the trial record is a JSON file under the run's artifact directory for
+now; E-18 moves it into the SQLite trial registry (``state/trials.db``), which must
+count every run that reads the validation split (docs/HYPOTHESIS.md §9) and import
+``config/preregistration.json``.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import platform
+import secrets
+import subprocess
+import sys
+from bisect import bisect_right
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from decimal import Decimal
+from pathlib import Path
+from typing import Final
+
+from cts.backtest.result import BacktestResult, DecisionRecord, EquityPoint, PerBarRow
+from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION_PATH, Splits, check_test_unlock
+from cts.config.loader import RiskLimits, StrategyConfig, load_risk_limits
+from cts.core.time import format_utc, interval_to_ms
+from cts.core.types import ZERO, Bar, OrderIntent, RiskDecision
+from cts.data.binance_vision import Dataset
+from cts.data.loader import SilverStore
+from cts.data.symbol_registry import SymbolRegistry
+from cts.execution.book import PortfolioState
+from cts.execution.oms import OmsStore, OrderManagementSystem, StateCorruptionError
+from cts.execution.sim import SimConfig, SimulatedExchange
+from cts.features.regime import RegimeDetector
+from cts.features.structure import StructureSeries, compute_structure, engine_config_from_params
+from cts.portfolio.allocator import Allocator, unit_notional_from_config
+from cts.risk.audit import AuditLog
+from cts.risk.engine import MarketState, RiskEngine
+from cts.risk.ledger import ApprovalLedger
+from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH, RiskPolicy
+from cts.strategies.base import BaseStrategy
+from cts.strategies.catalog import build_strategy
+
+DEFAULT_ARTIFACTS_DIR: Final[Path] = Path("artifacts")
+DEFAULT_WARMUP_BARS: Final[int] = 8_760  # 365 days at 1h: covers TSM's 13 month-end closes and the vol baseline
+ROOT: Final[Path] = Path(__file__).resolve().parents[2]
+
+
+class HarnessError(RuntimeError):
+    """A run could not be set up or finished (bad window, no data, trial not allowed)."""
+
+
+# --------------------------------------------------------------------------------------
+# market data bundle
+# --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class MarketData:
+    """Bars, mark bars and funding settlements of one symbol, including warm-up history."""
+
+    symbol: str
+    interval: str
+    bars: tuple[Bar, ...]
+    mark_by_open: Mapping[int, Bar]
+    funding: tuple[tuple[int, Decimal], ...]  # (settlement_ms, rate), strictly increasing
+    data_manifest_hash: str = ""
+    source: str = "<memory>"
+
+    def __post_init__(self) -> None:
+        if not self.bars:
+            raise HarnessError("no bars")
+        for a, b in zip(self.funding, self.funding[1:], strict=False):
+            if b[0] <= a[0]:
+                raise HarnessError("funding settlements must be strictly increasing")
+
+    @property
+    def settlement_times(self) -> tuple[int, ...]:
+        return tuple(t for t, _ in self.funding)
+
+    def mark_for(self, bar: Bar) -> Bar | None:
+        return self.mark_by_open.get(bar.open_time_ms)
+
+    def settlements_in(self, start_ms: int, end_ms: int) -> tuple[tuple[int, Decimal], ...]:
+        times = self.settlement_times
+        lo = bisect_right(times, start_ms - 1)
+        hi = bisect_right(times, end_ms)
+        return self.funding[lo:hi]
+
+    def last_funding_at(self, ts_ms: int) -> tuple[Decimal, int] | None:
+        """The most recent settled rate at or before ``ts_ms`` (what is *known* at a decision time)."""
+        i = bisect_right(self.settlement_times, ts_ms)
+        if i == 0:
+            return None
+        t, rate = self.funding[i - 1]
+        return rate, t
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def data_manifest_hash(store: SilverStore, symbol: str, interval: str, start_ms: int, end_ms: int) -> str:
+    """SHA-256 over the sorted sha256 of every silver month file a run reads (plan F.4 item 9)."""
+    from cts.core.time import month_of
+
+    months = {month_of(start_ms), month_of(end_ms)}
+    t = start_ms
+    while t < end_ms:
+        months.add(month_of(t))
+        t += 28 * 24 * 3_600_000
+    digests: list[str] = []
+    for dataset, iv in (
+        (Dataset.KLINES, interval),
+        (Dataset.MARK_PRICE_KLINES, interval),
+        (Dataset.FUNDING_RATE, None),
+    ):
+        base = store.dataset_dir(symbol, dataset, iv)
+        for month in sorted(months):
+            path = base / month / "data.parquet"
+            if path.is_file():
+                digests.append(_file_sha256(path))
+    return hashlib.sha256("\n".join(sorted(set(digests))).encode("ascii")).hexdigest()
+
+
+def load_market_data(
+    store: SilverStore, symbol: str, interval: str, start_ms: int, end_ms: int, warmup_bars: int
+) -> MarketData:
+    """Bars from ``start − warmup`` (clamped to the symbol's listing) to ``end``, with mark bars and funding."""
+    if end_ms <= start_ms:
+        raise HarnessError("end_ms must be after start_ms")
+    record = store.registry.get(symbol)
+    warm_start = max(start_ms - warmup_bars * interval_to_ms(interval), record.listed_from_ms)
+    bars = tuple(store.bars(symbol, interval, warm_start, end_ms))
+    if not bars:
+        raise HarnessError(f"no {symbol} {interval} bars between {format_utc(warm_start)} and {format_utc(end_ms)}")
+    if bars[-1].open_time_ms < start_ms:
+        raise HarnessError("no bars inside the run window")
+    try:
+        marks = store.bars(symbol, interval, warm_start, end_ms, dataset=Dataset.MARK_PRICE_KLINES)
+    except Exception:  # no mark dataset at all: every bar falls back with mark_missing
+        marks = []
+    try:
+        funding_df = store.funding(symbol, warm_start, end_ms)
+        funding = tuple(
+            (int(row["funding_time_ms"]), Decimal(str(row["funding_rate"]))) for row in funding_df.iter_rows(named=True)
+        )
+    except Exception:
+        funding = ()
+    return MarketData(
+        symbol=symbol,
+        interval=interval,
+        bars=bars,
+        mark_by_open={b.open_time_ms: b for b in marks},
+        funding=funding,
+        data_manifest_hash=data_manifest_hash(store, symbol, interval, warm_start, end_ms),
+        source=str(store.data_dir),
+    )
+
+
+# --------------------------------------------------------------------------------------
+# run specification
+# --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class RunSpec:
+    strategy_config: StrategyConfig
+    risk_limits: RiskLimits
+    sim_config: SimConfig
+    symbol: str
+    interval: str
+    start_ms: int
+    end_ms: int
+    split: str | None = None
+    warmup_bars: int = DEFAULT_WARMUP_BARS
+    purpose: str = "research"
+    hypothesis_id: str = "H1"
+    unlock_test: bool = False
+    registry: SymbolRegistry | None = None
+    realized_vol_baseline: Decimal | None = None
+    trial_id: str | None = None
+    notes: Mapping[str, object] = field(default_factory=dict)
+
+    @property
+    def cost_multiplier(self) -> Decimal:
+        return self.sim_config.cost_multiplier
+
+    def config_record(self) -> dict[str, object]:
+        """Deterministic configuration summary written to ``config.json`` and the trial record."""
+        return {
+            "strategy": self.strategy_config.strategy,
+            "variant": self.strategy_config.variant,
+            "strategy_id": self.strategy_config.strategy_id,
+            "params": _plain(self.strategy_config.params),
+            "config_hash": self.strategy_config.config_hash,
+            "risk": {
+                "limits": {k: _plain(getattr(self.risk_limits, k)) for k in _RISK_KEYS},
+                "config_hash": self.risk_limits.config_hash,
+                "realized_vol_baseline": None
+                if self.realized_vol_baseline is None
+                else str(self.realized_vol_baseline),
+            },
+            "execution": {**self.sim_config.as_dict(), "config_hash": self.sim_config.config_hash},
+            "symbol": self.symbol,
+            "interval": self.interval,
+            "window": {"start_ms": self.start_ms, "end_ms": self.end_ms, "split": self.split},
+            "warmup_bars": self.warmup_bars,
+            "cost_multiplier": str(self.cost_multiplier),
+            "purpose": self.purpose,
+            "hypothesis_id": self.hypothesis_id,
+            "notes": _plain(self.notes),
+        }
+
+
+_RISK_KEYS: Final[tuple[str, ...]] = (
+    "max_position_notional_usd",
+    "max_order_notional_usd",
+    "min_order_notional_usd",
+    "max_leverage",
+    "max_daily_loss_pct",
+    "drawdown_halt_pct",
+    "max_funding_rate_abs",
+    "max_realized_vol_multiple",
+    "stale_bar_intervals",
+)
+
+
+def _plain(obj: object) -> object:
+    if isinstance(obj, Mapping):
+        return {str(k): _plain(v) for k, v in obj.items()}
+    if isinstance(obj, list | tuple):
+        return [_plain(v) for v in obj]
+    if isinstance(obj, Decimal):
+        return format(obj, "f")
+    return obj
+
+
+def git_sha() -> str:
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=10, check=False
+        )
+        sha = out.stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, timeout=10, check=False
+        )
+        if out.returncode == 0 and sha:
+            return sha + ("-dirty" if dirty.stdout.strip() else "")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "unknown"
+
+
+def new_trial_id(spec: RunSpec) -> str:
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
+    return f"{stamp}-{spec.strategy_config.strategy}-{spec.strategy_config.variant}-{secrets.token_hex(3)}"
+
+
+# --------------------------------------------------------------------------------------
+# the harness
+# --------------------------------------------------------------------------------------
+
+
+class Backtest:
+    def __init__(
+        self,
+        spec: RunSpec,
+        data: MarketData,
+        *,
+        artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
+        strategy: BaseStrategy | None = None,
+        hypothesis_path: Path = DEFAULT_HYPOTHESIS_PATH,
+        preregistration_path: Path = DEFAULT_PREREGISTRATION_PATH,
+        splits: Splits | None = None,
+    ) -> None:
+        if data.symbol != spec.symbol:
+            raise HarnessError("market data symbol does not match the run")
+        self.spec = spec
+        self.data = data
+        self.trial_id = spec.trial_id or new_trial_id(spec)
+        self.out_dir = artifacts_dir / "runs" / self.trial_id
+        self.strategy = strategy if strategy is not None else build_strategy(spec.strategy_config, spec.symbol)
+        self.hypothesis_path = hypothesis_path
+        self.preregistration_path = preregistration_path
+        self.splits = splits
+        self.git_sha = git_sha()
+        self.result = BacktestResult(
+            trial_id=self.trial_id,
+            symbol=spec.symbol,
+            strategy_id=self.strategy.strategy_id,
+            start_ms=spec.start_ms,
+            end_ms=spec.end_ms,
+            initial_equity_usd=spec.sim_config.initial_equity_usd,
+            config=spec.config_record(),
+        )
+
+    # ---- trial record (TODO E-18: registry) -------------------------------------------
+
+    def _guard_test_split(self) -> None:
+        splits = self.splits if self.splits is not None else Splits.load()
+        if splits.touches_test(self.spec.start_ms, self.spec.end_ms):
+            check_test_unlock(self.spec.unlock_test, self.hypothesis_path, record_path=self.preregistration_path)
+
+    def _trial_record(self, status: str, metrics: Mapping[str, object] | None, error: str | None) -> dict[str, object]:
+        spec = self.spec
+        return {
+            "trial_id": self.trial_id,
+            "created_utc": self._created_utc,
+            "updated_utc": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "hypothesis_id": spec.hypothesis_id,
+            "strategy": spec.strategy_config.strategy,
+            "variant": spec.strategy_config.variant,
+            "params_json": json.dumps(_plain(spec.strategy_config.params), sort_keys=True),
+            "config_hash": spec.strategy_config.config_hash,
+            "risk_config_hash": spec.risk_limits.config_hash,
+            "execution_config_hash": spec.sim_config.config_hash,
+            "data_manifest_hash": self.data.data_manifest_hash,
+            "data_source": self.data.source,
+            "git_sha": self.git_sha,
+            "split": spec.split,
+            "window": {"start_ms": spec.start_ms, "end_ms": spec.end_ms},
+            "window_utc": {"start": format_utc(spec.start_ms), "end": format_utc(spec.end_ms)},
+            "warmup_bars": spec.warmup_bars,
+            "cost_multiplier": str(spec.cost_multiplier),
+            "purpose": spec.purpose,
+            "status": status,
+            "error": error,
+            "metrics": None if metrics is None else dict(metrics),
+            "python": sys.version.split()[0],
+            "platform": platform.platform(),
+            "artifacts_dir": str(self.out_dir),
+            "registry": "TODO(E-18): move this record into state/trials.db and count it against the H1 budget",
+        }
+
+    def _write_trial(self, status: str, metrics: Mapping[str, object] | None = None, error: str | None = None) -> None:
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(self._trial_record(status, metrics, error), sort_keys=True, indent=2, default=str)
+        (self.out_dir / "trial.json").write_text(text + "\n", encoding="utf-8")
+
+    # ---- run -------------------------------------------------------------------------
+
+    def run(self) -> BacktestResult:
+        spec = self.spec
+        self._guard_test_split()
+        self._created_utc = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self._write_trial("running")  # logged before running (plan D.3 step 7)
+
+        state_dir = self.out_dir / "state"
+        ledger = ApprovalLedger(state_dir / "approvals.db")
+        audit = AuditLog(self.out_dir / "audit.jsonl")
+        registry = spec.registry if spec.registry is not None else SymbolRegistry.load()
+        policy = RiskPolicy(
+            limits=spec.risk_limits,
+            registry=registry,
+            interval_ms=interval_to_ms(spec.interval),
+            realized_vol_baseline=spec.realized_vol_baseline,
+        )
+        engine = RiskEngine(policy, ledger, audit, session_id=self.trial_id, git_sha=self.git_sha)
+        book = PortfolioState(spec.sim_config.initial_equity_usd)
+        store = OmsStore(state_dir / "oms.db")
+        oms = OrderManagementSystem(ledger, store)
+        sim = SimulatedExchange(spec.sim_config, book, oms)
+        oms.attach_adapter(sim)
+        allocator = Allocator(
+            unit_notional_from_config(spec.strategy_config),
+            compounding=spec.sim_config.compounding,
+            initial_equity_usd=spec.sim_config.initial_equity_usd,
+        )
+        regime = RegimeDetector()
+        series: StructureSeries = compute_structure(
+            self.data.bars, engine_config_from_params(spec.strategy_config.params)
+        )
+        result = self.result
+        result.structure_events = tuple(s for s in series.signals if s.close_time_ms >= spec.start_ms)
+        result.config["structure_engine"] = _plain(vars(engine_config_from_params(spec.strategy_config.params)))
+
+        strategy = self.strategy
+        symbol = spec.symbol
+        mark_missing_checks = 0
+        status, error = "completed", None
+        try:
+            for bar in self.data.bars:
+                in_window = bar.open_time_ms >= spec.start_ms
+                mark_bar = self.data.mark_for(bar)
+                if in_window:
+                    sim.on_bar_open(bar)
+                    settlements = self.data.settlements_in(bar.open_time_ms, bar.close_time_ms)
+                    if settlements:
+                        sim.on_settlements(bar, mark_bar, settlements)
+                    sim.on_bar_close(bar, mark_bar)
+                    if mark_bar is None and not book.position(symbol).is_flat:
+                        mark_missing_checks += 1
+                    book.assert_identity()
+                    recon = oms.reconcile(sim.snapshot(), book)
+                    if not recon.consistent:
+                        self._dump_state(book, engine, strategy)
+                        raise StateCorruptionError("; ".join(recon.differences))
+                else:
+                    sim.on_bar_close(bar, mark_bar)
+
+                known = self.data.last_funding_at(bar.close_time_ms)
+                market = MarketState(
+                    bar=bar,
+                    now_ms=bar.close_time_ms,
+                    mark_price=None if mark_bar is None else mark_bar.close,
+                    last_funding_rate=None if known is None else known[0],
+                    last_funding_time_ms=None if known is None else known[1],
+                )
+                label = regime.update(bar)
+                structure = series.last_at(bar.close_time_ms)
+                position = book.position(symbol)
+
+                flattened = False
+                if in_window:
+                    actions = engine.on_bar(book, market)
+                    if actions.flatten_all:
+                        flattened = True
+                        for sym, pos in book.positions.items():
+                            price = book.mark_price(sym) or bar.close
+                            for it in allocator.flatten(bar.close_time_ms, strategy.strategy_id, pos, price):
+                                self._decide(engine, oms, book, market, it, "risk_flatten")
+                    elif actions.position_cap_usd:
+                        for sym, cap in actions.position_cap_usd.items():
+                            exposure = book.exposure_usd(sym)
+                            if exposure > cap:
+                                price = book.mark_price(sym) or bar.close
+                                for it in allocator.reduce(
+                                    bar.close_time_ms, strategy.strategy_id, book.position(sym), price, exposure - cap
+                                ):
+                                    self._decide(engine, oms, book, market, it, "risk_reduce")
+
+                signal = strategy.on_bar(bar, structure, label, position)
+                if in_window:
+                    if signal is not None and not flattened:
+                        for it in allocator.intents(signal, position, bar.close, book.equity_usd):
+                            self._decide(engine, oms, book, market, it, "strategy")
+                    result.per_bar.append(
+                        PerBarRow(
+                            close_time_ms=bar.close_time_ms,
+                            symbol=symbol,
+                            strategy_id=strategy.strategy_id,
+                            regime=label.value,
+                            target_direction="none" if signal is None else signal.target_direction,
+                            position_quantity=position.quantity,
+                            equity_usd=book.equity_usd,
+                        )
+                    )
+                    result.equity.append(
+                        EquityPoint(
+                            close_time_ms=bar.close_time_ms,
+                            equity_usd=book.equity_usd,
+                            cash_usd=book.cash_usd,
+                            unrealized_usd=book.unrealized_pnl_usd,
+                            realized_usd=book.realized_pnl_usd,
+                            fees_usd=book.fees_usd,
+                            funding_usd=book.funding_usd,
+                        )
+                    )
+            result.cancelled_at_end = sim.end_of_data(self.data.bars[-1].close_time_ms)
+        except Exception as exc:
+            status, error = "failed", f"{type(exc).__name__}: {exc}"
+            self._dump_state(book, engine, strategy)
+            raise
+        finally:
+            result.fills = list(sim.stats.fills_log)
+            result.funding = list(sim.stats.funding_log)
+            result.rejected_excess = list(sim.stats.excess_log)
+            result.liquidations = list(sim.stats.liquidation_log)
+            result.status = status
+            result.error = error
+            result.extra = {
+                "closed_trades": book.closed_trades,
+                "halted": engine.halted,
+                "halt_reason": engine.halt_reason,
+                "mark_missing_checks": mark_missing_checks,
+                "ledger_recorded": ledger.count(),
+                "ledger_consumed": ledger.count(consumed=True),
+                "oms_fill_count": oms.fill_count(),
+                "warmup_bars_loaded": sum(1 for b in self.data.bars if b.open_time_ms < spec.start_ms),
+                "invalid_bars_skipped": sum(1 for t in series.skipped_close_times if t >= spec.start_ms),
+            }
+            metrics = result.write(self.out_dir)
+            audit.close()
+            ledger.close()
+            store.close()
+            self._write_trial(status, metrics, error)
+        return result
+
+    def _decide(
+        self,
+        engine: RiskEngine,
+        oms: OrderManagementSystem,
+        book: PortfolioState,
+        market: MarketState,
+        intent: OrderIntent,
+        source: str,
+    ) -> RiskDecision:
+        decision = engine.evaluate(intent, book, market)
+        submitted = False
+        if decision.approved:
+            oms.submit(decision)
+            submitted = True
+        order = decision.approved_order
+        self.result.decisions.append(
+            DecisionRecord(
+                decision_time_ms=intent.decision_time_ms,
+                symbol=intent.symbol,
+                strategy_id=intent.strategy_id,
+                side=intent.side,
+                notional_usd=intent.notional_usd,
+                reduce_only=intent.reduce_only,
+                approved=decision.approved,
+                approved_notional_usd=decision.approved_notional_usd,
+                reasons=decision.reasons,
+                client_order_id=None if order is None else order.client_order_id,
+                nonce=None if order is None else order.nonce,
+                submitted=submitted,
+                source=source,
+            )
+        )
+        return decision
+
+    def _dump_state(self, book: PortfolioState, engine: RiskEngine, strategy: BaseStrategy) -> None:
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        dump = {"book": book.state_dict(), "risk": engine.state_dict(), "strategy": strategy.state_dict()}
+        (self.out_dir / "state_dump.json").write_text(json.dumps(dump, sort_keys=True, indent=2, default=str))
+
+
+# --------------------------------------------------------------------------------------
+# convenience: a complete run from a silver store
+# --------------------------------------------------------------------------------------
+
+
+def run_from_store(
+    store: SilverStore,
+    spec: RunSpec,
+    *,
+    artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
+    hypothesis_path: Path = DEFAULT_HYPOTHESIS_PATH,
+    preregistration_path: Path = DEFAULT_PREREGISTRATION_PATH,
+) -> tuple[Backtest, BacktestResult]:
+    data = load_market_data(store, spec.symbol, spec.interval, spec.start_ms, spec.end_ms, spec.warmup_bars)
+    bt = Backtest(
+        spec,
+        data,
+        artifacts_dir=artifacts_dir,
+        hypothesis_path=hypothesis_path,
+        preregistration_path=preregistration_path,
+        splits=store.splits,
+    )
+    return bt, bt.run()
+
+
+def default_risk_limits(path: Path = DEFAULT_RISK_CONFIG_PATH) -> RiskLimits:
+    return load_risk_limits(path)
+
+
+def window_for_split(splits: Splits, split: str) -> tuple[int, int]:
+    s = splits.get(split)
+    return s.start_ms, s.end_ms
+
+
+def has_position(book: PortfolioState, symbol: str) -> bool:
+    return book.position(symbol).quantity != ZERO
+
+
+__all__ = [
+    "DEFAULT_ARTIFACTS_DIR",
+    "DEFAULT_WARMUP_BARS",
+    "Backtest",
+    "HarnessError",
+    "MarketData",
+    "RunSpec",
+    "Sequence",
+    "data_manifest_hash",
+    "default_risk_limits",
+    "git_sha",
+    "load_market_data",
+    "new_trial_id",
+    "run_from_store",
+    "window_for_split",
+]

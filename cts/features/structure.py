@@ -27,6 +27,15 @@ Prices
 The engine works in ``float``; levels are converted back with
 ``Decimal(repr(x))`` (shortest round-tripping text), so a level equal to a bar's
 ``low``/``high`` compares equal to that bar's Decimal price.
+
+Invalid bars
+------------
+A bar flagged ``invalid_ohlc`` (retained by the silver layer, never edited,
+plan F.4) has no usable high/low/close, and the engine refuses such input. The
+adapter treats it like a **missing** bar (plan D.4: state advances only on real
+bars): it is left out of the engine's input and can carry no signal; its close
+times are listed in :attr:`StructureSeries.skipped_close_times`. Real BTCUSDT
+data has no such bar (docs/DATA_NOTES.md); the committed sample ZIP does.
 """
 
 from __future__ import annotations
@@ -102,6 +111,7 @@ class StructureSeries:
     by_close_time: Mapping[int, tuple[StructureSignal, ...]]
     final_leg: int
     final_protect_level: Decimal | None
+    skipped_close_times: tuple[int, ...] = ()
 
     def at(self, close_time_ms: int) -> tuple[StructureSignal, ...]:
         """All signals emitted at the close of the bar closing at ``close_time_ms`` (empty when none)."""
@@ -206,12 +216,27 @@ def series_from_result(result: SimulationResult, bars: Sequence[Bar], symbol: st
 def compute_structure(bars: Sequence[Bar], config: EngineConfig | None = None) -> StructureSeries:
     """Run the batch engine once over ``bars`` and emit every event at its own bar's close."""
     symbol = _validate_stream(bars)
+    valid = [b for b in bars if b.quality_flag != "invalid_ohlc"]
+    skipped = tuple(b.close_time_ms for b in bars if b.quality_flag == "invalid_ohlc")
+    if not valid:
+        raise StructureError("every bar is invalid_ohlc")
     engine = BosChochEngine(config or EngineConfig())
     try:
-        result = engine.run(bars_to_frame(bars))
+        result = engine.run(bars_to_frame(valid))
     except ValueError as exc:  # engine input validation (NaN, high < low, close outside range)
         raise StructureError(f"engine rejected the bar stream: {exc}") from exc
-    return series_from_result(result, bars, symbol)
+    series = series_from_result(result, valid, symbol)
+    if not skipped:
+        return series
+    return StructureSeries(
+        symbol=series.symbol,
+        close_times=tuple(b.close_time_ms for b in bars),
+        signals=series.signals,
+        by_close_time=series.by_close_time,
+        final_leg=series.final_leg,
+        final_protect_level=series.final_protect_level,
+        skipped_close_times=skipped,
+    )
 
 
 __all__ = [

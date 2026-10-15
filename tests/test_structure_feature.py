@@ -170,8 +170,23 @@ def test_stream_validation() -> None:
         num_trades=1,
         quality_flag="invalid_ohlc",
     )
-    with pytest.raises(StructureError, match="engine rejected"):
-        compute_structure([bad, bars[1]])
+    with pytest.raises(StructureError, match="every bar is invalid"):
+        compute_structure([bad])
+    # an invalid bar is skipped like a missing bar: the series equals the one on the valid bars
+    with_bad = compute_structure(
+        [
+            *bars[:10],
+            Bar(**{**_fields(bad), "open_time_ms": bars[10].open_time_ms, "close_time_ms": bars[10].close_time_ms}),
+            *bars[11:],
+        ]
+    )
+    without = compute_structure([*bars[:10], *bars[11:]])
+    assert with_bad.signals == without.signals and with_bad.skipped_close_times == (bars[10].close_time_ms,)
+    assert with_bad.at(bars[10].close_time_ms) == ()
+
+
+def _fields(bar: Bar) -> dict[str, object]:
+    return {f.name: getattr(bar, f.name) for f in dataclasses.fields(bar)}
 
 
 def test_bars_to_frame_columns() -> None:

@@ -1,0 +1,70 @@
+"""Run the full harness on in-memory synthetic data (no silver store, no network)."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from decimal import Decimal
+from pathlib import Path
+
+from cts.backtest.harness import Backtest, MarketData, RunSpec
+from cts.backtest.result import BacktestResult
+from cts.config.loader import RiskLimits, StrategyConfig, load_risk_limits
+from cts.core.types import Bar
+from cts.execution.sim import SimConfig
+from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
+from cts.strategies.catalog import load_strategy
+
+RATE = Decimal("0.0001")
+SETTLE_EVERY = 8
+
+
+def synthetic_market(bars: Sequence[Bar], *, rate: Decimal = RATE, mark: bool = True) -> MarketData:
+    """Mark bars equal to the klines, one settlement every eight bars (5 ms after the open, like the data)."""
+    funding = tuple((b.open_time_ms + 5, rate) for i, b in enumerate(bars) if i % SETTLE_EVERY == 0)
+    return MarketData(
+        symbol=bars[0].symbol,
+        interval="1h",
+        bars=tuple(bars),
+        mark_by_open={b.open_time_ms: b for b in bars} if mark else {},
+        funding=funding,
+        data_manifest_hash="synthetic",
+        source="synthetic",
+    )
+
+
+def make_spec(
+    bars: Sequence[Bar],
+    *,
+    strategy: str = "bos_choch",
+    variant: str | None = "leg_following",
+    start_index: int = 0,
+    end_index: int | None = None,
+    risk_limits: RiskLimits | None = None,
+    sim_config: SimConfig | None = None,
+    trial_id: str = "synthetic-run",
+    strategy_config: StrategyConfig | None = None,
+) -> RunSpec:
+    cfg = strategy_config if strategy_config is not None else load_strategy(strategy, variant)
+    last = bars[-1] if end_index is None else bars[end_index]
+    return RunSpec(
+        strategy_config=cfg,
+        risk_limits=risk_limits if risk_limits is not None else load_risk_limits(DEFAULT_RISK_CONFIG_PATH),
+        sim_config=sim_config if sim_config is not None else SimConfig(),
+        symbol=bars[0].symbol,
+        interval="1h",
+        start_ms=bars[start_index].open_time_ms,
+        end_ms=last.close_time_ms,
+        split="synthetic",
+        warmup_bars=start_index,
+        purpose="test",
+        trial_id=trial_id,
+    )
+
+
+def run_synthetic(
+    tmp_path: Path, bars: Sequence[Bar], *, data: MarketData | None = None, **spec_kw: object
+) -> tuple[Backtest, BacktestResult]:
+    spec = make_spec(bars, **spec_kw)  # type: ignore[arg-type]
+    market = data if data is not None else synthetic_market(bars)
+    bt = Backtest(spec, market, artifacts_dir=tmp_path / "artifacts")
+    return bt, bt.run()
