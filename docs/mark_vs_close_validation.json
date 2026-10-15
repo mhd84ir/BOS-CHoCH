@@ -1,0 +1,95 @@
+{
+  "symbol": "BTCUSDT",
+  "interval": "1h",
+  "window": [
+    "2024-02-01T00:00:00.000Z",
+    "2025-05-31T23:59:59.999Z"
+  ],
+  "settlements": 1458,
+  "settlement_intervals_ms": [
+    28799985,
+    28799986,
+    28799987,
+    28799990,
+    28799991,
+    28799992,
+    28799993,
+    28799994,
+    28799995,
+    28799996,
+    28799997,
+    28799998,
+    28799999,
+    28800000,
+    28800001,
+    28800002,
+    28800003,
+    28800004,
+    28800005,
+    28800006,
+    28800007,
+    28800008,
+    28800009,
+    28800010,
+    28800013,
+    28800015
+  ],
+  "settlement_offset_in_bar_ms": {
+    "min": 0,
+    "max": 15
+  },
+  "kline_bars": 11665,
+  "mark_bars": 11665,
+  "settlements_without_kline_bar": 0,
+  "settlements_without_mark_bar": 0,
+  "settlements_without_mark_bar_utc": [],
+  "settlements_on_flagged_kline": 0,
+  "mark_range_outside_kline": 182,
+  "mark_open_vs_prev_close": {
+    "n": 1458,
+    "mean_bp": 0.077,
+    "median_bp": 0.0,
+    "sd_bp": 0.776,
+    "p05_bp": -1.15,
+    "p95_bp": 1.302,
+    "abs_median_bp": 0.151,
+    "abs_p95_bp": 1.756,
+    "abs_p99_bp": 2.765,
+    "abs_max_bp": 4.933
+  },
+  "mark_close_vs_close": {
+    "n": 1458,
+    "mean_bp": 0.126,
+    "median_bp": 0.01,
+    "sd_bp": 0.939,
+    "p05_bp": -1.405,
+    "p95_bp": 1.612,
+    "abs_median_bp": 0.283,
+    "abs_p95_bp": 2.106,
+    "abs_p99_bp": 3.29,
+    "abs_max_bp": 5.532
+  },
+  "largest_mark_open_vs_prev_close": [
+    {
+      "utc": "2024-03-16T00:00:00.000Z",
+      "abs_bp": 4.93
+    },
+    {
+      "utc": "2025-01-20T08:00:00.009Z",
+      "abs_bp": 4.66
+    },
+    {
+      "utc": "2025-02-25T08:00:00.000Z",
+      "abs_bp": 4.16
+    },
+    {
+      "utc": "2024-03-06T08:00:00.001Z",
+      "abs_bp": 3.89
+    },
+    {
+      "utc": "2024-08-06T00:00:00.000Z",
+      "abs_bp": 3.86
+    }
+  ],
+  "split": "validation"
+}

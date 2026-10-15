@@ -1,11 +1,12 @@
-# Simulator / research outputs
-output/
-data/
-state/
-artifacts/
+# Simulator / research outputs (anchored to the repository root: cts/data is a package)
+/output/
+/data/
+/state/
+/artifacts/
 
 # Secrets and local state
 .env*
+!.env.example
 *.db
 
 # Python

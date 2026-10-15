@@ -1,0 +1,14 @@
+{
+  "symbol": "BTCUSDT",
+  "interval": "1h",
+  "basis": "plan G.3 / E-10 and docs/HYPOTHESIS.md section 6: chronological 60/20/20, fixed before any experiment; adjust only before any experiment runs",
+  "splits": {
+    "train": {"start": "2020-02-01T00:00:00.000Z", "end": "2024-01-31T23:59:59.999Z", "role": "history and lookback only; nothing is fitted in Phase 1"},
+    "validation": {"start": "2024-02-01T00:00:00.000Z", "end": "2025-05-31T23:59:59.999Z", "role": "decision split; every acceptance criterion is evaluated here"},
+    "test": {"start": "2025-06-01T00:00:00.000Z", "end": "2026-10-15T23:59:59.999Z", "role": "confirmation only; opened exactly once for one configuration (HYPOTHESIS.md section 6)"}
+  },
+  "test_split_lock": {
+    "stage_le_4": "the loader refuses any window intersecting the test split unless unlock_test is set and docs/HYPOTHESIS.md exists",
+    "stage_5": "additionally the committed hash of docs/HYPOTHESIS.md must equal config/preregistration.json; the test partition moves to data/silver_test/"
+  }
+}

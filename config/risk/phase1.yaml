@@ -1,0 +1,13 @@
+# Phase 1 risk limits (plan H.3, provisional values; docs/HYPOTHESIS.md §7).
+# Every key is mandatory: cts.config.loader.load_risk_limits refuses an undefined limit.
+# Calibration (plan H.4) happens after Gate C and produces a new, hashed file.
+limits:
+  max_position_notional_usd: 5000     # 5 x unit notional
+  max_order_notional_usd: 1000        # = unit notional
+  min_order_notional_usd: 100         # exchange minimum (50 USDT for BTCUSDT) x 2
+  max_leverage: 1.0                   # gross notional / equity
+  max_daily_loss_pct: 3.0             # of start-of-day equity; no new exposure until next UTC day
+  drawdown_halt_pct: 15.0             # from rolling peak; flatten + HALTED
+  max_funding_rate_abs: 0.003         # per settlement, for opening same-direction exposure
+  max_realized_vol_multiple: 3.0      # trailing 24-bar realized vol / validation-period mean
+  stale_bar_intervals: 2              # no new orders when the last bar is older than this

@@ -1,0 +1,191 @@
+"""Splits and the locked test partition (plan task E-10; docs/HYPOTHESIS.md §6).
+
+Tests named by the plan: loading the test split without the unlock raises; a hash mismatch raises
+(the Stage 5 rule, already implemented behind ``require_hash``).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import polars as pl
+import pytest
+
+from cts.backtest.splits import (
+    DEFAULT_HYPOTHESIS_PATH,
+    DEFAULT_PREREGISTRATION_PATH,
+    DEFAULT_SPLITS_PATH,
+    LockedTestSplitError,
+    Split,
+    Splits,
+    SplitsError,
+    check_test_unlock,
+    hypothesis_sha256,
+    recorded_hypothesis_sha256,
+)
+from cts.core.time import parse_utc
+from cts.data.binance_vision import Dataset, read_zip_csv
+from cts.data.bronze import funding_to_bronze, klines_to_bronze
+from cts.data.loader import SilverStore
+from cts.data.silver import build_silver_funding, build_silver_klines, write_silver_by_month
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "vision"
+ROOT = Path(__file__).resolve().parent.parent
+
+TRAIN = ("2020-02-01T00:00:00.000Z", "2024-01-31T23:59:59.999Z")
+VALIDATION = ("2024-02-01T00:00:00.000Z", "2025-05-31T23:59:59.999Z")
+TEST = ("2025-06-01T00:00:00.000Z", "2026-10-15T23:59:59.999Z")
+
+
+class TestSplitsFile:
+    def test_boundaries_match_the_pre_registration(self) -> None:
+        s = Splits.load()
+        assert s.source_path == DEFAULT_SPLITS_PATH and s.symbol == "BTCUSDT" and s.interval == "1h"
+        assert (s.train.start_utc, s.train.end_utc) == TRAIN
+        assert (s.validation.start_utc, s.validation.end_utc) == VALIDATION
+        assert (s.test.start_utc, s.test.end_utc) == TEST
+        hypothesis = DEFAULT_HYPOTHESIS_PATH.read_text()
+        for iso in (*TRAIN, *VALIDATION, *TEST):
+            date, time = iso.split("T")
+            assert f"{date} {time[:-1]}" in hypothesis, f"{iso} is not the boundary written in HYPOTHESIS.md §6"
+
+    def test_contiguous_ordered_and_roles(self) -> None:
+        s = Splits.load()
+        assert s.train.end_ms + 1 == s.validation.start_ms and s.validation.end_ms + 1 == s.test.start_ms
+        assert s.get("validation") is s.validation and [x.name for x in s.all] == ["train", "validation", "test"]
+        assert "decision" in s.validation.role and "once" in s.test.role
+        with pytest.raises(SplitsError):
+            s.get("holdout")
+
+    def test_overlap_queries(self) -> None:
+        s = Splits.load()
+        v_end, t_start = s.validation.end_ms, s.test.start_ms
+        assert s.overlapping(parse_utc("2024-06-01"), parse_utc("2024-06-30")) == ("validation",)
+        assert s.overlapping(v_end - 10, t_start + 10) == ("validation", "test")
+        assert s.touches_test(t_start, t_start) and not s.touches_test(v_end, v_end)
+        assert s.touches_test(parse_utc("2020-01-01"), parse_utc("2030-01-01"))
+        assert s.test.contains(parse_utc("2026-01-01")) and not s.train.contains(parse_utc("2026-01-01"))
+        assert s.overlapping(parse_utc("2019-01-01"), parse_utc("2019-12-31")) == ()
+
+    def test_malformed_files(self, tmp_path: Path) -> None:
+        raw = json.loads(DEFAULT_SPLITS_PATH.read_text())
+        raw["splits"]["validation"]["start"] = "2024-02-02T00:00:00.000Z"  # leaves a one-day hole
+        bad = tmp_path / "splits.json"
+        bad.write_text(json.dumps(raw))
+        with pytest.raises(SplitsError, match="contiguous"):
+            Splits.load(bad)
+        del raw["splits"]["test"]
+        bad.write_text(json.dumps(raw))
+        with pytest.raises(SplitsError, match="test"):
+            Splits.load(bad)
+        bad.write_text("[]")
+        with pytest.raises(SplitsError):
+            Splits.load(bad)
+        with pytest.raises(SplitsError, match="cannot read"):
+            Splits.load(tmp_path / "missing.json")
+        with pytest.raises(SplitsError):
+            Split("train", 10, 10)
+        with pytest.raises(SplitsError):
+            Split("other", 0, 10)
+
+
+class TestUnlockRule:
+    def test_locked_without_flag(self) -> None:
+        with pytest.raises(LockedTestSplitError, match="locked"):
+            check_test_unlock(False)
+
+    def test_unlock_requires_the_hypothesis_document(self, tmp_path: Path) -> None:
+        with pytest.raises(LockedTestSplitError, match="pre-registration document"):
+            check_test_unlock(True, tmp_path / "HYPOTHESIS.md")
+        check_test_unlock(True)  # committed document exists: Stage <= 4 unlock passes
+
+    def test_hash_mismatch_raises(self, tmp_path: Path) -> None:
+        record = tmp_path / "preregistration.json"
+        record.write_text(json.dumps({"sha256": "0" * 64}))
+        with pytest.raises(LockedTestSplitError, match="edited after registration"):
+            check_test_unlock(True, require_hash=True, record_path=record)
+        record.write_text(json.dumps({"sha256": "short"}))
+        with pytest.raises(LockedTestSplitError, match="no valid sha256"):
+            check_test_unlock(True, require_hash=True, record_path=record)
+        with pytest.raises(LockedTestSplitError, match="unreadable"):
+            check_test_unlock(True, require_hash=True, record_path=tmp_path / "none.json")
+        check_test_unlock(True, require_hash=True)  # the committed document still matches its record
+
+    def test_hypothesis_document_is_unchanged_since_registration(self) -> None:
+        """Guards the change-control rule of HYPOTHESIS.md: any edit changes the hash and fails here."""
+        record = json.loads(DEFAULT_PREREGISTRATION_PATH.read_text())
+        assert record["document"] == "docs/HYPOTHESIS.md" and record["hypothesis_family"] == "H1"
+        assert hypothesis_sha256() == recorded_hypothesis_sha256() == record["sha256"]
+
+
+@pytest.fixture
+def test_period_store(tmp_path: Path) -> SilverStore:
+    """Silver data inside the test split: the 2025-03 sample shifted forward so that it starts on 2025-06-01."""
+    payload = read_zip_csv(FIXTURES / "BTCUSDT-1h-2025-03.zip")
+    bronze = klines_to_bronze(payload, symbol="BTCUSDT", dataset=Dataset.KLINES, interval="1h", ingested_utc="t")
+    shift = parse_utc("2025-06-01") - parse_utc("2025-03-01")
+    bronze = bronze.with_columns(pl.col("open_time_ms") + shift, pl.col("close_time_ms") + shift)
+    silver = build_silver_klines(bronze, interval="1h")
+    write_silver_by_month(silver, tmp_path / "data", symbol="BTCUSDT", dataset=Dataset.KLINES, interval="1h")
+    funding = build_silver_funding(
+        funding_to_bronze(
+            read_zip_csv(FIXTURES / "BTCUSDT-fundingRate-2026-09.zip"), symbol="BTCUSDT", ingested_utc="t"
+        )
+    )
+    write_silver_by_month(funding, tmp_path / "data", symbol="BTCUSDT", dataset=Dataset.FUNDING_RATE, interval=None)
+    return SilverStore(tmp_path / "data")
+
+
+class TestLoaderLock:
+    JUNE_START, JUNE_END = parse_utc("2025-06-01"), parse_utc("2025-06-02T15:59:59.999Z")
+
+    def test_loading_test_split_without_unlock_raises(self, test_period_store: SilverStore) -> None:
+        with pytest.raises(LockedTestSplitError):
+            test_period_store.bars("BTCUSDT", "1h", self.JUNE_START, self.JUNE_END)
+        with pytest.raises(LockedTestSplitError):
+            test_period_store.split_bars("BTCUSDT", "1h", "test")
+        with pytest.raises(LockedTestSplitError):
+            test_period_store.funding("BTCUSDT", parse_utc("2026-09-01"), parse_utc("2026-09-30T23:59:59.999Z"))
+        with pytest.raises(LockedTestSplitError):
+            test_period_store.funding_schedule(
+                "BTCUSDT", parse_utc("2026-09-01"), parse_utc("2026-09-30T23:59:59.999Z")
+            )
+
+    def test_window_straddling_validation_and_test_is_locked(self, test_period_store: SilverStore) -> None:
+        with pytest.raises(LockedTestSplitError):
+            test_period_store.bars("BTCUSDT", "1h", parse_utc("2025-05-31"), self.JUNE_END)
+
+    def test_validation_and_train_windows_are_not_locked(self, test_period_store: SilverStore) -> None:
+        # no bars exist there in this fixture store, but the lock must not fire
+        assert (
+            test_period_store.bars("BTCUSDT", "1h", parse_utc("2025-05-01"), parse_utc("2025-05-31T23:59:59.999Z"))
+            == []
+        )
+        assert test_period_store.split_bars("BTCUSDT", "1h", "validation") == []
+        assert test_period_store.split_bars("BTCUSDT", "1h", "train") == []
+
+    def test_unlock_with_document_serves_the_test_split(self, test_period_store: SilverStore) -> None:
+        unlocked = SilverStore(test_period_store.data_dir, unlock_test=True)
+        bars = unlocked.bars("BTCUSDT", "1h", self.JUNE_START, self.JUNE_END)
+        assert len(bars) == 38 and bars[0].open_time_ms == self.JUNE_START
+        assert (
+            len(unlocked.funding_schedule("BTCUSDT", parse_utc("2026-09-01"), parse_utc("2026-09-30T23:59:59.999Z")))
+            == 13
+        )
+
+    def test_unlock_without_document_or_with_hash_mismatch_stays_locked(
+        self, test_period_store: SilverStore, tmp_path: Path
+    ) -> None:
+        no_doc = SilverStore(test_period_store.data_dir, unlock_test=True, hypothesis_path=tmp_path / "HYPOTHESIS.md")
+        with pytest.raises(LockedTestSplitError):
+            no_doc.bars("BTCUSDT", "1h", self.JUNE_START, self.JUNE_END)
+        record = tmp_path / "preregistration.json"
+        record.write_text(json.dumps({"sha256": "f" * 64}))
+        stage5 = SilverStore(
+            test_period_store.data_dir, unlock_test=True, require_hypothesis_hash=True, preregistration_path=record
+        )
+        with pytest.raises(LockedTestSplitError, match="edited after registration"):
+            stage5.bars("BTCUSDT", "1h", self.JUNE_START, self.JUNE_END)
+        stage5_ok = SilverStore(test_period_store.data_dir, unlock_test=True, require_hypothesis_hash=True)
+        assert len(stage5_ok.bars("BTCUSDT", "1h", self.JUNE_START, self.JUNE_END)) == 38
