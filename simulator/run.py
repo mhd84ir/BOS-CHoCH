@@ -8,7 +8,6 @@ import webbrowser
 from pathlib import Path
 
 import pandas as pd
-import yfinance as yf
 
 from simulator.engine import LEG_NAMES, BosChochEngine, EngineConfig, SimulationResult
 from simulator.html_report import render_html
@@ -44,6 +43,8 @@ def load_yfinance(symbol: str, interval: str, bars: int) -> pd.DataFrame:
         "1d": "5y",
     }
     period = period_map.get(interval, "730d")
+    import yfinance as yf  # optional extra `indicator-cli`; only the live-download path needs it
+
     raw = yf.download(symbol, interval=interval, period=period, progress=False, auto_adjust=True)
     if raw.empty:
         raise RuntimeError(f"No data returned for {symbol} ({interval})")
@@ -128,6 +129,12 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    zone_events_path = out_dir / "zone_events.json"
+    zone_events_path.write_text(
+        json.dumps([ze.to_dict() for ze in result.zone_events], indent=2),
+        encoding="utf-8",
+    )
+
     chart_path = out_dir / "chart.png"
     render_chart(df, result.events, chart_path, title=f"BOS / CHoCH — {source}")
 
@@ -140,7 +147,9 @@ def main() -> None:
 
     print(f"Bars processed: {len(df)}")
     print(f"Events: {len(result.events)}")
+    print(f"Zone violations: {len(result.zone_events)}")
     print(f"Wrote {events_path}")
+    print(f"Wrote {zone_events_path}")
     print(f"Wrote {chart_path}")
     print(f"Wrote {html_path}")
     print(f"Wrote {report_path}")
