@@ -28,6 +28,7 @@ import io
 import re
 import sqlite3
 import ssl
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -348,6 +349,23 @@ def local_paths(file: VisionFile, raw_dir: Path) -> tuple[Path, Path]:
     return zip_path, zip_path.with_name(file.filename + ".CHECKSUM")
 
 
+Sleeper = Callable[[float], None]
+
+
+def _fetch_with_retry(fetch: Fetcher, url: str, retries: int, sleep: Sleeper) -> bytes | None:
+    """Call ``fetch`` up to ``retries`` times on transport errors (1 s, 2 s, 4 s … backoff); re-raise the last one."""
+    delay = 1.0
+    for attempt in range(1, max(1, retries) + 1):
+        try:
+            return fetch(url)
+        except VisionError:
+            if attempt >= max(1, retries):
+                raise
+            sleep(delay)
+            delay *= 2
+    raise AssertionError("unreachable")
+
+
 def download(
     file: VisionFile,
     raw_dir: str | Path,
@@ -355,15 +373,38 @@ def download(
     fetch: Fetcher = http_fetch,
     retries: int = 3,
     force: bool = False,
+    sleep: Sleeper = time.sleep,
 ) -> DownloadResult:
     """Fetch ``file`` and its ``.CHECKSUM``; write only a verified ZIP; record the outcome in the manifest.
 
     * ``ok``: checksum verified (from a previous run when the local copy still verifies, unless ``force``).
     * ``missing``: the object does not exist (404), e.g. the current month's monthly file.
-    * ``failed``: checksum mismatch ``retries`` times, or a ZIP published without a ``.CHECKSUM``.
+    * ``failed``: checksum mismatch ``retries`` times, a ZIP published without a ``.CHECKSUM``, or a
+      transport error that persisted through ``retries`` attempts with exponential backoff (a single
+      file never aborts a whole backfill; the manifest records the reason and a later run retries it).
     """
     raw_dir = Path(raw_dir)
     zip_path, chk_path = local_paths(file, raw_dir)
+    try:
+        return _download(file, zip_path, chk_path, manifest, fetch, retries, force, sleep)
+    except VisionError as exc:
+        note = f"transport error after {max(1, retries)} attempts: {exc}"
+        manifest.upsert(
+            ManifestEntry(file.file_id, file.url, None, 0, None, utc_now_iso(), STATUS_FAILED, retries, note)
+        )
+        return DownloadResult(file, STATUS_FAILED, None, None, 0, max(1, retries), False, note)
+
+
+def _download(
+    file: VisionFile,
+    zip_path: Path,
+    chk_path: Path,
+    manifest: Manifest,
+    fetch: Fetcher,
+    retries: int,
+    force: bool,
+    sleep: Sleeper,
+) -> DownloadResult:
 
     if not force and zip_path.is_file() and chk_path.is_file():
         data = zip_path.read_bytes()
@@ -377,9 +418,9 @@ def download(
             )
             return DownloadResult(file, STATUS_OK, zip_path, digest, len(data), 0, True, "cached")
 
-    chk_text_bytes = fetch(file.checksum_url)
+    chk_text_bytes = _fetch_with_retry(fetch, file.checksum_url, retries, sleep)
     if chk_text_bytes is None:
-        probe = fetch(file.url)
+        probe = _fetch_with_retry(fetch, file.url, retries, sleep)
         if probe is None:
             manifest.upsert(
                 ManifestEntry(file.file_id, file.url, None, 0, None, utc_now_iso(), STATUS_MISSING, 1, "404")
@@ -396,7 +437,7 @@ def download(
     last_size = 0
     while attempts < max(1, retries):
         attempts += 1
-        body = fetch(file.url)
+        body = _fetch_with_retry(fetch, file.url, retries, sleep)
         if body is None:
             manifest.upsert(
                 ManifestEntry(file.file_id, file.url, None, 0, None, utc_now_iso(), STATUS_MISSING, attempts, "404")
@@ -485,6 +526,7 @@ __all__ = [
     "Fetcher",
     "LocalFetcher",
     "Manifest",
+    "Sleeper",
     "ManifestEntry",
     "VisionError",
     "VisionFile",

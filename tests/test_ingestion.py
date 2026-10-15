@@ -175,6 +175,48 @@ class TestDownload:
             assert second.status == STATUS_OK and not second.from_cache
             assert first.path.read_bytes() == (FIXTURES / KLINES_2020).read_bytes()
 
+    def test_transient_transport_errors_are_retried_with_backoff(self, tmp_path: Path) -> None:
+        inner = LocalFetcher(FIXTURES)
+        failures = {"left": 2}
+        slept: list[float] = []
+
+        def flaky(url: str) -> bytes | None:
+            if failures["left"] > 0:
+                failures["left"] -= 1
+                raise VisionError(f"connection reset while fetching {url}")
+            return inner(url)
+
+        with Manifest(tmp_path / "manifest.db") as manifest:
+            res = download(
+                monthly_file("BTCUSDT", Dataset.KLINES, "1h", "2020-02"),
+                tmp_path / "raw",
+                manifest,
+                flaky,
+                sleep=slept.append,
+            )
+            assert res.status == STATUS_OK and res.path is not None and res.path.is_file()
+            assert slept == [1.0, 2.0], "exponential backoff between attempts"
+
+    def test_persistent_transport_error_is_failed_not_fatal(self, tmp_path: Path) -> None:
+        slept: list[float] = []
+
+        def dead(url: str) -> bytes | None:
+            raise VisionError("connection reset by peer")
+
+        with Manifest(tmp_path / "manifest.db") as manifest:
+            res = download(
+                monthly_file("BTCUSDT", Dataset.KLINES, "1h", "2020-02"),
+                tmp_path / "raw",
+                manifest,
+                dead,
+                retries=3,
+                sleep=slept.append,
+            )
+            assert res.status == STATUS_FAILED and res.path is None and "transport error" in res.note
+            entry = manifest.get(res.file.file_id)
+            assert entry is not None and entry.status == STATUS_FAILED and "connection reset" in entry.note
+        assert slept == [1.0, 2.0] and not (tmp_path / "raw").exists()
+
     def test_manifest_hash_is_order_independent(self) -> None:
         a, b = sha256_hex(b"a"), sha256_hex(b"b")
         assert Manifest.data_manifest_hash([a, b]) == Manifest.data_manifest_hash([b, a, a])
