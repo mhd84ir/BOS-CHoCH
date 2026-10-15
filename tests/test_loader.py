@@ -141,7 +141,7 @@ class TestLoader:
         with pytest.raises(DataIntegrityError, match="no silver data"):
             store.bars("ETHUSDT", "1h", MARCH_START, MARCH_END)
         with pytest.raises(DataIntegrityError):
-            SilverStore(tmp_path).funding("BTCUSDT", 0, 10**13)
+            SilverStore(tmp_path).funding("BTCUSDT", MARCH_START, MARCH_END)
 
     def test_corrupted_silver_is_refused(self, backfilled: tuple[SilverStore, dict[str, Any]], tmp_path: Path) -> None:
         store, _ = backfilled
@@ -159,7 +159,7 @@ class TestLoader:
         schedule = store.funding_schedule("BTCUSDT", 1_788_220_800_000, 1_790_899_199_999)
         assert len(schedule) == 13 and schedule.settlements_ms[0] == 1_788_220_800_005
         assert set(schedule.intervals_ms()) >= {14_400_000, 28_800_000}
-        assert store.funding("BTCUSDT", 0, 10**13, include_duplicates=True).height == 14
+        assert store.funding("BTCUSDT", 1_788_220_800_000, 1_790_899_199_999, include_duplicates=True).height == 14
 
     def test_frame_to_bars_rejects_nulls(self) -> None:
         df = pl.DataFrame(

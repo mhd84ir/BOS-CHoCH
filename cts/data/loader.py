@@ -10,6 +10,10 @@ ever synthesised (plan F.4 item 5).
 A window is ``[start_ms, end_ms]`` on the bar itself: a bar is returned only
 when ``open_time_ms >= start_ms`` and ``close_time_ms <= end_ms``, so the
 loader never returns a bar that closes after the caller's clock (plan F.6).
+
+Every window is checked against the symbol registry first (plan E-09b): an
+unknown symbol or a window reaching outside the symbol's listed window raises
+instead of silently clipping.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from cts.core.time import FundingSchedule
 from cts.core.types import Bar
 from cts.data.binance_vision import Dataset
 from cts.data.bronze import layer_dir
+from cts.data.symbol_registry import SymbolRegistry
 
 
 class DataIntegrityError(RuntimeError):
@@ -31,10 +36,11 @@ class DataIntegrityError(RuntimeError):
 
 
 class SilverStore:
-    """Access to the silver layer under ``data_dir``."""
+    """Access to the silver layer under ``data_dir``, gated by the symbol registry."""
 
-    def __init__(self, data_dir: str | Path) -> None:
+    def __init__(self, data_dir: str | Path, registry: SymbolRegistry | None = None) -> None:
         self.data_dir = Path(data_dir)
+        self.registry = registry if registry is not None else SymbolRegistry.load()
 
     # ---- layout -----------------------------------------------------------------------
 
@@ -72,6 +78,7 @@ class SilverStore:
         """Silver rows of bars lying inside ``[start_ms, end_ms]``, strictly ordered and unique."""
         if end_ms < start_ms:
             raise ValueError("end_ms must be >= start_ms")
+        self.registry.require_listed_window(symbol, start_ms, end_ms)
         lf = self.scan(symbol, dataset, interval).filter(
             (pl.col("open_time_ms") >= start_ms) & (pl.col("close_time_ms") <= end_ms)
         )
@@ -98,6 +105,7 @@ class SilverStore:
     def funding(self, symbol: str, start_ms: int, end_ms: int, *, include_duplicates: bool = False) -> pl.DataFrame:
         if end_ms < start_ms:
             raise ValueError("end_ms must be >= start_ms")
+        self.registry.require_listed_window(symbol, start_ms, end_ms)
         lf = self.scan(symbol, Dataset.FUNDING_RATE, None).filter(
             (pl.col("funding_time_ms") >= start_ms) & (pl.col("funding_time_ms") <= end_ms)
         )

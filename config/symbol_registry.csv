@@ -1,0 +1,3 @@
+symbol,exchange,listed_from_ms,delisted_after_ms,contract_multiplier,rename_history,source
+BTCUSDT,binance_futures_um,1567965300000,,1,,"fapi/v1/exchangeInfo onboardDate=1567965300000 (2019-09-08T17:55:00Z), contractType PERPETUAL, fetched 2026-10-15; Vision monthly klines/markPriceKlines/fundingRate exist from 2020-01"
+ETHUSDT,binance_futures_um,1574840700000,,1,,"fapi/v1/exchangeInfo onboardDate=1574840700000 (2019-11-27T07:45:00Z), contractType PERPETUAL, fetched 2026-10-15; Vision monthly klines exist from 2020-01"
