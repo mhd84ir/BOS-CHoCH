@@ -155,7 +155,8 @@ class TestLoader:
             SilverStore(tmp_path).bars("BTCUSDT", "1h", MARCH_START, MARCH_END)
 
     def test_funding_schedule_is_read_from_data(self, backfilled: tuple[SilverStore, dict[str, Any]]) -> None:
-        store, _ = backfilled
+        locked, _ = backfilled
+        store = SilverStore(locked.data_dir, unlock_test=True)  # 2026-09 lies in the test split (see test_splits.py)
         schedule = store.funding_schedule("BTCUSDT", 1_788_220_800_000, 1_790_899_199_999)
         assert len(schedule) == 13 and schedule.settlements_ms[0] == 1_788_220_800_005
         assert set(schedule.intervals_ms()) >= {14_400_000, 28_800_000}

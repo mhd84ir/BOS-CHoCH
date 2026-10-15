@@ -13,7 +13,10 @@ loader never returns a bar that closes after the caller's clock (plan F.6).
 
 Every window is checked against the symbol registry first (plan E-09b): an
 unknown symbol or a window reaching outside the symbol's listed window raises
-instead of silently clipping.
+instead of silently clipping. Then the split lock (plan E-10): a window that
+intersects the test split raises :class:`~cts.backtest.splits.LockedTestSplitError`
+unless the store was built with ``unlock_test=True`` and ``docs/HYPOTHESIS.md``
+exists (Stage 5 adds the pre-registration hash check, ``require_hypothesis_hash``).
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from pathlib import Path
 
 import polars as pl
 
+from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION_PATH, Splits, check_test_unlock
 from cts.core.time import FundingSchedule
 from cts.core.types import Bar
 from cts.data.binance_vision import Dataset
@@ -36,11 +40,39 @@ class DataIntegrityError(RuntimeError):
 
 
 class SilverStore:
-    """Access to the silver layer under ``data_dir``, gated by the symbol registry."""
+    """Access to the silver layer under ``data_dir``, gated by the symbol registry and the split lock."""
 
-    def __init__(self, data_dir: str | Path, registry: SymbolRegistry | None = None) -> None:
+    def __init__(
+        self,
+        data_dir: str | Path,
+        registry: SymbolRegistry | None = None,
+        splits: Splits | None = None,
+        *,
+        unlock_test: bool = False,
+        hypothesis_path: str | Path = DEFAULT_HYPOTHESIS_PATH,
+        require_hypothesis_hash: bool = False,
+        preregistration_path: str | Path = DEFAULT_PREREGISTRATION_PATH,
+    ) -> None:
         self.data_dir = Path(data_dir)
         self.registry = registry if registry is not None else SymbolRegistry.load()
+        self.splits = splits if splits is not None else Splits.load()
+        self.unlock_test = unlock_test
+        self.hypothesis_path = Path(hypothesis_path)
+        self.require_hypothesis_hash = require_hypothesis_hash
+        self.preregistration_path = Path(preregistration_path)
+
+    def _guard(self, symbol: str, start_ms: int, end_ms: int) -> None:
+        """Registry window, then the test-split lock; both before any data is touched."""
+        if end_ms < start_ms:
+            raise ValueError("end_ms must be >= start_ms")
+        self.registry.require_listed_window(symbol, start_ms, end_ms)
+        if self.splits.touches_test(start_ms, end_ms):
+            check_test_unlock(
+                self.unlock_test,
+                self.hypothesis_path,
+                require_hash=self.require_hypothesis_hash,
+                record_path=self.preregistration_path,
+            )
 
     # ---- layout -----------------------------------------------------------------------
 
@@ -76,9 +108,7 @@ class SilverStore:
         include_duplicates: bool = False,
     ) -> pl.DataFrame:
         """Silver rows of bars lying inside ``[start_ms, end_ms]``, strictly ordered and unique."""
-        if end_ms < start_ms:
-            raise ValueError("end_ms must be >= start_ms")
-        self.registry.require_listed_window(symbol, start_ms, end_ms)
+        self._guard(symbol, start_ms, end_ms)
         lf = self.scan(symbol, dataset, interval).filter(
             (pl.col("open_time_ms") >= start_ms) & (pl.col("close_time_ms") <= end_ms)
         )
@@ -100,12 +130,15 @@ class SilverStore:
     ) -> list[Bar]:
         return list(self.iter_bars(symbol, interval, start_ms, end_ms, dataset=dataset))
 
+    def split_bars(self, symbol: str, interval: str, split: str, *, dataset: Dataset = Dataset.KLINES) -> list[Bar]:
+        """Bars of a named split (``train`` / ``validation`` / ``test``); the test split goes through the lock."""
+        s = self.splits.get(split)
+        return self.bars(symbol, interval, s.start_ms, s.end_ms, dataset=dataset)
+
     # ---- funding ----------------------------------------------------------------------
 
     def funding(self, symbol: str, start_ms: int, end_ms: int, *, include_duplicates: bool = False) -> pl.DataFrame:
-        if end_ms < start_ms:
-            raise ValueError("end_ms must be >= start_ms")
-        self.registry.require_listed_window(symbol, start_ms, end_ms)
+        self._guard(symbol, start_ms, end_ms)
         lf = self.scan(symbol, Dataset.FUNDING_RATE, None).filter(
             (pl.col("funding_time_ms") >= start_ms) & (pl.col("funding_time_ms") <= end_ms)
         )
