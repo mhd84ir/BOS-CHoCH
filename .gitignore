@@ -6,6 +6,7 @@ artifacts/
 
 # Secrets and local state
 .env*
+!.env.example
 *.db
 
 # Python

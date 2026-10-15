@@ -1,0 +1,12 @@
+# Primary configuration of hypothesis family H1 (docs/HYPOTHESIS.md §2): Pine defaults.
+# Loaded by cts.config.loader.load_strategy_config; the SHA-256 of this document
+# (sorted keys, canonical JSON) is the trial's config_hash. Any value change is a new trial.
+strategy: bos_choch
+variant: bos_entry_choch_exit   # H1b; H1a is `leg_following`
+params:
+  interval: 1h
+  left_bars: 3
+  right_bars: 3
+  min_bars: 5
+  max_swings: 200
+  unit_notional_usd: 1000
