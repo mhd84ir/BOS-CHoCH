@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pandas as pd
 
 from simulator.engine import (
-    LEG_AFTER_BOS_PLUS,
     LEG_AFTER_BOS_MINUS,
+    LEG_AFTER_BOS_PLUS,
     LEG_AFTER_CHOCH_MINUS,
     LEG_AFTER_CHOCH_PLUS,
     BosChochEngine,

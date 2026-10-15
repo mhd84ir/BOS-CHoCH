@@ -1,0 +1,59 @@
+[project]
+name = "indicator-cts"
+version = "0.1.0"
+description = "BOS/CHoCH market-structure engine (Pine port) and crypto perpetual-futures research platform"
+readme = "README.md"
+requires-python = "==3.13.*"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=2.0",
+    "polars>=1.0",
+    "pyarrow>=17.0",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "structlog>=24.1",
+    "scipy>=1.14",
+    "arch>=7.0",
+    "ccxt>=4.4",
+    "matplotlib>=3.9",
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+]
+
+[project.optional-dependencies]
+# Only the legacy simulator CLI (`python -m simulator.run --symbol ...`) needs yfinance.
+indicator-cli = ["yfinance>=0.2.50"]
+
+[tool.uv]
+# Virtual project: nothing is built or installed as a distribution; `simulator/`
+# (and later `cts/`) are imported from the repository root.
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.9",
+    "mypy>=1.14",
+    "pandas-stubs>=2.2",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+warn_unreachable = true
+# Add "cts" here when plan task E-07 creates the package (CI runs `uv run mypy`).
+files = ["simulator", "scripts"]
+
+[[tool.mypy.overrides]]
+module = ["yfinance", "yfinance.*"]
+ignore_missing_imports = true

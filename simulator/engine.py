@@ -1,10 +1,20 @@
-"""Bar-by-bar BOS/CHoCH engine."""
+"""Bar-by-bar BOS/CHoCH engine (batch port of ``bos_choch.pine``).
+
+Everything the engine emits is knowable at the close of the bar it is emitted
+on (plan section B.4, signal timing contract): structure events at the close of
+the breaking bar ``x2``, zone violations at the close of the violating bar
+``v > x2``.  The zone-violation check runs inside the bar loop *before* the
+event checks of the same bar, exactly like ``f_check_zone_violations`` at Pine
+line 239, so no field on an event ever depends on bars after the bar on which
+it was set.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from simulator.pivots import pivot_high, pivot_low
@@ -32,7 +42,7 @@ class EngineConfig:
     left_bars: int = 3
     right_bars: int = 3
     min_bars: int = 5
-    max_swings: int = 2000
+    max_swings: int = 200  # Pine default (bos_choch.pine line 11); see docs/PINE_PARITY.md
     show_bos: bool = True
     show_choch: bool = True
 
@@ -77,12 +87,87 @@ class StructureEvent:
         }
 
 
+ZONE_VIOLATED = "ZONE_VIOLATED"
+
+
+@dataclass
+class ZoneEvent:
+    """A zone violation, emitted at the close of the violating bar.
+
+    ``event_index`` points into ``SimulationResult.events`` at the structure
+    event whose zone was broken; ``bar`` is always strictly greater than
+    ``event_bar`` (a zone is only checked on bars after its creating event).
+    """
+
+    bar: int
+    type: str
+    event_index: int
+    event_bar: int
+    event_type: str
+    zone_bar: int
+    zone_level: float
+    zone_is_demand: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "bar": self.bar,
+            "type": self.type,
+            "event_index": self.event_index,
+            "event_bar": self.event_bar,
+            "event_type": self.event_type,
+            "zone_bar": self.zone_bar,
+            "zone_level": self.zone_level,
+            "zone_is_demand": self.zone_is_demand,
+        }
+
+
 @dataclass
 class SimulationResult:
     events: list[StructureEvent] = field(default_factory=list)
+    zone_events: list[ZoneEvent] = field(default_factory=list)
     final_leg: int = LEG_NONE
     final_protect_level: float | None = None
     df: pd.DataFrame | None = None
+
+
+@dataclass
+class _ActiveZone:
+    event_index: int
+    event_bar: int
+    zone_bar: int
+    zone_level: float
+    zone_is_demand: bool
+
+
+REQUIRED_COLUMNS = ("high", "low", "close")
+
+
+def _validate_input(df: pd.DataFrame) -> None:
+    """Reject input the engine would otherwise mis-handle silently.
+
+    Raises ``ValueError`` when a required column is missing or non-numeric,
+    when any ``high``/``low``/``close`` value is NaN or infinite, when
+    ``high < low``, or when ``close`` lies outside ``[low, high]``.  ``open``
+    is never read by the engine and is therefore not validated here; fixture
+    level OHLC sanity (including ``open``) is tests/test_fixtures_valid.py.
+    """
+    missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
+    if missing:
+        raise ValueError(f"input is missing required column(s): {missing}")
+    try:
+        cols = {c: df[c].to_numpy(dtype=float) for c in REQUIRED_COLUMNS}
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"input columns {REQUIRED_COLUMNS} must be numeric: {exc}") from exc
+    for name, values in cols.items():
+        bad = np.flatnonzero(~np.isfinite(values))
+        if bad.size:
+            raise ValueError(f"column {name!r} has NaN/inf at row(s) {bad[:10].tolist()}")
+    bad = np.flatnonzero(cols["high"] < cols["low"])
+    if bad.size:
+        raise ValueError(f"high < low at row(s) {bad[:10].tolist()}")
+    bad = np.flatnonzero((cols["close"] < cols["low"]) | (cols["close"] > cols["high"]))
+    if bad.size:
+        raise ValueError(f"close outside [low, high] at row(s) {bad[:10].tolist()}")
 
 
 def _trim_swings(bars: list[int], prices: list[float], max_swings: int) -> None:
@@ -123,7 +208,7 @@ def _pick_high(
 ) -> tuple[float | None, int | None]:
     sp: float | None = None
     sb: int | None = None
-    for b, p in zip(bars, prices):
+    for b, p in zip(bars, prices, strict=True):
         if b <= since_bar:
             continue
         ok = not want_highest or min_px is None or p > min_px
@@ -148,7 +233,7 @@ def _pick_low(
 ) -> tuple[float | None, int | None]:
     sp: float | None = None
     sb: int | None = None
-    for b, p in zip(bars, prices):
+    for b, p in zip(bars, prices, strict=True):
         if b <= since_bar:
             continue
         ok = not want_lowest or max_px is None or p < max_px
@@ -234,39 +319,62 @@ def _zone_candle(
     return None, None, None
 
 
-def _apply_zone_violations(
+def _check_zone_violations(
+    active_zones: list[_ActiveZone],
     events: list[StructureEvent],
-    highs: list[float],
-    lows: list[float],
+    zone_events: list[ZoneEvent],
+    bar_index: int,
+    high: float,
+    low: float,
 ) -> None:
-    n = len(highs)
-    for ev in events:
-        if ev.zone_bar is None or ev.zone_level is None or ev.zone_is_demand is None:
+    """Pine ``f_check_zone_violations`` (lines 108-117), run once per bar.
+
+    A zone is examined only on bars strictly after its creating event and only
+    against the current bar's ``low`` (demand) or ``high`` (supply).  A broken
+    zone marks its event ``violated`` at this bar, appends a ``ZONE_VIOLATED``
+    record and leaves ``active_zones``; it can never fire twice.
+    """
+    still_active: list[_ActiveZone] = []
+    for zone in active_zones:
+        if bar_index <= zone.event_bar:
+            still_active.append(zone)
             continue
-        for b in range(ev.bar + 1, n):
-            if ev.zone_is_demand and lows[b] < ev.zone_level:
-                ev.violated = True
-                ev.violated_at_bar = b
-                break
-            if not ev.zone_is_demand and highs[b] > ev.zone_level:
-                ev.violated = True
-                ev.violated_at_bar = b
-                break
+        broken = low < zone.zone_level if zone.zone_is_demand else high > zone.zone_level
+        if not broken:
+            still_active.append(zone)
+            continue
+        ev = events[zone.event_index]
+        ev.violated = True
+        ev.violated_at_bar = bar_index
+        zone_events.append(
+            ZoneEvent(
+                bar=bar_index,
+                type=ZONE_VIOLATED,
+                event_index=zone.event_index,
+                event_bar=zone.event_bar,
+                event_type=ev.type,
+                zone_bar=zone.zone_bar,
+                zone_level=zone.zone_level,
+                zone_is_demand=zone.zone_is_demand,
+            )
+        )
+    active_zones[:] = still_active
 
 
-def _zone_fields(
-    event_type: str,
-    highs: list[float],
-    lows: list[float],
-    x1: int,
-    x2: int,
-) -> dict[str, Any]:
-    zone_bar, zone_level, zone_is_demand = _zone_candle(event_type, highs, lows, x1, x2)
-    return {
-        "zone_bar": zone_bar,
-        "zone_level": zone_level,
-        "zone_is_demand": zone_is_demand,
-    }
+def _register_zone(events: list[StructureEvent], active_zones: list[_ActiveZone]) -> None:
+    """Pine ``f_add_zone``: start tracking the zone of the event just appended."""
+    ev = events[-1]
+    if ev.zone_bar is None or ev.zone_level is None or ev.zone_is_demand is None:
+        return
+    active_zones.append(
+        _ActiveZone(
+            event_index=len(events) - 1,
+            event_bar=ev.bar,
+            zone_bar=ev.zone_bar,
+            zone_level=ev.zone_level,
+            zone_is_demand=ev.zone_is_demand,
+        )
+    )
 
 
 class BosChochEngine:
@@ -274,6 +382,7 @@ class BosChochEngine:
         self.config = config or EngineConfig()
 
     def run(self, df: pd.DataFrame) -> SimulationResult:
+        _validate_input(df)
         cfg = self.config
         eligible_offset = cfg.right_bars + cfg.min_bars
 
@@ -301,6 +410,8 @@ class BosChochEngine:
         last_bos_low: float | None = None
 
         events: list[StructureEvent] = []
+        zone_events: list[ZoneEvent] = []
+        active_zones: list[_ActiveZone] = []
 
         for bar_index in range(n):
             close = closes[bar_index]
@@ -331,6 +442,9 @@ class BosChochEngine:
                     swing_low_bars,
                     swing_low_prices,
                 )
+
+            # Zone violations are checked before any event on this bar (Pine line 239).
+            _check_zone_violations(active_zones, events, zone_events, bar_index, highs[bar_index], lows[bar_index])
 
             # CHoCH- : در فاز صعودی، شکست کف (پایین‌ترین low بازه BOS+/CHoCH+)
             if (
@@ -365,6 +479,7 @@ class BosChochEngine:
                     swing_low_bars,
                     swing_low_prices,
                 )
+                zone_bar, zone_level, zone_is_demand = _zone_candle("CHoCH-", highs, lows, x1, x2)
                 events.append(
                     StructureEvent(
                         bar=x2,
@@ -375,9 +490,12 @@ class BosChochEngine:
                         leg_before=leg_before,
                         leg_after=structure_leg,
                         protect_level=protect_level,
-                        **_zone_fields("CHoCH-", highs, lows, x1, x2),
+                        zone_bar=zone_bar,
+                        zone_level=zone_level,
+                        zone_is_demand=zone_is_demand,
                     )
                 )
+                _register_zone(events, active_zones)
 
             # CHoCH+ : در فاز نزولی، شکست سقف (بالاترین high بازه BOS-/CHoCH-)
             if (
@@ -412,6 +530,7 @@ class BosChochEngine:
                     swing_low_bars,
                     swing_low_prices,
                 )
+                zone_bar, zone_level, zone_is_demand = _zone_candle("CHoCH+", highs, lows, x1, x2)
                 events.append(
                     StructureEvent(
                         bar=x2,
@@ -422,9 +541,12 @@ class BosChochEngine:
                         leg_before=leg_before,
                         leg_after=structure_leg,
                         protect_level=protect_level,
-                        **_zone_fields("CHoCH+", highs, lows, x1, x2),
+                        zone_bar=zone_bar,
+                        zone_level=zone_level,
+                        zone_is_demand=zone_is_demand,
                     )
                 )
+                _register_zone(events, active_zones)
 
             can_plus_bos = structure_leg in (LEG_NONE, *BULL_LEGS)
             can_minus_bos = structure_leg in (LEG_NONE, *BEAR_LEGS)
@@ -459,6 +581,7 @@ class BosChochEngine:
                         swing_low_bars,
                         swing_low_prices,
                     )
+                    zone_bar, zone_level, zone_is_demand = _zone_candle("BOS+", highs, lows, x1, x2)
                     events.append(
                         StructureEvent(
                             bar=x2,
@@ -470,9 +593,12 @@ class BosChochEngine:
                             leg_after=structure_leg,
                             protect_level=protect_level,
                             active_high_bar=saved_hi_bar,
-                            **_zone_fields("BOS+", highs, lows, x1, x2),
+                            zone_bar=zone_bar,
+                            zone_level=zone_level,
+                            zone_is_demand=zone_is_demand,
                         )
                     )
+                    _register_zone(events, active_zones)
 
             # BOS- : خط افقی از bar دره تا کندل شکست؛ سقف = max(high) همان بازه
             if cfg.show_bos and can_minus_bos and active_low_price is not None and active_low_bar is not None:
@@ -504,6 +630,7 @@ class BosChochEngine:
                         swing_low_bars,
                         swing_low_prices,
                     )
+                    zone_bar, zone_level, zone_is_demand = _zone_candle("BOS-", highs, lows, x1, x2)
                     events.append(
                         StructureEvent(
                             bar=x2,
@@ -515,14 +642,16 @@ class BosChochEngine:
                             leg_after=structure_leg,
                             protect_level=protect_level,
                             active_low_bar=saved_lo_bar,
-                            **_zone_fields("BOS-", highs, lows, x1, x2),
+                            zone_bar=zone_bar,
+                            zone_level=zone_level,
+                            zone_is_demand=zone_is_demand,
                         )
                     )
-
-        _apply_zone_violations(events, highs, lows)
+                    _register_zone(events, active_zones)
 
         return SimulationResult(
             events=events,
+            zone_events=zone_events,
             final_leg=structure_leg,
             final_protect_level=protect_level,
             df=df.copy(),

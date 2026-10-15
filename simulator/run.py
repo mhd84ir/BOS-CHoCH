@@ -8,9 +8,8 @@ import webbrowser
 from pathlib import Path
 
 import pandas as pd
-import yfinance as yf
 
-from simulator.engine import LEG_NAMES, BosChochEngine, EngineConfig
+from simulator.engine import LEG_NAMES, BosChochEngine, EngineConfig, SimulationResult
 from simulator.html_report import render_html
 from simulator.visualize import render_chart
 
@@ -44,6 +43,8 @@ def load_yfinance(symbol: str, interval: str, bars: int) -> pd.DataFrame:
         "1d": "5y",
     }
     period = period_map.get(interval, "730d")
+    import yfinance as yf  # optional extra `indicator-cli`; only the live-download path needs it
+
     raw = yf.download(symbol, interval=interval, period=period, progress=False, auto_adjust=True)
     if raw.empty:
         raise RuntimeError(f"No data returned for {symbol} ({interval})")
@@ -52,11 +53,11 @@ def load_yfinance(symbol: str, interval: str, bars: int) -> pd.DataFrame:
     df = raw[["Open", "High", "Low", "Close"]].rename(
         columns={"Open": "open", "High": "high", "Low": "low", "Close": "close"}
     )
-    df = df.dropna().tail(bars)
-    return df
+    out: pd.DataFrame = df.dropna().tail(bars)
+    return out
 
 
-def write_report(path: Path, result, source: str, config: EngineConfig) -> None:
+def write_report(path: Path, result: SimulationResult, source: str, config: EngineConfig) -> None:
     counts: dict[str, int] = {}
     for ev in result.events:
         counts[ev.type] = counts.get(ev.type, 0) + 1
@@ -128,19 +129,27 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    zone_events_path = out_dir / "zone_events.json"
+    zone_events_path.write_text(
+        json.dumps([ze.to_dict() for ze in result.zone_events], indent=2),
+        encoding="utf-8",
+    )
+
     chart_path = out_dir / "chart.png"
-    render_chart(result.df, result.events, chart_path, title=f"BOS / CHoCH — {source}")
+    render_chart(df, result.events, chart_path, title=f"BOS / CHoCH — {source}")
 
     html_path = out_dir / "chart.html"
     config_summary = f"left={config.left_bars} right={config.right_bars} min={config.min_bars}"
-    render_html(result.df, result.events, html_path, source, config_summary)
+    render_html(df, result.events, html_path, source, config_summary)
 
     report_path = out_dir / "report.txt"
     write_report(report_path, result, source, config)
 
     print(f"Bars processed: {len(df)}")
     print(f"Events: {len(result.events)}")
+    print(f"Zone violations: {len(result.zone_events)}")
     print(f"Wrote {events_path}")
+    print(f"Wrote {zone_events_path}")
     print(f"Wrote {chart_path}")
     print(f"Wrote {html_path}")
     print(f"Wrote {report_path}")
