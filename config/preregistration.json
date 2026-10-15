@@ -1,0 +1,8 @@
+{
+  "hypothesis_family": "H1",
+  "document": "docs/HYPOTHESIS.md",
+  "sha256": "5c9e986186e9a9593fa25dd7fc60ede8def6ba00dab948b90f38c35960d913a1",
+  "registered_in_commit": "89e03435993e3fe63402e9866ef1be1666c40cb8",
+  "registered_utc": "2026-10-15T11:42:18Z",
+  "note": "SHA-256 of the committed docs/HYPOTHESIS.md at pre-registration (plan E-22). The E-10 test-split unlock and the E-18 trial registry compare against this value; the file is never edited after this record is made."
+}
