@@ -1,0 +1,14 @@
+# Phase 1 execution model (plan G.1; docs/HYPOTHESIS.md section 1 "Costs" and "Fill model").
+# Loaded by cts.execution.sim.SimConfig.from_yaml; the canonical-JSON SHA-256 of this
+# mapping is recorded with every trial. The cost multiplier (0.5x / 1x / 2x / 3x) is a
+# run parameter that scales taker_fee_rate and slippage_rate, never funding.
+execution:
+  taker_fee_rate: 0.0004          # 0.04 % per fill (Binance VIP 0, secondary sources; verify before Gate C)
+  maker_fee_rate: 0.0002          # 0.02 %, unused in Phase 1 (no resting orders)
+  slippage_rate: 0.0002           # 2 bp: half-spread and impact together (plan L-18)
+  participation_cap: 0.001        # an order fills in full up to 0.1 % of the next bar's quote volume
+  maintenance_margin_rate: 0.004  # provisional Binance BTCUSDT tier-1 rate; E-27 loads leverageBracket
+  liquidation_fee_rate: 0.0125    # provisional penalty on a liquidation fill; irrelevant at 1x (verify with E-27)
+  initial_equity_usd: 2000        # allocated capital (HYPOTHESIS.md section 1 "Sizing")
+  compounding: false              # unit notional stays fixed so strategies are comparable
+  quantity_step: 0.00000001       # fill quantities are rounded down to this step

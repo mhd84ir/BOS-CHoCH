@@ -1,0 +1,500 @@
+"""Bar-driven fill simulator implementing every rule of plan G.1 (task E-16).
+
+Per decision bar *t* (close) the harness drives the venue in this order on bar *t+1*:
+
+1. :meth:`SimulatedExchange.on_bar_open` fills every queued market order at
+   ``open × (1 ± s)`` (buy ``+``, sell ``−``; ``s`` = slippage × cost multiplier),
+   full when its notional is at most ``participation_cap × quote_volume`` of the bar,
+   otherwise up to the cap with the excess rejected and logged; quantities are rounded
+   **down** to ``quantity_step``; a reduce-only order never flips the position; taker
+   fee on every fill (× cost multiplier). An order queued at the close of *t* fills no
+   earlier than the open of *t+1* (asserted).
+2. :meth:`SimulatedExchange.on_settlements` applies funding for every settlement instant
+   inside ``[open, close]`` of the bar to the position open at that instant:
+   ``payment = signed_notional × rate`` (long pays when the rate is positive), notional
+   at the **mark close** of the settlement bar (docs/HYPOTHESIS.md §1), falling back to
+   the kline close with ``quality_flag = "mark_missing"`` when no mark bar exists.
+3. :meth:`SimulatedExchange.on_bar_close` records the close (the decision price of the
+   next orders) and runs the liquidation check against the mark close (same fallback):
+   equity at the mark at or below the maintenance margin liquidates every position at
+   the mark with a penalty fee; equity at or below zero is :class:`BankruptError`.
+
+Fill-within-range invariant (plan G.2): the fill price must lie within the fill bar's
+``[low, high]`` or :class:`SimulationError` is raised. On BTCUSDT 1h validation data the
+slippage-adjusted price alone would leave the range on ≈ 6 % of bars (bars that open at
+their extreme; measured 663 buy-side / 710 sell-side of 11,664 bars), so the simulator
+**clamps** the slippage to the bar's extreme in that case, flags the fill
+``slippage_clamped`` and counts it; the open itself is always inside the range of a
+sane bar, so the invariant is then checked, never bypassed. An order whose fill bar is
+``invalid_ohlc`` is rejected instead of filled.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from collections import deque
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from decimal import ROUND_DOWN, Decimal
+from pathlib import Path
+from typing import Final
+
+from cts.config.loader import ConfigError, config_hash, load_yaml
+from cts.core.types import ZERO, ApprovedOrder, Bar, Fill
+from cts.execution.book import PortfolioState, quantize_money
+from cts.execution.oms import ExchangeSnapshot, OrderManagementSystem, UnapprovedOrderError
+
+DEFAULT_EXECUTION_CONFIG_PATH: Final[Path] = (
+    Path(__file__).resolve().parents[2] / "config" / "execution" / "phase1.yaml"
+)
+REDUCE_ONLY_TOLERANCE: Final[Decimal] = Decimal("1e-9")
+ONE: Final[Decimal] = Decimal(1)
+
+
+class SimulationError(RuntimeError):
+    """An impossible fill or an inconsistent venue state: a bug, never a trade."""
+
+
+class BankruptError(SimulationError):
+    """Equity fell to or below zero after a liquidation; the run ends and the trial fails."""
+
+
+@dataclass(frozen=True, slots=True)
+class SimConfig:
+    taker_fee_rate: Decimal = Decimal("0.0004")
+    maker_fee_rate: Decimal = Decimal("0.0002")
+    slippage_rate: Decimal = Decimal("0.0002")
+    participation_cap: Decimal = Decimal("0.001")
+    maintenance_margin_rate: Decimal = Decimal("0.004")
+    liquidation_fee_rate: Decimal = Decimal("0.0125")
+    initial_equity_usd: Decimal = Decimal("2000")
+    compounding: bool = False
+    cost_multiplier: Decimal = ONE
+    quantity_step: Decimal = Decimal("0.00000001")
+    config_hash: str = ""
+    source: str = "<defaults>"
+
+    def __post_init__(self) -> None:
+        for name in (
+            "taker_fee_rate",
+            "maker_fee_rate",
+            "slippage_rate",
+            "participation_cap",
+            "maintenance_margin_rate",
+            "liquidation_fee_rate",
+            "cost_multiplier",
+        ):
+            value = getattr(self, name)
+            if not isinstance(value, Decimal) or not value.is_finite() or value < ZERO:
+                raise ConfigError(f"{name} must be a finite non-negative Decimal, got {value!r}")
+        if self.initial_equity_usd <= ZERO or self.quantity_step <= ZERO:
+            raise ConfigError("initial_equity_usd and quantity_step must be positive")
+        if not self.config_hash:
+            object.__setattr__(self, "config_hash", config_hash(self.as_dict()))
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "taker_fee_rate": str(self.taker_fee_rate),
+            "maker_fee_rate": str(self.maker_fee_rate),
+            "slippage_rate": str(self.slippage_rate),
+            "participation_cap": str(self.participation_cap),
+            "maintenance_margin_rate": str(self.maintenance_margin_rate),
+            "liquidation_fee_rate": str(self.liquidation_fee_rate),
+            "initial_equity_usd": str(self.initial_equity_usd),
+            "compounding": self.compounding,
+            "cost_multiplier": str(self.cost_multiplier),
+            "quantity_step": str(self.quantity_step),
+        }
+
+    @property
+    def effective_taker_fee_rate(self) -> Decimal:
+        return self.taker_fee_rate * self.cost_multiplier
+
+    @property
+    def effective_slippage_rate(self) -> Decimal:
+        return self.slippage_rate * self.cost_multiplier
+
+    def with_cost_multiplier(self, multiplier: Decimal) -> SimConfig:
+        return dataclasses.replace(self, cost_multiplier=multiplier, config_hash="")
+
+    @classmethod
+    def from_yaml(
+        cls, path: str | Path = DEFAULT_EXECUTION_CONFIG_PATH, *, cost_multiplier: Decimal = ONE
+    ) -> SimConfig:
+        data = load_yaml(path)
+        raw = data.get("execution")
+        if not isinstance(raw, Mapping):
+            raise ConfigError(f"{path}: top-level 'execution' mapping is required")
+        known = {
+            "taker_fee_rate",
+            "maker_fee_rate",
+            "slippage_rate",
+            "participation_cap",
+            "maintenance_margin_rate",
+            "liquidation_fee_rate",
+            "initial_equity_usd",
+            "compounding",
+            "quantity_step",
+        }
+        unknown = sorted(set(map(str, raw)) - known)
+        missing = sorted(known - set(map(str, raw)))
+        if unknown or missing:
+            raise ConfigError(f"{path}: unknown keys {unknown}, missing keys {missing}")
+        compounding = raw["compounding"]
+        if not isinstance(compounding, bool):
+            raise ConfigError(f"{path}: compounding must be a bool")
+
+        def dec(key: str) -> Decimal:
+            value = raw[key]
+            if isinstance(value, bool) or not isinstance(value, int | float | str):
+                raise ConfigError(f"{path}: {key} must be a number")
+            return Decimal(str(value))
+
+        return cls(
+            taker_fee_rate=dec("taker_fee_rate"),
+            maker_fee_rate=dec("maker_fee_rate"),
+            slippage_rate=dec("slippage_rate"),
+            participation_cap=dec("participation_cap"),
+            maintenance_margin_rate=dec("maintenance_margin_rate"),
+            liquidation_fee_rate=dec("liquidation_fee_rate"),
+            initial_equity_usd=dec("initial_equity_usd"),
+            compounding=compounding,
+            cost_multiplier=cost_multiplier,
+            quantity_step=dec("quantity_step"),
+            source=str(path),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class FillEvent:
+    """A fill plus what the simulator knew about it (not part of the ``Fill`` contract)."""
+
+    fill: Fill
+    decision_time_ms: int
+    bar_open_time_ms: int
+    requested_notional_usd: Decimal
+    filled_notional_usd: Decimal
+    slippage_clamped: bool
+    reduce_only: bool
+    strategy_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class RejectedExcess:
+    client_order_id: str
+    bar_open_time_ms: int
+    requested_notional_usd: Decimal
+    filled_notional_usd: Decimal
+    rejected_notional_usd: Decimal
+    cap_notional_usd: Decimal
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class FundingEvent:
+    settlement_ms: int
+    symbol: str
+    rate: Decimal
+    price: Decimal
+    price_source: str
+    quality_flag: str
+    position_quantity: Decimal
+    notional_usd: Decimal
+    payment_usd: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class LiquidationEvent:
+    ts_ms: int
+    mark_price: Decimal
+    price_source: str
+    equity_before_usd: Decimal
+    maintenance_margin_usd: Decimal
+    fills: tuple[Fill, ...]
+    equity_after_usd: Decimal
+
+
+@dataclass(slots=True)
+class _Queued:
+    order: ApprovedOrder
+    decision_close: Decimal | None
+
+
+@dataclass(slots=True)
+class SimStats:
+    fills: int = 0
+    clamped_fills: int = 0
+    rejected_excess: int = 0
+    rejected_orders: int = 0
+    mark_missing: int = 0
+    funding_events: int = 0
+    liquidations: int = 0
+    capacity_limited: bool = False
+    fills_log: list[FillEvent] = field(default_factory=list)
+    excess_log: list[RejectedExcess] = field(default_factory=list)
+    funding_log: list[FundingEvent] = field(default_factory=list)
+    liquidation_log: list[LiquidationEvent] = field(default_factory=list)
+
+
+class SimulatedExchange:
+    """``ExecutionAdapter`` for backtests; owns the order queue and its own position ledger for reconciliation."""
+
+    def __init__(self, config: SimConfig, book: PortfolioState, oms: OrderManagementSystem) -> None:
+        self.config = config
+        self.book = book
+        self.oms = oms
+        self._queue: deque[_Queued] = deque()
+        self._positions: dict[str, Decimal] = {}
+        self._last_close: dict[str, Decimal] = {}
+        self._last_ts: int = 0
+        self.stats = SimStats()
+
+    # ---- ExecutionAdapter ----------------------------------------------------------------
+
+    def place(self, order: ApprovedOrder) -> None:
+        if not isinstance(order, ApprovedOrder):
+            raise TypeError("the simulator accepts only ApprovedOrder instances handed over by the OMS")
+        if not self.oms.ledger.is_consumed(order.nonce, order.intent.intent_hash()):
+            raise UnapprovedOrderError("order was not consumed from the approval ledger by the OMS")
+        if order.issued_at_ms < self._last_ts:
+            raise SimulationError("an order cannot be issued before the last bar the venue has seen")
+        self._queue.append(_Queued(order, self._last_close.get(order.intent.symbol)))
+
+    def cancel(self, client_order_id: str) -> None:
+        self._queue = deque(q for q in self._queue if q.order.client_order_id != client_order_id)
+
+    def snapshot(self) -> ExchangeSnapshot:
+        return ExchangeSnapshot(
+            ts_ms=self._last_ts,
+            positions={s: q for s, q in self._positions.items() if q != ZERO},
+            open_orders=tuple(q.order.client_order_id for q in self._queue),
+        )
+
+    @property
+    def pending(self) -> int:
+        return len(self._queue)
+
+    def position_quantity(self, symbol: str) -> Decimal:
+        return self._positions.get(symbol, ZERO)
+
+    # ---- bar open: fills -----------------------------------------------------------------
+
+    def on_bar_open(self, bar: Bar) -> list[Fill]:
+        fills: list[Fill] = []
+        queue, self._queue = self._queue, deque()
+        cap = self.config.participation_cap * bar.quote_volume
+        for item in queue:
+            order = item.order
+            intent = order.intent
+            if intent.symbol != bar.symbol:
+                self._queue.append(item)  # another symbol's bar: keep waiting
+                continue
+            if bar.open_time_ms <= order.issued_at_ms:
+                raise SimulationError(
+                    f"{order.client_order_id}: fill bar opens at {bar.open_time_ms} but the order was issued at "
+                    f"{order.issued_at_ms}; fills happen at the open of the next bar or later"
+                )
+            if bar.quality_flag == "invalid_ohlc" or not bar.ohlc_is_consistent():
+                self.oms.reject(order.client_order_id, bar.open_time_ms, "fill_bar_invalid_ohlc")
+                self.stats.rejected_orders += 1
+                continue
+            if cap <= ZERO:
+                self.oms.reject(order.client_order_id, bar.open_time_ms, "zero_volume_bar")
+                self.stats.rejected_orders += 1
+                continue
+
+            price, clamped = self._fill_price(bar, intent.side)
+            if not (bar.low <= price <= bar.high):
+                raise SimulationError(f"{order.client_order_id}: fill price {price} outside [{bar.low}, {bar.high}]")
+
+            requested = order.notional_usd
+            allowed = min(requested, cap)
+            quantity = (allowed / price).quantize(self.config.quantity_step, rounding=ROUND_DOWN)
+            if intent.reduce_only:
+                quantity = self._reduce_only_quantity(intent.symbol, order, item.decision_close, quantity, price)
+            if quantity <= ZERO:
+                self.oms.reject(order.client_order_id, bar.open_time_ms, "quantity_rounds_to_zero")
+                self.stats.rejected_orders += 1
+                continue
+            filled_notional = quantity * price
+            fee = quantize_money(filled_notional * self.config.effective_taker_fee_rate)
+            fill = Fill(
+                client_order_id=order.client_order_id,
+                fill_time_ms=bar.open_time_ms,
+                symbol=intent.symbol,
+                side=intent.side,
+                price=price,
+                quantity=quantity,
+                fee_usd=fee,
+                is_maker=False,
+                is_liquidation=False,
+            )
+            excess = requested - cap if requested > cap else ZERO
+            complete = excess <= ZERO
+            self._book_fill(fill)
+            self.oms.on_fill(fill, complete=complete)
+            fills.append(fill)
+            self.stats.fills += 1
+            if clamped:
+                self.stats.clamped_fills += 1
+            self.stats.fills_log.append(
+                FillEvent(
+                    fill=fill,
+                    decision_time_ms=intent.decision_time_ms,
+                    bar_open_time_ms=bar.open_time_ms,
+                    requested_notional_usd=requested,
+                    filled_notional_usd=filled_notional,
+                    slippage_clamped=clamped,
+                    reduce_only=intent.reduce_only,
+                    strategy_id=intent.strategy_id,
+                )
+            )
+            if not complete:
+                self.oms.cancel(order.client_order_id, bar.open_time_ms, "participation_cap_excess_rejected")
+                self.stats.rejected_excess += 1
+                self.stats.capacity_limited = True
+                self.stats.excess_log.append(
+                    RejectedExcess(
+                        client_order_id=order.client_order_id,
+                        bar_open_time_ms=bar.open_time_ms,
+                        requested_notional_usd=requested,
+                        filled_notional_usd=filled_notional,
+                        rejected_notional_usd=excess,
+                        cap_notional_usd=cap,
+                        reason="participation_cap",
+                    )
+                )
+        self._last_ts = max(self._last_ts, bar.open_time_ms)
+        return fills
+
+    def _fill_price(self, bar: Bar, side: str) -> tuple[Decimal, bool]:
+        s = self.config.effective_slippage_rate
+        if side == "buy":
+            raw = bar.open * (ONE + s)
+            return (bar.high, True) if raw > bar.high else (raw, False)
+        raw = bar.open * (ONE - s)
+        return (bar.low, True) if raw < bar.low else (raw, False)
+
+    def _reduce_only_quantity(
+        self, symbol: str, order: ApprovedOrder, decision_close: Decimal | None, quantity: Decimal, price: Decimal
+    ) -> Decimal:
+        """Never flip: cap at the open position; a request sized to the whole position closes it exactly."""
+        held = abs(self._positions.get(symbol, ZERO))
+        if held <= ZERO:
+            return ZERO
+        if decision_close is not None and decision_close > ZERO:
+            requested = order.notional_usd / decision_close
+            if requested >= held * (ONE - REDUCE_ONLY_TOLERANCE):
+                return held
+            return min(requested.quantize(self.config.quantity_step, rounding=ROUND_DOWN), held)
+        return min(quantity, held)
+
+    def _book_fill(self, fill: Fill) -> None:
+        signed = fill.quantity if fill.side == "buy" else -fill.quantity
+        self._positions[fill.symbol] = self._positions.get(fill.symbol, ZERO) + signed
+        self.book.apply_fill(fill)
+
+    # ---- funding -------------------------------------------------------------------------
+
+    def on_settlements(
+        self, bar: Bar, mark_bar: Bar | None, settlements: Sequence[tuple[int, Decimal]]
+    ) -> list[FundingEvent]:
+        """Apply every ``(settlement_ms, rate)`` lying inside the bar to the positions open at that instant."""
+        events: list[FundingEvent] = []
+        for settlement_ms, rate in settlements:
+            if not (bar.open_time_ms <= settlement_ms <= bar.close_time_ms):
+                raise SimulationError(f"settlement {settlement_ms} outside bar {bar.open_time_ms}..{bar.close_time_ms}")
+            quantity = self._positions.get(bar.symbol, ZERO)
+            if quantity == ZERO:
+                continue
+            price, source, flag = self._mark_or_close(bar, mark_bar)
+            notional = quantity * price
+            payment = quantize_money(notional * rate)
+            self.book.apply_funding(bar.symbol, payment, settlement_ms)
+            event = FundingEvent(settlement_ms, bar.symbol, rate, price, source, flag, quantity, notional, payment)
+            events.append(event)
+            self.stats.funding_events += 1
+            self.stats.funding_log.append(event)
+        return events
+
+    def _mark_or_close(self, bar: Bar, mark_bar: Bar | None) -> tuple[Decimal, str, str]:
+        if mark_bar is not None and mark_bar.open_time_ms == bar.open_time_ms and mark_bar.close > ZERO:
+            return mark_bar.close, "mark", "ok"
+        self.stats.mark_missing += 1
+        return bar.close, "close", "mark_missing"
+
+    # ---- bar close: mark, liquidation --------------------------------------------------
+
+    def on_bar_close(self, bar: Bar, mark_bar: Bar | None) -> LiquidationEvent | None:
+        self._last_close[bar.symbol] = bar.close
+        self._last_ts = max(self._last_ts, bar.close_time_ms)
+        self.book.mark(bar.symbol, bar.close, bar.close_time_ms)
+        quantity = self._positions.get(bar.symbol, ZERO)
+        if quantity == ZERO:
+            return None
+        mark, source, _flag = self._mark_or_close(bar, mark_bar)
+        position = self.book.position(bar.symbol)
+        equity_at_mark = self.book.cash_usd + quantity * (mark - position.entry_price)
+        other_unrealized = self.book.unrealized_pnl_usd - position.unrealized_pnl_usd
+        equity_at_mark += other_unrealized
+        maintenance = self.config.maintenance_margin_rate * abs(quantity) * mark
+        if equity_at_mark > maintenance:
+            return None
+        fills: list[Fill] = []
+        side = "sell" if quantity > ZERO else "buy"
+        notional = abs(quantity) * mark
+        fill = Fill(
+            client_order_id=f"liq-{bar.close_time_ms}-{bar.symbol}",
+            fill_time_ms=bar.close_time_ms,
+            symbol=bar.symbol,
+            side=side,
+            price=mark,
+            quantity=abs(quantity),
+            fee_usd=quantize_money(notional * self.config.liquidation_fee_rate),
+            is_maker=False,
+            is_liquidation=True,
+        )
+        self._book_fill(fill)
+        fills.append(fill)
+        self.stats.liquidations += 1
+        self.stats.fills += 1
+        self.stats.fills_log.append(
+            FillEvent(fill, bar.close_time_ms, bar.open_time_ms, notional, notional, False, True, "liquidation")
+        )
+        event = LiquidationEvent(
+            ts_ms=bar.close_time_ms,
+            mark_price=mark,
+            price_source=source,
+            equity_before_usd=equity_at_mark,
+            maintenance_margin_usd=maintenance,
+            fills=tuple(fills),
+            equity_after_usd=self.book.equity_usd,
+        )
+        self.stats.liquidation_log.append(event)
+        if self.book.equity_usd <= ZERO:
+            raise BankruptError(f"account bankrupt at {bar.close_time_ms}: equity {self.book.equity_usd}")
+        return event
+
+    # ---- end of data ---------------------------------------------------------------------
+
+    def end_of_data(self, ts_ms: int) -> tuple[str, ...]:
+        """Cancel every order still queued (decided on the last bar, no bar to fill it)."""
+        ids = tuple(q.order.client_order_id for q in self._queue)
+        self._queue.clear()
+        for cid in ids:
+            self.oms.cancel(cid, ts_ms, "end_of_data")
+        return ids
+
+
+__all__ = [
+    "DEFAULT_EXECUTION_CONFIG_PATH",
+    "BankruptError",
+    "FillEvent",
+    "FundingEvent",
+    "LiquidationEvent",
+    "RejectedExcess",
+    "SimConfig",
+    "SimStats",
+    "SimulatedExchange",
+    "SimulationError",
+]
