@@ -1,0 +1,6 @@
+# Baseline buy_hold (docs/HYPOTHESIS.md section 5): long one unit for the whole split.
+strategy: buy_hold
+variant: default
+params:
+  interval: 1h
+  unit_notional_usd: 1000

@@ -53,9 +53,11 @@ class TestBackfillPipeline:
         assert statuses["BTCUSDT-1h-2020-02.zip"] == STATUS_OK and statuses["BTCUSDT-1h-2026-09.zip"] == STATUS_MISSING
         assert [m["month"] for m in klines["months"]] == ["2020-02", "2025-03"]
         funding = by_name[("fundingRate", None)]
-        assert funding["months_missing"] == ["2020-02", "2025-03"] and list(funding["silver_paths"]) == ["2026-09"]
+        assert funding["months_missing"] == ["2020-02"] and list(funding["silver_paths"]) == ["2025-03", "2026-09"]
+        mark = by_name[("markPriceKlines", "1h")]
+        assert mark["months_missing"] == ["2026-09"] and sorted(mark["silver_paths"]) == ["2020-02", "2025-03"]
         assert store.months("BTCUSDT", Dataset.KLINES, "1h") == ["2020-02", "2025-03"]
-        assert store.months("BTCUSDT", Dataset.FUNDING_RATE, None) == ["2026-09"]
+        assert store.months("BTCUSDT", Dataset.FUNDING_RATE, None) == ["2025-03", "2026-09"]
         assert silver_month_path(store.data_dir, "BTCUSDT", Dataset.KLINES, "1h", "2025-03").is_file()
         assert (
             store.data_dir
@@ -73,12 +75,16 @@ class TestBackfillPipeline:
 
     def test_mark_dataset_exempt_from_zero_volume(self, backfilled: tuple[SilverStore, dict[str, Any]]) -> None:
         store, _ = backfilled
-        # the offline fetcher serves the same sample file for markPriceKlines, so the two datasets differ only by rule
+        # 2020-02 has no mark fixture, so the fetcher serves the kline sample for markPriceKlines there (same rows,
+        # different rule); 2025-03 has the real mark file, whose volume is zero in every row by construction
         klines = store.klines("BTCUSDT", "1h", MARCH_START, MARCH_END)
         mark = store.klines("BTCUSDT", "1h", MARCH_START, MARCH_END, dataset=Dataset.MARK_PRICE_KLINES)
         zero = pl.col("open_time_ms") == 1_740_841_200_000
         assert klines.filter(zero)["quality_flag"][0] == "zero_volume"
         assert mark.filter(zero)["quality_flag"][0] == "ok"
+        flags = set(mark["quality_flag"].unique().to_list())
+        assert mark.height == 744 and flags <= {"ok", "flash_wick", "gap_before"}  # gap_before: years after 2020-02
+        assert mark["volume"].cast(pl.Float64).sum() == 0.0
 
 
 class TestLoader:
@@ -87,7 +93,7 @@ class TestLoader:
     ) -> None:
         store, _ = backfilled
         bars = store.bars("BTCUSDT", "1h", MARCH_START, MARCH_END)
-        assert len(bars) == 38
+        assert len(bars) == 742
         opens = [b.open_time_ms for b in bars]
         assert opens == sorted(opens) and len(set(opens)) == len(opens)
         assert all(b.close_time_ms == b.open_time_ms + 3_600_000 - 1 for b in bars)
@@ -115,7 +121,7 @@ class TestLoader:
         assert len(store.bars("BTCUSDT", "1h", MARCH_START, first_close - 1)) == 0, (
             "a bar closing after the clock is never returned"
         )
-        assert len(store.bars("BTCUSDT", "1h", MARCH_START + 1, MARCH_END)) == 37
+        assert len(store.bars("BTCUSDT", "1h", MARCH_START + 1, MARCH_END)) == 741
         with pytest.raises(ValueError):
             store.bars("BTCUSDT", "1h", MARCH_END, MARCH_START)
 
@@ -129,7 +135,7 @@ class TestLoader:
     def test_include_duplicates_returns_flagged_rows(self, backfilled: tuple[SilverStore, dict[str, Any]]) -> None:
         store, _ = backfilled
         df = store.klines("BTCUSDT", "1h", MARCH_START, MARCH_END, include_duplicates=True)
-        assert df.height == 39 and df.filter(pl.col("quality_flag") == "duplicate").height == 1
+        assert df.height == 743 and df.filter(pl.col("quality_flag") == "duplicate").height == 1
 
     def test_empty_range_and_missing_dataset(
         self, backfilled: tuple[SilverStore, dict[str, Any]], tmp_path: Path

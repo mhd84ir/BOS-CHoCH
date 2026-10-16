@@ -1,0 +1,6 @@
+# Baseline donchian_20_55 (docs/HYPOTHESIS.md section 5): Turtle System 2, 55-day entry / 20-day exit.
+strategy: donchian_20_55
+variant: long_short
+params:
+  interval: 1h
+  unit_notional_usd: 1000

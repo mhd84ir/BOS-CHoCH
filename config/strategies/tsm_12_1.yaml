@@ -1,0 +1,7 @@
+# Baseline tsm_12_1 (docs/HYPOTHESIS.md section 5): monthly 12-1 time-series momentum.
+# Variants: long_short (default here) and long_flat; pass --variant to the harness CLI.
+strategy: tsm_12_1
+variant: long_short
+params:
+  interval: 1h
+  unit_notional_usd: 1000
