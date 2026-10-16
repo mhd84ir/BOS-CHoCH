@@ -56,7 +56,7 @@ def test_shuffle_future_invariance(tmp_path: Path, bars: list[Bar], full: Backte
 
 
 def test_fill_after_decision(full: BacktestResult, bars: list[Bar]) -> None:
-    next_open = {b.close_time_ms: b.open_time_ms + 1 for b in bars}  # the open of the bar after each close
+    next_open = {b.close_time_ms: b.close_time_ms + 1 for b in bars}  # the open of the bar after each close
     by_id = {d.client_order_id: d for d in full.decisions if d.client_order_id}
     for f in full.fills:
         if f.fill.is_liquidation:
