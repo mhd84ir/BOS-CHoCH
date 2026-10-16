@@ -279,6 +279,15 @@ class TestLimits:
         d = engine.evaluate(intent(bar, "sell", "400", reduce_only=True), book, market(bar))
         assert d.approved and d.approved_notional_usd == Decimal("400")
 
+    def test_reduce_only_exit_below_min_order_notional_is_approved(self, engine: RiskEngine) -> None:
+        """Plan H.5: exits are never blocked; the policy minimum applies to new exposure only (review item 5)."""
+        bar, book = _bar(), FakeBook(EQUITY)
+        _warm(engine, book, bar)
+        book.set_position(SYMBOL, Decimal("0.001"), P)  # a 50 USD remnant, below the 100 USD minimum
+        d = engine.evaluate(intent(bar, "sell", "50", reduce_only=True), book, market(bar))
+        assert d.approved and d.approved_notional_usd == Decimal("50") and d.reasons == ()
+        _assert_rejected(engine.evaluate(intent(bar, "buy", "50"), book, market(bar)), "below_min_order_notional")
+
     def test_market_state_mismatch_and_future_decision(self, engine: RiskEngine) -> None:
         bar, book = _bar(), FakeBook(EQUITY)
         _warm(engine, book, bar)

@@ -319,6 +319,11 @@ class RiskEngine:
         reasons: list[str] = []
 
         if intent.reduce_only:
+            # Exits are never blocked (plan H.5: every uncertainty resolves to *no new exposure*, never to
+            # *no exit*): a reduce-only intent deliberately bypasses min_order_notional_usd and every
+            # exposure limit below; it only has to reduce an existing position on the right side, and is
+            # capped at that position's notional. The exchange's own minimum notional is enforced by the
+            # adapter from E-28 on (docs/RISK_POLICY.md).
             if position.is_flat:
                 return _rejected(intent, ("reduce_only_without_position",))
             reducing_side = "sell" if position.quantity > ZERO else "buy"
