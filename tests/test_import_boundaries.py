@@ -1,11 +1,12 @@
 """Import-boundary test (plan task E-02, enforcing plan section H.2).
 
-Nothing under ``cts/strategies`` may import the risk engine
-(``cts.risk.engine``), the execution layer (``cts.execution``) or ``ccxt``:
-a strategy must be unable to reach the exchange or bypass the independent
-risk layer. The check is an AST walk, so comments and strings do not count
-but every ``import`` / ``from ... import`` form does, including imports
-nested inside functions and relative imports.
+Nothing under ``cts/strategies`` or ``cts/portfolio`` may import the risk
+engine (``cts.risk.engine``), the execution layer (``cts.execution``) or
+``ccxt``: a strategy or the allocator must be unable to reach the exchange or
+bypass the independent risk layer (plan H.2, import-boundary layer). The
+check is an AST walk, so comments and strings do not count but every
+``import`` / ``from ... import`` form does, including imports nested inside
+functions and relative imports.
 
 Until plan task E-13 creates ``cts/strategies`` the directory walk finds no
 files; the detector itself is exercised on in-memory sources so the test
@@ -17,8 +18,12 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 STRATEGIES_DIR = ROOT / "cts" / "strategies"
+PORTFOLIO_DIR = ROOT / "cts" / "portfolio"
+GUARDED_DIRS = (STRATEGIES_DIR, PORTFOLIO_DIR)
 FORBIDDEN_PREFIXES = ("cts.risk.engine", "cts.execution", "ccxt")
 
 
@@ -71,12 +76,15 @@ def _package_of(path: Path) -> str:
     return ".".join(parts)
 
 
-def test_strategies_do_not_import_risk_engine_execution_or_ccxt() -> None:
-    files = sorted(STRATEGIES_DIR.rglob("*.py")) if STRATEGIES_DIR.is_dir() else []
+@pytest.mark.parametrize("directory", GUARDED_DIRS, ids=lambda d: d.name)
+def test_strategies_and_portfolio_do_not_import_risk_engine_execution_or_ccxt(directory: Path) -> None:
+    assert directory.is_dir(), f"{directory} must exist (E-13 / E-14)"
+    files = sorted(directory.rglob("*.py"))
+    assert files, f"no python files under {directory}"
     violations: list[str] = []
     for path in files:
         violations.extend(find_violations(path.read_text(encoding="utf-8"), _package_of(path), str(path)))
-    assert violations == [], "forbidden imports under cts/strategies:\n" + "\n".join(violations)
+    assert violations == [], f"forbidden imports under {directory}:\n" + "\n".join(violations)
 
 
 def test_detector_catches_every_forbidden_form() -> None:
