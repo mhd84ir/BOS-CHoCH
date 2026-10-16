@@ -14,8 +14,9 @@ Fixtures
 --------
 ``BTCUSDT-1h-2020-02.zip``            klines, **no header** (2020-era layout), 30 clean rows
                                         2020-02-01 00:00 → 2020-02-02 05:00 UTC.
-``BTCUSDT-1h-2025-03.zip``            klines, **with header** (current layout), 40 real rows of
-                                        2025-03-01 00:00 → 2025-03-02 15:00 UTC with injected anomalies:
+``BTCUSDT-1h-2025-03.zip``            klines, **with header** (current layout), the full real month
+                                        (744 rows, 2025-03-01 00:00 → 2025-03-31 23:00 UTC, read from the
+                                        backfilled raw ZIP under ``data/raw``) with injected anomalies:
                                           * duplicate of 1740805200000 placed *before* the real row,
                                             with a smaller ``count`` (silver keeps the larger count);
                                           * rows 1740823200000 and 1740826800000 removed → the row at
@@ -23,6 +24,12 @@ Fixtures
                                           * 1740841200000: volume / quote volume / count set to 0 → ``zero_volume``;
                                           * 1740859200000: high raised to 90000.00 → ``flash_wick`` (5.3 % wick);
                                           * 1740877200000: low raised to 86400.00 (> close, > high) → ``invalid_ohlc``.
+                                        743 rows in all; 742 bars after the duplicate is dropped.
+``markPriceKlines/BTCUSDT-1h-2025-03.zip``  mark-price klines of the same month, verbatim (744 rows, with
+                                        header; zero volume by construction). It lives in a sub-directory
+                                        because Vision gives klines and mark klines the same basename;
+                                        ``LocalFetcher`` looks in ``<dataset>/`` first.
+``BTCUSDT-fundingRate-2025-03.zip``   funding of the same month, verbatim (93 settlements, with header).
 ``BTCUSDT-fundingRate-2026-09.zip``   funding, with header, 12 real rows (settlements carry the real
                                         millisecond jitter, e.g. ``1788220800005``) plus:
                                           * a second row for 1788278400000 with a different rate → ``duplicate``;
@@ -37,7 +44,10 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+RAW = ROOT / "data" / "raw" / "binance_vision" / "futures_um" / "BTCUSDT"
 ZIP_DATE = (2026, 10, 15, 0, 0, 0)
+MARCH = "2025-03"
 
 KLINES_2020_02 = """\
 1580515200000,9364.50,9407.14,9357.42,9394.21,4692.986,1580518799999,44028166.69423,9060,2396.962,22486856.19133,0
@@ -72,49 +82,6 @@ KLINES_2020_02 = """\
 1580619600000,9328.96,9349.80,9307.00,9319.00,5433.970,1580623199999,50653920.45921,9777,2751.541,25651682.66723,0
 """
 
-KLINES_2025_03 = """\
-open_time,open,high,low,close,volume,close_time,quote_volume,count,taker_buy_volume,taker_buy_quote_volume,ignore
-1740787200000,84299.60,84588.40,83779.00,83817.10,4104.741,1740790799999,345431414.25980,95254,2196.178,184818486.75890,0
-1740790800000,83817.10,84839.00,83804.90,84615.10,6537.229,1740794399999,551205455.30410,137448,3826.017,322644633.00480,0
-1740794400000,84615.10,85638.00,84312.60,85187.50,14916.338,1740797999999,1269100688.65380,269403,7711.896,656260046.04710,0
-1740798000000,85187.40,85462.50,84900.10,85279.30,5944.680,1740801599999,506089520.48540,159348,2969.982,252867738.35010,0
-1740801600000,85279.10,86516.50,85256.40,86130.00,16327.471,1740805199999,1404323225.90700,251298,8731.880,751028469.91280,0
-1740805200000,86130.00,86215.00,85527.80,85545.00,6266.000,1740808799999,537786219.00000,100,2325.742,199609348.85620,0
-1740805200000,86130.00,86215.00,85527.80,85545.10,6266.144,1740808799999,537786219.81300,124247,2325.742,199609348.85620,0
-1740808800000,85546.60,85619.00,84777.00,85023.90,10272.292,1740812399999,874687764.63670,149503,4803.745,408978216.16470,0
-1740812400000,85023.80,85023.90,84698.80,84707.30,6375.160,1740815999999,541113857.21140,103927,2825.242,239805408.73790,0
-1740816000000,84707.20,85290.00,84707.20,85260.00,5623.600,1740819599999,478348371.99920,103351,3308.253,281375141.26210,0
-1740819600000,85260.10,85452.40,85070.80,85334.90,4460.275,1740823199999,380457111.81030,90455,2290.971,195441269.65230,0
-1740830400000,84593.60,84908.50,84422.50,84712.90,4891.452,1740833999999,414072613.40880,97403,2622.955,222083751.47100,0
-1740834000000,84712.80,84900.00,84285.00,84484.90,5475.083,1740837599999,462479712.64650,140130,2510.698,212101009.54570,0
-1740837600000,84484.90,84808.50,84374.40,84667.50,3845.874,1740841199999,325289834.10300,109831,2084.367,176320266.91740,0
-1740841200000,84667.50,84883.60,84505.70,84755.10,0.000,1740844799999,0.00000,0,0.000,0.00000,0
-1740844800000,84755.00,85235.00,84652.00,85222.10,5411.344,1740848399999,459713057.02330,142989,2920.313,248144285.60000,0
-1740848400000,85222.00,85344.10,84900.80,85165.80,4274.777,1740851999999,363861353.54470,106169,2280.850,194153508.69730,0
-1740852000000,85165.90,85294.50,85023.10,85286.10,3082.162,1740855599999,262505754.28620,74613,1770.304,150800802.83770,0
-1740855600000,85286.20,85613.40,85161.00,85431.20,4168.535,1740859199999,355774310.67760,92329,2350.185,200617018.22040,0
-1740859200000,85431.10,90000.00,85290.10,85489.10,2034.149,1740862799999,173787473.38590,58228,916.160,78282394.45300,0
-1740862800000,85489.90,86130.00,85239.60,86028.80,4899.702,1740866399999,419906352.80390,103823,2813.300,241239837.75950,0
-1740866400000,86028.90,86219.70,85615.30,86064.40,4765.245,1740869999999,409550034.67800,117569,2199.429,189064167.71690,0
-1740870000000,86064.50,86157.00,85631.00,86007.70,3812.882,1740873599999,327249114.73600,92966,1825.953,156710100.41440,0
-1740873600000,86007.70,86284.80,85753.00,85975.10,5120.081,1740877199999,440598082.93500,129289,2668.620,229708862.00780,0
-1740877200000,85975.10,86300.00,86400.00,86299.90,3510.210,1740880799999,302509724.81120,104106,1738.721,149853384.59440,0
-1740880800000,86299.90,86449.90,85571.80,85733.40,6550.961,1740884399999,563168413.54410,149536,2978.757,256141477.05200,0
-1740884400000,85733.40,86176.30,85720.00,85811.90,3348.650,1740887999999,287662433.59980,84468,1820.349,156389598.88220,0
-1740888000000,85812.00,85830.10,85490.00,85699.20,3464.634,1740891599999,296776047.45820,83061,1623.874,139114176.66640,0
-1740891600000,85699.20,86007.80,85625.10,85910.10,2150.770,1740895199999,184681284.99150,57896,1135.439,97503605.70430,0
-1740895200000,85910.10,86515.00,85870.00,86228.40,5471.514,1740898799999,471883394.96130,120175,2890.750,249327547.28910,0
-1740898800000,86228.40,86310.00,86035.00,86191.40,2772.807,1740902399999,238993895.28120,66657,1354.116,116718681.80060,0
-1740902400000,86191.40,86219.50,85644.60,85693.60,7645.690,1740905999999,656335164.34330,115564,3335.575,286284739.72620,0
-1740906000000,85693.60,86072.90,85605.00,85844.90,3795.676,1740909599999,325927061.76980,80934,1943.212,166859541.72870,0
-1740909600000,85845.00,85957.60,85732.00,85950.00,2263.141,1740913199999,194240087.30690,60656,1191.565,102269996.03880,0
-1740913200000,85949.90,86175.60,85900.00,86047.00,2992.527,1740916799999,257452338.28920,63149,1626.565,139940202.86780,0
-1740916800000,86047.10,86055.70,85689.20,85943.10,2986.043,1740920399999,256301267.42820,66673,1365.026,117161475.32510,0
-1740920400000,85943.20,85948.00,85438.40,85677.50,4651.619,1740923999999,398350201.99190,93175,2297.671,196766248.43550,0
-1740924000000,85677.40,85871.50,85015.00,85076.30,11486.509,1740927599999,979854406.27660,210641,5539.127,472512119.63490,0
-1740927600000,85076.40,88644.00,85030.10,87390.10,55471.471,1740931199999,4838451949.77240,880007,30177.474,2630899556.73330,0
-"""
-
 FUNDING_2026_09 = """\
 calc_time,funding_interval_hours,last_funding_rate
 1788220800005,8,0.00008482
@@ -133,11 +100,58 @@ calc_time,funding_interval_hours,last_funding_rate
 1788537600009,8,0.00004455
 """
 
-FIXTURES: dict[str, tuple[str, str]] = {
+EMBEDDED: dict[str, tuple[str, str]] = {
     "BTCUSDT-1h-2020-02.zip": ("BTCUSDT-1h-2020-02.csv", KLINES_2020_02),
-    "BTCUSDT-1h-2025-03.zip": ("BTCUSDT-1h-2025-03.csv", KLINES_2025_03),
     "BTCUSDT-fundingRate-2026-09.zip": ("BTCUSDT-fundingRate-2026-09.csv", FUNDING_2026_09),
 }
+
+
+def _read_raw_csv(relative: str) -> list[str]:
+    """Lines of the single CSV member of a backfilled raw ZIP (header included)."""
+    path = RAW / relative
+    if not path.is_file():
+        raise SystemExit(f"{path} is missing: run scripts/backfill.py for {MARCH} before regenerating the fixtures")
+    with zipfile.ZipFile(path) as zf:
+        (member,) = zf.namelist()
+        return zf.read(member).decode("utf-8").splitlines()
+
+
+def _inject_march_anomalies(lines: list[str]) -> list[str]:
+    """Apply the documented anomalies to the real March 2025 klines (header first)."""
+    header, rows = lines[0], lines[1:]
+    assert header.startswith("open_time,"), header
+    out: list[str] = []
+    for row in rows:
+        f = row.split(",")
+        open_ms = int(f[0])
+        if open_ms in (1740823200000, 1740826800000):
+            continue  # gap of two bars
+        if open_ms == 1740805200000:
+            dup = list(f)
+            dup[4], dup[5], dup[7], dup[8] = "85545.00", "6266.000", "537786219.00000", "100"
+            out.append(",".join(dup))  # the duplicate precedes the real row and has fewer trades
+        if open_ms == 1740841200000:
+            f[5], f[7], f[8], f[9], f[10] = "0.000", "0.00000", "0", "0.000", "0.00000"  # zero volume
+        if open_ms == 1740859200000:
+            f[2] = "90000.00"  # flash wick
+        if open_ms == 1740877200000:
+            f[3] = "86400.00"  # low above high and close: invalid OHLC
+        out.append(",".join(f))
+    assert len(out) == 744 - 2 + 1, len(out)
+    return [header, *out]
+
+
+def march_fixtures() -> dict[str, tuple[str, str]]:
+    klines = _inject_march_anomalies(_read_raw_csv(f"klines/1h/BTCUSDT-1h-{MARCH}.zip"))
+    mark = _read_raw_csv(f"markPriceKlines/1h/BTCUSDT-1h-{MARCH}.zip")
+    funding = _read_raw_csv(f"fundingRate/BTCUSDT-fundingRate-{MARCH}.zip")
+    assert len(mark) == 745 and len(funding) == 94, (len(mark), len(funding))
+    text = lambda lines: "\n".join(lines) + "\n"  # noqa: E731
+    return {
+        f"BTCUSDT-1h-{MARCH}.zip": (f"BTCUSDT-1h-{MARCH}.csv", text(klines)),
+        f"markPriceKlines/BTCUSDT-1h-{MARCH}.zip": (f"BTCUSDT-1h-{MARCH}.csv", text(mark)),
+        f"BTCUSDT-fundingRate-{MARCH}.zip": (f"BTCUSDT-fundingRate-{MARCH}.csv", text(funding)),
+    }
 
 
 def build_zip(member: str, text: str) -> bytes:
@@ -153,11 +167,14 @@ def build_zip(member: str, text: str) -> bytes:
 
 
 def main() -> None:
-    for zip_name, (member, text) in FIXTURES.items():
+    fixtures = {**EMBEDDED, **march_fixtures()}
+    for zip_name, (member, text) in fixtures.items():
         data = build_zip(member, text)
-        (HERE / zip_name).write_bytes(data)
+        target = HERE / zip_name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
         digest = hashlib.sha256(data).hexdigest()
-        (HERE / f"{zip_name}.CHECKSUM").write_text(f"{digest}  {zip_name}\n")
+        target.with_name(f"{target.name}.CHECKSUM").write_text(f"{digest}  {target.name}\n")
         print(f"{zip_name}: {len(data)} bytes sha256 {digest}")
 
 

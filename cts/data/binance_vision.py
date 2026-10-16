@@ -185,7 +185,13 @@ def http_fetch(url: str, timeout_s: float = 60.0) -> bytes | None:
 
 
 class LocalFetcher:
-    """Serve ``<directory>/<basename of url>``; ``None`` when absent. For tests and offline mirrors."""
+    """Serve ``<directory>/<dataset>/<basename>`` or ``<directory>/<basename>``; ``None`` when absent.
+
+    For tests and offline mirrors. Klines and mark-price klines share a basename on Vision
+    (``BTCUSDT-1h-2025-03.zip``), so a mirror may keep one of them in a sub-directory named after
+    the dataset (``klines/``, ``markPriceKlines/``, ``fundingRate/``); the flat basename is the
+    fallback.
+    """
 
     def __init__(self, directory: str | Path) -> None:
         self.directory = Path(directory)
@@ -193,8 +199,19 @@ class LocalFetcher:
 
     def __call__(self, url: str) -> bytes | None:
         self.calls.append(url)
-        path = self.directory / url.rsplit("/", 1)[-1]
-        return path.read_bytes() if path.is_file() else None
+        parts = url.split("/")
+        basename = parts[-1]
+        candidates: list[Path] = []
+        for granularity in ("monthly", "daily"):
+            if granularity in parts:
+                dataset = parts[parts.index(granularity) + 1]
+                candidates.append(self.directory / dataset / basename)
+                break
+        candidates.append(self.directory / basename)
+        for path in candidates:
+            if path.is_file():
+                return path.read_bytes()
+        return None
 
 
 # --------------------------------------------------------------------------------------

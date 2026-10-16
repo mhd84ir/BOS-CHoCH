@@ -73,7 +73,7 @@ class TestKlines:
 
     def test_injected_anomalies_are_flagged_and_rows_retained(self) -> None:
         s = build_silver_klines(_bronze("BTCUSDT-1h-2025-03.zip"), interval="1h")
-        assert s.height == 39, "rows are never dropped"
+        assert s.height == 743, "rows are never dropped (744 real rows − 2 removed + 1 duplicate)"
         dup = s.filter(pl.col("open_time_ms") == 1_740_805_200_000)
         assert dup.height == 2
         kept = dup.filter(pl.col("quality_flag") != "duplicate")
@@ -87,16 +87,16 @@ class TestKlines:
         assert row[1_740_859_200_000]["quality_flag"] == "flash_wick"
         assert row[1_740_877_200_000]["quality_flag"] == "invalid_ohlc"
         ok = [r for r in row.values() if r["quality_flag"] == "ok"]
-        assert len(ok) == 38 - 4
+        assert len(ok) == 742 - 4
         assert row[1_740_927_600_000]["quality_flag"] == "ok", "a 1.4 % real wick is below the 3 % threshold"
 
     def test_quality_report(self) -> None:
         s = build_silver_klines(_bronze("BTCUSDT-1h-2025-03.zip"), interval="1h")
         (month,) = quality_report_klines(s, interval="1h")
-        assert month["month"] == "2025-03" and month["rows"] == 39 and month["bars"] == 38
+        assert month["month"] == "2025-03" and month["rows"] == 743 and month["bars"] == 742
         assert month["expected_bars"] == 31 * 24 and month["missing_bars_inside_month"] == 2
         assert month["flags"] == {"invalid_ohlc": 1, "duplicate": 1, "gap_before": 1, "flash_wick": 1, "zero_volume": 1}
-        assert month["flagged_bars"] == 4 and month["flagged_share"] == pytest.approx(4 / 38, abs=1e-6)
+        assert month["flagged_bars"] == 4 and month["flagged_share"] == pytest.approx(4 / 742, abs=1e-6)
         assert quality_report_klines(s.head(0), interval="1h") == []
 
     def test_flag_precedence_keeps_every_flag(self) -> None:

@@ -7,7 +7,6 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
-import polars as pl
 import pytest
 
 import scripts.backfill as backfill
@@ -16,11 +15,10 @@ from cts.backtest.harness import Backtest, HarnessError, MarketData, load_market
 from cts.backtest.result import RESULT_FILES, read_jsonl
 from cts.backtest.splits import LockedTestSplitError
 from cts.config.loader import RiskLimits
-from cts.core.time import MS_PER_HOUR, parse_utc
+from cts.core.time import parse_utc
 from cts.core.types import Bar, Position, Regime, StructureSignal
 from cts.data.binance_vision import Dataset, LocalFetcher
 from cts.data.loader import SilverStore
-from cts.data.silver import SILVER_FUNDING_SCHEMA, write_silver_by_month
 from cts.execution.oms import OmsStore, OrderState
 from cts.execution.sim import SimConfig
 from cts.strategies.base import BaseStrategy
@@ -279,11 +277,11 @@ class TestTrialRecordAndArtifacts:
 
 
 def _offline_store(root: Path) -> Path:
-    """Real March-2025 klines from the fixture ZIP, with mark bars copied from them and a synthetic funding file."""
+    """March 2025 klines (with the planted anomalies), mark klines and funding from the committed Vision ZIPs."""
     backfill.run_backfill(
         symbol="BTCUSDT",
         months=["2025-03"],
-        datasets=[(Dataset.KLINES, "1h")],
+        datasets=[(Dataset.KLINES, "1h"), (Dataset.MARK_PRICE_KLINES, "1h"), (Dataset.FUNDING_RATE, None)],
         data_dir=root / "data",
         state_dir=root / "state",
         today="2026-10-15",
@@ -291,71 +289,104 @@ def _offline_store(root: Path) -> Path:
         report_path=root / "report.json",
         log=lambda _msg: None,
     )
-    store = SilverStore(root / "data")
-    klines = store.klines("BTCUSDT", "1h", MARCH_START, MARCH_END)
-    mark = klines.with_columns(pl.lit("markPriceKlines").alias("dataset"))
-    write_silver_by_month(mark, root / "data", symbol="BTCUSDT", dataset=Dataset.MARK_PRICE_KLINES, interval="1h")
-    times = list(range(MARCH_START, MARCH_END, 8 * MS_PER_HOUR))
-    funding = pl.DataFrame(
-        {
-            "funding_time_ms": [t + 7 for t in times],
-            "nominal_funding_time_ms": times,
-            "jitter_ms": [7] * len(times),
-            "symbol": ["BTCUSDT"] * len(times),
-            "market_type": ["futures_um"] * len(times),
-            "dataset": ["fundingRate"] * len(times),
-            "funding_interval_hours": [8] * len(times),
-            "funding_rate": [Decimal("0.0001")] * len(times),
-            "interval_from_prev_ms": [8 * MS_PER_HOUR] * len(times),
-            "quality_flag": ["ok"] * len(times),
-            "quality_flags": [""] * len(times),
-            "source_file": ["synthetic"] * len(times),
-            "ingested_utc": ["t"] * len(times),
-        },
-        schema=SILVER_FUNDING_SCHEMA,
-    )
-    write_silver_by_month(funding, root / "data", symbol="BTCUSDT", dataset=Dataset.FUNDING_RATE, interval=None)
     return root / "data"
 
 
-def test_cli_one_month_on_offline_real_bars(tmp_path: Path) -> None:
-    data_dir = _offline_store(tmp_path)
-    rc = cli.main(
-        [
-            "--strategy",
-            "buy_hold",
-            "--start",
-            "2025-03-01",
-            "--end",
-            "2025-03-31T23:59:59.999Z",
-            "--warmup-bars",
-            "0",
-            "--data-dir",
-            str(data_dir),
-            "--artifacts-dir",
-            str(tmp_path / "artifacts"),
-            "--trial-id",
-            "offline-march",
-            "--quiet",
-        ]
-    )
-    assert rc == 0
-    out = tmp_path / "artifacts" / "runs" / "offline-march"
+def _month_args(data_dir: Path, artifacts: Path, warmup: int = 0) -> list[str]:
+    return [
+        "--start",
+        "2025-03-01",
+        "--end",
+        "2025-03-31T23:59:59.999Z",
+        "--warmup-bars",
+        str(warmup),
+        "--data-dir",
+        str(data_dir),
+        "--artifacts-dir",
+        str(artifacts),
+        "--quiet",
+    ]
+
+
+def _e0_hand_check(out: Path, last_close: Decimal) -> None:
+    """E0 (docs/HYPOTHESIS.md §8): replay the fills by hand; PnL = price change − fees − funding within 0.01 %."""
     metrics = json.loads((out / "metrics.json").read_text())
-    store = SilverStore(data_dir)
+    fills = read_jsonl(out / "fills.jsonl")
+    funding = read_jsonl(out / "funding.jsonl")
+    decisions = read_jsonl(out / "decisions.jsonl")
+    assert metrics["status"] == "completed" and metrics["fills"] == len(fills) >= 1
+    # buy-and-hold only ever opens; every closing fill is a risk flatten (daily-loss limit, plan H.5), and every
+    # flatten is followed by one re-entry on the next UTC day: fills = 1 + 2 × approved risk_flatten decisions
+    flattens = [d for d in decisions if d["source"] == "risk_flatten" and d["approved"]]
+    assert all(d["source"] == "risk_flatten" for d in decisions if d["reduce_only"] and d["approved"])
+    assert len(fills) == 1 + 2 * len(flattens), (len(fills), len(flattens))
+    q = entry = realized = fees = Decimal(0)
+    for f in fills:
+        price, qty, fee = Decimal(str(f["price"])), Decimal(str(f["quantity"])), Decimal(str(f["fee_usd"]))
+        fees += fee
+        if f["side"] == "buy":
+            entry = (entry * q + price * qty) / (q + qty)
+            q += qty
+        else:
+            realized += qty * (price - entry)
+            q -= qty
+    paid = sum((Decimal(str(f["payment_usd"])) for f in funding), Decimal(0))
+    expected = Decimal("2000") + realized + q * (last_close - entry) - fees - paid
+    final = Decimal(str(metrics["final_equity_usd"]))
+    assert abs(final - expected) / Decimal("2000") < Decimal("0.0001"), "E0: PnL within 0.01 % of the hand calculation"
+    assert paid == sum((Decimal(str(f["payment_usd"])) for f in funding), Decimal(0))
+    for f in funding:
+        notional = Decimal(str(f["position_quantity"])) * Decimal(str(f["price"]))
+        assert Decimal(str(f["payment_usd"])) == (notional * Decimal(str(f["rate"]))).quantize(Decimal("0.00000001"))
+    assert all(f["quality_flag"] == "ok" and f["price_source"] == "mark" for f in funding)
+    assert metrics["funding_events"] == len(funding) >= 80, "three settlements a day while a position is held"
+
+
+@pytest.fixture(scope="module")
+def offline_data(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return _offline_store(tmp_path_factory.mktemp("offline"))
+
+
+def test_offline_store_is_a_full_month_with_the_planted_anomalies(offline_data: Path) -> None:
+    store = SilverStore(offline_data)
     data = load_market_data(store, "BTCUSDT", "1h", MARCH_START, MARCH_END, 0)
-    assert len(data.bars) == 38, "the committed sample ZIP holds the first 38 hours of March 2025"
-    assert sum(1 for b in data.bars if b.quality_flag == "invalid_ohlc") == 1, "one planted invalid bar"
-    assert metrics["bars"] == len(data.bars) and metrics["status"] == "completed"
-    assert metrics["fills"] == 1 and metrics["decisions"] == 1, "buy-and-hold: one opening fill at the second open"
-    assert metrics["funding_events"] == 4, "settlements at 08:00, 16:00, 00:00, 08:00 while the position is open"
-    assert metrics["mark_missing"] == 0 and metrics["capacity_limited"] is False
+    assert len(data.bars) == 742 and len(data.mark_by_open) == 744 and len(data.funding) == 93
+    flags = {b.quality_flag for b in data.bars}
+    assert flags == {"ok", "gap_before", "zero_volume", "flash_wick", "invalid_ohlc"}
+    assert data.last_funding_at(data.bars[0].close_time_ms) is not None, (
+        "the 00:00 settlement is known at the first close"
+    )
+
+
+def test_cli_offline_buy_hold_e0_hand_check(offline_data: Path, tmp_path: Path) -> None:
+    """Review item 6: the E0 hand check runs in CI on the committed full-month fixtures."""
+    rc = cli.main(["--strategy", "buy_hold", "--trial-id", "offline-buy-hold", *_month_args(offline_data, tmp_path)])
+    assert rc == 0
+    out = tmp_path / "runs" / "offline-buy-hold"
+    last_close = SilverStore(offline_data).bars("BTCUSDT", "1h", MARCH_START, MARCH_END)[-1].close
+    _e0_hand_check(out, last_close)
+    metrics = json.loads((out / "metrics.json").read_text())
+    assert metrics["bars"] == 742 and metrics["invalid_bars_skipped"] == 1 and metrics["mark_missing"] == 0
+    assert metrics["capacity_limited"] is False
     trial = json.loads((out / "trial.json").read_text())
     assert trial["split"] == "validation" and len(trial["data_manifest_hash"]) == 64
-    assert trial["metrics"]["invalid_bars_skipped"] == 1
+
+
+def test_cli_offline_h1a_one_month(offline_data: Path, tmp_path: Path) -> None:
+    args = ["--strategy", "bos_choch", "--variant", "leg_following", "--trial-id", "offline-h1a"]
+    assert cli.main([*args, *_month_args(offline_data, tmp_path)]) == 0
+    out = tmp_path / "runs" / "offline-h1a"
+    metrics = json.loads((out / "metrics.json").read_text())
+    assert metrics["bars"] == 742 and metrics["status"] == "completed" and metrics["fills"] >= 1
+    assert metrics["closed_trades"] >= 1 and metrics["structure_events"] >= 1
     fills = read_jsonl(out / "fills.jsonl")
     assert all(int(str(f["fill_time_ms"])) > int(str(f["decision_time_ms"])) for f in fills)
-    assert len(data.mark_by_open) == 38 and len(data.funding) == 93, "the synthetic funding file spans the month"
+    store = SilverStore(offline_data)
+    by_open = {b.open_time_ms: b for b in store.bars("BTCUSDT", "1h", MARCH_START, MARCH_END)}
+    for f in fills:
+        bar = by_open[int(str(f["fill_time_ms"]))]
+        assert bar.low <= Decimal(str(f["price"])) <= bar.high
+    assert not any(int(str(f["fill_time_ms"])) == 1_740_841_200_000 for f in fills), "no fill on the zero-volume bar"
 
 
 def test_cli_argument_errors(tmp_path: Path) -> None:
@@ -371,53 +402,14 @@ def test_cli_argument_errors(tmp_path: Path) -> None:
 
 @needs_data
 def test_cli_one_month_on_real_validation_data(tmp_path: Path) -> None:
-    """One month of real validation data for buy_hold (E0 hand check) and for H1a."""
-    common = [
-        "--start",
-        "2025-03-01",
-        "--end",
-        "2025-03-31T23:59:59.999Z",
-        "--warmup-bars",
-        "1000",
-        "--data-dir",
-        str(DATA_DIR),
-        "--artifacts-dir",
-        str(tmp_path / "artifacts"),
-        "--quiet",
-    ]
+    """One month of real validation data for buy_hold (E0 hand check) and for H1a, with the full warm-up."""
+    common = _month_args(DATA_DIR, tmp_path / "artifacts", warmup=1000)
     assert cli.main(["--strategy", "buy_hold", "--trial-id", "real-buy-hold", *common]) == 0
     out = tmp_path / "artifacts" / "runs" / "real-buy-hold"
+    last_close = SilverStore(DATA_DIR).bars("BTCUSDT", "1h", MARCH_START, MARCH_END)[-1].close
+    _e0_hand_check(out, last_close)
     metrics = json.loads((out / "metrics.json").read_text())
-    assert metrics["bars"] == 744 and metrics["fills"] >= 1 and metrics["funding_events"] >= 1
-    assert metrics["mark_missing"] == 0 and metrics["status"] == "completed"
-    fills = read_jsonl(out / "fills.jsonl")
-    funding = read_jsonl(out / "funding.jsonl")
-    decisions = read_jsonl(out / "decisions.jsonl")
-    # buy-and-hold only ever opens; every closing fill is a risk flatten (daily-loss limit, plan H.5)
-    closes = [f for f in fills if f["reduce_only"]]
-    assert all(d["source"] == "risk_flatten" for d in decisions if d["reduce_only"] and d["approved"])
-    assert len(closes) == len([d for d in decisions if d["source"] == "risk_flatten" and d["approved"]])
-    # E0 hand calculation: replay the fills (one position, opens and full closes), fees and funding
-    q = entry = realized = fees = Decimal(0)
-    for f in fills:
-        price, qty, fee = Decimal(str(f["price"])), Decimal(str(f["quantity"])), Decimal(str(f["fee_usd"]))
-        fees += fee
-        if f["side"] == "buy":
-            entry = (entry * q + price * qty) / (q + qty)
-            q += qty
-        else:
-            realized += qty * (price - entry)
-            q -= qty
-    store = SilverStore(DATA_DIR)
-    last_close = store.bars("BTCUSDT", "1h", MARCH_START, MARCH_END)[-1].close
-    paid = sum((Decimal(str(f["payment_usd"])) for f in funding), Decimal(0))
-    expected = Decimal("2000") + realized + q * (last_close - entry) - fees - paid
-    final = Decimal(str(metrics["final_equity_usd"]))
-    assert abs(final - expected) / Decimal("2000") < Decimal("0.0001"), "E0: PnL within 0.01 % of the hand calculation"
-    for f in funding:
-        notional = Decimal(str(f["position_quantity"])) * Decimal(str(f["price"]))
-        assert Decimal(str(f["payment_usd"])) == (notional * Decimal(str(f["rate"]))).quantize(Decimal("0.00000001"))
-    assert all(f["quality_flag"] == "ok" and f["price_source"] == "mark" for f in funding)
+    assert metrics["bars"] == 744 and metrics["funding_events"] >= 1 and metrics["mark_missing"] == 0
     assert cli.main(["--strategy", "bos_choch", "--variant", "leg_following", "--trial-id", "real-h1a", *common]) == 0
     h1a = json.loads((tmp_path / "artifacts" / "runs" / "real-h1a" / "metrics.json").read_text())
     assert h1a["bars"] == 744 and h1a["fills"] >= 1 and h1a["status"] == "completed"

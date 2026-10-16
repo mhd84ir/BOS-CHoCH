@@ -229,7 +229,7 @@ class TestReadZipCsv:
         assert old.header is None and old.frame.width == 12 and old.frame.height == 30
         assert old.member == "BTCUSDT-1h-2020-02.csv" and old.source_file == KLINES_2020
         new = read_zip_csv(FIXTURES / KLINES_2025)
-        assert new.header == KLINE_HEADER and new.frame.height == 39
+        assert new.header == KLINE_HEADER and new.frame.height == 743
         fund = read_zip_csv((FIXTURES / FUNDING_2026).read_bytes(), source_file=FUNDING_2026)
         assert fund.header == FUNDING_HEADER and fund.frame.height == 14
         assert all(dtype == pl.String for dtype in new.frame.dtypes), "typing is bronze's job"
@@ -293,7 +293,7 @@ class TestBronze:
             interval="1h",
             ingested_utc="t",
         )
-        assert df.height == 39 and df["dataset"][0] == "markPriceKlines"
+        assert df.height == 743 and df["dataset"][0] == "markPriceKlines"
         assert df.filter(pl.col("open_time_ms") == 1_740_805_200_000).height == 2  # verbatim: duplicates kept
 
     def test_microsecond_timestamps_are_normalised(self) -> None:
@@ -341,7 +341,7 @@ class TestBronze:
     def test_payloads_concat_and_paths(self, tmp_path: Path) -> None:
         payloads = [read_zip_csv(FIXTURES / KLINES_2020), read_zip_csv(FIXTURES / KLINES_2025)]
         df = payloads_to_bronze(payloads, symbol="BTCUSDT", dataset=Dataset.KLINES, interval="1h", ingested_utc="t")
-        assert df.height == 69 and df["source_file"].n_unique() == 2
+        assert df.height == 30 + 743 and df["source_file"].n_unique() == 2
         empty = payloads_to_bronze([], symbol="BTCUSDT", dataset=Dataset.FUNDING_RATE, interval=None, ingested_utc="t")
         assert empty.schema == BRONZE_FUNDING_SCHEMA and empty.is_empty()
         assert bronze_month_path(tmp_path, "BTCUSDT", Dataset.KLINES, "1h", "2020-02") == (
