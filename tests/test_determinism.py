@@ -30,7 +30,7 @@ def test_determinism(tmp_path: Path) -> None:
         assert ra == rb
     trial_a = json.loads((bt_a.out_dir / "trial.json").read_text())
     trial_b = json.loads((bt_b.out_dir / "trial.json").read_text())
-    for key in ("trial_id", "created_utc", "updated_utc", "artifacts_dir"):
+    for key in ("trial_id", "created_utc", "updated_utc", "artifacts_dir", "seq", "registry", "notes", "notes_json"):
         trial_a.pop(key)
         trial_b.pop(key)
     assert trial_a == trial_b

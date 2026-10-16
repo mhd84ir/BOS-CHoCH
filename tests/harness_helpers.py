@@ -14,6 +14,7 @@ from cts.execution.sim import SimConfig
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import load_strategy
+from cts.validation.registry import TrialRegistry
 
 RATE = Decimal("0.0001")
 SETTLE_EVERY = 8
@@ -87,12 +88,20 @@ def run_synthetic(
     *,
     data: MarketData | None = None,
     scripted: BaseStrategy | None = None,
+    registry: TrialRegistry | None = None,
     **spec_kw: object,
 ) -> tuple[Backtest, BacktestResult]:
+    """Run on in-memory data against a throwaway registry under ``tmp_path`` (never ``state/trials.db``)."""
     if scripted is not None:
         spec_kw.setdefault("strategy", "flat")
         spec_kw.setdefault("variant", "default")
     spec = make_spec(bars, **spec_kw)  # type: ignore[arg-type]
     market = data if data is not None else synthetic_market(bars)
-    bt = Backtest(spec, market, artifacts_dir=tmp_path / "artifacts", strategy=scripted)
-    return bt, bt.run()
+    owns = registry is None
+    reg = registry if registry is not None else TrialRegistry(tmp_path / "trials.db")
+    try:
+        bt = Backtest(spec, market, artifacts_dir=tmp_path / "artifacts", strategy=scripted, registry=reg)
+        return bt, bt.run()
+    finally:
+        if owns:
+            reg.close()

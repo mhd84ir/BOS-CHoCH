@@ -23,6 +23,7 @@ from cts.execution.oms import OmsStore, OrderState
 from cts.execution.sim import SimConfig
 from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import load_strategy
+from cts.validation.registry import TrialRegistry
 from tests.harness_helpers import RATE, SETTLE_EVERY, ScriptedStrategy, make_spec, run_synthetic, synthetic_market
 from tests.synthetic import DATA_DIR, START_MS, make_bar, random_walk_bars
 
@@ -192,7 +193,13 @@ class TestTrialRecordAndArtifacts:
         trial = json.loads((bt.out_dir / "trial.json").read_text())
         assert trial["status"] == "completed" and trial["trial_id"] == "artefacts" and trial["metrics"]["bars"] == 120
         assert trial["config_hash"] == bt.spec.strategy_config.config_hash and len(trial["risk_config_hash"]) == 64
-        assert trial["git_sha"] and trial["data_manifest_hash"] == "synthetic" and "E-18" in trial["registry"]
+        assert trial["git_sha"] and trial["data_manifest_hash"] == "synthetic"
+        assert trial["registry"] == str(tmp_path / "trials.db") and trial["reads_validation"] is False
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            row = registry.get("artefacts")
+            assert row is not None and row.status == "completed" and row.metrics == trial["metrics"]
+            assert registry.count("H1") == 0, "a January-2024 synthetic window lies in the train split"
+            assert registry.count("H1", all_splits=True) == 1
         with (bt.out_dir / "per_bar.csv").open() as fh:
             rows = list(csv.DictReader(fh))
         assert list(rows[0]) == [
@@ -229,9 +236,18 @@ class TestTrialRecordAndArtifacts:
                 return "flat"
 
         spec = make_spec(bars, strategy="flat", variant="default", trial_id="explodes")
-        bt = Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path, strategy=Exploding("default", "BTCUSDT"))
-        with pytest.raises(RuntimeError, match="boom"):
-            bt.run()
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            bt = Backtest(
+                spec,
+                synthetic_market(bars),
+                artifacts_dir=tmp_path,
+                strategy=Exploding("default", "BTCUSDT"),
+                registry=registry,
+            )
+            with pytest.raises(RuntimeError, match="boom"):
+                bt.run()
+            row = registry.get("explodes")
+        assert row is not None and row.status == "failed" and row.error == "RuntimeError: boom"
         trial = json.loads((bt.out_dir / "trial.json").read_text())
         assert trial["status"] == "failed" and trial["error"] == "RuntimeError: boom"
         assert (bt.out_dir / "state_dump.json").is_file() and (bt.out_dir / "metrics.json").is_file()
@@ -241,9 +257,11 @@ class TestTrialRecordAndArtifacts:
         test_start = parse_utc("2025-06-01")
         bars = random_walk_bars(50, seed=1, start_ms=test_start, volume=Decimal("5000"))
         spec = make_spec(bars, strategy="flat", variant="default", trial_id="locked")
-        bt = Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path)
-        with pytest.raises(LockedTestSplitError):
-            bt.run()
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            bt = Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry)
+            with pytest.raises(LockedTestSplitError):
+                bt.run()
+            assert registry.count_all() == 0, "a refused trial is never registered"
         assert not bt.out_dir.exists(), "nothing is written for a refused trial"
 
     def test_market_data_validation(self) -> None:
@@ -293,6 +311,7 @@ def _offline_store(root: Path) -> Path:
 
 
 def _month_args(data_dir: Path, artifacts: Path, warmup: int = 0) -> list[str]:
+    """One month of (validation) data against a throwaway registry next to the artifacts (never state/trials.db)."""
     return [
         "--start",
         "2025-03-01",
@@ -304,6 +323,8 @@ def _month_args(data_dir: Path, artifacts: Path, warmup: int = 0) -> list[str]:
         str(data_dir),
         "--artifacts-dir",
         str(artifacts),
+        "--registry",
+        str(artifacts / "trials.db"),
         "--quiet",
     ]
 
@@ -370,6 +391,14 @@ def test_cli_offline_buy_hold_e0_hand_check(offline_data: Path, tmp_path: Path) 
     assert metrics["capacity_limited"] is False
     trial = json.loads((out / "trial.json").read_text())
     assert trial["split"] == "validation" and len(trial["data_manifest_hash"]) == 64
+    assert trial["reads_validation"] is True and trial["purpose"] == "research"
+    with TrialRegistry(tmp_path / "trials.db") as registry:
+        # the CLI bootstraps the registry: pre-registration hash + the historical probes + this run
+        pre = registry.preregistration("H1")
+        assert pre is not None and len(pre.sha256) == 64
+        probes = registry.trials("H1", purpose="probe")
+        assert len(probes) == 8 and all(p.reads_validation for p in probes)
+        assert registry.count("H1") == 9 and registry.get("offline-buy-hold") is not None
 
 
 def test_cli_offline_h1a_one_month(offline_data: Path, tmp_path: Path) -> None:
@@ -390,14 +419,15 @@ def test_cli_offline_h1a_one_month(offline_data: Path, tmp_path: Path) -> None:
 
 
 def test_cli_argument_errors(tmp_path: Path) -> None:
-    assert cli.main(["--strategy", "nope", "--split", "validation", "--data-dir", str(tmp_path)]) == 2
-    assert cli.main(["--strategy", "flat", "--data-dir", str(tmp_path)]) == 2
-    rc = cli.main(["--strategy", "flat", "--split", "validation", "--start", "2025-03-01", "--data-dir", str(tmp_path)])
+    common = ["--data-dir", str(tmp_path), "--artifacts-dir", str(tmp_path), "--registry", str(tmp_path / "t.db")]
+    assert cli.main(["--strategy", "nope", "--split", "validation", *common]) == 2
+    assert cli.main(["--strategy", "flat", *common]) == 2
+    rc = cli.main(["--strategy", "flat", "--split", "validation", "--start", "2025-03-01", *common])
     assert rc == 2
-    rc = cli.main(
-        ["--strategy", "flat", "--split", "test", "--data-dir", str(tmp_path), "--artifacts-dir", str(tmp_path)]
-    )
+    rc = cli.main(["--strategy", "flat", "--split", "test", *common])
     assert rc == 3, "the test split is locked"
+    with TrialRegistry(tmp_path / "t.db") as registry:  # bootstrapped (8 historical probes), nothing new registered
+        assert registry.trials(purpose="research") == [] and registry.count("H1") == 8
 
 
 @needs_data
