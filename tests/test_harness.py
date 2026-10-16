@@ -21,11 +21,12 @@ from cts.core.types import Bar, Position, Regime, StructureSignal
 from cts.data.binance_vision import Dataset, LocalFetcher
 from cts.data.loader import SilverStore
 from cts.data.silver import SILVER_FUNDING_SCHEMA, write_silver_by_month
+from cts.execution.oms import OmsStore, OrderState
 from cts.execution.sim import SimConfig
 from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import load_strategy
 from tests.harness_helpers import RATE, SETTLE_EVERY, ScriptedStrategy, make_spec, run_synthetic, synthetic_market
-from tests.synthetic import DATA_DIR, START_MS, random_walk_bars
+from tests.synthetic import DATA_DIR, START_MS, make_bar, random_walk_bars
 
 VISION_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "vision"
 MARCH_START, MARCH_END = parse_utc("2025-03-01"), parse_utc("2025-03-31T23:59:59.999Z")
@@ -120,6 +121,30 @@ class TestRouting:
         assert ev.price == bars[15].close and ev.price_source == "mark" and ev.quality_flag == "ok"
         assert ev.payment_usd == (fills[0].quantity * bars[15].close * RATE).quantize(Decimal("0.00000001"))
         assert result.per_bar[16].position_quantity == 0 and result.compute_metrics()["funding_events"] == 1
+
+    def test_exit_refused_on_zero_volume_bar_is_retried(self, tmp_path: Path) -> None:
+        """Review item 3 / docs/BACKTEST_PROTOCOL.md section 3: no fill on a zero-volume bar, retry at the next open."""
+        bars = random_walk_bars(20, seed=6, vol=0.002, volume=Decimal("5000"))
+        dead = bars[11]
+        bars[11] = make_bar(
+            11, dead.open, dead.high, dead.low, dead.close, volume=Decimal(0), quality_flag="zero_volume"
+        )
+        strategy = ScriptedStrategy("BTCUSDT", {2: "long", 10: "flat"})  # exit decided at bar 10 → fill bar 11
+        bt, result = run_synthetic(tmp_path, bars, scripted=strategy)
+        exits = [d for d in result.decisions if d.reduce_only]
+        assert [d.decision_time_ms for d in exits] == [bars[10].close_time_ms, bars[11].close_time_ms]
+        assert all(d.approved and d.submitted for d in exits), "the retry is a fresh approval on the flagged bar"
+        assert exits[0].nonce != exits[1].nonce
+        fills = [f.fill for f in result.fills]
+        assert [f.fill_time_ms for f in fills] == [bars[3].open_time_ms, bars[12].open_time_ms]
+        assert fills[1].side == "sell" and result.per_bar[12].position_quantity == 0
+        store = OmsStore(bt.out_dir / "state" / "oms.db")
+        try:
+            first, second = (store.get(d.client_order_id or "") for d in exits)
+            assert first is not None and first.state is OrderState.REJECTED and first.reason == "zero_volume_bar"
+            assert second is not None and second.state is OrderState.FILLED
+        finally:
+            store.close()
 
     def test_flat_strategy_never_trades(self, tmp_path: Path) -> None:
         bars = random_walk_bars(60, seed=3, volume=Decimal("5000"))
