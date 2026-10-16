@@ -2,10 +2,13 @@
 
 Per bar, in this order (every step is causal by construction):
 
-1. **open of bar t** — the simulator fills the orders decided at the close of *t−1*
-   (never earlier), then applies funding for every settlement inside the bar to the
-   position open at that instant, then marks the book at the close and runs the
-   liquidation check; the PnL identity and the venue/book reconciliation are asserted.
+1. **open of bar t** — settlements whose nominal instant *is* the bar's open (the data
+   carries millisecond jitter) are applied first, to the position carried into the bar;
+   then the simulator fills the orders decided at the close of *t−1* (never earlier);
+   then any settlement later inside the bar; then the book is marked at the close and
+   the liquidation check runs; the PnL identity and the venue/book reconciliation are
+   asserted. Funding notional is valued at the mark price known at the settlement
+   instant (``MarketData.mark_known_at``), see docs/HYPOTHESIS_ERRATA.md.
 2. **close of bar t** — the structure signal of the bar (precomputed causally, E-11),
    the regime label (E-12a), the risk engine's per-bar update (halts, caps), the
    strategy's target, the allocator's intents, one risk decision per intent, and the
@@ -43,7 +46,7 @@ from typing import Final
 from cts.backtest.result import BacktestResult, DecisionRecord, EquityPoint, PerBarRow
 from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION_PATH, Splits, check_test_unlock
 from cts.config.loader import RiskLimits, StrategyConfig, load_risk_limits
-from cts.core.time import format_utc, interval_to_ms
+from cts.core.time import format_utc, interval_to_ms, nominal_settlement_ms
 from cts.core.types import ZERO, Bar, OrderIntent, RiskDecision
 from cts.data.binance_vision import Dataset
 from cts.data.loader import SilverStore
@@ -86,6 +89,8 @@ class MarketData:
     funding: tuple[tuple[int, Decimal], ...]  # (settlement_ms, rate), strictly increasing
     data_manifest_hash: str = ""
     source: str = "<memory>"
+    mark_close_times: tuple[int, ...] = field(default=(), init=False, repr=False)
+    mark_by_close: Mapping[int, Bar] = field(default_factory=dict, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if not self.bars:
@@ -93,13 +98,45 @@ class MarketData:
         for a, b in zip(self.funding, self.funding[1:], strict=False):
             if b[0] <= a[0]:
                 raise HarnessError("funding settlements must be strictly increasing")
+        by_close = {m.close_time_ms: m for m in self.mark_by_open.values()}
+        object.__setattr__(self, "mark_by_close", by_close)
+        object.__setattr__(self, "mark_close_times", tuple(sorted(by_close)))
 
     @property
     def settlement_times(self) -> tuple[int, ...]:
         return tuple(t for t, _ in self.funding)
 
+    @property
+    def interval_ms(self) -> int:
+        return interval_to_ms(self.interval)
+
     def mark_for(self, bar: Bar) -> Bar | None:
         return self.mark_by_open.get(bar.open_time_ms)
+
+    def mark_known_at(self, ts_ms: int) -> Bar | None:
+        """The most recent mark bar that ended at or before ``ts_ms`` and at most one interval earlier."""
+        i = bisect_right(self.mark_close_times, ts_ms)
+        if i == 0:
+            return None
+        close_ms = self.mark_close_times[i - 1]
+        if close_ms < ts_ms - self.interval_ms:
+            return None  # stale by more than one interval: treat as missing
+        return self.mark_by_close[close_ms]
+
+    def settlements_at_open(self, bar: Bar) -> tuple[tuple[int, Decimal], ...]:
+        """Settlements inside the bar whose nominal instant is the bar's open (millisecond jitter tolerated)."""
+        return tuple(
+            s
+            for s in self.settlements_in(bar.open_time_ms, bar.close_time_ms)
+            if nominal_settlement_ms(s[0]) == bar.open_time_ms
+        )
+
+    def settlements_later_in(self, bar: Bar) -> tuple[tuple[int, Decimal], ...]:
+        return tuple(
+            s
+            for s in self.settlements_in(bar.open_time_ms, bar.close_time_ms)
+            if nominal_settlement_ms(s[0]) != bar.open_time_ms
+        )
 
     def settlements_in(self, start_ms: int, end_ms: int) -> tuple[tuple[int, Decimal], ...]:
         times = self.settlement_times
@@ -404,14 +441,18 @@ class Backtest:
         mark_missing_checks = 0
         status, error = "completed", None
         try:
+            prev_bar: Bar | None = None
             for bar in self.data.bars:
                 in_window = bar.open_time_ms >= spec.start_ms
                 mark_bar = self.data.mark_for(bar)
                 if in_window:
+                    at_open = self.data.settlements_at_open(bar)
+                    if at_open:  # charged on the position carried into the bar, before this bar's fills
+                        sim.on_settlements(bar, at_open, mark_known_at=self.data.mark_known_at, prev_bar=prev_bar)
                     sim.on_bar_open(bar)
-                    settlements = self.data.settlements_in(bar.open_time_ms, bar.close_time_ms)
-                    if settlements:
-                        sim.on_settlements(bar, mark_bar, settlements)
+                    later = self.data.settlements_later_in(bar)
+                    if later:
+                        sim.on_settlements(bar, later, mark_known_at=self.data.mark_known_at, prev_bar=prev_bar)
                     sim.on_bar_close(bar, mark_bar)
                     if mark_bar is None and not book.position(symbol).is_flat:
                         mark_missing_checks += 1
@@ -422,6 +463,7 @@ class Backtest:
                         raise StateCorruptionError("; ".join(recon.differences))
                 else:
                     sim.on_bar_close(bar, mark_bar)
+                prev_bar = bar
 
                 known = self.data.last_funding_at(bar.close_time_ms)
                 market = MarketState(

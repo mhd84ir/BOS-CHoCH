@@ -9,13 +9,33 @@ from pathlib import Path
 from cts.backtest.harness import Backtest, MarketData, RunSpec
 from cts.backtest.result import BacktestResult
 from cts.config.loader import RiskLimits, StrategyConfig, load_risk_limits
-from cts.core.types import Bar
+from cts.core.types import Bar, Direction, Position, Regime, StructureSignal
 from cts.execution.sim import SimConfig
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
+from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import load_strategy
 
 RATE = Decimal("0.0001")
 SETTLE_EVERY = 8
+
+
+class ScriptedStrategy(BaseStrategy):
+    """Targets by bar index (0-based over the bars the strategy sees); the last entry at or below the index wins."""
+
+    strategy = "scripted"
+    variants = ("default",)
+
+    def __init__(self, symbol: str, script: dict[int, Direction]) -> None:
+        super().__init__("default", symbol)
+        self._script = dict(sorted(script.items()))
+
+    def _target(self, bar: Bar, structure: StructureSignal | None, regime: Regime, position: Position) -> Direction:
+        index = self.bars_seen - 1
+        target: Direction = "flat"
+        for at, direction in self._script.items():
+            if at <= index:
+                target = direction
+        return target
 
 
 def synthetic_market(bars: Sequence[Bar], *, rate: Decimal = RATE, mark: bool = True) -> MarketData:
@@ -62,9 +82,17 @@ def make_spec(
 
 
 def run_synthetic(
-    tmp_path: Path, bars: Sequence[Bar], *, data: MarketData | None = None, **spec_kw: object
+    tmp_path: Path,
+    bars: Sequence[Bar],
+    *,
+    data: MarketData | None = None,
+    scripted: BaseStrategy | None = None,
+    **spec_kw: object,
 ) -> tuple[Backtest, BacktestResult]:
+    if scripted is not None:
+        spec_kw.setdefault("strategy", "flat")
+        spec_kw.setdefault("variant", "default")
     spec = make_spec(bars, **spec_kw)  # type: ignore[arg-type]
     market = data if data is not None else synthetic_market(bars)
-    bt = Backtest(spec, market, artifacts_dir=tmp_path / "artifacts")
+    bt = Backtest(spec, market, artifacts_dir=tmp_path / "artifacts", strategy=scripted)
     return bt, bt.run()

@@ -24,7 +24,7 @@ from cts.data.silver import SILVER_FUNDING_SCHEMA, write_silver_by_month
 from cts.execution.sim import SimConfig
 from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import load_strategy
-from tests.harness_helpers import RATE, SETTLE_EVERY, make_spec, run_synthetic, synthetic_market
+from tests.harness_helpers import RATE, SETTLE_EVERY, ScriptedStrategy, make_spec, run_synthetic, synthetic_market
 from tests.synthetic import DATA_DIR, START_MS, random_walk_bars
 
 VISION_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "vision"
@@ -86,21 +86,40 @@ class TestRouting:
         assert fill.fill_time_ms == bars[1].open_time_ms and fill.side == "buy"
         assert fill.price == bars[1].open * Decimal("1.0002")
         q = fill.quantity
+        # settlements fall 5 ms after a bar open: the notional is the previous bar's close (the mark known
+        # at the instant; marks equal klines here) and the position must already be held at that open
         expected_funding = sum(
             (
-                (q * b.close * RATE).quantize(Decimal("0.00000001"))
-                for i, b in enumerate(bars)
-                if i % SETTLE_EVERY == 0 and i >= 1
+                (q * bars[i - 1].close * RATE).quantize(Decimal("0.00000001"))
+                for i in range(len(bars))
+                if i % SETTLE_EVERY == 0 and i > 1
             ),
             Decimal(0),
         )
+        assert [f.price for f in result.funding] == [
+            bars[i - 1].close for i in range(2, len(bars)) if i % SETTLE_EVERY == 0
+        ]
         assert sum((f.payment_usd for f in result.funding), Decimal(0)) == expected_funding
-        assert len(result.funding) == sum(1 for i in range(1, len(bars)) if i % SETTLE_EVERY == 0)
+        assert len(result.funding) == sum(1 for i in range(2, len(bars)) if i % SETTLE_EVERY == 0)
         expected_equity = Decimal("2000") + q * (bars[-1].close - fill.price) - fill.fee_usd - expected_funding
         assert abs(result.equity[-1].equity_usd - expected_equity) <= Decimal("1e-6")
         metrics = result.compute_metrics()
         assert metrics["fills"] == 1 and metrics["closed_trades"] == 0 and metrics["exposure_fraction"] is not None
         assert Decimal(str(metrics["exposure_fraction"])) == Decimal(len(bars) - 1) / Decimal(len(bars))
+
+    def test_settlement_at_open_applies_to_the_pre_fill_position(self, tmp_path: Path) -> None:
+        """Review item 2: a fill at 08:00:00.000 does not pay the 08:00 settlement; a close at 16:00 still does."""
+        bars = random_walk_bars(40, seed=6, vol=0.002, volume=Decimal("5000"))  # settlements at bars 0, 8, 16, 24, 32
+        strategy = ScriptedStrategy("BTCUSDT", {7: "long", 15: "flat"})  # fill at bar 8 open, close at bar 16 open
+        _, result = run_synthetic(tmp_path, bars, scripted=strategy)
+        fills = [f.fill for f in result.fills]
+        assert [f.fill_time_ms for f in fills] == [bars[8].open_time_ms, bars[16].open_time_ms]
+        assert [f.settlement_ms for f in result.funding] == [bars[16].open_time_ms + 5]
+        (ev,) = result.funding
+        assert ev.position_quantity == fills[0].quantity, "charged on the position carried into bar 16"
+        assert ev.price == bars[15].close and ev.price_source == "mark" and ev.quality_flag == "ok"
+        assert ev.payment_usd == (fills[0].quantity * bars[15].close * RATE).quantize(Decimal("0.00000001"))
+        assert result.per_bar[16].position_quantity == 0 and result.compute_metrics()["funding_events"] == 1
 
     def test_flat_strategy_never_trades(self, tmp_path: Path) -> None:
         bars = random_walk_bars(60, seed=3, volume=Decimal("5000"))
@@ -214,6 +233,14 @@ class TestTrialRecordAndArtifacts:
         assert md.last_funding_at(bars[0].open_time_ms) is None
         assert md.last_funding_at(bars[0].close_time_ms) == (RATE, bars[0].open_time_ms + 5)
         assert md.settlements_in(bars[1].open_time_ms, bars[1].close_time_ms) == ()
+        assert md.settlements_at_open(bars[0]) == ((bars[0].open_time_ms + 5, RATE),)
+        assert md.settlements_later_in(bars[0]) == ()
+        assert md.mark_known_at(bars[0].open_time_ms + 5) is None, "no mark bar has ended yet"
+        assert md.mark_known_at(bars[1].open_time_ms + 5) is bars[0]
+        assert md.mark_known_at(bars[1].close_time_ms) is bars[1]
+        gappy = synthetic_market([bars[0], bars[3], bars[4]])
+        assert gappy.mark_known_at(bars[3].open_time_ms + 5) is None, "a mark older than one interval is missing"
+        assert gappy.mark_known_at(bars[4].open_time_ms + 5) is bars[3]
         with pytest.raises(HarnessError):
             Backtest(
                 make_spec(bars, strategy="flat", variant="default"),

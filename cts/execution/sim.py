@@ -12,8 +12,15 @@ Per decision bar *t* (close) the harness drives the venue in this order on bar *
 2. :meth:`SimulatedExchange.on_settlements` applies funding for every settlement instant
    inside ``[open, close]`` of the bar to the position open at that instant:
    ``payment = signed_notional × rate`` (long pays when the rate is positive), notional
-   at the **mark close** of the settlement bar (docs/HYPOTHESIS.md §1), falling back to
-   the kline close with ``quality_flag = "mark_missing"`` when no mark bar exists.
+   at the mark price **known at the settlement instant**: the close of the most recent
+   mark bar that ended at or before ``settlement_ms`` (for a settlement at a bar open,
+   the previous bar's mark close), falling back to the previous kline close with
+   ``quality_flag = "mark_missing"`` when no such mark bar exists (and to the bar's own
+   open when there is no previous kline either). docs/HYPOTHESIS.md §1 wrote "mark close
+   of the settlement bar", which is up to an hour *after* the settlement; the causal
+   reading is recorded in docs/HYPOTHESIS_ERRATA.md (the frozen document is not edited).
+   The harness applies settlements that fall at a bar's open *before* that bar's fills, so
+   a position opened by a fill at 08:00:00.000 does not pay the 08:00 settlement.
 3. :meth:`SimulatedExchange.on_bar_close` records the close (the decision price of the
    next orders) and runs the liquidation check against the mark close (same fallback):
    equity at the mark at or below the maintenance margin liquidates every position at
@@ -33,7 +40,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections import deque
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
@@ -49,6 +56,9 @@ DEFAULT_EXECUTION_CONFIG_PATH: Final[Path] = (
 )
 REDUCE_ONLY_TOLERANCE: Final[Decimal] = Decimal("1e-9")
 ONE: Final[Decimal] = Decimal(1)
+
+#: ``mark_known_at(ts_ms)`` → the most recent mark bar that ended at or before ``ts_ms`` (or ``None``).
+MarkLookup = Callable[[int], "Bar | None"]
 
 
 class SimulationError(RuntimeError):
@@ -397,9 +407,19 @@ class SimulatedExchange:
     # ---- funding -------------------------------------------------------------------------
 
     def on_settlements(
-        self, bar: Bar, mark_bar: Bar | None, settlements: Sequence[tuple[int, Decimal]]
+        self,
+        bar: Bar,
+        settlements: Sequence[tuple[int, Decimal]],
+        *,
+        mark_known_at: MarkLookup,
+        prev_bar: Bar | None,
     ) -> list[FundingEvent]:
-        """Apply every ``(settlement_ms, rate)`` lying inside the bar to the positions open at that instant."""
+        """Apply every ``(settlement_ms, rate)`` lying inside the bar to the position open at that instant.
+
+        The caller decides *when* inside the bar this runs (the harness applies settlements at the
+        bar's open before that bar's fills); the notional is valued at the mark price known at the
+        settlement instant (``mark_known_at``), else at ``prev_bar``'s close flagged ``mark_missing``.
+        """
         events: list[FundingEvent] = []
         for settlement_ms, rate in settlements:
             if not (bar.open_time_ms <= settlement_ms <= bar.close_time_ms):
@@ -407,7 +427,7 @@ class SimulatedExchange:
             quantity = self._positions.get(bar.symbol, ZERO)
             if quantity == ZERO:
                 continue
-            price, source, flag = self._mark_or_close(bar, mark_bar)
+            price, source, flag = self._price_known_at(settlement_ms, bar, mark_known_at, prev_bar)
             notional = quantity * price
             payment = quantize_money(notional * rate)
             self.book.apply_funding(bar.symbol, payment, settlement_ms)
@@ -417,7 +437,20 @@ class SimulatedExchange:
             self.stats.funding_log.append(event)
         return events
 
-    def _mark_or_close(self, bar: Bar, mark_bar: Bar | None) -> tuple[Decimal, str, str]:
+    def _price_known_at(
+        self, ts_ms: int, bar: Bar, mark_known_at: MarkLookup, prev_bar: Bar | None
+    ) -> tuple[Decimal, str, str]:
+        """Mark close known at ``ts_ms``; else the previous kline close; else the bar's open (both flagged)."""
+        mark = mark_known_at(ts_ms)
+        if mark is not None and mark.close_time_ms <= ts_ms and mark.close > ZERO:
+            return mark.close, "mark", "ok"
+        self.stats.mark_missing += 1
+        if prev_bar is not None and prev_bar.close_time_ms <= ts_ms and prev_bar.close > ZERO:
+            return prev_bar.close, "close", "mark_missing"
+        return bar.open, "open", "mark_missing"
+
+    def _mark_at_close(self, bar: Bar, mark_bar: Bar | None) -> tuple[Decimal, str, str]:
+        """The bar's own mark close (known at the bar close) for the liquidation check; kline close as fallback."""
         if mark_bar is not None and mark_bar.open_time_ms == bar.open_time_ms and mark_bar.close > ZERO:
             return mark_bar.close, "mark", "ok"
         self.stats.mark_missing += 1
@@ -432,7 +465,7 @@ class SimulatedExchange:
         quantity = self._positions.get(bar.symbol, ZERO)
         if quantity == ZERO:
             return None
-        mark, source, _flag = self._mark_or_close(bar, mark_bar)
+        mark, source, _flag = self._mark_at_close(bar, mark_bar)
         position = self.book.position(bar.symbol)
         equity_at_mark = self.book.cash_usd + quantity * (mark - position.entry_price)
         other_unrealized = self.book.unrealized_pnl_usd - position.unrealized_pnl_usd
@@ -492,6 +525,7 @@ __all__ = [
     "FillEvent",
     "FundingEvent",
     "LiquidationEvent",
+    "MarkLookup",
     "RejectedExcess",
     "SimConfig",
     "SimStats",

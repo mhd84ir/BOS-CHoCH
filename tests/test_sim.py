@@ -167,38 +167,67 @@ class TestFills:
 
 
 class TestFunding:
-    def test_funding_sign_and_timing(self, venue: Venue) -> None:
+    def test_funding_notional_at_the_mark_known_at_settlement(self, venue: Venue) -> None:
+        """Review item 1: the notional is the previous bar's mark close, known at the settlement instant."""
         bars = [_wide(i) for i in range(10)]  # bar 8 opens 2024-01-01 08:00
         t8 = bars[8].open_time_ms + 5  # the 08:00 settlement, with the ms jitter the data carries
         rate = Decimal("0.0001")
-        mark8 = make_bar(8, 50_010, 50_020, 50_000, 50_015, volume=Decimal(0))
-        # a position opened at 08:00 (decided at the 07:59:59.999 close) pays at the 08:00 settlement
-        venue.on_bar(bars[7])
-        venue.order(bars[7], "buy")
-        (fill,) = venue.sim.on_bar_open(bars[8])
-        events = venue.sim.on_settlements(bars[8], mark8, [(t8, rate)])
-        assert len(events) == 1
-        ev = events[0]
-        assert ev.price == mark8.close and ev.price_source == "mark" and ev.quality_flag == "ok"
-        assert ev.payment_usd == (fill.quantity * mark8.close * rate).quantize(Decimal("0.00000001")) > 0
-        assert (
-            venue.book.funding_usd == ev.payment_usd
-            and venue.book.cash_usd == venue.book.initial_equity_usd - fill.fee_usd - ev.payment_usd
-        )
+        mark7 = make_bar(7, 50_010, 50_020, 50_000, 50_015, volume=Decimal(0))  # ends at 07:59:59.999
+        mark8 = make_bar(8, 50_015, 51_000, 50_000, 50_900, volume=Decimal(0))  # ends after T: unknown at T
+        marks = {mark7.close_time_ms: mark7, mark8.close_time_ms: mark8}
+
+        def known_at(ts: int) -> Bar | None:
+            earlier = [m for t, m in marks.items() if t <= ts]
+            return max(earlier, key=lambda m: m.close_time_ms) if earlier else None
+
+        venue.on_bar(bars[6])
+        venue.order(bars[6], "buy")
+        (fill,) = venue.sim.on_bar_open(bars[7])  # long from the 07:00 open: held at the 08:00 settlement
+        venue.sim.on_bar_close(bars[7], mark7)
+        (ev,) = venue.sim.on_settlements(bars[8], [(t8, rate)], mark_known_at=known_at, prev_bar=bars[7])
+        assert ev.price == mark7.close != mark8.close and ev.price_source == "mark" and ev.quality_flag == "ok"
+        assert ev.payment_usd == (fill.quantity * mark7.close * rate).quantize(Decimal("0.00000001")) > 0
+        assert ev.position_quantity == fill.quantity and ev.settlement_ms == t8
+        assert venue.book.funding_usd == ev.payment_usd
+        assert venue.book.cash_usd == venue.book.initial_equity_usd - fill.fee_usd - ev.payment_usd
         venue.book.assert_identity()
-        # a position opened at 09:00 (decided after the settlement) does not pay the 08:00 settlement
-        other = make_venue(venue.store.path.parent.parent / "other")  # type: ignore[union-attr]
-        other.on_bar(bars[8])
-        other.order(bars[8], "sell")
-        assert other.sim.on_settlements(bars[8], mark8, [(t8, rate)]) == []
-        (short_fill,) = other.sim.on_bar_open(bars[9])
+        assert venue.sim.stats.mark_missing == 0
+
+    def test_funding_fallbacks_and_sign(self, venue: Venue) -> None:
+        bars = [_wide(i) for i in range(10)]
+        rate = Decimal("0.0001")
+        venue.on_bar(bars[7])
+        venue.order(bars[7], "sell")
+        (short_fill,) = venue.sim.on_bar_open(bars[8])
         t9 = bars[9].open_time_ms + 1
-        (short_ev,) = other.sim.on_settlements(bars[9], None, [(t9, rate)])
-        assert short_ev.payment_usd < 0, "a short receives when the rate is positive"
-        assert short_ev.price_source == "close" and short_ev.quality_flag == "mark_missing"
-        assert short_ev.price == bars[9].close and other.sim.stats.mark_missing == 1
-        assert short_ev.position_quantity == -short_fill.quantity
-        other.book.assert_identity()
+        # no mark bar known at T: the previous kline close, flagged
+        (ev,) = venue.sim.on_settlements(bars[9], [(t9, rate)], mark_known_at=lambda _ts: None, prev_bar=bars[8])
+        assert ev.payment_usd < 0, "a short receives when the rate is positive"
+        assert ev.price == bars[8].close and ev.price_source == "close" and ev.quality_flag == "mark_missing"
+        assert ev.position_quantity == -short_fill.quantity and venue.sim.stats.mark_missing == 1
+        # a mark bar that ends after T is not known at T either
+        late = make_bar(9, 1, 2, 0.5, 1.5, volume=Decimal(0))
+        (ev2,) = venue.sim.on_settlements(bars[9], [(t9 + 1, rate)], mark_known_at=lambda _ts: late, prev_bar=bars[8])
+        assert ev2.price == bars[8].close and ev2.quality_flag == "mark_missing"
+        # no previous kline either: the bar's own open, flagged
+        (ev3,) = venue.sim.on_settlements(bars[9], [(t9 + 2, rate)], mark_known_at=lambda _ts: None, prev_bar=None)
+        assert ev3.price == bars[9].open and ev3.price_source == "open" and ev3.quality_flag == "mark_missing"
+        assert venue.sim.stats.mark_missing == 3
+        venue.book.assert_identity()
+
+    def test_no_position_no_payment(self, venue: Venue) -> None:
+        bars = [_wide(0), _wide(1)]
+        venue.on_bar(bars[0])
+        assert (
+            venue.sim.on_settlements(
+                bars[1],
+                [(bars[1].open_time_ms + 5, Decimal("0.0001"))],
+                mark_known_at=lambda _t: None,
+                prev_bar=bars[0],
+            )
+            == []
+        )
+        assert venue.sim.stats.funding_events == 0 and venue.sim.stats.mark_missing == 0
 
     def test_settlement_outside_bar_is_a_bug(self, venue: Venue) -> None:
         bars = [_wide(0), _wide(1)]
@@ -206,7 +235,9 @@ class TestFunding:
         venue.order(bars[0], "buy")
         venue.sim.on_bar_open(bars[1])
         with pytest.raises(SimulationError):
-            venue.sim.on_settlements(bars[1], None, [(bars[0].open_time_ms, Decimal("0.0001"))])
+            venue.sim.on_settlements(
+                bars[1], [(bars[0].open_time_ms, Decimal("0.0001"))], mark_known_at=lambda _t: None, prev_bar=bars[0]
+            )
 
 
 class TestLiquidation:
@@ -279,7 +310,12 @@ def test_identity_holds_across_a_random_session(tmp_path: Path) -> None:
     for i in range(1, len(bars)):
         venue.sim.on_bar_open(bars[i])
         if i % 8 == 0:
-            venue.sim.on_settlements(bars[i], bars[i], [(bars[i].open_time_ms + 3, rate)])
+            venue.sim.on_settlements(
+                bars[i],
+                [(bars[i].open_time_ms + 3, rate)],
+                mark_known_at=lambda _t, j=i: bars[j - 1],
+                prev_bar=bars[i - 1],
+            )
         venue.sim.on_bar_close(bars[i], bars[i])
         venue.on_bar(bars[i])
         venue.book.assert_identity()
