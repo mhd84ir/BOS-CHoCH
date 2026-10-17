@@ -162,10 +162,21 @@ RISK_LIMIT_KEYS: Sequence[str] = (
     "stale_bar_intervals",
 )
 
+#: Optional keys of the resumable drawdown halt (docs/HYPOTHESIS_H2.md §7.2, task E-33). Absent ⇒ the H1
+#: semantics (a halt is permanent for the rest of a backtest and there is no separate stop level), so
+#: ``config/risk/phase1.yaml`` and its hash are untouched by their existence.
+OPTIONAL_RISK_LIMIT_KEYS: Sequence[str] = ("drawdown_halt_cooldown_hours", "drawdown_stop_pct")
+
 
 @dataclass(frozen=True, slots=True)
 class RiskLimits:
-    """Every Phase-1 limit must be present: an undefined limit is a load error, never a default."""
+    """Every Phase-1 limit must be present: an undefined limit is a load error, never a default.
+
+    The two H2 keys are optional: ``drawdown_halt_cooldown_hours`` (int ≥ 1) makes a drawdown halt
+    pause for that many hours and then resume automatically in a backtest, with the reference
+    peak reset; ``drawdown_stop_pct`` (> ``drawdown_halt_pct``) adds a permanent stop measured from
+    the all-time peak. Both are ``None`` when the YAML does not set them.
+    """
 
     max_position_notional_usd: Decimal
     max_order_notional_usd: Decimal
@@ -178,6 +189,13 @@ class RiskLimits:
     stale_bar_intervals: int
     config_hash: str
     source: str = "<memory>"
+    drawdown_halt_cooldown_hours: int | None = None
+    drawdown_stop_pct: Decimal | None = None
+
+    @property
+    def halt_is_resumable(self) -> bool:
+        """True when a drawdown halt pauses (cooldown set) instead of ending the run (H1 semantics)."""
+        return self.drawdown_halt_cooldown_hours is not None
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, object], source: str = "<memory>") -> RiskLimits:
@@ -187,7 +205,7 @@ class RiskLimits:
         missing = [k for k in RISK_LIMIT_KEYS if k not in limits_raw]
         if missing:
             raise ConfigError(f"{source}: undefined risk limits {missing}; every limit must be set explicitly")
-        unknown = sorted(set(map(str, limits_raw)) - set(RISK_LIMIT_KEYS))
+        unknown = sorted(set(map(str, limits_raw)) - set(RISK_LIMIT_KEYS) - set(OPTIONAL_RISK_LIMIT_KEYS))
         if unknown:
             raise ConfigError(f"{source}: unknown risk limits {unknown}")
         dec = {k: _as_decimal(limits_raw[k], k, source) for k in RISK_LIMIT_KEYS if k != "stale_bar_intervals"}
@@ -201,6 +219,18 @@ class RiskLimits:
             raise ConfigError(f"{source}: min_order_notional_usd exceeds max_order_notional_usd")
         if dec["max_order_notional_usd"] > dec["max_position_notional_usd"]:
             raise ConfigError(f"{source}: max_order_notional_usd exceeds max_position_notional_usd")
+        cooldown: int | None = None
+        if "drawdown_halt_cooldown_hours" in limits_raw:
+            cooldown = _as_int(limits_raw["drawdown_halt_cooldown_hours"], "drawdown_halt_cooldown_hours", source)
+            if cooldown < 1:
+                raise ConfigError(f"{source}: 'drawdown_halt_cooldown_hours' must be >= 1, got {cooldown}")
+        stop: Decimal | None = None
+        if "drawdown_stop_pct" in limits_raw:
+            stop = _as_decimal(limits_raw["drawdown_stop_pct"], "drawdown_stop_pct", source)
+            if stop <= dec["drawdown_halt_pct"]:
+                raise ConfigError(
+                    f"{source}: 'drawdown_stop_pct' ({stop}) must exceed drawdown_halt_pct ({dec['drawdown_halt_pct']})"
+                )
         return cls(
             max_position_notional_usd=dec["max_position_notional_usd"],
             max_order_notional_usd=dec["max_order_notional_usd"],
@@ -213,6 +243,8 @@ class RiskLimits:
             stale_bar_intervals=stale,
             config_hash=config_hash(data),
             source=source,
+            drawdown_halt_cooldown_hours=cooldown,
+            drawdown_stop_pct=stop,
         )
 
 
@@ -221,6 +253,7 @@ def load_risk_limits(path: str | Path) -> RiskLimits:
 
 
 __all__ = [
+    "OPTIONAL_RISK_LIMIT_KEYS",
     "RISK_LIMIT_KEYS",
     "ConfigError",
     "RiskLimits",

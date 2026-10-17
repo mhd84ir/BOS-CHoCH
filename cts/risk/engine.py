@@ -20,6 +20,19 @@ Nonces and client order ids are deterministic functions of the intent hash and
 a per-engine sequence number, so two runs on the same inputs are byte-identical
 (plan G.2 determinism); uniqueness across restarts is guaranteed by the ledger,
 which refuses a duplicate nonce and thereby fails the mint closed.
+
+Drawdown halt semantics (docs/HYPOTHESIS.md §7 for H1, docs/HYPOTHESIS_H2.md §7.2
+for H2, task E-33). The halt is measured from the **reference peak**: the running
+maximum of equity since the run start or since the last resume. Without a
+cooldown in the policy (``config/risk/phase1.yaml``) a halt is permanent for the
+rest of a backtest, exactly as before. With ``drawdown_halt_cooldown_hours`` set,
+the halt records ``halt_until = halt bar close + cooldown`` and the engine resumes
+at the first bar close at or after it, resetting the reference peak to the equity
+at that close (nothing else is reset); the automatic resume exists only because a
+backtest has no operator, and every resume's audit line says so. With
+``drawdown_stop_pct`` set, a drawdown of that size from the **all-time peak**
+(never reset) flattens and puts the engine in ``STOPPED``, from which there is no
+resume in a backtest. Reduce-only exits pass in every state.
 """
 
 from __future__ import annotations
@@ -83,6 +96,8 @@ class RiskActions:
     reasons: tuple[str, ...] = ()
     halted: bool = False
     new_exposure_blocked: bool = False
+    stopped: bool = False
+    resumed: bool = False
 
 
 def _rejected(intent: OrderIntent, reasons: tuple[str, ...]) -> RiskDecision:
@@ -113,6 +128,13 @@ class RiskEngine:
         self._daily_loss_breached = False
         self._halted = False
         self._halt_reason = ""
+        # resumable halt and permanent stop (H2 §7.2): both inert when the policy sets no cooldown / stop
+        self._halt_until_ms: int | None = None
+        self._all_time_peak: Decimal | None = None
+        self._stopped = False
+        self._stop_reason = ""
+        self._halts = 0
+        self._resumes = 0
         self._closes: dict[str, deque[Decimal]] = {}
         self._rv_history: dict[str, deque[float]] = {}
         self._vol_multiple: dict[str, float | None] = {}
@@ -135,12 +157,41 @@ class RiskEngine:
         return self._halt_reason
 
     @property
+    def halt_until_ms(self) -> int | None:
+        """End of the current cooldown (resumable halt only); ``None`` when not halted or when the halt is permanent."""
+        return self._halt_until_ms
+
+    @property
+    def stopped(self) -> bool:
+        """``STOPPED`` (H2 §7.2): the all-time drawdown reached ``drawdown_stop_pct``; no resume in a backtest."""
+        return self._stopped
+
+    @property
+    def stop_reason(self) -> str:
+        return self._stop_reason
+
+    @property
+    def halts(self) -> int:
+        """Drawdown halts triggered so far (1 at most without a cooldown)."""
+        return self._halts
+
+    @property
+    def resumes(self) -> int:
+        return self._resumes
+
+    @property
     def daily_loss_breached(self) -> bool:
         return self._daily_loss_breached
 
     @property
     def peak_equity(self) -> Decimal | None:
+        """The reference peak of the drawdown halt: running maximum since the run start or the last resume."""
         return self._peak_equity
+
+    @property
+    def all_time_peak_equity(self) -> Decimal | None:
+        """Running maximum of equity since the run start; never reset (the stop's reference)."""
+        return self._all_time_peak
 
     @property
     def start_of_day_equity(self) -> Decimal | None:
@@ -195,13 +246,50 @@ class RiskEngine:
             self._daily_loss_breached = False
             self._day = day
 
-        # rolling peak and drawdown halt (persistent: HALTED until an operator resumes; never in a backtest)
+        # all-time peak and the permanent stop (H2 §7.2; inert without drawdown_stop_pct)
+        self._all_time_peak = equity if self._all_time_peak is None else max(self._all_time_peak, equity)
+        stop_fraction = self.policy.drawdown_stop_fraction
+        resume: dict[str, object] | None = None
+        if not self._stopped and stop_fraction is not None and self._all_time_peak > ZERO:
+            all_time_drawdown = (self._all_time_peak - equity) / self._all_time_peak
+            if all_time_drawdown >= stop_fraction:
+                self._stopped = True
+                self._stop_reason = f"drawdown_stop:{all_time_drawdown:.4f}"
+                self._halt_until_ms = None
+                reasons.append(self._stop_reason)
+                flatten = True
+
+        # resumable halt: at the first bar close at or after halt_until the engine resumes and the reference
+        # peak is reset to the equity at that close (otherwise it would re-halt at once); nothing else is reset
+        if self._halted and not self._stopped and self._halt_until_ms is not None:
+            if bar.close_time_ms >= self._halt_until_ms:
+                resume = {
+                    "halt_reason": self._halt_reason,
+                    "halt_until_ms": self._halt_until_ms,
+                    "reference_peak_reset_to_usd": str(equity),
+                    "previous_reference_peak_usd": None if self._peak_equity is None else str(self._peak_equity),
+                    "automatic_backtest_resume": True,
+                    "note": "the cooldown resume is automatic only in a backtest, which has no operator; "
+                    "paper/live resume after operator review (plan H.5, HYPOTHESIS_H2.md §7.2)",
+                }
+                self._halted = False
+                self._halt_reason = ""
+                self._halt_until_ms = None
+                self._peak_equity = equity
+                self._resumes += 1
+                reasons.append("drawdown_halt_resumed")
+
+        # reference peak and drawdown halt (permanent without a cooldown: HALTED until an operator resumes,
+        # never in a backtest; with a cooldown: HALTED until halt_until, then the automatic resume above)
         self._peak_equity = equity if self._peak_equity is None else max(self._peak_equity, equity)
-        if not self._halted and self._peak_equity > ZERO:
+        if not self._halted and not self._stopped and self._peak_equity > ZERO:
             drawdown = (self._peak_equity - equity) / self._peak_equity
             if drawdown >= self.policy.drawdown_halt_fraction:
                 self._halted = True
                 self._halt_reason = f"drawdown_halt:{drawdown:.4f}"
+                self._halts += 1
+                cooldown = self.policy.drawdown_halt_cooldown_ms
+                self._halt_until_ms = None if cooldown is None else bar.close_time_ms + cooldown
                 reasons.append(self._halt_reason)
                 flatten = True
 
@@ -226,22 +314,25 @@ class RiskEngine:
             position_cap_usd=caps,
             reasons=tuple(reasons),
             halted=self._halted,
-            new_exposure_blocked=self._halted or self._daily_loss_breached or bool(caps),
+            new_exposure_blocked=self._halted or self._stopped or self._daily_loss_breached or bool(caps),
+            stopped=self._stopped,
+            resumed=resume is not None,
         )
         if self.audit is not None and reasons:
-            self.audit.append(
-                {
-                    "kind": "risk_action",
-                    "ts_ms": market.now_ms,
-                    "session_id": self.session_id,
-                    "git_sha": self.git_sha,
-                    "symbol": bar.symbol,
-                    "flatten_all": flatten,
-                    "position_cap_usd": {k: str(v) for k, v in caps.items()},
-                    "reasons": list(reasons),
-                    "state": self._state_snapshot(book, bar.symbol),
-                }
-            )
+            record: dict[str, object] = {
+                "kind": "risk_action",
+                "ts_ms": market.now_ms,
+                "session_id": self.session_id,
+                "git_sha": self.git_sha,
+                "symbol": bar.symbol,
+                "flatten_all": flatten,
+                "position_cap_usd": {k: str(v) for k, v in caps.items()},
+                "reasons": list(reasons),
+                "state": self._state_snapshot(book, bar.symbol),
+            }
+            if resume is not None:
+                record["resume"] = resume
+            self.audit.append(record)
         return actions
 
     def _update_volatility(self, bar: Bar) -> None:
@@ -338,6 +429,8 @@ class RiskEngine:
             return self._mint(intent, approved, market, tuple(reasons))
 
         # ---- opening or increasing exposure: every limit applies ----
+        if self._stopped:
+            return _rejected(intent, (f"stopped:{self._stop_reason}",))
         if self._halted:
             return _rejected(intent, (f"halted:{self._halt_reason}",))
         if self._daily_loss_breached:
@@ -417,15 +510,22 @@ class RiskEngine:
     def _state_snapshot(self, book: PortfolioView, symbol: str) -> dict[str, object]:
         pos = book.position(symbol)
         peak = self._peak_equity
+        all_time = self._all_time_peak
         equity = book.equity_usd
         return {
             "equity_usd": str(equity),
             "start_of_day_equity_usd": None if self._sod_equity is None else str(self._sod_equity),
             "peak_equity_usd": None if peak is None else str(peak),
             "drawdown": None if peak is None or peak <= ZERO else str((peak - equity) / peak),
+            "all_time_peak_equity_usd": None if all_time is None else str(all_time),
+            "all_time_drawdown": None if all_time is None or all_time <= ZERO else str((all_time - equity) / all_time),
             "gross_notional_usd": str(book.gross_notional_usd()),
             "position_quantity": str(pos.quantity),
             "halted": self._halted,
+            "halt_until_ms": self._halt_until_ms,
+            "stopped": self._stopped,
+            "halts": self._halts,
+            "resumes": self._resumes,
             "daily_loss_breached": self._daily_loss_breached,
             "loss_streak": self._loss_streak,
             "vol_multiple": self._vol_multiple.get(symbol),
@@ -493,6 +593,12 @@ class RiskEngine:
             "daily_loss_breached": self._daily_loss_breached,
             "halted": self._halted,
             "halt_reason": self._halt_reason,
+            "halt_until_ms": self._halt_until_ms,
+            "all_time_peak": None if self._all_time_peak is None else str(self._all_time_peak),
+            "stopped": self._stopped,
+            "stop_reason": self._stop_reason,
+            "halts": self._halts,
+            "resumes": self._resumes,
             "closes": {s: [str(c) for c in d] for s, d in self._closes.items()},
             "rv_history": {s: list(d) for s, d in self._rv_history.items()},
             "vol_multiple": dict(self._vol_multiple),
@@ -530,6 +636,13 @@ class RiskEngine:
         self._daily_loss_breached = bool(state.get("daily_loss_breached", False))
         self._halted = bool(state.get("halted", False))
         self._halt_reason = str(state.get("halt_reason", ""))
+        halt_until = state.get("halt_until_ms")
+        self._halt_until_ms = None if halt_until is None else int(str(halt_until))
+        self._all_time_peak = dec("all_time_peak")
+        self._stopped = bool(state.get("stopped", False))
+        self._stop_reason = str(state.get("stop_reason", ""))
+        self._halts = integer("halts")
+        self._resumes = integer("resumes")
         closes = state.get("closes", {})
         rv = state.get("rv_history", {})
         if not isinstance(closes, dict) or not isinstance(rv, dict):

@@ -45,7 +45,7 @@ from typing import Final
 
 from cts.backtest.result import BacktestResult, DecisionRecord, EquityPoint, PerBarRow
 from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION_PATH, Splits, check_test_unlock
-from cts.config.loader import RiskLimits, StrategyConfig, load_risk_limits
+from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig, load_risk_limits
 from cts.core.time import format_utc, interval_to_ms, nominal_settlement_ms
 from cts.core.types import ZERO, Bar, OrderIntent, RiskDecision
 from cts.data.binance_vision import Dataset
@@ -258,7 +258,12 @@ class RunSpec:
             "params": _plain(self.strategy_config.params),
             "config_hash": self.strategy_config.config_hash,
             "risk": {
-                "limits": {k: _plain(getattr(self.risk_limits, k)) for k in _RISK_KEYS},
+                # the optional H2 keys appear only when the YAML sets them, so an H1 config.json is unchanged
+                "limits": {
+                    k: _plain(getattr(self.risk_limits, k))
+                    for k in (*_RISK_KEYS, *OPTIONAL_RISK_LIMIT_KEYS)
+                    if k in _RISK_KEYS or getattr(self.risk_limits, k) is not None
+                },
                 "config_hash": self.risk_limits.config_hash,
                 "realized_vol_baseline": None
                 if self.realized_vol_baseline is None
@@ -582,6 +587,10 @@ class Backtest:
                 "closed_trades": book.closed_trades,
                 "halted": engine.halted,
                 "halt_reason": engine.halt_reason,
+                "stopped": engine.stopped,
+                "stop_reason": engine.stop_reason,
+                "halts": engine.halts,
+                "resumes": engine.resumes,
                 "mark_missing_checks": mark_missing_checks,
                 "ledger_recorded": ledger.count(),
                 "ledger_consumed": ledger.count(consumed=True),

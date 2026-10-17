@@ -14,6 +14,13 @@ baseline**: the trailing mean of the same 24-bar series over the previous
 ``vol_baseline_window_bars`` (720) bars; a calibrated constant can be supplied
 as ``realized_vol_baseline`` once H.4 has run (E-27). The limit is inactive
 until the baseline window is full and the audit trail records that.
+
+Resumable drawdown halt (docs/HYPOTHESIS_H2.md §7.2, task E-33): the optional
+limits ``drawdown_halt_cooldown_hours`` and ``drawdown_stop_pct`` are exposed
+as :attr:`RiskPolicy.drawdown_halt_cooldown_ms` and
+:attr:`RiskPolicy.drawdown_stop_fraction`; when the YAML leaves them out
+(``config/risk/phase1.yaml``, family H1) both are ``None`` and the engine
+behaves exactly as before.
 """
 
 from __future__ import annotations
@@ -23,8 +30,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Final
 
-from cts.config.loader import RiskLimits, config_hash, load_risk_limits
-from cts.core.time import interval_to_ms
+from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, config_hash, load_risk_limits
+from cts.core.time import MS_PER_HOUR, interval_to_ms
 from cts.data.symbol_registry import DEFAULT_REGISTRY_PATH, SymbolRegistry
 
 DEFAULT_RISK_CONFIG_PATH: Final[Path] = Path(__file__).resolve().parents[2] / "config" / "risk" / "phase1.yaml"
@@ -52,7 +59,7 @@ class RiskPolicy:
 
     def __post_init__(self) -> None:
         for name in RiskLimits.__slots__:
-            if name in ("config_hash", "source"):
+            if name in ("config_hash", "source") or name in OPTIONAL_RISK_LIMIT_KEYS:
                 continue
             if getattr(self.limits, name) is None:
                 raise PolicyError(f"risk limit {name!r} is undefined; the engine refuses to operate")
@@ -112,6 +119,22 @@ class RiskPolicy:
         return self.limits.drawdown_halt_pct / Decimal(100)
 
     @property
+    def halt_is_resumable(self) -> bool:
+        """H2 semantics: a halt pauses for the cooldown and resumes; H1 (``None``): the halt is permanent."""
+        return self.limits.halt_is_resumable
+
+    @property
+    def drawdown_halt_cooldown_ms(self) -> int | None:
+        hours = self.limits.drawdown_halt_cooldown_hours
+        return None if hours is None else hours * MS_PER_HOUR
+
+    @property
+    def drawdown_stop_fraction(self) -> Decimal | None:
+        """Permanent stop from the all-time peak (H2 §7.2); ``None`` when the YAML sets no stop level."""
+        stop = self.limits.drawdown_stop_pct
+        return None if stop is None else stop / Decimal(100)
+
+    @property
     def max_funding_rate_abs(self) -> Decimal:
         return self.limits.max_funding_rate_abs
 
@@ -136,6 +159,8 @@ class RiskPolicy:
             "max_leverage": str(self.limits.max_leverage),
             "max_daily_loss_pct": str(self.limits.max_daily_loss_pct),
             "drawdown_halt_pct": str(self.limits.drawdown_halt_pct),
+            "drawdown_halt_cooldown_hours": self.limits.drawdown_halt_cooldown_hours,
+            "drawdown_stop_pct": None if self.limits.drawdown_stop_pct is None else str(self.limits.drawdown_stop_pct),
             "max_funding_rate_abs": str(self.limits.max_funding_rate_abs),
             "max_realized_vol_multiple": str(self.limits.max_realized_vol_multiple),
             "stale_bar_intervals": self.limits.stale_bar_intervals,
