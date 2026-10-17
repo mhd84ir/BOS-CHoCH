@@ -1,9 +1,11 @@
-# Risk policy — Phase 1 as implemented (Stage 3)
+# Risk policy — Phase 1 as implemented (Stages 3–4)
 
-Status: **Stage 3 interim version.** Plan task E-22 completes this document (calibration procedure,
-fail-safe behaviour in paper/live, audit retention). Everything below describes the code in
-`cts/risk/` as it stands; the limit values themselves are the provisional H.3 values frozen for
-family H1 in `docs/HYPOTHESIS.md` §7 and loaded from `config/risk/phase1.yaml`.
+Status: **Stage 4 version** (plan task E-22). Everything below describes the code in `cts/risk/`
+as it stands through the Gate C decision; the limit values themselves are the provisional H.3
+values frozen for family H1 in `docs/HYPOTHESIS.md` §7 and loaded from `config/risk/phase1.yaml`
+(hashed into every trial as `risk_config_hash`). Calibration (plan H.4), paper/live fail-safe
+behaviour, the kill switch and audit retention are Stage 5 work (E-27, E-29, E-30) and are only
+pointed to here (§6).
 
 ## 1. Position in the architecture
 
@@ -65,3 +67,27 @@ a fill whose quantity rounds to zero.
 loss streak, breach flags, halt reason, the per-symbol close window and realized-volatility
 history, the volatility flags and the nonce sequence; a state saved under another policy hash is
 refused. Persisting it every bar is E-29 (`state/risk.db`).
+
+## 6. What the Stage 4 experiments showed about the limits (docs/decisions/gate_c.md)
+
+The limits are **part of the evaluated system** (HYPOTHESIS.md §7): every registered run of the
+Stage 4 campaign ran with them in force and nothing was worked around. Two of them dominated the
+validation split (2024-02-01 → 2025-05-31):
+
+* `drawdown_halt_pct` 15 % of the rolling equity peak, on 2,000 USD of capital with a fixed
+  1,000 USD unit, equals a 30 % adverse move of the position. BTCUSDT fell about 27 % from its
+  March 2024 high into early August 2024, so **every non-flat run was halted**: buy-and-hold
+  on 2024-07-05, Donchian 20/55 on 2024-07-06, TSM 12-1 on 2024-05-01, H1a on 2024-07-13, H1b on
+  2024-08-14; each then stayed flat for 60–81 % of the window (a backtest has no operator to
+  resume). Validation results are therefore results of *rule + limits*, and a limit calibrated
+  for a 1,000 USD unit on 2,000 USD of capital is a question for E-27, not something to loosen
+  for H1 (plan G.6).
+* `max_daily_loss_pct` 3 % of start-of-day equity flattened positions 2–7 times per run with
+  re-entry the next UTC day; buy-and-hold's six "closed trades" on the split are those flattens.
+* `max_realized_vol_multiple` 3.0 blocked new exposure on 29 bars per run (the same bars for
+  every strategy, as the causal baseline is a function of the data only) and `stale_bar_intervals`,
+  the funding-rate cap, the symbol window and the quality-flag rule never rejected anything.
+
+Plan H.4 (calibration from the accepted strategy's unconstrained equity curve, registered as
+`purpose = calibration`) is unlocked only by a Gate C PASS; Gate C failed for H1, so no limit has
+been recalibrated and `config/risk/phase1.yaml` is unchanged.

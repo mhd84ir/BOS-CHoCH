@@ -177,7 +177,12 @@ class SimConfig:
 
 @dataclass(frozen=True, slots=True)
 class FillEvent:
-    """A fill plus what the simulator knew about it (not part of the ``Fill`` contract)."""
+    """A fill plus what the simulator knew about it (not part of the ``Fill`` contract).
+
+    ``slippage_usd`` is ``|fill price − bar open| × quantity``: the cost of the slippage model on this
+    fill, so that the analytics (E-19) can add fees and slippage back to obtain the zero-cost
+    (gross) equity curve of experiment E2 without a second run.
+    """
 
     fill: Fill
     decision_time_ms: int
@@ -187,6 +192,8 @@ class FillEvent:
     slippage_clamped: bool
     reduce_only: bool
     strategy_id: str
+    bar_open_price: Decimal = ZERO
+    slippage_usd: Decimal = ZERO
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,6 +364,8 @@ class SimulatedExchange:
                     slippage_clamped=clamped,
                     reduce_only=intent.reduce_only,
                     strategy_id=intent.strategy_id,
+                    bar_open_price=bar.open,
+                    slippage_usd=quantize_money(abs(price - bar.open) * quantity),
                 )
             )
             if not complete:

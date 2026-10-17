@@ -1,0 +1,594 @@
+"""Acceptance gate (plan task E-20): the frozen thresholds of docs/HYPOTHESIS.md §8 applied to one variant.
+
+The gate keeps its **own** copy of every threshold (:data:`GATE_CONSTANTS`, :data:`KILL_LEVELS`)
+and, at load time, parses the machine-readable §8.1 block of the hypothesis document and refuses
+to run unless the two agree (plan I, "Documentation currency"; ``tests/test_gate.py`` asserts the
+same equality). Thresholds are never read from anywhere else and are never loosened for H1.
+
+Criteria evaluated at Gate C (validation split, net of costs at 1×): T1, T2, T4, T5, T6, T7, T8,
+T9, T10, T11. T3 (PBO) applies only where a configuration is *selected* and is marked
+``not_applicable`` on the pre-registered-defaults path; T12 (walk-forward) and T13 (test split)
+belong to Gate D and the single test-split opening and are listed as ``deferred``. A criterion
+whose input is missing is ``not_evaluated`` and **blocks** a PASS (fail closed): Gate C needs
+every required criterion to pass.
+
+The gate also refuses to run when the artifacts and the trial registry disagree (a run directory
+without a registry row, or more run directories than registered trials): an unregistered run
+would make the DSR count a lie (HYPOTHESIS.md §9).
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Final
+
+from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH
+from cts.validation.dsr import dsr_threshold
+from cts.validation.hypothesis_doc import load_preregistered
+from cts.validation.registry import TrialRegistry
+
+#: The gate's frozen copy of HYPOTHESIS.md §8.1 ``thresholds`` (plan G.6; never loosened for H1).
+GATE_CONSTANTS: Final[Mapping[str, object]] = {
+    "sharpe_ci_lower_bound_gt": 0.0,
+    "dsr_p_value_lt_when_count_le_100": 0.05,
+    "dsr_p_value_lt_when_count_gt_100": 0.01,
+    "pbo_lt": 0.30,
+    "min_closed_trades": 100,
+    "cost_sharpe_2x_over_1x_ge": 0.5,
+    "cost_sharpe_3x_gt": 0.0,
+    "baseline_superiority": ["donchian_20_55", "buy_hold"],
+    "sharpe_difference_ci_excludes_zero_vs": "donchian_20_55",
+    "plateau_score_gt": 0.8,
+    "plateau_max_cliff_drop": 0.30,
+    "regime_sharpe_nonnegative_min_count": 3,
+    "regime_sharpe_floor": -0.5,
+    "max_drawdown_p95_lt_fraction_of_capital": 0.25,
+    "inverted_signal_ci_lower_bound_must_not_exceed": 0.0,
+    "walk_forward_sd_over_mean_lt": 0.5,
+    "walk_forward_decay_corr_gt": -0.3,
+    "walk_forward_positive_window_fraction_ge": 0.60,
+    "test_split_sharpe_gt": 0.0,
+    "test_split_above_baselines": ["buy_hold", "flat"],
+}
+
+#: The gate's frozen copy of HYPOTHESIS.md §8.1 ``kill_levels`` (plan J; applied by E2, E3, E6).
+KILL_LEVELS: Final[Mapping[str, float]] = {
+    "e2_gross_minus_net_sharpe_max": 0.5,
+    "e3_funding_share_of_gross_pnl_max": 0.5,
+    "e6_plateau_score_min": 0.6,
+}
+
+REQUIRED_AT_GATE_C: Final[tuple[str, ...]] = ("T1", "T2", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11")
+NOT_APPLICABLE: Final[str] = "not_applicable"
+NOT_EVALUATED: Final[str] = "not_evaluated"
+DEFERRED: Final[str] = "deferred"
+
+
+class GateError(RuntimeError):
+    """The gate cannot run (threshold mismatch with the document, missing inputs file)."""
+
+
+class RegistryMismatchError(GateError):
+    """Artifacts and registry disagree: an unregistered run exists."""
+
+
+# --------------------------------------------------------------------------------------
+# thresholds
+# --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Thresholds:
+    sharpe_ci_lower_bound_gt: float
+    dsr_p_value_lt_when_count_le_100: float
+    dsr_p_value_lt_when_count_gt_100: float
+    pbo_lt: float
+    min_closed_trades: int
+    cost_sharpe_2x_over_1x_ge: float
+    cost_sharpe_3x_gt: float
+    baseline_superiority: tuple[str, ...]
+    sharpe_difference_ci_excludes_zero_vs: str
+    plateau_score_gt: float
+    plateau_max_cliff_drop: float
+    regime_sharpe_nonnegative_min_count: int
+    regime_sharpe_floor: float
+    max_drawdown_p95_lt_fraction_of_capital: float
+    inverted_signal_ci_lower_bound_must_not_exceed: float
+    walk_forward_sd_over_mean_lt: float
+    walk_forward_decay_corr_gt: float
+    walk_forward_positive_window_fraction_ge: float
+    test_split_sharpe_gt: float
+    test_split_above_baselines: tuple[str, ...]
+    kill_levels: Mapping[str, float] = field(default_factory=lambda: dict(KILL_LEVELS))
+
+    @classmethod
+    def from_mapping(cls, thresholds: Mapping[str, object], kill_levels: Mapping[str, object]) -> Thresholds:
+        def num(key: str) -> float:
+            v = thresholds.get(key)
+            if isinstance(v, bool) or not isinstance(v, int | float):
+                raise GateError(f"threshold {key!r} must be a number, got {v!r}")
+            return float(v)
+
+        def integer(key: str) -> int:
+            v = thresholds.get(key)
+            if isinstance(v, bool) or not isinstance(v, int):
+                raise GateError(f"threshold {key!r} must be an integer, got {v!r}")
+            return v
+
+        def names(key: str) -> tuple[str, ...]:
+            v = thresholds.get(key)
+            if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+                raise GateError(f"threshold {key!r} must be a list of names, got {v!r}")
+            return tuple(v)
+
+        def name(key: str) -> str:
+            v = thresholds.get(key)
+            if not isinstance(v, str):
+                raise GateError(f"threshold {key!r} must be a name, got {v!r}")
+            return v
+
+        kills = {}
+        for key, v in kill_levels.items():
+            if isinstance(v, bool) or not isinstance(v, int | float):
+                raise GateError(f"kill level {key!r} must be a number, got {v!r}")
+            kills[str(key)] = float(v)
+        return cls(
+            sharpe_ci_lower_bound_gt=num("sharpe_ci_lower_bound_gt"),
+            dsr_p_value_lt_when_count_le_100=num("dsr_p_value_lt_when_count_le_100"),
+            dsr_p_value_lt_when_count_gt_100=num("dsr_p_value_lt_when_count_gt_100"),
+            pbo_lt=num("pbo_lt"),
+            min_closed_trades=integer("min_closed_trades"),
+            cost_sharpe_2x_over_1x_ge=num("cost_sharpe_2x_over_1x_ge"),
+            cost_sharpe_3x_gt=num("cost_sharpe_3x_gt"),
+            baseline_superiority=names("baseline_superiority"),
+            sharpe_difference_ci_excludes_zero_vs=name("sharpe_difference_ci_excludes_zero_vs"),
+            plateau_score_gt=num("plateau_score_gt"),
+            plateau_max_cliff_drop=num("plateau_max_cliff_drop"),
+            regime_sharpe_nonnegative_min_count=integer("regime_sharpe_nonnegative_min_count"),
+            regime_sharpe_floor=num("regime_sharpe_floor"),
+            max_drawdown_p95_lt_fraction_of_capital=num("max_drawdown_p95_lt_fraction_of_capital"),
+            inverted_signal_ci_lower_bound_must_not_exceed=num("inverted_signal_ci_lower_bound_must_not_exceed"),
+            walk_forward_sd_over_mean_lt=num("walk_forward_sd_over_mean_lt"),
+            walk_forward_decay_corr_gt=num("walk_forward_decay_corr_gt"),
+            walk_forward_positive_window_fraction_ge=num("walk_forward_positive_window_fraction_ge"),
+            test_split_sharpe_gt=num("test_split_sharpe_gt"),
+            test_split_above_baselines=names("test_split_above_baselines"),
+            kill_levels=kills,
+        )
+
+    def as_constants(self) -> dict[str, object]:
+        """The mapping form, comparable with :data:`GATE_CONSTANTS`."""
+        d = asdict(self)
+        d.pop("kill_levels")
+        d["baseline_superiority"] = list(self.baseline_superiority)
+        d["test_split_above_baselines"] = list(self.test_split_above_baselines)
+        return d
+
+    def dsr_p_threshold(self, trial_count: int) -> float:
+        return dsr_threshold(
+            trial_count, le_100=self.dsr_p_value_lt_when_count_le_100, gt_100=self.dsr_p_value_lt_when_count_gt_100
+        )
+
+
+def gate_thresholds() -> Thresholds:
+    """The gate's own constants as a :class:`Thresholds` object."""
+    return Thresholds.from_mapping(GATE_CONSTANTS, KILL_LEVELS)
+
+
+def load_thresholds(path: str | Path = DEFAULT_HYPOTHESIS_PATH, *, require_match: bool = True) -> Thresholds:
+    """Parse HYPOTHESIS.md §8.1; with ``require_match`` refuse to proceed if it differs from the gate's constants."""
+    pre = load_preregistered(path)
+    parsed = Thresholds.from_mapping(pre.thresholds, pre.kill_levels)
+    if require_match:
+        own = gate_thresholds()
+        if parsed.as_constants() != own.as_constants() or dict(parsed.kill_levels) != dict(own.kill_levels):
+            diffs = [
+                k
+                for k in set(parsed.as_constants()) | set(own.as_constants())
+                if parsed.as_constants().get(k) != own.as_constants().get(k)
+            ]
+            diffs += [
+                k
+                for k in set(parsed.kill_levels) | set(own.kill_levels)
+                if parsed.kill_levels.get(k) != own.kill_levels.get(k)
+            ]
+            raise GateError(
+                f"{path}: the pre-registered thresholds differ from the gate's constants on {sorted(diffs)}; "
+                "the gate refuses to run (plan I, documentation currency)"
+            )
+    return parsed
+
+
+# --------------------------------------------------------------------------------------
+# inputs and evaluation
+# --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class GateInputs:
+    """The numbers of one variant's primary configuration (produced by the experiments, E-21)."""
+
+    variant: str
+    trial_id: str
+    sharpe: float
+    sharpe_ci_lower: float
+    sharpe_ci_upper: float
+    closed_trades: int
+    actual_hours: int
+    trial_count: int
+    sharpe_by_multiplier: Mapping[float, float]  # keys 1.0, 2.0, 3.0 (0.5 optional)
+    baseline_sharpes: Mapping[str, float]  # at least donchian_20_55 and buy_hold
+    dsr_p_value: float | None = None
+    sharpe_diff_vs_donchian_ci: tuple[float, float] | None = None
+    plateau_score: float | None = None
+    plateau_max_cliff_drop: float | None = None
+    regime_sharpes: Mapping[str, float] | None = None  # known labels only (UNKNOWN excluded)
+    max_drawdown_p95_fraction: float | None = None
+    inverted_ci_lower: float | None = None
+    min_backtest_length_hours: float | None = None
+    pbo: float | None = None
+    notes: Mapping[str, object] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, object]:
+        d = asdict(self)
+        d["sharpe_by_multiplier"] = {str(k): v for k, v in self.sharpe_by_multiplier.items()}
+        return d
+
+    @classmethod
+    def from_mapping(cls, data: Mapping[str, object]) -> GateInputs:
+        kwargs: dict[str, object] = dict(data)
+        multipliers = kwargs.get("sharpe_by_multiplier", {})
+        if isinstance(multipliers, Mapping):
+            kwargs["sharpe_by_multiplier"] = {float(k): float(str(v)) for k, v in multipliers.items()}
+        diff = kwargs.get("sharpe_diff_vs_donchian_ci")
+        if isinstance(diff, list):
+            kwargs["sharpe_diff_vs_donchian_ci"] = (float(diff[0]), float(diff[1]))
+        fields = set(cls.__dataclass_fields__)
+        return cls(**{k: v for k, v in kwargs.items() if k in fields})  # type: ignore[arg-type]
+
+    @classmethod
+    def load(cls, path: str | Path) -> GateInputs:
+        try:
+            raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise GateError(f"cannot read gate inputs {path}: {exc}") from exc
+        if not isinstance(raw, Mapping):
+            raise GateError(f"{path}: expected a JSON object")
+        return cls.from_mapping({str(k): v for k, v in raw.items()})
+
+
+@dataclass(frozen=True, slots=True)
+class CriterionResult:
+    id: str
+    name: str
+    value: str
+    threshold: str
+    passed: bool | None  # None: not evaluated / not applicable / deferred
+    status: str  # "pass" | "fail" | not_evaluated | not_applicable | deferred
+    detail: str = ""
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
+class GateResult:
+    variant: str
+    trial_id: str
+    passed: bool
+    criteria: tuple[CriterionResult, ...]
+    trial_count: int
+
+    @property
+    def failing(self) -> tuple[CriterionResult, ...]:
+        return tuple(c for c in self.criteria if c.status == "fail")
+
+    @property
+    def blocking(self) -> tuple[CriterionResult, ...]:
+        return tuple(c for c in self.criteria if c.id in REQUIRED_AT_GATE_C and c.status in ("fail", NOT_EVALUATED))
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "variant": self.variant,
+            "trial_id": self.trial_id,
+            "passed": self.passed,
+            "trial_count": self.trial_count,
+            "criteria": [c.to_dict() for c in self.criteria],
+            "failing": [c.id for c in self.failing],
+            "blocking": [c.id for c in self.blocking],
+        }
+
+    def markdown(self) -> str:
+        lines = [
+            f"**{self.variant}** (trial `{self.trial_id}`, registry count {self.trial_count}): "
+            f"**{'PASS' if self.passed else 'FAIL'}**",
+            "",
+            "| # | criterion | value | frozen threshold | result |",
+            "|---|---|---|---|---|",
+        ]
+        for c in self.criteria:
+            mark = {"pass": "PASS", "fail": "FAIL"}.get(c.status, c.status)
+            detail = f" — {c.detail}" if c.detail else ""
+            lines.append(f"| {c.id} | {c.name} | {c.value} | {c.threshold} | {mark}{detail} |")
+        return "\n".join(lines)
+
+
+def _fmt(value: float | None, spec: str = ".3f") -> str:
+    return "–" if value is None else format(value, spec)
+
+
+def evaluate_gate(inputs: GateInputs, thresholds: Thresholds | None = None) -> GateResult:
+    t = thresholds if thresholds is not None else gate_thresholds()
+    out: list[CriterionResult] = []
+
+    def add(cid: str, name: str, value: str, threshold: str, passed: bool | None, detail: str = "") -> None:
+        if passed is None:
+            status = detail if detail in (NOT_APPLICABLE, NOT_EVALUATED, DEFERRED) else NOT_EVALUATED
+            detail_text = "" if detail in (NOT_APPLICABLE, NOT_EVALUATED, DEFERRED) else detail
+            out.append(CriterionResult(cid, name, value, threshold, None, status, detail_text))
+        else:
+            out.append(CriterionResult(cid, name, value, threshold, passed, "pass" if passed else "fail", detail))
+
+    # T1 bootstrap CI lower bound
+    add(
+        "T1",
+        "bootstrap 95 % CI for Sharpe, lower bound",
+        f"[{inputs.sharpe_ci_lower:.3f}, {inputs.sharpe_ci_upper:.3f}] (point {inputs.sharpe:.3f})",
+        f"> {t.sharpe_ci_lower_bound_gt:g}",
+        inputs.sharpe_ci_lower > t.sharpe_ci_lower_bound_gt,
+    )
+    # T2 DSR p-value with the full registry count
+    p_thr = t.dsr_p_threshold(inputs.trial_count)
+    if inputs.dsr_p_value is None:
+        add("T2", "deflated Sharpe p-value", "–", f"< {p_thr:g} (count {inputs.trial_count})", None, NOT_EVALUATED)
+    else:
+        add(
+            "T2",
+            "deflated Sharpe p-value",
+            f"{inputs.dsr_p_value:.4f}",
+            f"< {p_thr:g} (registry count {inputs.trial_count}, rule: ≤ 100 → 0.05, > 100 → 0.01)",
+            inputs.dsr_p_value < p_thr,
+        )
+    # T3 PBO
+    if inputs.pbo is None:
+        add("T3", "PBO (CSCV, S = 16)", "–", f"< {t.pbo_lt:g}", None, NOT_APPLICABLE)
+    else:
+        add("T3", "PBO (CSCV, S = 16)", f"{inputs.pbo:.3f}", f"< {t.pbo_lt:g}", inputs.pbo < t.pbo_lt)
+    # T4 closed trades
+    add(
+        "T4",
+        "closed trades in the validation split",
+        str(inputs.closed_trades),
+        f"≥ {t.min_closed_trades}",
+        inputs.closed_trades >= t.min_closed_trades,
+    )
+    # T5 cost sensitivity
+    s = inputs.sharpe_by_multiplier
+    if not all(m in s for m in (1.0, 2.0, 3.0)):
+        add("T5", "cost sensitivity", "–", "Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0", None, NOT_EVALUATED)
+    else:
+        ratio_ok = s[2.0] >= t.cost_sharpe_2x_over_1x_ge * s[1.0]
+        three_ok = s[3.0] > t.cost_sharpe_3x_gt
+        add(
+            "T5",
+            "cost sensitivity",
+            f"Sharpe 1× {s[1.0]:.3f}, 2× {s[2.0]:.3f}, 3× {s[3.0]:.3f}",
+            f"Sharpe(2×) ≥ {t.cost_sharpe_2x_over_1x_ge:g} × Sharpe(1×) and Sharpe(3×) > {t.cost_sharpe_3x_gt:g}",
+            ratio_ok and three_ok,
+            "" if ratio_ok and three_ok else ("2× ratio fails" if not ratio_ok else "3× not positive"),
+        )
+    # T6 baseline superiority
+    missing = [b for b in t.baseline_superiority if b not in inputs.baseline_sharpes]
+    if missing or inputs.sharpe_diff_vs_donchian_ci is None:
+        add(
+            "T6",
+            "baseline superiority",
+            "–",
+            "above donchian_20_55 and buy_hold; diff CI vs donchian excludes 0",
+            None,
+            NOT_EVALUATED,
+        )
+    else:
+        above = all(inputs.sharpe > inputs.baseline_sharpes[b] for b in t.baseline_superiority)
+        lo, hi = inputs.sharpe_diff_vs_donchian_ci
+        excludes = lo > 0.0  # "above" and "excludes zero" together: the whole interval lies above zero
+        baselines_text = ", ".join(f"{b} {inputs.baseline_sharpes[b]:.3f}" for b in t.baseline_superiority)
+        add(
+            "T6",
+            "baseline superiority",
+            f"Sharpe {inputs.sharpe:.3f} vs {baselines_text}; diff CI vs {t.sharpe_difference_ci_excludes_zero_vs} "
+            f"[{lo:.3f}, {hi:.3f}]",
+            "net Sharpe above both; 95 % CI of the Sharpe difference vs donchian_20_55 excludes 0",
+            above and excludes,
+            "" if above and excludes else ("not above both baselines" if not above else "difference CI includes 0"),
+        )
+    # T7 plateau
+    if inputs.plateau_score is None or inputs.plateau_max_cliff_drop is None:
+        add(
+            "T7",
+            "plateau score and cliffs over the 27-point grid",
+            "–",
+            f"> {t.plateau_score_gt:g}; no adjacent drop > {t.plateau_max_cliff_drop:.0%} of the neighbourhood max",
+            None,
+            NOT_EVALUATED,
+        )
+    else:
+        ok = inputs.plateau_score > t.plateau_score_gt and inputs.plateau_max_cliff_drop <= t.plateau_max_cliff_drop
+        add(
+            "T7",
+            "plateau score and cliffs over the 27-point grid",
+            f"score {inputs.plateau_score:.3f}, max adjacent drop {inputs.plateau_max_cliff_drop:.3f}",
+            f"> {t.plateau_score_gt:g}; no adjacent drop > {t.plateau_max_cliff_drop:.0%} of the neighbourhood max",
+            ok,
+        )
+    # T8 regime slices
+    regime_rule = (
+        f"Sharpe ≥ 0 in ≥ {t.regime_sharpe_nonnegative_min_count} of 5 regimes, none below {t.regime_sharpe_floor:g}"
+    )
+    if not inputs.regime_sharpes:
+        add(
+            "T8",
+            "regime slices (UNKNOWN excluded)",
+            "–",
+            regime_rule,
+            None,
+            NOT_EVALUATED,
+        )
+    else:
+        nonneg = sum(1 for v in inputs.regime_sharpes.values() if v >= 0.0)
+        worst = min(inputs.regime_sharpes.values())
+        ok = nonneg >= t.regime_sharpe_nonnegative_min_count and worst >= t.regime_sharpe_floor
+        text = ", ".join(f"{k} {v:.2f}" for k, v in sorted(inputs.regime_sharpes.items()))
+        add(
+            "T8",
+            "regime slices (UNKNOWN excluded)",
+            text,
+            regime_rule,
+            ok,
+        )
+    # T9 drawdown p95
+    if inputs.max_drawdown_p95_fraction is None:
+        add(
+            "T9",
+            "max-drawdown bootstrap 95th percentile",
+            "–",
+            f"< {t.max_drawdown_p95_lt_fraction_of_capital:.0%} of capital",
+            None,
+            NOT_EVALUATED,
+        )
+    else:
+        add(
+            "T9",
+            "max-drawdown bootstrap 95th percentile",
+            f"{inputs.max_drawdown_p95_fraction:.2%} of capital",
+            f"< {t.max_drawdown_p95_lt_fraction_of_capital:.0%} of capital",
+            inputs.max_drawdown_p95_fraction < t.max_drawdown_p95_lt_fraction_of_capital,
+        )
+    # T10 inverted signal
+    if inputs.inverted_ci_lower is None:
+        add(
+            "T10",
+            "inverted-signal sanity",
+            "–",
+            f"inverted CI lower bound must not exceed {t.inverted_signal_ci_lower_bound_must_not_exceed:g}",
+            None,
+            NOT_EVALUATED,
+        )
+    else:
+        add(
+            "T10",
+            "inverted-signal sanity",
+            f"inverted CI lower bound {inputs.inverted_ci_lower:.3f}",
+            f"must not exceed {t.inverted_signal_ci_lower_bound_must_not_exceed:g}",
+            not inputs.inverted_ci_lower > t.inverted_signal_ci_lower_bound_must_not_exceed,
+        )
+    # T11 minimum backtest length
+    if inputs.min_backtest_length_hours is None:
+        add("T11", "minimum backtest length", "–", f"≤ {inputs.actual_hours} h (actual)", None, NOT_EVALUATED)
+    else:
+        add(
+            "T11",
+            "minimum backtest length",
+            f"{inputs.min_backtest_length_hours:,.0f} h",
+            f"≤ {inputs.actual_hours} h (actual validation length)",
+            inputs.min_backtest_length_hours <= inputs.actual_hours,
+        )
+    # T12, T13 deferred
+    add(
+        "T12", "walk-forward (Gate D)", "–", "SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive", None, DEFERRED
+    )
+    add("T13", "test split (opened once)", "–", "net Sharpe > 0 and above buy_hold and flat", None, DEFERRED)
+
+    passed = all(c.status == "pass" for c in out if c.id in REQUIRED_AT_GATE_C)
+    return GateResult(inputs.variant, inputs.trial_id, passed, tuple(out), inputs.trial_count)
+
+
+# --------------------------------------------------------------------------------------
+# registry / artifact consistency
+# --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class ConsistencyReport:
+    run_directories: int
+    registered_trials: int
+    registered_validation_trials: int
+    orphan_runs: tuple[str, ...]  # run directories without a registry row
+    incomplete_runs: tuple[str, ...]  # registered but not completed
+
+    @property
+    def consistent(self) -> bool:
+        return not self.orphan_runs and self.registered_trials >= self.run_directories
+
+    def to_dict(self) -> dict[str, object]:
+        return {**asdict(self), "consistent": self.consistent}
+
+
+def check_registry_consistency(
+    registry: TrialRegistry, artifacts_dir: str | Path, hypothesis_id: str = "H1"
+) -> ConsistencyReport:
+    runs_dir = Path(artifacts_dir) / "runs"
+    run_dirs = (
+        sorted(p for p in runs_dir.iterdir() if p.is_dir() and (p / "metrics.json").is_file())
+        if runs_dir.is_dir()
+        else []
+    )
+    orphans: list[str] = []
+    incomplete: list[str] = []
+    for d in run_dirs:
+        row = registry.get(d.name)
+        if row is None:
+            orphans.append(d.name)
+        elif row.status == "running":
+            incomplete.append(d.name)
+    return ConsistencyReport(
+        run_directories=len(run_dirs),
+        registered_trials=registry.count_all(),
+        registered_validation_trials=registry.count(hypothesis_id),
+        orphan_runs=tuple(orphans),
+        incomplete_runs=tuple(incomplete),
+    )
+
+
+def require_consistency(
+    registry: TrialRegistry, artifacts_dir: str | Path, hypothesis_id: str = "H1"
+) -> ConsistencyReport:
+    report = check_registry_consistency(registry, artifacts_dir, hypothesis_id)
+    if not report.consistent:
+        raise RegistryMismatchError(
+            f"registry/artifact mismatch under {artifacts_dir}: {report.run_directories} run directories, "
+            f"{report.registered_trials} registered trials, unregistered runs {list(report.orphan_runs)}; "
+            "the gate refuses to run (HYPOTHESIS.md §9: every run is registered)"
+        )
+    return report
+
+
+def gate_c_outcome(results: Sequence[GateResult]) -> bool:
+    """Gate C passes when at least one variant's primary configuration passes (HYPOTHESIS.md §8)."""
+    return any(r.passed for r in results)
+
+
+__all__ = [
+    "DEFERRED",
+    "GATE_CONSTANTS",
+    "KILL_LEVELS",
+    "NOT_APPLICABLE",
+    "NOT_EVALUATED",
+    "REQUIRED_AT_GATE_C",
+    "ConsistencyReport",
+    "CriterionResult",
+    "GateError",
+    "GateInputs",
+    "GateResult",
+    "RegistryMismatchError",
+    "Thresholds",
+    "check_registry_consistency",
+    "evaluate_gate",
+    "gate_c_outcome",
+    "gate_thresholds",
+    "load_thresholds",
+    "require_consistency",
+]

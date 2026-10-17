@@ -1,0 +1,94 @@
+{
+  "actual_hours": 11664,
+  "baseline_sharpes": {
+    "buy_hold": 0.5950331735441752,
+    "donchian_20_55": 0.09349445699797437,
+    "flat": 0.0,
+    "tsm_12_1_long_flat": -0.7108342088994292,
+    "tsm_12_1_long_short": -0.7108342088994292
+  },
+  "closed_trades": 26,
+  "dsr_p_value": 0.9999999999999679,
+  "inverted_ci_lower": null,
+  "max_drawdown_p95_fraction": 0.3342111785185564,
+  "min_backtest_length_hours": 540192.9197707996,
+  "notes": {
+    "cost": {
+      "passed": true,
+      "passes_3x": true,
+      "passes_ratio": true,
+      "points": [
+        {
+          "closed_trades": 27,
+          "fees_usd": 10.8696459,
+          "max_drawdown_fraction": 0.15342817205140818,
+          "multiplier": 0.5,
+          "net_return": 0.035281900505455044,
+          "sharpe": 0.2665927194600553,
+          "slippage_usd": 5.403968430000001,
+          "trial_id": "s4-h1b-0.5x"
+        },
+        {
+          "closed_trades": 26,
+          "fees_usd": 20.93805377,
+          "max_drawdown_fraction": 0.15084915937398705,
+          "multiplier": 1.0,
+          "net_return": 0.036768937798929986,
+          "sharpe": 0.2748717055713307,
+          "slippage_usd": 10.2988639,
+          "trial_id": "s4-h1b-1x"
+        },
+        {
+          "closed_trades": 24,
+          "fees_usd": 38.72554138,
+          "max_drawdown_fraction": 0.15176830708939673,
+          "multiplier": 2.0,
+          "net_return": 0.0323876391801773,
+          "sharpe": 0.2602735632014587,
+          "slippage_usd": 18.65977408,
+          "trial_id": "s4-h1b-2x"
+        },
+        {
+          "closed_trades": 23,
+          "fees_usd": 55.70234585,
+          "max_drawdown_fraction": 0.15109350355688456,
+          "multiplier": 3.0,
+          "net_return": 0.029947763728285736,
+          "sharpe": 0.2447573932864341,
+          "slippage_usd": 26.153186790000003,
+          "trial_id": "s4-h1b-3x"
+        }
+      ],
+      "ratio_2x_over_1x": 0.9468910692734662,
+      "ratio_threshold": 0.5,
+      "sharpe_1x": 0.2748717055713307,
+      "sharpe_2x": 0.2602735632014587,
+      "sharpe_3x": 0.2447573932864341,
+      "sharpe_3x_threshold": 0.0,
+      "sharpe_slope_per_multiplier": -0.010187830076000009
+    },
+    "first_kill": "E1",
+    "survived_e1_to_e5": false,
+    "variant_label": "H1b"
+  },
+  "pbo": null,
+  "plateau_max_cliff_drop": null,
+  "plateau_score": null,
+  "regime_sharpes": null,
+  "sharpe": 0.2748717055713307,
+  "sharpe_by_multiplier": {
+    "0.5": 0.2665927194600553,
+    "1.0": 0.2748717055713307,
+    "2.0": 0.2602735632014587,
+    "3.0": 0.2447573932864341
+  },
+  "sharpe_ci_lower": -1.4924786235088163,
+  "sharpe_ci_upper": 1.9585928264440646,
+  "sharpe_diff_vs_donchian_ci": [
+    -1.7863634603170244,
+    2.2057824403465354
+  ],
+  "trial_count": 37,
+  "trial_id": "s4-h1b-1x",
+  "variant": "bos_entry_choch_exit"
+}

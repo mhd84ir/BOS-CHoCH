@@ -1,0 +1,99 @@
+{
+  "experiment": "E4",
+  "kill_criterion": "not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0",
+  "killed_variants": [
+    "leg_following",
+    "bos_entry_choch_exit"
+  ],
+  "results": [
+    {
+      "id": "E4",
+      "kill_criterion": "not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0",
+      "kill_reasons": [
+        "net Sharpe 0.153 not above buy_hold (0.595)",
+        "Sharpe-difference CI vs donchian [-1.811, 2.037] includes 0"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Baseline superiority",
+      "trial_ids": [
+        "s4-h1a-1x",
+        "s4-base-buy_hold-1x",
+        "s4-base-flat-1x",
+        "s4-base-tsm_12_1_long_short-1x",
+        "s4-base-tsm_12_1_long_flat-1x",
+        "s4-base-donchian_20_55-1x"
+      ],
+      "values": {
+        "baseline_sharpes": {
+          "buy_hold": 0.5950331735441752,
+          "donchian_20_55": 0.09349445699797437,
+          "flat": 0.0,
+          "tsm_12_1_long_flat": -0.7108342088994292,
+          "tsm_12_1_long_short": -0.7108342088994292
+        },
+        "baseline_trial_ids": {
+          "buy_hold": "s4-base-buy_hold-1x",
+          "donchian_20_55": "s4-base-donchian_20_55-1x",
+          "flat": "s4-base-flat-1x",
+          "tsm_12_1_long_flat": "s4-base-tsm_12_1_long_flat-1x",
+          "tsm_12_1_long_short": "s4-base-tsm_12_1_long_short-1x"
+        },
+        "sharpe": 0.15334031136278933,
+        "sharpe_difference_ci_vs_donchian": [
+          -1.811045956662361,
+          2.037489505809226
+        ],
+        "sharpe_difference_point": 0.05984585436481496
+      },
+      "variant": "leg_following"
+    },
+    {
+      "id": "E4",
+      "kill_criterion": "not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0",
+      "kill_reasons": [
+        "net Sharpe 0.275 not above buy_hold (0.595)",
+        "Sharpe-difference CI vs donchian [-1.786, 2.206] includes 0"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Baseline superiority",
+      "trial_ids": [
+        "s4-h1b-1x",
+        "s4-base-buy_hold-1x",
+        "s4-base-flat-1x",
+        "s4-base-tsm_12_1_long_short-1x",
+        "s4-base-tsm_12_1_long_flat-1x",
+        "s4-base-donchian_20_55-1x"
+      ],
+      "values": {
+        "baseline_sharpes": {
+          "buy_hold": 0.5950331735441752,
+          "donchian_20_55": 0.09349445699797437,
+          "flat": 0.0,
+          "tsm_12_1_long_flat": -0.7108342088994292,
+          "tsm_12_1_long_short": -0.7108342088994292
+        },
+        "baseline_trial_ids": {
+          "buy_hold": "s4-base-buy_hold-1x",
+          "donchian_20_55": "s4-base-donchian_20_55-1x",
+          "flat": "s4-base-flat-1x",
+          "tsm_12_1_long_flat": "s4-base-tsm_12_1_long_flat-1x",
+          "tsm_12_1_long_short": "s4-base-tsm_12_1_long_short-1x"
+        },
+        "sharpe": 0.2748717055713307,
+        "sharpe_difference_ci_vs_donchian": [
+          -1.7863634603170244,
+          2.2057824403465354
+        ],
+        "sharpe_difference_point": 0.18137724857335635
+      },
+      "variant": "bos_entry_choch_exit"
+    }
+  ],
+  "title": "Baseline superiority"
+}

@@ -2,10 +2,13 @@
 
     uv run python -m cts.backtest --strategy bos_choch --variant bos_entry_choch_exit --split validation --costs 1.0
 
-Every run writes ``artifacts/runs/<trial_id>/`` (plan G.7) and a trial record (``trial.json``,
-TODO E-18: the registry). The test split is refused unless ``--unlock-test`` is passed and
-``docs/HYPOTHESIS.md`` exists (plan E-10); the window may also be given explicitly with
-``--start``/``--end`` (UTC dates or timestamps), which must then lie inside one split.
+Every run is registered in the trial registry (``--registry``, default ``state/trials.db``;
+plan E-18, docs/HYPOTHESIS.md §9) before it starts and writes ``artifacts/runs/<trial_id>/``
+(plan G.7) with ``trial.json`` mirroring the registry row. The registry is bootstrapped on
+first use with ``config/preregistration.json`` and the historical probe runs of
+``config/historical_trials.json``. The test split is refused unless ``--unlock-test`` is
+passed and ``docs/HYPOTHESIS.md`` exists (plan E-10); the window may also be given explicitly
+with ``--start``/``--end`` (UTC dates or timestamps), which must then lie inside one split.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from cts.execution.sim import DEFAULT_EXECUTION_CONFIG_PATH, SimConfig
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.base import StrategyError
 from cts.strategies.catalog import CONFIG_DIR, load_strategy, strategy_ids
+from cts.validation.registry import DEFAULT_REGISTRY_PATH, RegistryError, bootstrap_registry
 
 
 def _decimal(text: str) -> Decimal:
@@ -62,6 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--risk-config", default=DEFAULT_RISK_CONFIG_PATH, type=Path)
     p.add_argument("--execution-config", default=DEFAULT_EXECUTION_CONFIG_PATH, type=Path)
     p.add_argument("--splits", default=DEFAULT_SPLITS_PATH, type=Path)
+    p.add_argument("--registry", default=DEFAULT_REGISTRY_PATH, type=Path, help="trial registry (SQLite, plan E-18)")
     p.add_argument("--purpose", default="research", help="research | sanity | cost_sensitivity | calibration | …")
     p.add_argument("--hypothesis-id", default="H1")
     p.add_argument("--trial-id", default=None, help="fixed trial id (tests); default: timestamp + random suffix")
@@ -112,9 +117,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             trial_id=args.trial_id,
         )
         store = SilverStore(args.data_dir, splits=splits, unlock_test=args.unlock_test)
-        bt, result = run_from_store(store, spec, artifacts_dir=args.artifacts_dir)
+        with bootstrap_registry(args.registry) as registry:
+            bt, result = run_from_store(store, spec, artifacts_dir=args.artifacts_dir, registry=registry)
     except LockedTestSplitError as exc:
         print(f"refused: {exc}", file=sys.stderr)
+        return 3
+    except RegistryError as exc:
+        print(f"refused by the trial registry: {exc}", file=sys.stderr)
         return 3
     except (HarnessError, ConfigError, StrategyError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)

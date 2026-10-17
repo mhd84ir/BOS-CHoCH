@@ -1,0 +1,35 @@
+{
+  "experiment": "E0",
+  "kill_criterion": "PnL mismatch > 0.01 % of capital, or funding \u2260 \u03a3 rate \u00d7 notional, or look-ahead tests red",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E0",
+      "kill_criterion": "PnL mismatch > 0.01 % of capital, or funding \u2260 \u03a3 rate \u00d7 notional, or look-ahead tests red",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Infrastructure sanity (buy-and-hold hand check)",
+      "trial_ids": [
+        "s4-e0-buy_hold"
+      ],
+      "values": {
+        "fills": 12,
+        "final_equity_usd": 2194.546251639517,
+        "funding_events": 457,
+        "funding_paid_usd": 77.6297161,
+        "funding_quality_flags": [
+          "ok"
+        ],
+        "gap_fraction_of_capital": 2.2737367544323206e-16,
+        "hand_calculated_equity_usd": 2194.5462516395164,
+        "lookahead_tests": "tests/test_lookahead.py, tests/test_determinism.py (CI)",
+        "trial_id": "s4-e0-buy_hold"
+      },
+      "variant": null
+    }
+  ],
+  "title": "Infrastructure sanity (buy-and-hold hand check)"
+}

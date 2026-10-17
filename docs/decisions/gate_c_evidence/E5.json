@@ -1,0 +1,48 @@
+{
+  "experiment": "E5",
+  "kill_criterion": "positive in only one regime and below \u22120.5 in another",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E5",
+      "kill_criterion": "positive in only one regime and below \u22120.5 in another",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [
+        "E5 needs the E-12b regime classifier (HYPOTHESIS.md \u00a74); not built in Stage 4"
+      ],
+      "passed": false,
+      "status": "not_evaluable",
+      "title": "Regime dependence",
+      "trial_ids": [
+        "s4-h1a-1x"
+      ],
+      "values": {
+        "regime_labels": "E-12a stub: every bar UNKNOWN",
+        "unknown_share": 1.0
+      },
+      "variant": "leg_following"
+    },
+    {
+      "id": "E5",
+      "kill_criterion": "positive in only one regime and below \u22120.5 in another",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [
+        "E5 needs the E-12b regime classifier (HYPOTHESIS.md \u00a74); not built in Stage 4"
+      ],
+      "passed": false,
+      "status": "not_evaluable",
+      "title": "Regime dependence",
+      "trial_ids": [
+        "s4-h1b-1x"
+      ],
+      "values": {
+        "regime_labels": "E-12a stub: every bar UNKNOWN",
+        "unknown_share": 1.0
+      },
+      "variant": "bos_entry_choch_exit"
+    }
+  ],
+  "title": "Regime dependence"
+}

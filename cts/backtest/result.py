@@ -4,7 +4,7 @@ Everything a run produced, written under ``artifacts/runs/<trial_id>/``:
 
 * ``equity.csv`` — one row per decision bar: equity, cash, unrealized, realized, fees, funding.
 * ``per_bar.csv`` — ``(close_time_ms, symbol, strategy_id, regime, target_direction,
-  position_quantity, equity)`` so metrics can be stratified later (E-19).
+  position_quantity, equity, close)`` so metrics can be stratified (E-19).
 * ``fills.jsonl``, ``decisions.jsonl``, ``structure_events.jsonl``, ``funding.jsonl``,
   ``rejected_excess.jsonl``, ``liquidations.jsonl`` — event logs.
 * ``metrics.json`` — the run-level numbers of :func:`compute_metrics` (the honest statistics are E-19).
@@ -67,6 +67,7 @@ class PerBarRow:
     target_direction: str
     position_quantity: Decimal
     equity_usd: Decimal
+    close_usd: Decimal = ZERO  # the bar's close: position notional and the open trade's mark for the analytics
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +136,16 @@ class BacktestResult:
         )
         _write_csv(
             out_dir / "per_bar.csv",
-            ("close_time_ms", "symbol", "strategy_id", "regime", "target_direction", "position_quantity", "equity_usd"),
+            (
+                "close_time_ms",
+                "symbol",
+                "strategy_id",
+                "regime",
+                "target_direction",
+                "position_quantity",
+                "equity_usd",
+                "close_usd",
+            ),
             (
                 (
                     r.close_time_ms,
@@ -145,6 +155,7 @@ class BacktestResult:
                     r.target_direction,
                     dec_text(r.position_quantity),
                     dec_text(r.equity_usd),
+                    dec_text(r.close_usd),
                 )
                 for r in self.per_bar
             ),
@@ -269,6 +280,8 @@ def fill_event_to_dict(f: FillEvent) -> dict[str, object]:
         "is_liquidation": f.fill.is_liquidation,
         "reduce_only": f.reduce_only,
         "slippage_clamped": f.slippage_clamped,
+        "bar_open_price": dec_text(f.bar_open_price),
+        "slippage_usd": dec_text(f.slippage_usd),
     }
 
 

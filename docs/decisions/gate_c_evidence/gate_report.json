@@ -1,0 +1,335 @@
+{
+  "consistency": {
+    "consistent": true,
+    "incomplete_runs": [],
+    "orphan_runs": [],
+    "registered_trials": 37,
+    "registered_validation_trials": 37,
+    "run_directories": 29
+  },
+  "gate_c": "FAIL",
+  "hypothesis": "/Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/goofy-taussig-c4d409/docs/HYPOTHESIS.md",
+  "kill_levels": {
+    "e2_gross_minus_net_sharpe_max": 0.5,
+    "e3_funding_share_of_gross_pnl_max": 0.5,
+    "e6_plateau_score_min": 0.6
+  },
+  "thresholds": {
+    "baseline_superiority": [
+      "donchian_20_55",
+      "buy_hold"
+    ],
+    "cost_sharpe_2x_over_1x_ge": 0.5,
+    "cost_sharpe_3x_gt": 0.0,
+    "dsr_p_value_lt_when_count_gt_100": 0.01,
+    "dsr_p_value_lt_when_count_le_100": 0.05,
+    "inverted_signal_ci_lower_bound_must_not_exceed": 0.0,
+    "max_drawdown_p95_lt_fraction_of_capital": 0.25,
+    "min_closed_trades": 100,
+    "pbo_lt": 0.3,
+    "plateau_max_cliff_drop": 0.3,
+    "plateau_score_gt": 0.8,
+    "regime_sharpe_floor": -0.5,
+    "regime_sharpe_nonnegative_min_count": 3,
+    "sharpe_ci_lower_bound_gt": 0.0,
+    "sharpe_difference_ci_excludes_zero_vs": "donchian_20_55",
+    "test_split_above_baselines": [
+      "buy_hold",
+      "flat"
+    ],
+    "test_split_sharpe_gt": 0.0,
+    "walk_forward_decay_corr_gt": -0.3,
+    "walk_forward_positive_window_fraction_ge": 0.6,
+    "walk_forward_sd_over_mean_lt": 0.5
+  },
+  "variants": [
+    {
+      "blocking": [
+        "T1",
+        "T2",
+        "T4",
+        "T6",
+        "T7",
+        "T8",
+        "T9",
+        "T10",
+        "T11"
+      ],
+      "criteria": [
+        {
+          "detail": "",
+          "id": "T1",
+          "name": "bootstrap 95 % CI for Sharpe, lower bound",
+          "passed": false,
+          "status": "fail",
+          "threshold": "> 0",
+          "value": "[-1.492, 1.959] (point 0.275)"
+        },
+        {
+          "detail": "",
+          "id": "T2",
+          "name": "deflated Sharpe p-value",
+          "passed": false,
+          "status": "fail",
+          "threshold": "< 0.05 (registry count 37, rule: \u2264 100 \u2192 0.05, > 100 \u2192 0.01)",
+          "value": "1.0000"
+        },
+        {
+          "detail": "",
+          "id": "T3",
+          "name": "PBO (CSCV, S = 16)",
+          "passed": null,
+          "status": "not_applicable",
+          "threshold": "< 0.3",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T4",
+          "name": "closed trades in the validation split",
+          "passed": false,
+          "status": "fail",
+          "threshold": "\u2265 100",
+          "value": "26"
+        },
+        {
+          "detail": "",
+          "id": "T5",
+          "name": "cost sensitivity",
+          "passed": true,
+          "status": "pass",
+          "threshold": "Sharpe(2\u00d7) \u2265 0.5 \u00d7 Sharpe(1\u00d7) and Sharpe(3\u00d7) > 0",
+          "value": "Sharpe 1\u00d7 0.275, 2\u00d7 0.260, 3\u00d7 0.245"
+        },
+        {
+          "detail": "not above both baselines",
+          "id": "T6",
+          "name": "baseline superiority",
+          "passed": false,
+          "status": "fail",
+          "threshold": "net Sharpe above both; 95 % CI of the Sharpe difference vs donchian_20_55 excludes 0",
+          "value": "Sharpe 0.275 vs donchian_20_55 0.093, buy_hold 0.595; diff CI vs donchian_20_55 [-1.786, 2.206]"
+        },
+        {
+          "detail": "",
+          "id": "T7",
+          "name": "plateau score and cliffs over the 27-point grid",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "> 0.8; no adjacent drop > 30% of the neighbourhood max",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T8",
+          "name": "regime slices (UNKNOWN excluded)",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "Sharpe \u2265 0 in \u2265 3 of 5 regimes, none below -0.5",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T9",
+          "name": "max-drawdown bootstrap 95th percentile",
+          "passed": false,
+          "status": "fail",
+          "threshold": "< 25% of capital",
+          "value": "33.42% of capital"
+        },
+        {
+          "detail": "",
+          "id": "T10",
+          "name": "inverted-signal sanity",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "inverted CI lower bound must not exceed 0",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T11",
+          "name": "minimum backtest length",
+          "passed": false,
+          "status": "fail",
+          "threshold": "\u2264 11664 h (actual validation length)",
+          "value": "540,193 h"
+        },
+        {
+          "detail": "",
+          "id": "T12",
+          "name": "walk-forward (Gate D)",
+          "passed": null,
+          "status": "deferred",
+          "threshold": "SD/mean < 0.5; decay corr > \u22120.3; \u2265 60 % windows positive",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T13",
+          "name": "test split (opened once)",
+          "passed": null,
+          "status": "deferred",
+          "threshold": "net Sharpe > 0 and above buy_hold and flat",
+          "value": "\u2013"
+        }
+      ],
+      "failing": [
+        "T1",
+        "T2",
+        "T4",
+        "T6",
+        "T9",
+        "T11"
+      ],
+      "passed": false,
+      "trial_count": 37,
+      "trial_id": "s4-h1b-1x",
+      "variant": "bos_entry_choch_exit"
+    },
+    {
+      "blocking": [
+        "T1",
+        "T2",
+        "T4",
+        "T6",
+        "T7",
+        "T8",
+        "T9",
+        "T10",
+        "T11"
+      ],
+      "criteria": [
+        {
+          "detail": "",
+          "id": "T1",
+          "name": "bootstrap 95 % CI for Sharpe, lower bound",
+          "passed": false,
+          "status": "fail",
+          "threshold": "> 0",
+          "value": "[-1.557, 1.844] (point 0.153)"
+        },
+        {
+          "detail": "",
+          "id": "T2",
+          "name": "deflated Sharpe p-value",
+          "passed": false,
+          "status": "fail",
+          "threshold": "< 0.05 (registry count 37, rule: \u2264 100 \u2192 0.05, > 100 \u2192 0.01)",
+          "value": "1.0000"
+        },
+        {
+          "detail": "",
+          "id": "T3",
+          "name": "PBO (CSCV, S = 16)",
+          "passed": null,
+          "status": "not_applicable",
+          "threshold": "< 0.3",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T4",
+          "name": "closed trades in the validation split",
+          "passed": false,
+          "status": "fail",
+          "threshold": "\u2265 100",
+          "value": "27"
+        },
+        {
+          "detail": "",
+          "id": "T5",
+          "name": "cost sensitivity",
+          "passed": true,
+          "status": "pass",
+          "threshold": "Sharpe(2\u00d7) \u2265 0.5 \u00d7 Sharpe(1\u00d7) and Sharpe(3\u00d7) > 0",
+          "value": "Sharpe 1\u00d7 0.153, 2\u00d7 0.103, 3\u00d7 0.066"
+        },
+        {
+          "detail": "not above both baselines",
+          "id": "T6",
+          "name": "baseline superiority",
+          "passed": false,
+          "status": "fail",
+          "threshold": "net Sharpe above both; 95 % CI of the Sharpe difference vs donchian_20_55 excludes 0",
+          "value": "Sharpe 0.153 vs donchian_20_55 0.093, buy_hold 0.595; diff CI vs donchian_20_55 [-1.811, 2.037]"
+        },
+        {
+          "detail": "",
+          "id": "T7",
+          "name": "plateau score and cliffs over the 27-point grid",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "> 0.8; no adjacent drop > 30% of the neighbourhood max",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T8",
+          "name": "regime slices (UNKNOWN excluded)",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "Sharpe \u2265 0 in \u2265 3 of 5 regimes, none below -0.5",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T9",
+          "name": "max-drawdown bootstrap 95th percentile",
+          "passed": false,
+          "status": "fail",
+          "threshold": "< 25% of capital",
+          "value": "35.74% of capital"
+        },
+        {
+          "detail": "",
+          "id": "T10",
+          "name": "inverted-signal sanity",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "inverted CI lower bound must not exceed 0",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T11",
+          "name": "minimum backtest length",
+          "passed": false,
+          "status": "fail",
+          "threshold": "\u2264 11664 h (actual validation length)",
+          "value": "1,735,786 h"
+        },
+        {
+          "detail": "",
+          "id": "T12",
+          "name": "walk-forward (Gate D)",
+          "passed": null,
+          "status": "deferred",
+          "threshold": "SD/mean < 0.5; decay corr > \u22120.3; \u2265 60 % windows positive",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T13",
+          "name": "test split (opened once)",
+          "passed": null,
+          "status": "deferred",
+          "threshold": "net Sharpe > 0 and above buy_hold and flat",
+          "value": "\u2013"
+        }
+      ],
+      "failing": [
+        "T1",
+        "T2",
+        "T4",
+        "T6",
+        "T9",
+        "T11"
+      ],
+      "passed": false,
+      "trial_count": 37,
+      "trial_id": "s4-h1a-1x",
+      "variant": "leg_following"
+    }
+  ]
+}

@@ -18,13 +18,13 @@ Warm-up bars (before ``start_ms``) feed the structure engine, the regime detecto
 the strategy and the risk engine's volatility state, but no order is ever created on
 them and they are absent from the equity curve and the per-bar log.
 
-The trial record (``trial.json``) is written **before** the loop starts (plan D.3
-step 7, G.7) and completed with status and metrics afterwards.
-
-TODO(E-18): the trial record is a JSON file under the run's artifact directory for
-now; E-18 moves it into the SQLite trial registry (``state/trials.db``), which must
-count every run that reads the validation split (docs/HYPOTHESIS.md §9) and import
-``config/preregistration.json``.
+The trial is registered in the SQLite trial registry (``state/trials.db``,
+:mod:`cts.validation.registry`, plan E-18) **before** the loop starts (plan D.3 step 7,
+G.7) and completed with status and metrics afterwards; a run whose window intersects
+the validation split counts against the family's pre-registered ceiling
+(docs/HYPOTHESIS.md §9) and is refused when the ceiling is reached. ``trial.json`` in
+the artifact directory is a mirror of the registry row, written after completion so
+that the artifacts stay self-describing; the registry is the record.
 """
 
 from __future__ import annotations
@@ -63,6 +63,8 @@ from cts.risk.ledger import ApprovalLedger
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH, RiskPolicy
 from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import build_strategy
+from cts.validation.hypothesis_doc import trial_ceiling_for
+from cts.validation.registry import DEFAULT_REGISTRY_PATH, TrialRecord, TrialRegistry
 
 DEFAULT_ARTIFACTS_DIR: Final[Path] = Path("artifacts")
 DEFAULT_WARMUP_BARS: Final[int] = 8_760  # 365 days at 1h: covers TSM's 13 month-end closes and the vol baseline
@@ -297,6 +299,12 @@ def _plain(obj: object) -> object:
     return obj
 
 
+def _plain_mapping(obj: Mapping[str, object]) -> Mapping[str, object]:
+    plain = _plain(obj)
+    assert isinstance(plain, Mapping)
+    return plain
+
+
 def git_sha() -> str:
     try:
         out = subprocess.run(
@@ -334,6 +342,8 @@ class Backtest:
         hypothesis_path: Path = DEFAULT_HYPOTHESIS_PATH,
         preregistration_path: Path = DEFAULT_PREREGISTRATION_PATH,
         splits: Splits | None = None,
+        registry: TrialRegistry | None = None,
+        registry_path: Path = DEFAULT_REGISTRY_PATH,
     ) -> None:
         if data.symbol != spec.symbol:
             raise HarnessError("market data symbol does not match the run")
@@ -345,6 +355,8 @@ class Backtest:
         self.hypothesis_path = hypothesis_path
         self.preregistration_path = preregistration_path
         self.splits = splits
+        self.registry = registry  # None: the default registry is opened (and closed) by run()
+        self.registry_path = registry_path
         self.git_sha = git_sha()
         self.result = BacktestResult(
             trial_id=self.trial_id,
@@ -356,57 +368,87 @@ class Backtest:
             config=spec.config_record(),
         )
 
-    # ---- trial record (TODO E-18: registry) -------------------------------------------
+    # ---- trial registration (plan E-18) ----------------------------------------------
+
+    def _splits(self) -> Splits:
+        return self.splits if self.splits is not None else Splits.load()
 
     def _guard_test_split(self) -> None:
-        splits = self.splits if self.splits is not None else Splits.load()
-        if splits.touches_test(self.spec.start_ms, self.spec.end_ms):
+        if self._splits().touches_test(self.spec.start_ms, self.spec.end_ms):
             check_test_unlock(self.spec.unlock_test, self.hypothesis_path, record_path=self.preregistration_path)
 
-    def _trial_record(self, status: str, metrics: Mapping[str, object] | None, error: str | None) -> dict[str, object]:
-        spec = self.spec
-        return {
-            "trial_id": self.trial_id,
-            "created_utc": self._created_utc,
-            "updated_utc": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "hypothesis_id": spec.hypothesis_id,
-            "strategy": spec.strategy_config.strategy,
-            "variant": spec.strategy_config.variant,
-            "params_json": json.dumps(_plain(spec.strategy_config.params), sort_keys=True),
-            "config_hash": spec.strategy_config.config_hash,
-            "risk_config_hash": spec.risk_limits.config_hash,
-            "execution_config_hash": spec.sim_config.config_hash,
-            "data_manifest_hash": self.data.data_manifest_hash,
-            "data_source": self.data.source,
-            "git_sha": self.git_sha,
-            "split": spec.split,
-            "window": {"start_ms": spec.start_ms, "end_ms": spec.end_ms},
-            "window_utc": {"start": format_utc(spec.start_ms), "end": format_utc(spec.end_ms)},
-            "warmup_bars": spec.warmup_bars,
-            "cost_multiplier": str(spec.cost_multiplier),
-            "purpose": spec.purpose,
-            "status": status,
-            "error": error,
-            "metrics": None if metrics is None else dict(metrics),
-            "python": sys.version.split()[0],
-            "platform": platform.platform(),
-            "artifacts_dir": str(self.out_dir),
-            "registry": "TODO(E-18): move this record into state/trials.db and count it against the H1 budget",
-        }
+    def reads_validation(self) -> bool:
+        """Whether the run window intersects the validation split (the counting rule of HYPOTHESIS.md §9)."""
+        return "validation" in self._splits().overlapping(self.spec.start_ms, self.spec.end_ms)
 
-    def _write_trial(self, status: str, metrics: Mapping[str, object] | None = None, error: str | None = None) -> None:
+    def trial_record(self) -> TrialRecord:
+        """The registry row of this run as registered before the first bar (status ``running``)."""
+        spec = self.spec
+        return TrialRecord(
+            trial_id=self.trial_id,
+            created_utc=dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            hypothesis_id=spec.hypothesis_id,
+            strategy=spec.strategy_config.strategy,
+            variant=spec.strategy_config.variant,
+            params_json=json.dumps(_plain(spec.strategy_config.params), sort_keys=True),
+            config_hash=spec.strategy_config.config_hash,
+            risk_config_hash=spec.risk_limits.config_hash,
+            execution_config_hash=spec.sim_config.config_hash,
+            data_manifest_hash=self.data.data_manifest_hash,
+            git_sha=self.git_sha,
+            symbol=spec.symbol,
+            interval=spec.interval,
+            split=spec.split or "+".join(self._splits().overlapping(spec.start_ms, spec.end_ms)) or "none",
+            reads_validation=self.reads_validation(),
+            window_start_ms=spec.start_ms,
+            window_end_ms=spec.end_ms,
+            warmup_bars=spec.warmup_bars,
+            cost_multiplier=str(spec.cost_multiplier),
+            purpose=spec.purpose,
+            status="running",
+            artifacts_dir=str(self.out_dir),
+            python=sys.version.split()[0],
+            platform=platform.platform(),
+            notes_json=json.dumps(
+                {
+                    "data_source": self.data.source,
+                    "window_utc": {"start": format_utc(spec.start_ms), "end": format_utc(spec.end_ms)},
+                    "strategy_id": self.strategy.strategy_id,
+                    **{str(k): v for k, v in _plain_mapping(spec.notes).items()},
+                },
+                sort_keys=True,
+                default=str,
+            ),
+        )
+
+    def _register(self, registry: TrialRegistry) -> None:
+        ceiling = trial_ceiling_for(self.spec.hypothesis_id, self.hypothesis_path)
+        registry.register(self.trial_record(), ceiling=ceiling)
+
+    def _write_trial_mirror(self, registry: TrialRegistry) -> None:
+        record = registry.get(self.trial_id)
+        if record is None:  # pragma: no cover - registered a few lines earlier
+            raise HarnessError(f"trial {self.trial_id} vanished from the registry")
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        text = json.dumps(self._trial_record(status, metrics, error), sort_keys=True, indent=2, default=str)
+        payload = {**record.to_dict(), "registry": str(registry.path) if registry.path is not None else ":memory:"}
+        text = json.dumps(payload, sort_keys=True, indent=2, default=str)
         (self.out_dir / "trial.json").write_text(text + "\n", encoding="utf-8")
 
     # ---- run -------------------------------------------------------------------------
 
     def run(self) -> BacktestResult:
-        spec = self.spec
         self._guard_test_split()
-        self._created_utc = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        self._write_trial("running")  # logged before running (plan D.3 step 7)
+        owns_registry = self.registry is None
+        trials = self.registry if self.registry is not None else TrialRegistry(self.registry_path)
+        try:
+            self._register(trials)  # logged before running (plan D.3 step 7; HYPOTHESIS.md §9)
+            return self._run(trials)
+        finally:
+            if owns_registry:
+                trials.close()
 
+    def _run(self, trials: TrialRegistry) -> BacktestResult:
+        spec = self.spec
         state_dir = self.out_dir / "state"
         ledger = ApprovalLedger(state_dir / "approvals.db")
         audit = AuditLog(self.out_dir / "audit.jsonl")
@@ -510,6 +552,7 @@ class Backtest:
                             target_direction="none" if signal is None else signal.target_direction,
                             position_quantity=position.quantity,
                             equity_usd=book.equity_usd,
+                            close_usd=bar.close,
                         )
                     )
                     result.equity.append(
@@ -550,7 +593,8 @@ class Backtest:
             audit.close()
             ledger.close()
             store.close()
-            self._write_trial(status, metrics, error)
+            trials.complete(self.trial_id, status, metrics=metrics, error=error)
+            self._write_trial_mirror(trials)
         return result
 
     def _decide(
@@ -605,8 +649,12 @@ def run_from_store(
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
     hypothesis_path: Path = DEFAULT_HYPOTHESIS_PATH,
     preregistration_path: Path = DEFAULT_PREREGISTRATION_PATH,
+    registry: TrialRegistry | None = None,
+    registry_path: Path = DEFAULT_REGISTRY_PATH,
+    data: MarketData | None = None,
 ) -> tuple[Backtest, BacktestResult]:
-    data = load_market_data(store, spec.symbol, spec.interval, spec.start_ms, spec.end_ms, spec.warmup_bars)
+    if data is None:
+        data = load_market_data(store, spec.symbol, spec.interval, spec.start_ms, spec.end_ms, spec.warmup_bars)
     bt = Backtest(
         spec,
         data,
@@ -614,6 +662,8 @@ def run_from_store(
         hypothesis_path=hypothesis_path,
         preregistration_path=preregistration_path,
         splits=store.splits,
+        registry=registry,
+        registry_path=registry_path,
     )
     return bt, bt.run()
 
