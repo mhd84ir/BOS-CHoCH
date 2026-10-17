@@ -193,3 +193,34 @@ def test_cli_symbol_set_offline(tmp_path: Path) -> None:
     screen.write_text(json.dumps({"union": "ETHUSDT"}))
     with pytest.raises(SymbolUniverseError):
         read_symbol_list(screen)
+
+
+class TestHarnessSetHash:
+    """``cts.backtest.harness.data_set_manifest_hash`` over the silver files of a symbol set."""
+
+    def test_keyed_order_independent_and_sensitive(self, run: tuple[Path, dict[str, object]], tmp_path: Path) -> None:
+        import shutil
+
+        from cts.backtest.harness import HarnessError, data_manifest_hash, data_set_manifest_hash
+
+        tmp_path_run, _ = run
+        store = SilverStore(tmp_path_run / "data")
+        start, end = 1_580_515_200_000, 1_743_465_599_999  # 2020-02-01 … 2025-03-31
+        set_hash, per_symbol = data_set_manifest_hash(store, ["ETHUSDT", "BTCUSDT"], "1h", start, end)
+        assert list(per_symbol) == ["BTCUSDT", "ETHUSDT"] and len(set_hash) == 64
+        assert per_symbol["BTCUSDT"] == data_manifest_hash(store, "BTCUSDT", "1h", start, end)
+        assert set_hash == data_set_manifest_hash(store, ["BTCUSDT", "ETHUSDT", "BTCUSDT"], "1h", start, end)[0]
+        assert set_hash == Manifest.data_set_manifest_hash(per_symbol)
+        assert set_hash != data_set_manifest_hash(store, ["BTCUSDT"], "1h", start, end)[0]
+        # swapping the two symbols' silver trees changes the set hash although the file digests are the same
+        swapped = tmp_path / "swapped"
+        base = tmp_path_run / "data" / "silver" / "binance" / "futures_um"
+        shutil.copytree(base / "BTCUSDT", swapped / "silver" / "binance" / "futures_um" / "ETHUSDT")
+        shutil.copytree(base / "ETHUSDT", swapped / "silver" / "binance" / "futures_um" / "BTCUSDT")
+        other, _ = data_set_manifest_hash(SilverStore(swapped), ["BTCUSDT", "ETHUSDT"], "1h", start, end)
+        assert other != set_hash
+        # a symbol without silver data still contributes a (constant) hash rather than vanishing
+        with_missing, per = data_set_manifest_hash(store, ["BTCUSDT", "ETHUSDT", "NOPEUSDT"], "1h", start, end)
+        assert with_missing != set_hash and per["NOPEUSDT"] == data_manifest_hash(store, "NOPEUSDT", "1h", start, end)
+        with pytest.raises(HarnessError):
+            data_set_manifest_hash(store, [], "1h", start, end)
