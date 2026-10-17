@@ -1,0 +1,262 @@
+"""Volume screen on daily klines → ``config/universe_screen.json`` (E-42 item 2; proposal §3 universe, §4 volume).
+
+**The E-42 screen is a data-selection rule, not a pre-registered parameter** (``docs/DATA_NOTES.md``
+§6): it decides which symbols get a full 1h backfill, as a superset of any daily top-30 universe the
+H3 pre-registration may fix later. Per symbol and day the measure is
+
+    median of the daily quote volume (USDT) over the trailing 30 calendar days ``(d − 30 d, d]``,
+    needing at least ``min_window_obs`` daily bars in that window;
+
+a symbol is a *candidate* on day ``d`` when it has a daily bar on ``d``, at least
+``min_history_days`` daily bars up to and including ``d`` (the proposal's "from its 60th day of
+data") and a strictly positive measure (Vision keeps publishing zero-volume placeholder bars after a
+contract is delisted; those are not a market). The screen records, for every month ``M`` of the
+window, the top ``top_n`` candidates by the measure **on the last day of M** (point in time: only
+data up to that day), and the union over months. Because a daily rule can pick a symbol between two
+month-ends, the screen also keeps every symbol that was in the daily top ``top_n`` on *any* day of
+the window; ``union`` is the union of both.
+
+Only daily bars whose open time lies inside the window are read, so the screen never looks at the
+test split (``2025-06-01`` onwards) as long as the window ends in 2025-05; this module asserts it.
+Rows flagged ``duplicate`` are dropped (the retained copy stays); other flags are kept — a flagged
+day still traded.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Final
+
+import polars as pl
+
+from cts.core.time import MS_PER_DAY, month_bounds_ms
+from cts.data.binance_vision import Dataset
+from cts.data.bronze import layer_dir
+
+DEFAULT_SCREEN_PATH: Final[Path] = Path(__file__).resolve().parents[2] / "config" / "universe_screen.json"
+SCREEN_RULE_ID: Final[str] = "E-42 volume screen v1 (data selection; not a pre-registered parameter)"
+
+
+@dataclass(frozen=True, slots=True)
+class ScreenParams:
+    top_n: int = 40
+    trailing_days: int = 30
+    min_history_days: int = 60
+    min_window_obs: int = 20
+    start_month: str = "2020-02"
+    end_month: str = "2025-05"
+
+    def __post_init__(self) -> None:
+        if self.top_n <= 0 or self.trailing_days <= 0 or self.min_history_days <= 0 or self.min_window_obs <= 0:
+            raise ValueError("screen parameters must be positive")
+        if self.min_window_obs > self.trailing_days:
+            raise ValueError("min_window_obs cannot exceed trailing_days")
+        if self.end_month < self.start_month:
+            raise ValueError("end_month precedes start_month")
+
+    @property
+    def window_ms(self) -> tuple[int, int]:
+        return month_bounds_ms(self.start_month)[0], month_bounds_ms(self.end_month)[1]
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "top_n": self.top_n,
+            "trailing_days": self.trailing_days,
+            "min_history_days": self.min_history_days,
+            "min_window_obs": self.min_window_obs,
+            "window": [self.start_month, self.end_month],
+        }
+
+
+class ScreenError(RuntimeError):
+    """The daily data does not support the screen (wrong interval, bars past the window, …)."""
+
+
+# --------------------------------------------------------------------------------------
+# daily measure per symbol
+# --------------------------------------------------------------------------------------
+
+
+def daily_silver_paths(data_dir: str | Path, symbol: str, *, end_month: str) -> list[Path]:
+    """Month files of ``klines/1d`` up to ``end_month`` inclusive (never a later month: the test-split guard)."""
+    base = layer_dir(data_dir, "silver", symbol, Dataset.KLINES, "1d")
+    if not base.is_dir():
+        return []
+    return [base / m / "data.parquet" for m in sorted(p.name for p in base.iterdir()) if m <= end_month]
+
+
+def load_daily_quote_volume(paths: Sequence[Path], *, symbol: str, end_ms: int) -> pl.DataFrame:
+    """``(symbol, day, quote_volume)`` from silver daily files, duplicates dropped, strictly inside ``end_ms``."""
+    if not paths:
+        return pl.DataFrame(schema={"symbol": pl.String, "day": pl.Date, "quote_volume": pl.Float64})
+    lf = pl.scan_parquet([str(p) for p in paths]).filter(~pl.col("quality_flags").str.contains("duplicate"))
+    df = (
+        lf.select(
+            pl.col("open_time_ms"),
+            pl.col("interval"),
+            pl.col("quote_volume").cast(pl.Float64).alias("quote_volume"),
+        )
+        .sort("open_time_ms")
+        .collect()
+    )
+    if df.is_empty():
+        return pl.DataFrame(schema={"symbol": pl.String, "day": pl.Date, "quote_volume": pl.Float64})
+    bad = df.filter(pl.col("interval") != "1d")
+    if bad.height:
+        raise ScreenError(f"{symbol}: {bad.height} rows are not 1d bars")
+    last_open = df.select(pl.col("open_time_ms").max()).item()
+    if int(last_open) > end_ms:
+        raise ScreenError(f"{symbol}: daily bars after the screen window were read; refusing (test-split guard)")
+    if int((df["open_time_ms"] % MS_PER_DAY != 0).sum()):
+        raise ScreenError(f"{symbol}: daily bars not aligned to UTC midnight")
+    return df.select(
+        pl.lit(symbol).alias("symbol"),
+        pl.from_epoch(pl.col("open_time_ms"), time_unit="ms").dt.date().alias("day"),
+        pl.col("quote_volume"),
+    )
+
+
+def trailing_measure(daily: pl.DataFrame, params: ScreenParams) -> pl.DataFrame:
+    """Add ``median_qv`` (trailing-window median), ``window_obs`` and ``history_days`` per row of one symbol."""
+    if daily.is_empty():
+        return daily.with_columns(
+            pl.lit(None, dtype=pl.Float64).alias("median_qv"),
+            pl.lit(0, dtype=pl.UInt32).alias("window_obs"),
+            pl.lit(0, dtype=pl.UInt32).alias("history_days"),
+        )
+    df = daily.sort("day")
+    rolled = df.rolling(index_column="day", period=f"{params.trailing_days}d").agg(
+        pl.col("quote_volume").median().alias("median_qv"), pl.len().alias("window_obs")
+    )
+    out = df.join(rolled, on="day", how="left").with_columns(
+        pl.int_range(1, pl.len() + 1, dtype=pl.UInt32).alias("history_days")
+    )
+    return out.with_columns(
+        pl.when(pl.col("window_obs") >= params.min_window_obs).then(pl.col("median_qv")).otherwise(None)
+    )
+
+
+def symbol_measures(
+    data_dir: str | Path, symbols: Iterable[str], params: ScreenParams
+) -> tuple[pl.DataFrame, dict[str, int]]:
+    """Long frame of every symbol's daily measure inside the window, and the number of daily bars read per symbol."""
+    start_ms, end_ms = params.window_ms
+    frames: list[pl.DataFrame] = []
+    bars_read: dict[str, int] = {}
+    for symbol in symbols:
+        paths = daily_silver_paths(data_dir, symbol, end_month=params.end_month)
+        daily = load_daily_quote_volume(paths, symbol=symbol, end_ms=end_ms)
+        bars_read[symbol] = daily.height
+        if daily.is_empty():
+            continue
+        frames.append(trailing_measure(daily, params))
+    if not frames:
+        raise ScreenError("no daily data for any symbol")
+    long = pl.concat(frames)
+    start_day = dt.datetime.fromtimestamp(start_ms / 1000, tz=dt.UTC).date()
+    return long.filter(pl.col("day") >= start_day), bars_read
+
+
+# --------------------------------------------------------------------------------------
+# the screen
+# --------------------------------------------------------------------------------------
+
+
+def _month_days(start_month: str, end_month: str) -> list[tuple[str, dt.date]]:
+    """``(YYYY-MM, last calendar day)`` for every month of the window."""
+    out: list[tuple[str, dt.date]] = []
+    y, m = int(start_month[:4]), int(start_month[5:7])
+    while f"{y:04d}-{m:02d}" <= end_month:
+        last = dt.datetime.fromtimestamp(month_bounds_ms(f"{y:04d}-{m:02d}")[1] // 1000, tz=dt.UTC).date()
+        out.append((f"{y:04d}-{m:02d}", last))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out
+
+
+def rank_candidates(long: pl.DataFrame, params: ScreenParams) -> pl.DataFrame:
+    """Candidates with their daily rank by ``median_qv`` (1 = largest; ties by symbol name, deterministic)."""
+    candidates = long.filter(
+        (pl.col("history_days") >= params.min_history_days)
+        & pl.col("median_qv").is_not_null()
+        & (pl.col("median_qv") > 0)
+    ).sort(["day", "median_qv", "symbol"], descending=[False, True, False])
+    return candidates.with_columns(pl.int_range(1, pl.len() + 1, dtype=pl.UInt32).over("day").alias("rank"))
+
+
+def build_screen(
+    ranked: pl.DataFrame, params: ScreenParams, *, bars_read: Mapping[str, int], generated_utc: str, source: str
+) -> dict[str, Any]:
+    """The JSON document: per-month top-N at month-end, candidate counts, daily extras, union."""
+    months: dict[str, list[dict[str, Any]]] = {}
+    candidates_by_month: dict[str, int] = {}
+    for month, last_day in _month_days(params.start_month, params.end_month):
+        day_rows = ranked.filter(pl.col("day") == last_day)
+        candidates_by_month[month] = day_rows.height
+        top = day_rows.filter(pl.col("rank") <= params.top_n).sort("rank")
+        months[month] = [
+            {
+                "symbol": str(r["symbol"]),
+                "rank": int(r["rank"]),
+                "median_30d_quote_volume": round(float(r["median_qv"]), 2),
+                "history_days": int(r["history_days"]),
+            }
+            for r in top.iter_rows(named=True)
+        ]
+    union_month_end = sorted({e["symbol"] for rows in months.values() for e in rows})
+    daily_top = ranked.filter(pl.col("rank") <= params.top_n)
+    ever_daily = sorted(set(daily_top["symbol"].unique().to_list()))
+    daily_extra = sorted(set(ever_daily) - set(union_month_end))
+    first_seen: dict[str, str] = {}
+    for r in (
+        daily_top.sort("day").select("symbol", "day").unique(subset=["symbol"], keep="first").iter_rows(named=True)
+    ):
+        first_seen[str(r["symbol"])] = r["day"].isoformat()
+    return {
+        "rule_id": SCREEN_RULE_ID,
+        "rule": (
+            "per symbol and day: median daily quote volume (USDT) over the trailing 30 calendar days with >= "
+            f"{params.min_window_obs} daily bars in the window; candidate when >= {params.min_history_days} daily bars "
+            f"exist up to that day and the median is > 0; per month the top {params.top_n} candidates on the "
+            "month's last day; "
+            f"'daily_extra' = symbols in the daily top {params.top_n} on some day but never at a month-end; "
+            "union = month-end union + daily_extra. Data: Binance Vision klines/1d silver, duplicates dropped."
+        ),
+        "generated_utc": generated_utc,
+        "source": source,
+        "params": params.as_dict(),
+        "symbols_read": len(bars_read),
+        "symbols_with_daily_bars": sum(1 for n in bars_read.values() if n),
+        "candidates_by_month": candidates_by_month,
+        "months": months,
+        "union_month_end": union_month_end,
+        "daily_extra": daily_extra,
+        "first_day_in_daily_top": {s: first_seen[s] for s in sorted(first_seen)},
+        "union": sorted(set(union_month_end) | set(daily_extra)),
+    }
+
+
+def read_screen(path: str | Path = DEFAULT_SCREEN_PATH) -> dict[str, Any]:
+    import json
+
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or "union" not in doc or "months" not in doc:
+        raise ScreenError(f"{path}: not a universe screen document")
+    return doc
+
+
+__all__ = [
+    "DEFAULT_SCREEN_PATH",
+    "SCREEN_RULE_ID",
+    "ScreenError",
+    "ScreenParams",
+    "build_screen",
+    "daily_silver_paths",
+    "load_daily_quote_volume",
+    "rank_candidates",
+    "read_screen",
+    "symbol_measures",
+    "trailing_measure",
+]
