@@ -21,8 +21,8 @@ a per-engine sequence number, so two runs on the same inputs are byte-identical
 (plan G.2 determinism); uniqueness across restarts is guaranteed by the ledger,
 which refuses a duplicate nonce and thereby fails the mint closed.
 
-Drawdown halt semantics (docs/HYPOTHESIS.md §7 for H1, docs/HYPOTHESIS_H2.md §7.2
-for H2, task E-33). The halt is measured from the **reference peak**: the running
+Drawdown halt semantics (docs/HYPOTHESIS.md §7 for H1; the halt-with-resume semantics
+of docs/RISK_POLICY.md §3, task E-33). The halt is measured from the **reference peak**: the running
 maximum of equity since the run start or since the last resume. Without a
 cooldown in the policy (``config/risk/phase1.yaml``) a halt is permanent for the
 rest of a backtest, exactly as before. With ``drawdown_halt_cooldown_hours`` set,
@@ -128,7 +128,7 @@ class RiskEngine:
         self._daily_loss_breached = False
         self._halted = False
         self._halt_reason = ""
-        # resumable halt and permanent stop (H2 §7.2): both inert when the policy sets no cooldown / stop
+        # halt-with-resume and permanent stop (docs/RISK_POLICY.md §3): inert when the policy sets no cooldown / stop
         self._halt_until_ms: int | None = None
         self._all_time_peak: Decimal | None = None
         self._stopped = False
@@ -163,7 +163,7 @@ class RiskEngine:
 
     @property
     def stopped(self) -> bool:
-        """``STOPPED`` (H2 §7.2): the all-time drawdown reached ``drawdown_stop_pct``; no resume in a backtest."""
+        """``STOPPED`` (RISK_POLICY.md §3): the all-time drawdown reached ``drawdown_stop_pct``; no backtest resume."""
         return self._stopped
 
     @property
@@ -246,7 +246,7 @@ class RiskEngine:
             self._daily_loss_breached = False
             self._day = day
 
-        # all-time peak and the permanent stop (H2 §7.2; inert without drawdown_stop_pct)
+        # all-time peak and the permanent stop (docs/RISK_POLICY.md §3; inert without drawdown_stop_pct)
         self._all_time_peak = equity if self._all_time_peak is None else max(self._all_time_peak, equity)
         stop_fraction = self.policy.drawdown_stop_fraction
         resume: dict[str, object] | None = None
@@ -270,7 +270,7 @@ class RiskEngine:
                     "previous_reference_peak_usd": None if self._peak_equity is None else str(self._peak_equity),
                     "automatic_backtest_resume": True,
                     "note": "the cooldown resume is automatic only in a backtest, which has no operator; "
-                    "paper/live resume after operator review (plan H.5, HYPOTHESIS_H2.md §7.2)",
+                    "paper/live resume after operator review (plan H.5, docs/RISK_POLICY.md §3)",
                 }
                 self._halted = False
                 self._halt_reason = ""

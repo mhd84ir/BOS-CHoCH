@@ -162,8 +162,8 @@ RISK_LIMIT_KEYS: Sequence[str] = (
     "stale_bar_intervals",
 )
 
-#: Optional keys of the resumable drawdown halt (docs/HYPOTHESIS_H2.md §7.2, task E-33). Absent ⇒ the H1
-#: semantics (a halt is permanent for the rest of a backtest and there is no separate stop level), so
+#: Optional keys of the halt-with-resume semantics (docs/RISK_POLICY.md §3, task E-33). Absent ⇒ exactly the
+#: Phase 1 behaviour (a halt is permanent for the rest of a backtest and there is no separate stop level), so
 #: ``config/risk/phase1.yaml`` and its hash are untouched by their existence.
 OPTIONAL_RISK_LIMIT_KEYS: Sequence[str] = ("drawdown_halt_cooldown_hours", "drawdown_stop_pct")
 
@@ -172,7 +172,7 @@ OPTIONAL_RISK_LIMIT_KEYS: Sequence[str] = ("drawdown_halt_cooldown_hours", "draw
 class RiskLimits:
     """Every Phase-1 limit must be present: an undefined limit is a load error, never a default.
 
-    The two H2 keys are optional: ``drawdown_halt_cooldown_hours`` (int ≥ 1) makes a drawdown halt
+    Two keys are optional: ``drawdown_halt_cooldown_hours`` (int ≥ 1) makes a drawdown halt
     pause for that many hours and then resume automatically in a backtest, with the reference
     peak reset; ``drawdown_stop_pct`` (> ``drawdown_halt_pct``) adds a permanent stop measured from
     the all-time peak. Both are ``None`` when the YAML does not set them.

@@ -15,7 +15,7 @@ baseline**: the trailing mean of the same 24-bar series over the previous
 as ``realized_vol_baseline`` once H.4 has run (E-27). The limit is inactive
 until the baseline window is full and the audit trail records that.
 
-Resumable drawdown halt (docs/HYPOTHESIS_H2.md §7.2, task E-33): the optional
+Halt-with-resume semantics (docs/RISK_POLICY.md §3, task E-33): the optional
 limits ``drawdown_halt_cooldown_hours`` and ``drawdown_stop_pct`` are exposed
 as :attr:`RiskPolicy.drawdown_halt_cooldown_ms` and
 :attr:`RiskPolicy.drawdown_stop_fraction`; when the YAML leaves them out
@@ -120,7 +120,7 @@ class RiskPolicy:
 
     @property
     def halt_is_resumable(self) -> bool:
-        """H2 semantics: a halt pauses for the cooldown and resumes; H1 (``None``): the halt is permanent."""
+        """With a cooldown a halt pauses and resumes (RISK_POLICY.md §3); without one (``None``) it is permanent."""
         return self.limits.halt_is_resumable
 
     @property
@@ -130,7 +130,7 @@ class RiskPolicy:
 
     @property
     def drawdown_stop_fraction(self) -> Decimal | None:
-        """Permanent stop from the all-time peak (H2 §7.2); ``None`` when the YAML sets no stop level."""
+        """Permanent stop from the all-time peak (docs/RISK_POLICY.md §3); ``None`` when the YAML sets no stop level."""
         stop = self.limits.drawdown_stop_pct
         return None if stop is None else stop / Decimal(100)
 

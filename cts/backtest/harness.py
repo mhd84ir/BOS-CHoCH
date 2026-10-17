@@ -258,7 +258,7 @@ class RunSpec:
             "params": _plain(self.strategy_config.params),
             "config_hash": self.strategy_config.config_hash,
             "risk": {
-                # the optional H2 keys appear only when the YAML sets them, so an H1 config.json is unchanged
+                # the optional halt-with-resume keys appear only when the YAML sets them (Phase 1 config.json unchanged)
                 "limits": {
                     k: _plain(getattr(self.risk_limits, k))
                     for k in (*_RISK_KEYS, *OPTIONAL_RISK_LIMIT_KEYS)

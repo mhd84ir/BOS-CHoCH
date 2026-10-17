@@ -1,4 +1,4 @@
-"""Resumable drawdown halt and permanent stop (docs/HYPOTHESIS_H2.md §7.2, task E-33).
+"""Halt with resume and the permanent stop (docs/RISK_POLICY.md §3, task E-33).
 
 The two limit keys are optional: ``config/risk/phase1.yaml`` (family H1) sets neither, so the H1
 engine behaviour and the H1 hashes are untouched (the existing halt tests in
@@ -44,17 +44,17 @@ H1_LIMITS: Mapping[str, object] = {
 }
 
 
-def h2_limits(*, cooldown: int | None = 48, stop: float | None = 25.0, daily: float = 3.0) -> RiskLimits:
+def resumable_limits(*, cooldown: int | None = 48, stop: float | None = 25.0, daily: float = 3.0) -> RiskLimits:
     data: dict[str, object] = {**H1_LIMITS, "max_daily_loss_pct": daily}
     if cooldown is not None:
         data["drawdown_halt_cooldown_hours"] = cooldown
     if stop is not None:
         data["drawdown_stop_pct"] = stop
-    return RiskLimits.from_mapping({"limits": data}, source="h2-test")
+    return RiskLimits.from_mapping({"limits": data}, source="resumable-test")
 
 
-def h2_policy(**kw: object) -> RiskPolicy:
-    return RiskPolicy(h2_limits(**kw), SymbolRegistry.load(), MS_PER_HOUR)  # type: ignore[arg-type]
+def resumable_policy(**kw: object) -> RiskPolicy:
+    return RiskPolicy(resumable_limits(**kw), SymbolRegistry.load(), MS_PER_HOUR)  # type: ignore[arg-type]
 
 
 def _bar(i: int, close: float = 50_000.0) -> Bar:
@@ -87,15 +87,15 @@ class TestOptionalLimits:
         assert snap["drawdown_halt_cooldown_hours"] is None and snap["drawdown_stop_pct"] is None
 
     def test_both_keys_parse_and_are_exposed_by_the_policy(self) -> None:
-        limits = h2_limits()
+        limits = resumable_limits()
         assert limits.drawdown_halt_cooldown_hours == 48 and limits.drawdown_stop_pct == Decimal("25.0")
         assert limits.halt_is_resumable and limits.drawdown_halt_pct == Decimal("15.0")
         assert set(OPTIONAL_RISK_LIMIT_KEYS) == {"drawdown_halt_cooldown_hours", "drawdown_stop_pct"}
         assert not set(OPTIONAL_RISK_LIMIT_KEYS) & set(RISK_LIMIT_KEYS)
-        assert limits.config_hash != h2_limits(cooldown=None, stop=None).config_hash
+        assert limits.config_hash != resumable_limits(cooldown=None, stop=None).config_hash
         plain = RiskLimits.from_mapping({"limits": H1_LIMITS})
-        assert h2_limits(cooldown=None, stop=None).config_hash == plain.config_hash
-        policy = h2_policy()
+        assert resumable_limits(cooldown=None, stop=None).config_hash == plain.config_hash
+        policy = resumable_policy()
         assert policy.halt_is_resumable and policy.drawdown_halt_cooldown_ms == 48 * MS_PER_HOUR
         assert policy.drawdown_stop_fraction == Decimal("0.25")
         snap = policy.snapshot()
@@ -104,26 +104,26 @@ class TestOptionalLimits:
 
     def test_invalid_values_are_refused(self) -> None:
         with pytest.raises(ConfigError, match="drawdown_halt_cooldown_hours.*>= 1"):
-            h2_limits(cooldown=0)
+            resumable_limits(cooldown=0)
         with pytest.raises(ConfigError, match="integer"):
             RiskLimits.from_mapping({"limits": {**H1_LIMITS, "drawdown_halt_cooldown_hours": 1.5}})
         with pytest.raises(ConfigError, match="integer"):
             RiskLimits.from_mapping({"limits": {**H1_LIMITS, "drawdown_halt_cooldown_hours": None}})
         with pytest.raises(ConfigError, match="must exceed drawdown_halt_pct"):
-            h2_limits(stop=15.0)
+            resumable_limits(stop=15.0)
         with pytest.raises(ConfigError, match="must exceed drawdown_halt_pct"):
-            h2_limits(stop=10.0)
+            resumable_limits(stop=10.0)
         with pytest.raises(ConfigError, match="unknown"):
             RiskLimits.from_mapping({"limits": {**H1_LIMITS, "drawdown_resume_pct": 5}})
-        assert h2_limits(cooldown=1, stop=15.01).drawdown_halt_cooldown_hours == 1
-        assert h2_limits(cooldown=None).drawdown_stop_pct == Decimal("25.0"), "each key is independent"
-        assert h2_limits(stop=None).drawdown_halt_cooldown_hours == 48
+        assert resumable_limits(cooldown=1, stop=15.01).drawdown_halt_cooldown_hours == 1
+        assert resumable_limits(cooldown=None).drawdown_stop_pct == Decimal("25.0"), "each key is independent"
+        assert resumable_limits(stop=None).drawdown_halt_cooldown_hours == 48
 
 
 class TestResumableHalt:
     def test_halt_cooldown_resume_with_peak_reset_then_a_fresh_halt(self, tmp_path: Path) -> None:
         audit = AuditLog(tmp_path / "audit.jsonl")
-        engine = RiskEngine(h2_policy(stop=None, daily=1000.0), ApprovalLedger(":memory:"), audit)
+        engine = RiskEngine(resumable_policy(stop=None, daily=1000.0), ApprovalLedger(":memory:"), audit)
         book = FakeBook(EQUITY)
         bars = [_bar(i) for i in range(120)]
         engine.on_bar(book, market(bars[0]))
@@ -172,7 +172,7 @@ class TestResumableHalt:
         assert "resume" not in actions[0] and "resume" not in actions[2]
 
     def test_daily_loss_state_is_not_reset_by_a_resume(self) -> None:
-        engine = RiskEngine(h2_policy(stop=None), ApprovalLedger(":memory:"))
+        engine = RiskEngine(resumable_policy(stop=None), ApprovalLedger(":memory:"))
         book = FakeBook(EQUITY)
         bars = [_bar(i) for i in range(60)]  # bar 48 closes at 2024-01-03 00:59:59.999, a new UTC day
         engine.on_bar(book, market(bars[0]))
@@ -191,7 +191,7 @@ class TestResumableHalt:
         assert engine.peak_equity == Decimal("1640")
 
     def test_permanent_stop_from_the_all_time_peak_has_no_resume(self) -> None:
-        engine = RiskEngine(h2_policy(daily=1000.0), ApprovalLedger(":memory:"))
+        engine = RiskEngine(resumable_policy(daily=1000.0), ApprovalLedger(":memory:"))
         book = FakeBook(EQUITY)
         bars = [_bar(i) for i in range(200)]
         engine.on_bar(book, market(bars[0]))
@@ -218,7 +218,7 @@ class TestResumableHalt:
         assert engine.resumes == 1 and engine.all_time_peak_equity == Decimal("2500")
 
     def test_a_drop_past_the_stop_level_stops_without_a_halt(self) -> None:
-        engine = RiskEngine(h2_policy(daily=1000.0), ApprovalLedger(":memory:"))
+        engine = RiskEngine(resumable_policy(daily=1000.0), ApprovalLedger(":memory:"))
         book = FakeBook(EQUITY)
         engine.on_bar(book, market(_bar(0)))
         book.equity_usd = Decimal("1400")  # -30 %: past both levels on one bar close
@@ -265,7 +265,7 @@ class TestStateRoundTrip:
 
     @pytest.mark.parametrize("split_at", [40, 60, 100, 125])
     def test_state_dict_round_trip_across_halt_resume_and_stop(self, split_at: int) -> None:
-        policy = h2_policy(daily=1000.0)
+        policy = resumable_policy(daily=1000.0)
         bars = random_walk_bars(len(self.EQUITIES), seed=4, vol=0.01)
         full_engine = RiskEngine(policy, ApprovalLedger(":memory:"))
         book = FakeBook(EQUITY)
@@ -303,7 +303,7 @@ class TestHarness:
 
     def test_buy_hold_slide_halts_resumes_and_stops(self, tmp_path: Path) -> None:
         bars = random_walk_bars(260, **self.SLIDE)  # type: ignore[arg-type]
-        limits = h2_limits(cooldown=24, stop=25.0, daily=1000.0)
+        limits = resumable_limits(cooldown=24, stop=25.0, daily=1000.0)
         bt, result = run_synthetic(tmp_path, bars, strategy="buy_hold", variant="default", risk_limits=limits)
         ex = result.extra
         assert ex["halts"] == 1 and ex["resumes"] == 1 and ex["stopped"] and not ex["halted"]
