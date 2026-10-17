@@ -769,6 +769,10 @@ class Campaign:
             raise ExperimentError("E0 failed: " + "; ".join(e0.kill_reasons))
         for req in base_plan[1:]:
             self.run(req)
+        # analyse every base run first so that the registry carries all 29 Sharpes before any E7 reads the
+        # family's trial-Sharpe variance: both variants are then deflated against the same count and variance
+        for req in base_plan:
+            self.analyze(req.label)
         baselines = {bid: self.analyze(f"base-{bid}-1x") for bid, _, _ in BASELINES}
         for variant in VARIANTS:
             label = VARIANT_LABEL[variant].lower()
