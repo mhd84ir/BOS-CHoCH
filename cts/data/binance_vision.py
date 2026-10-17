@@ -88,8 +88,8 @@ class VisionFile:
     period: str
 
     def __post_init__(self) -> None:
-        if not self.symbol or not self.symbol.isalnum():
-            raise ValueError(f"bad symbol {self.symbol!r}")
+        if not self.symbol or not self.symbol.replace("_", "").isalnum():
+            raise ValueError(f"bad symbol {self.symbol!r}")  # Vision names: alphanumeric, '_' in settled/delivery names
         if self.dataset in KLINE_DATASETS:
             if self.interval not in INTERVAL_MS:
                 raise ValueError(f"{self.dataset} needs a known interval, got {self.interval!r}")
