@@ -65,7 +65,18 @@ class BaseStrategy(ABC):
 
     @property
     def strategy_id(self) -> str:
-        return f"{self.strategy}/{self._variant}"
+        base = f"{self.strategy}/{self._variant}"
+        return base + "+inverted" if self.inverted else base
+
+    @property
+    def inverted(self) -> bool:
+        """``params.invert_direction``: the inverted-signal sanity check of plan G.2 (criterion T10).
+
+        The inverted strategy swaps ``long`` and ``short`` in every target it emits (``flat`` stays
+        flat); it is a different configuration (its own ``config_hash`` and ``strategy_id``) and is
+        registered like any trial.
+        """
+        return bool(self._params.get("invert_direction", False))
 
     @property
     def variant(self) -> str:
@@ -99,6 +110,8 @@ class BaseStrategy(ABC):
         target = self._target(bar, structure, regime, position)
         if target is None:
             return None
+        if self.inverted:
+            target = SHORT if target == LONG else LONG if target == SHORT else FLAT
         return Signal(
             decision_time_ms=bar.close_time_ms,
             symbol=self._symbol,
