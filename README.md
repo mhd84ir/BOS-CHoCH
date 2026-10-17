@@ -104,3 +104,65 @@ pytest tests/ -v
 ```
 
 Fixtureها در `tests/fixtures/` سناریوهای مصنوعی با expected events دارند.
+
+---
+
+# Crypto perpetual-futures research platform (`cts/`) — English
+
+The repository also hosts `cts/`, a research platform that asks one question honestly: **does the
+BOS/CHoCH structure rule above have a statistically defensible edge on BTCUSDT perpetual futures
+after realistic costs?** The design is the plan recorded at pre-registration; the hypothesis
+family H1, its parameters, costs, thresholds and trial budget are frozen in
+[`docs/HYPOTHESIS.md`](docs/HYPOTHESIS.md) (SHA-256 in `config/preregistration.json`; never
+edited, deviations dated in [`docs/HYPOTHESIS_ERRATA.md`](docs/HYPOTHESIS_ERRATA.md)).
+
+## Layout
+
+| Package | Role |
+|---|---|
+| `simulator/` | the Pine-faithful structure engine (parity record: [`docs/PINE_PARITY.md`](docs/PINE_PARITY.md)) |
+| `cts/core`, `cts/config` | frozen contracts (`Bar`, `Signal`, `OrderIntent`, `ApprovedOrder`, `Fill`, …), YAML configuration with content hashes |
+| `cts/data` | Binance Vision ingestion → bronze → silver Parquet with quality flags, symbol registry, the locked test split ([`docs/DATA_NOTES.md`](docs/DATA_NOTES.md)) |
+| `cts/features`, `cts/strategies`, `cts/portfolio` | causal structure signals, the H1 variants and five baselines, the allocator |
+| `cts/risk`, `cts/execution` | the only minter of executable orders (approval ledger, audit), OMS and the bar-driven fill simulator ([`docs/RISK_POLICY.md`](docs/RISK_POLICY.md)) |
+| `cts/backtest` | event-loop harness, artifacts, CLI ([`docs/BACKTEST_PROTOCOL.md`](docs/BACKTEST_PROTOCOL.md)) |
+| `cts/validation`, `cts/analytics`, `cts/research` | trial registry, bootstrap, deflated Sharpe, gate, metrics, tear sheets, the kill experiments E0–E7 |
+
+## Setup
+
+The project is pinned to Python 3.13 with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv sync --frozen --all-extras
+uv run pytest -q
+```
+
+Backfill the data (free, checksummed Binance Vision files, about 20 MB):
+
+```bash
+uv run python scripts/backfill.py --symbol BTCUSDT --start 2020-02 --end 2026-10 --dataset klines:1h --dataset markPriceKlines:1h --dataset fundingRate --report docs/data_quality_report.json
+```
+
+## Running a backtest
+
+Every run is a **registered trial**: it is written to `state/trials.db` before the first bar is
+processed and counts against the family's pre-registered budget when it reads the validation
+split (the test split is locked and opened once, by the rule in `docs/HYPOTHESIS.md` §6).
+
+```bash
+uv run python -m cts.backtest --strategy bos_choch --variant bos_entry_choch_exit --split validation --costs 1.0
+```
+
+Artifacts land under `artifacts/runs/<trial_id>/` (configuration with hashes, equity, per-bar
+log, fills, decisions, structure events, funding, metrics, risk audit).
+
+## The kill experiments and the gate
+
+```bash
+uv run python scripts/experiments/run_e1_to_e7.py --reps 2000   # E0–E7 on the validation split
+uv run python scripts/acceptance_gate.py                        # PASS / FAIL per variant against the frozen thresholds
+```
+
+The Stage 4 outcome is recorded in [`docs/decisions/gate_c.md`](docs/decisions/gate_c.md)
+(evidence under `docs/decisions/gate_c_evidence/`). **Gate C failed for both H1 variants**: a
+negative result, which the pre-registration treats as a valid outcome.
