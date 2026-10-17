@@ -1,0 +1,56 @@
+{
+  "experiment": "E3",
+  "kill_criterion": "funding > 50 % of gross PnL, or structurally on the paying side",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E3",
+      "kill_criterion": "funding > 50 % of gross PnL, or structurally on the paying side",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Funding drag",
+      "trial_ids": [
+        "s4-h1a-1x"
+      ],
+      "values": {
+        "funding_share_of_gross": 0.27868096884602556,
+        "funding_usd": 24.55925156,
+        "gross_pnl_usd": 88.12676251878996,
+        "long_fraction": 0.15594993141289437,
+        "paying_settlements": 242,
+        "paying_share": 0.49896907216494846,
+        "settlements_in_position": 485,
+        "short_fraction": 0.17678326474622771
+      },
+      "variant": "leg_following"
+    },
+    {
+      "id": "E3",
+      "kill_criterion": "funding > 50 % of gross PnL, or structurally on the paying side",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Funding drag",
+      "trial_ids": [
+        "s4-h1b-1x"
+      ],
+      "values": {
+        "funding_share_of_gross": 0.17951188006599145,
+        "funding_usd": 22.92333023,
+        "gross_pnl_usd": 127.69812349785997,
+        "long_fraction": 0.1332304526748971,
+        "paying_settlements": 203,
+        "paying_share": 0.486810551558753,
+        "settlements_in_position": 417,
+        "short_fraction": 0.15449245541838136
+      },
+      "variant": "bos_entry_choch_exit"
+    }
+  ],
+  "title": "Funding drag"
+}

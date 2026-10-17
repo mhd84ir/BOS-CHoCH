@@ -1,0 +1,64 @@
+{
+  "experiment": "E2",
+  "kill_criterion": "net Sharpe \u2264 0, or gross \u2212 net Sharpe > 0.5, or expectancy per trade < 0.12 % round trip",
+  "killed_variants": [
+    "leg_following"
+  ],
+  "results": [
+    {
+      "id": "E2",
+      "kill_criterion": "net Sharpe \u2264 0, or gross \u2212 net Sharpe > 0.5, or expectancy per trade < 0.12 % round trip",
+      "kill_reasons": [
+        "expectancy 0.1142% of notional < round-trip cost 0.12%"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Cost domination",
+      "trial_ids": [
+        "s4-h1a-1x"
+      ],
+      "values": {
+        "costs_share_of_gross": 0.3697015160752481,
+        "expectancy_fraction_of_notional": 0.0011419282589058717,
+        "expectancy_usd": 1.147663453658877,
+        "fees_usd": 21.73753551,
+        "gross_minus_net": 0.0909892265944808,
+        "gross_sharpe": 0.24432953795727014,
+        "net_sharpe": 0.15334031136278933,
+        "round_trip_cost_fraction": 0.0012000000000000001,
+        "slippage_usd": 10.8430622,
+        "turnover_per_year": 20.406894160082796
+      },
+      "variant": "leg_following"
+    },
+    {
+      "id": "E2",
+      "kill_criterion": "net Sharpe \u2264 0, or gross \u2212 net Sharpe > 0.5, or expectancy per trade < 0.12 % round trip",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Cost domination",
+      "trial_ids": [
+        "s4-h1b-1x"
+      ],
+      "values": {
+        "costs_share_of_gross": 0.24461532256206947,
+        "expectancy_fraction_of_notional": 0.0028283780482457185,
+        "expectancy_usd": 2.8283798306869126,
+        "fees_usd": 20.93805377,
+        "gross_minus_net": 0.08865389153678349,
+        "gross_sharpe": 0.3635255971081142,
+        "net_sharpe": 0.2748717055713307,
+        "round_trip_cost_fraction": 0.0012000000000000001,
+        "slippage_usd": 10.2988639,
+        "turnover_per_year": 19.65635192679193
+      },
+      "variant": "bos_entry_choch_exit"
+    }
+  ],
+  "title": "Cost domination"
+}

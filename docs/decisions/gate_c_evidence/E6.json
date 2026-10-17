@@ -1,0 +1,38 @@
+{
+  "experiment": "E6",
+  "kill_criterion": "plateau score < 0.6 or any cliff > 30 %",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E6",
+      "kill_criterion": "plateau score < 0.6 or any cliff > 30 %",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": false,
+      "status": "skipped",
+      "title": "Parameter fragility (27-point grid)",
+      "trial_ids": [],
+      "values": {
+        "reason": "E1\u2013E5 did not all pass: the 27 grid trials are not spent"
+      },
+      "variant": "leg_following"
+    },
+    {
+      "id": "E6",
+      "kill_criterion": "plateau score < 0.6 or any cliff > 30 %",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": false,
+      "status": "skipped",
+      "title": "Parameter fragility (27-point grid)",
+      "trial_ids": [],
+      "values": {
+        "reason": "E1\u2013E5 did not all pass: the 27 grid trials are not spent"
+      },
+      "variant": "bos_entry_choch_exit"
+    }
+  ],
+  "title": "Parameter fragility (27-point grid)"
+}

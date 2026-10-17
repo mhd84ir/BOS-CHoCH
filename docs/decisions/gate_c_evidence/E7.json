@@ -1,0 +1,115 @@
+{
+  "experiment": "E7",
+  "kill_criterion": "T1 CI lower bound \u2264 0, or T2 DSR p \u2265 threshold, or T10 inverted profitable, or T11 too short",
+  "killed_variants": [
+    "leg_following",
+    "bos_entry_choch_exit"
+  ],
+  "results": [
+    {
+      "id": "E7",
+      "kill_criterion": "T1 CI lower bound \u2264 0, or T2 DSR p \u2265 threshold, or T10 inverted profitable, or T11 too short",
+      "kill_reasons": [
+        "T1: CI lower bound -1.557 \u2264 0",
+        "T2: DSR p-value 1.0000 \u2265 0.05 with 37 registered trials",
+        "T10: inverted-signal run not available",
+        "T11: minimum backtest length 1,735,786 h > actual 11664 h"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Statistical significance",
+      "trial_ids": [
+        "s4-h1a-1x"
+      ],
+      "values": {
+        "actual_hours": 11664,
+        "dsr": {
+          "dsr": 1.0830505454663504e-14,
+          "expected_max_sharpe_annual": 6.772806176871487,
+          "expected_max_sharpe_period": 0.07236300512149359,
+          "kurtosis": 31.482558988143257,
+          "n_trials": 37,
+          "observations": 11664,
+          "p_value": 0.9999999999999891,
+          "passed": false,
+          "psr_vs_zero": 0.5702416632061836,
+          "sharpe_annual": 0.15334031136278933,
+          "sharpe_period": 0.0016383409545026306,
+          "skew": 0.40015888103974206,
+          "threshold": 0.05,
+          "var_trial_sharpes_period": 0.0011239017107936358
+        },
+        "inverted": null,
+        "min_backtest_length_hours": 1735786.3970678106,
+        "registered_sharpes": 37,
+        "registry_count": 37,
+        "sharpe_ci": [
+          -1.5570872305583732,
+          1.8436059755811431
+        ],
+        "sharpe_ci_block": {
+          "automatic": 1.0,
+          "minimum": 16,
+          "selected": 16
+        },
+        "sharpe_ci_reported_from": "automatic"
+      },
+      "variant": "leg_following"
+    },
+    {
+      "id": "E7",
+      "kill_criterion": "T1 CI lower bound \u2264 0, or T2 DSR p \u2265 threshold, or T10 inverted profitable, or T11 too short",
+      "kill_reasons": [
+        "T1: CI lower bound -1.492 \u2264 0",
+        "T2: DSR p-value 1.0000 \u2265 0.05 with 37 registered trials",
+        "T10: inverted-signal run not available",
+        "T11: minimum backtest length 540,193 h > actual 11664 h"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Statistical significance",
+      "trial_ids": [
+        "s4-h1b-1x"
+      ],
+      "values": {
+        "actual_hours": 11664,
+        "dsr": {
+          "dsr": 3.20461181961568e-14,
+          "expected_max_sharpe_annual": 6.772806176871487,
+          "expected_max_sharpe_period": 0.07236300512149359,
+          "kurtosis": 38.335000431378816,
+          "n_trials": 37,
+          "observations": 11664,
+          "p_value": 0.9999999999999679,
+          "passed": false,
+          "psr_vs_zero": 0.6244679924539601,
+          "sharpe_annual": 0.2748717055713307,
+          "sharpe_period": 0.0029368244297225373,
+          "skew": 0.1846257951216235,
+          "threshold": 0.05,
+          "var_trial_sharpes_period": 0.0011239017107936358
+        },
+        "inverted": null,
+        "min_backtest_length_hours": 540192.9197707996,
+        "registered_sharpes": 37,
+        "registry_count": 37,
+        "sharpe_ci": [
+          -1.4924786235088163,
+          1.9585928264440646
+        ],
+        "sharpe_ci_block": {
+          "automatic": 1.0,
+          "minimum": 16,
+          "selected": 16
+        },
+        "sharpe_ci_reported_from": "automatic"
+      },
+      "variant": "bos_entry_choch_exit"
+    }
+  ],
+  "title": "Statistical significance"
+}

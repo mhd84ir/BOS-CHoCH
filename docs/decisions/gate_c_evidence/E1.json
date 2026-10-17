@@ -1,0 +1,63 @@
+{
+  "experiment": "E1",
+  "kill_criterion": "fewer than 100 closed trades on the validation split",
+  "killed_variants": [
+    "leg_following",
+    "bos_entry_choch_exit"
+  ],
+  "results": [
+    {
+      "id": "E1",
+      "kill_criterion": "fewer than 100 closed trades on the validation split",
+      "kill_reasons": [
+        "27 closed trades < 100"
+      ],
+      "killed": true,
+      "notes": [
+        "HYPOTHESIS.md \u00a73: 4h then 15m may be attempted once each (one trial per attempt), else 'underpowered'"
+      ],
+      "passed": false,
+      "status": "kill",
+      "title": "Signal frequency",
+      "trial_ids": [
+        "s4-h1a-1x"
+      ],
+      "values": {
+        "closed_trades": 27,
+        "events_per_year": 197.52057613168722,
+        "fills": 54,
+        "halted": true,
+        "structure_events": 263,
+        "trades_per_year": 20.277777777777775
+      },
+      "variant": "leg_following"
+    },
+    {
+      "id": "E1",
+      "kill_criterion": "fewer than 100 closed trades on the validation split",
+      "kill_reasons": [
+        "26 closed trades < 100"
+      ],
+      "killed": true,
+      "notes": [
+        "HYPOTHESIS.md \u00a73: 4h then 15m may be attempted once each (one trial per attempt), else 'underpowered'"
+      ],
+      "passed": false,
+      "status": "kill",
+      "title": "Signal frequency",
+      "trial_ids": [
+        "s4-h1b-1x"
+      ],
+      "values": {
+        "closed_trades": 26,
+        "events_per_year": 197.52057613168722,
+        "fills": 52,
+        "halted": true,
+        "structure_events": 263,
+        "trades_per_year": 19.526748971193413
+      },
+      "variant": "bos_entry_choch_exit"
+    }
+  ],
+  "title": "Signal frequency"
+}
