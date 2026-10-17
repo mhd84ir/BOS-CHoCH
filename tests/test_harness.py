@@ -210,6 +210,7 @@ class TestTrialRecordAndArtifacts:
             "target_direction",
             "position_quantity",
             "equity_usd",
+            "close_usd",
         ]
         assert {r["regime"] for r in rows} == {"UNKNOWN"} and len(rows) == 120
         config = json.loads((bt.out_dir / "config.json").read_text())

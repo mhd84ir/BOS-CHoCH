@@ -552,6 +552,7 @@ class Backtest:
                             target_direction="none" if signal is None else signal.target_direction,
                             position_quantity=position.quantity,
                             equity_usd=book.equity_usd,
+                            close_usd=bar.close,
                         )
                     )
                     result.equity.append(
