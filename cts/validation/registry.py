@@ -15,7 +15,12 @@ new pre-registration.
 The registry also holds the pre-registration record (``config/preregistration.json``: the
 SHA-256 of the frozen hypothesis document) and the historical trials that were run before the
 registry existed (``config/historical_trials.json``, ``purpose = probe``), so that the count is
-complete from the first run that ever read validation data.
+complete from the first run that ever read validation data. The Stage 4 registry file was deleted
+with its worktree, so the 37 validation-reading H1 trials live in
+``config/registered_trials_h1.json`` (built from ``docs/decisions/gate_c_evidence/registry_export.json``)
+and every ``config/registered_trials_*.json`` is imported at bootstrap too (task E-36): a fresh
+registry starts at 37, and every later family is deflated against them (docs/BACKTEST_PROTOCOL.md §5, the
+family-independent count).
 
 Concurrency: each :class:`TrialRegistry` instance owns one connection; several processes or
 threads may register at once (WAL mode, ``busy_timeout``, ``BEGIN IMMEDIATE`` around the
@@ -38,6 +43,8 @@ from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION
 ROOT: Final[Path] = Path(__file__).resolve().parents[2]
 DEFAULT_REGISTRY_PATH: Final[Path] = ROOT / "state" / "trials.db"
 DEFAULT_HISTORICAL_PATH: Final[Path] = ROOT / "config" / "historical_trials.json"
+DEFAULT_REGISTERED_TRIALS_GLOB: Final[str] = "registered_trials_*.json"
+DEFAULT_REGISTERED_TRIALS_H1_PATH: Final[Path] = ROOT / "config" / "registered_trials_h1.json"
 MEMORY: Final[str] = ":memory:"
 BUSY_TIMEOUT_MS: Final[int] = 30_000
 STATUSES: Final[frozenset[str]] = frozenset({"running", "completed", "failed"})
@@ -580,7 +587,12 @@ def _prereg_from_row(row: sqlite3.Row) -> PreregistrationRecord:
 
 
 def load_historical_trials(path: str | Path = DEFAULT_HISTORICAL_PATH) -> list[TrialRecord]:
-    """``config/historical_trials.json``: the probe runs that touched validation data before E-18."""
+    """Trial rows from a JSON file (``config/historical_trials.json``, ``config/registered_trials_*.json``).
+
+    The file is either a list of rows or an object with a ``trials`` list; a row carries the
+    :class:`TrialRecord` fields, with ``params`` / ``metrics`` / ``notes`` either as the stored
+    ``*_json`` text or expanded (the text wins when both are present, so an export round-trips exactly).
+    """
     p = Path(path)
     try:
         raw = json.loads(p.read_text(encoding="utf-8"))
@@ -604,19 +616,37 @@ def load_historical_trials(path: str | Path = DEFAULT_HISTORICAL_PATH) -> list[T
     return out
 
 
+def registered_trial_files(config_dir: str | Path = ROOT / "config") -> list[Path]:
+    """``config/registered_trials_*.json`` in name order: the trials of finished campaigns, restored at bootstrap."""
+    base = Path(config_dir)
+    return sorted(p for p in base.glob(DEFAULT_REGISTERED_TRIALS_GLOB) if p.is_file()) if base.is_dir() else []
+
+
 def bootstrap_registry(
     path: str | Path = DEFAULT_REGISTRY_PATH,
     *,
     preregistration_path: str | Path = DEFAULT_PREREGISTRATION_PATH,
     hypothesis_path: str | Path | None = DEFAULT_HYPOTHESIS_PATH,
     historical_path: str | Path | None = DEFAULT_HISTORICAL_PATH,
+    registered_trials_paths: Sequence[str | Path] | None = None,
 ) -> TrialRegistry:
-    """Open (or create) the registry with the pre-registration and the historical probes imported."""
+    """Open (or create) the registry with the pre-registration, the historical probes and the restored trials imported.
+
+    ``registered_trials_paths`` defaults to every ``config/registered_trials_*.json`` (E-36); the
+    historical probes are a subset of the restored H1 trials and the import is idempotent, so
+    bootstrapping twice, or over a registry that already holds the rows, adds nothing and a row that
+    differs from its committed record raises :class:`RegistryError`.
+    """
     registry = TrialRegistry(path)
     try:
         registry.import_preregistration(preregistration_path, hypothesis_path=hypothesis_path)
         if historical_path is not None and Path(historical_path).is_file():
             registry.import_historical(load_historical_trials(historical_path))
+        files = (
+            registered_trial_files() if registered_trials_paths is None else [Path(p) for p in registered_trials_paths]
+        )
+        for file in files:
+            registry.import_historical(load_historical_trials(file))
     except BaseException:
         registry.close()
         raise
@@ -626,6 +656,8 @@ def bootstrap_registry(
 __all__ = [
     "BUSY_TIMEOUT_MS",
     "DEFAULT_HISTORICAL_PATH",
+    "DEFAULT_REGISTERED_TRIALS_GLOB",
+    "DEFAULT_REGISTERED_TRIALS_H1_PATH",
     "DEFAULT_REGISTRY_PATH",
     "STATUSES",
     "PreregistrationRecord",
@@ -635,5 +667,6 @@ __all__ = [
     "TrialRegistry",
     "bootstrap_registry",
     "load_historical_trials",
+    "registered_trial_files",
     "utc_now",
 ]
