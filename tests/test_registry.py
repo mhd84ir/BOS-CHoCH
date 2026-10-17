@@ -111,7 +111,8 @@ class TestCounting:
             assert reg.count("H1") == 3
             assert reg.count("H1", all_splits=True) == 4
             assert reg.count("H2") == 1 and reg.count("H3") == 0
-            assert reg.count_all() == 5
+            assert reg.count_all() == 4, "N for the DSR: validation-reading trials of every family (rule R1)"
+            assert reg.count_all(all_splits=True) == 5
             assert [t.trial_id for t in reg.trials("H1", reads_validation=True)] == ["v1", "v2", "v3"]
             assert [t.trial_id for t in reg.trials(purpose="probe")] == ["v3"]
             assert [t.trial_id for t in reg.trials(status="failed")] == ["v1"]

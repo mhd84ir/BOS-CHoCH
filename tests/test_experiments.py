@@ -20,11 +20,15 @@ from cts.data.loader import SilverStore
 from cts.execution.sim import SimConfig
 from cts.research.experiments import (
     BASELINES,
+    N_TRIALS_SCOPE,
+    VARIANCE_SCOPE_FALLBACK,
+    VARIANCE_SCOPE_FULL_WINDOW,
     VARIANTS,
     Campaign,
     CampaignConfig,
     ExperimentError,
     RunRequest,
+    deflation_inputs,
     e0_sanity,
     e1_frequency,
     e2_costs,
@@ -43,6 +47,35 @@ from tests.synthetic import random_walk_bars
 
 VISION_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "vision"
 REPS = 150
+VALIDATION_WINDOW = {"start": "2024-02-01T00:00:00.000Z", "end": "2025-05-31T23:59:59.999Z"}  # config/splits.json
+
+
+def _trial(
+    trial_id: str,
+    sharpe: float,
+    *,
+    hypothesis_id: str = "H1",
+    window: dict[str, str] | None = VALIDATION_WINDOW,
+    reads_validation: bool = True,
+) -> TrialRecord:
+    return TrialRecord(
+        trial_id=trial_id,
+        created_utc="2026-10-17T00:00:00Z",
+        hypothesis_id=hypothesis_id,
+        strategy="bos_choch",
+        variant="leg_following",
+        params_json="{}",
+        config_hash="c",
+        data_manifest_hash="d",
+        git_sha="g",
+        split="validation" if reads_validation else "train",
+        cost_multiplier="1",
+        purpose="research",
+        status="completed",
+        reads_validation=reads_validation,
+        metrics_json=json.dumps({"sharpe_naive": sharpe}),
+        notes_json=json.dumps({} if window is None else {"window_utc": window}),
+    )
 
 
 def _analysis(tmp_path: Path, name: str, **kw: object):  # type: ignore[no-untyped-def]
@@ -116,35 +149,80 @@ class TestKillRules:
         a = _analysis(tmp_path, "h1a")
         with TrialRegistry(tmp_path / "t.db") as reg:
             for i, s in enumerate((0.5, -0.3, 1.2, 0.1)):
-                reg.register(
-                    TrialRecord(
-                        trial_id=f"x{i}",
-                        created_utc="2026-10-17T00:00:00Z",
-                        hypothesis_id="H1",
-                        strategy="bos_choch",
-                        variant="leg_following",
-                        params_json="{}",
-                        config_hash="c",
-                        data_manifest_hash="d",
-                        git_sha="g",
-                        split="validation",
-                        cost_multiplier="1",
-                        purpose="research",
-                        status="running",
-                        reads_validation=True,
-                    )
-                )
-                reg.complete(f"x{i}", "completed", metrics={"sharpe_naive": s})
-            r, dsr, inv = e7_significance(
-                "leg_following", a, registry=reg, hypothesis_id="H1", thresholds=gate_thresholds(), inverted=None
+                reg.register(_trial(f"x{i}", s, window=None))  # no window in the notes: the fallback scope applies
+            r, dsr, inv, deflation = e7_significance(
+                "leg_following",
+                a,
+                registry=reg,
+                hypothesis_id="H1",
+                thresholds=gate_thresholds(),
+                inverted=None,
+                decision_window_utc=VALIDATION_WINDOW,
             )
             assert dsr is not None and dsr.n_trials == 4 and r.values["registry_count"] == 4 and inv is None
+            assert deflation.variance_scope == VARIANCE_SCOPE_FALLBACK and len(deflation.sharpes) == 4
+            assert deflation.variance_trial_ids == ("x0", "x1", "x2", "x3") and deflation.family_count == 4
+            assert r.values["deflation"] == deflation.to_dict() and deflation.n_trials_scope == N_TRIALS_SCOPE
             assert any(x.startswith("T10") for x in r.kill_reasons), "no inverted run: T10 cannot pass"
-            r2, _, inv2 = e7_significance(
-                "leg_following", a, registry=reg, hypothesis_id="H1", thresholds=gate_thresholds(), inverted=a
+            r2, _, inv2, _ = e7_significance(
+                "leg_following",
+                a,
+                registry=reg,
+                hypothesis_id="H1",
+                thresholds=gate_thresholds(),
+                inverted=a,
+                decision_window_utc=VALIDATION_WINDOW,
             )
             assert inv2 == a.sharpe_ci.lower if a.sharpe_ci else inv2 is None
             assert not any(x.startswith("T10: inverted-signal run not available") for x in r2.kill_reasons)
+
+    def test_deflation_rules_r1_and_r2(self, tmp_path: Path) -> None:
+        """R1: N counts every family's validation-reading trials; R2: V from the full-window trials across families."""
+        short = {"start": "2025-03-01T00:00:00.000Z", "end": "2025-03-31T23:59:59.999Z"}
+        with TrialRegistry(tmp_path / "t.db") as reg:
+            reg.register(_trial("h1-full-a", 0.5))
+            reg.register(_trial("h1-full-b", -0.3))
+            reg.register(_trial("h1-full-c", 1.2))
+            reg.register(_trial("h1-probe-a", 9.0, window=short))  # one-month probes count in N, not in V
+            reg.register(_trial("h1-probe-b", -5.0, window=short))
+            reg.register(_trial("hx-full", 0.1, hypothesis_id="HX"))  # another family's full-window trial
+            reg.register(_trial("hx-train", 3.0, hypothesis_id="HX", reads_validation=False))  # never counted
+            d = deflation_inputs(reg, "H1", VALIDATION_WINDOW)
+            assert d.n_trials == 6 == reg.count_all() and d.n_trials_scope == N_TRIALS_SCOPE
+            assert d.family_count == 5 == reg.count("H1")
+            assert d.variance_scope == VARIANCE_SCOPE_FULL_WINDOW
+            assert d.variance_trial_ids == ("h1-full-a", "h1-full-b", "h1-full-c", "hx-full")
+            assert d.sharpes == (0.5, -0.3, 1.2, 0.1) and d.decision_window_utc == VALIDATION_WINDOW
+            assert d.to_dict()["variance_sharpes"] == 4
+            # with a single full-window trial the variance falls back to every validation-reading Sharpe
+            with TrialRegistry(tmp_path / "one.db") as one:
+                one.register(_trial("only-full", 0.5))
+                one.register(_trial("probe", 4.0, window=short))
+                fallback = deflation_inputs(one, "H1", VALIDATION_WINDOW)
+                assert fallback.variance_scope == VARIANCE_SCOPE_FALLBACK and fallback.sharpes == (0.5, 4.0)
+                assert fallback.n_trials == 2
+            # a trial without a Sharpe (crashed before the statistics) counts in N but cannot enter V
+            reg.register(
+                TrialRecord(
+                    trial_id="h1-crashed",
+                    created_utc="2026-10-17T00:00:00Z",
+                    hypothesis_id="H1",
+                    strategy="bos_choch",
+                    variant="leg_following",
+                    params_json="{}",
+                    config_hash="c",
+                    data_manifest_hash="d",
+                    git_sha="g",
+                    split="validation",
+                    cost_multiplier="1",
+                    purpose="research",
+                    status="failed",
+                    reads_validation=True,
+                    notes_json=json.dumps({"window_utc": VALIDATION_WINDOW}),
+                )
+            )
+            again = deflation_inputs(reg, "H1", VALIDATION_WINDOW)
+            assert again.n_trials == 7 and again.variance_trial_ids == d.variance_trial_ids
 
 
 class TestPlateau:
@@ -296,7 +374,12 @@ def test_campaign_executes_e0_to_e7_on_one_month(offline_root: Path) -> None:
             assert gi.trial_count == 29 and gi.plateau_score is None and gi.inverted_ci_lower is None
             assert set(gi.sharpe_by_multiplier) == {0.5, 1.0, 2.0, 3.0}
             assert set(gi.baseline_sharpes) == {b[0] for b in BASELINES}
-            assert not evaluate_gate(gi).passed
+            # rules R1 / R2: N across families; the one-month windows are not the full split, so V falls back
+            assert gi.notes["n_trials_scope"] == N_TRIALS_SCOPE and gi.notes["family_count"] == 29
+            assert gi.notes["variance_scope"] == VARIANCE_SCOPE_FALLBACK
+            assert len(gi.notes["variance_trial_ids"]) == 29 and gi.notes["decision_window_utc"] == VALIDATION_WINDOW
+            gate = evaluate_gate(gi)
+            assert not gate.passed and gate.to_dict()["notes"]["variance_scope"] == VARIANCE_SCOPE_FALLBACK
         # the registry rows carry the E-19 statistics
         row = reg.get(campaign.runs["h1a-1x"].trial_id)
         assert row is not None and row.metrics is not None and "sharpe_naive" in row.metrics

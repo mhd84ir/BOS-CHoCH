@@ -6,11 +6,12 @@ afterwards (``completed`` / ``failed`` plus the metrics); a run that is refused 
 starts (locked test split, exhausted budget) leaves no row. Rows are never deleted.
 
 Counting rule (HYPOTHESIS.md §9, plan J): every run whose window intersects the validation
-split increments the count of its hypothesis family, whatever its purpose or status, and the
-deflated Sharpe ratio uses that count with no exclusions. :meth:`TrialRegistry.count` is that
-number. When the family's pre-registered ceiling is reached, :meth:`TrialRegistry.register`
-refuses the next validation-reading trial (``TrialBudgetExceededError``): continuing requires a
-new pre-registration.
+split increments the count of its hypothesis family, whatever its purpose or status, with no
+exclusions. :meth:`TrialRegistry.count` is that number, checked against the family's ceiling:
+when it is reached, :meth:`TrialRegistry.register` refuses the next validation-reading trial
+(``TrialBudgetExceededError``) and continuing requires a new pre-registration. The deflated
+Sharpe ratio uses :meth:`TrialRegistry.count_all`, the validation-reading trials of **every**
+family (rule R1, docs/BACKTEST_PROTOCOL.md §6): a new family never lowers the penalty.
 
 The registry also holds the pre-registration record (``config/preregistration.json``: the
 SHA-256 of the frozen hypothesis document) and the historical trials that were run before the
@@ -435,9 +436,15 @@ class TrialRegistry:
             return int(row["n"])
         return self._count(hypothesis_id)
 
-    def count_all(self) -> int:
+    def count_all(self, *, all_splits: bool = False) -> int:
+        """Validation-reading trials of **every** family: the ``N`` of the deflated Sharpe ratio (rule R1).
+
+        Opening a new family never lowers the multiple-testing penalty, so ``N`` is this number, not
+        :meth:`count` of one family. ``all_splits=True`` counts every row (train-only runs included).
+        """
         self._check_open()
-        return int(self._conn.execute("SELECT COUNT(*) AS n FROM trials").fetchone()["n"])
+        where = "" if all_splits else " WHERE reads_validation = 1"
+        return int(self._conn.execute(f"SELECT COUNT(*) AS n FROM trials{where}").fetchone()["n"])
 
     def trials(
         self,
