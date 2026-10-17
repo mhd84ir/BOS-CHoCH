@@ -9,20 +9,36 @@ once, for exactly one configuration, by the rule pre-registered in
 Two lock stages (plan E-10):
 
 * **Stage ≤ 4** (now): any read that intersects the test split must pass
-  ``unlock_test=True`` **and** ``docs/HYPOTHESIS.md`` must exist.
+  ``unlock_test=True`` **and** the governing family's hypothesis document must
+  exist (``docs/HYPOTHESIS.md`` for H1; :func:`check_test_unlock` takes the
+  document and the pre-registration record as parameters, task E-38).
 * **Stage 5** (prerequisite of E-23, before the test split is actually
-  opened): additionally the SHA-256 of the committed ``docs/HYPOTHESIS.md``
-  must equal the hash recorded at pre-registration
-  (``config/preregistration.json``, later also the trial registry), and the
-  test partition lives in ``data/silver_test/``. :func:`check_test_unlock`
-  already implements the hash rule behind ``require_hash=True``.
+  opened): additionally the SHA-256 of the committed document must equal the
+  hash recorded at pre-registration (``config/preregistration.json`` for H1,
+  later also the trial registry), and the test partition lives in
+  ``data/silver_test/``. :func:`check_test_unlock` already implements the hash
+  rule behind ``require_hash=True``.
+
+Program-wide single opening (HYPOTHESIS.md §6; task E-38): the test split is
+opened exactly once, for exactly one configuration, by whichever family first
+passes its validation criteria. The first unlock that passes writes the marker
+``config/test_split_opened.json`` (family, document hash, record hash, commit,
+UTC time and the opening token, normally the trial id declared with
+:func:`declare_test_split_opening`); while the marker exists every unlock attempt that
+does not carry that same token is refused, whatever the family. The marker is
+meant to be committed with the opening.
 """
 
 from __future__ import annotations
 
+import contextvars
+import datetime as dt
 import hashlib
 import json
-from dataclasses import dataclass
+import subprocess
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Final
 
@@ -32,6 +48,8 @@ ROOT: Final[Path] = Path(__file__).resolve().parents[2]
 DEFAULT_SPLITS_PATH: Final[Path] = ROOT / "config" / "splits.json"
 DEFAULT_HYPOTHESIS_PATH: Final[Path] = ROOT / "docs" / "HYPOTHESIS.md"
 DEFAULT_PREREGISTRATION_PATH: Final[Path] = ROOT / "config" / "preregistration.json"
+#: The single-opening marker; resolved at call time so that tests can point it elsewhere (tests/conftest.py).
+DEFAULT_TEST_SPLIT_OPENED_PATH: Path = ROOT / "config" / "test_split_opened.json"
 SPLIT_NAMES: Final[tuple[str, str, str]] = ("train", "validation", "test")
 
 
@@ -149,45 +167,203 @@ def recorded_hypothesis_sha256(record_path: str | Path = DEFAULT_PREREGISTRATION
     return digest.lower()
 
 
+def git_sha(cwd: Path = ROOT) -> str:
+    """``HEAD`` of the repository (``-dirty`` when the tree has uncommitted changes); ``unknown`` without git."""
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=cwd, capture_output=True, text=True, timeout=10, check=False
+        )
+        sha = out.stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=cwd, capture_output=True, text=True, timeout=10, check=False
+        )
+        if out.returncode == 0 and sha:
+            return sha + ("-dirty" if dirty.stdout.strip() else "")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "unknown"
+
+
+# --------------------------------------------------------------------------------------
+# the program-wide single opening (task E-38)
+# --------------------------------------------------------------------------------------
+
+_OPENING_TOKEN: contextvars.ContextVar[str | None] = contextvars.ContextVar("cts_test_split_opening", default=None)
+
+
+@contextmanager
+def declare_test_split_opening(token: str) -> Iterator[None]:
+    """Declare that the code inside performs the single test-split opening ``token`` (normally the trial id).
+
+    Every :func:`check_test_unlock` call inside the block carries the token: the first passing call
+    writes the marker with it and the later calls of the same opening (bars, mark bars, funding, the
+    harness's own guard) pass because they present the same token. The registry refuses a second
+    trial with the same id, so the token cannot be reused by accident.
+    """
+    if not token:
+        raise ValueError("an opening token is required")
+    reset = _OPENING_TOKEN.set(token)
+    try:
+        yield
+    finally:
+        _OPENING_TOKEN.reset(reset)
+
+
+def current_opening_token() -> str | None:
+    return _OPENING_TOKEN.get()
+
+
+@dataclass(frozen=True, slots=True)
+class OpeningRecord:
+    """What ``config/test_split_opened.json`` records about the one opening of the test split."""
+
+    hypothesis_id: str
+    document: str
+    document_sha256: str
+    record_sha256: str | None
+    commit: str
+    opened_utc: str
+    opening_token: str | None
+    note: str = (
+        "The test split was opened here, once, program-wide (HYPOTHESIS.md §6; plan E-10 / E-38). While this file "
+        "exists every further unlock attempt by any family is refused; commit it with the opening."
+    )
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+    @classmethod
+    def from_mapping(cls, data: Mapping[str, object]) -> OpeningRecord:
+        token = data.get("opening_token")
+        record_sha = data.get("record_sha256")
+        return cls(
+            hypothesis_id=str(data.get("hypothesis_id", "unknown")),
+            document=str(data.get("document", "")),
+            document_sha256=str(data.get("document_sha256", "")),
+            record_sha256=None if record_sha is None else str(record_sha),
+            commit=str(data.get("commit", "")),
+            opened_utc=str(data.get("opened_utc", "")),
+            opening_token=None if token is None else str(token),
+            note=str(data.get("note", "")),
+        )
+
+
+def read_test_split_opening(marker_path: str | Path | None = None) -> OpeningRecord | None:
+    """The recorded opening, or ``None`` when the marker does not exist (an unreadable marker counts as locked)."""
+    p = Path(marker_path) if marker_path is not None else DEFAULT_TEST_SPLIT_OPENED_PATH
+    if not p.is_file():
+        return None
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise LockedTestSplitError(f"the single-opening marker {p} is unreadable: {exc}") from exc
+    if not isinstance(raw, Mapping):
+        raise LockedTestSplitError(f"the single-opening marker {p} is not a JSON object")
+    return OpeningRecord.from_mapping({str(k): v for k, v in raw.items()})
+
+
+def record_test_split_opening(opening: OpeningRecord, marker_path: str | Path | None = None) -> Path:
+    """Write the marker; refuse when one exists (the test split is opened once, program-wide)."""
+    p = Path(marker_path) if marker_path is not None else DEFAULT_TEST_SPLIT_OPENED_PATH
+    existing = read_test_split_opening(p)
+    if existing is not None:
+        raise LockedTestSplitError(
+            f"the test split was opened once already ({existing.hypothesis_id}, trial {existing.opening_token}, "
+            f"{existing.opened_utc}; {p}); the program-wide single-opening rule forbids a second opening"
+        )
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(opening.to_dict(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return p
+
+
+def _record_family(record_path: str | Path) -> tuple[str, str | None]:
+    """``(hypothesis_family, sha256)`` of a pre-registration record, tolerant of a missing or draft record."""
+    try:
+        raw = json.loads(Path(record_path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return "unknown", None
+    if not isinstance(raw, Mapping):
+        return "unknown", None
+    family = str(raw.get("hypothesis_family") or "unknown")
+    sha = raw.get("sha256")
+    return family, (str(sha).lower() if isinstance(sha, str) and len(sha) == 64 else None)
+
+
 def check_test_unlock(
     unlock_test: bool,
     hypothesis_path: str | Path = DEFAULT_HYPOTHESIS_PATH,
     *,
     require_hash: bool = False,
     record_path: str | Path = DEFAULT_PREREGISTRATION_PATH,
+    marker_path: str | Path | None = None,
+    opening_token: str | None = None,
 ) -> None:
     """Raise :class:`LockedTestSplitError` unless the test split may be read.
 
-    Stage ≤ 4: ``unlock_test`` must be set and the hypothesis document must exist.
+    ``hypothesis_path`` / ``record_path`` are the governing family's document and pre-registration
+    record (defaults: H1). Stage ≤ 4: ``unlock_test`` must be set and the document must exist.
     Stage 5 (``require_hash=True``): the document's SHA-256 must also equal the recorded one.
+    Program-wide single opening: while the marker exists, only an attempt carrying the recorded
+    opening token (``opening_token`` or the token declared with :func:`declare_test_split_opening`) passes;
+    the first passing unlock writes the marker.
     """
     if not unlock_test:
         raise LockedTestSplitError(
             "the test split is locked (plan E-10 / HYPOTHESIS.md §6): it is opened once, for one configuration; "
             "pass --unlock-test (unlock_test=True) deliberately"
         )
+    marker = Path(marker_path) if marker_path is not None else DEFAULT_TEST_SPLIT_OPENED_PATH
+    token = opening_token if opening_token is not None else current_opening_token()
+    existing = read_test_split_opening(marker)
+    if existing is not None and (token is None or existing.opening_token != token):
+        raise LockedTestSplitError(
+            f"the test split was opened once already ({existing.hypothesis_id}, trial {existing.opening_token}, "
+            f"{existing.opened_utc}; {marker}); the program-wide single-opening rule forbids a second opening"
+        )
     hp = Path(hypothesis_path)
     if not hp.is_file():
         raise LockedTestSplitError(f"the test split cannot be unlocked without the pre-registration document {hp}")
+    actual = hypothesis_sha256(hp)
     if require_hash:
-        actual, expected = hypothesis_sha256(hp), recorded_hypothesis_sha256(record_path)
+        expected = recorded_hypothesis_sha256(record_path)
         if actual != expected:
             raise LockedTestSplitError(
                 f"{hp} (sha256 {actual[:12]}…) differs from the pre-registered hash ({expected[:12]}…); "
                 "the hypothesis document was edited after registration"
             )
+    if existing is None:
+        family, record_sha = _record_family(record_path)
+        record_test_split_opening(
+            OpeningRecord(
+                hypothesis_id=family,
+                document=str(hp.relative_to(ROOT)) if hp.is_relative_to(ROOT) else str(hp),
+                document_sha256=actual,
+                record_sha256=record_sha,
+                commit=git_sha(),
+                opened_utc=dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                opening_token=token,
+            ),
+            marker,
+        )
 
 
 __all__ = [
     "DEFAULT_HYPOTHESIS_PATH",
     "DEFAULT_PREREGISTRATION_PATH",
     "DEFAULT_SPLITS_PATH",
+    "DEFAULT_TEST_SPLIT_OPENED_PATH",
     "SPLIT_NAMES",
     "Split",
     "Splits",
     "SplitsError",
     "LockedTestSplitError",
+    "OpeningRecord",
     "check_test_unlock",
+    "current_opening_token",
+    "git_sha",
     "hypothesis_sha256",
+    "read_test_split_opening",
+    "record_test_split_opening",
     "recorded_hypothesis_sha256",
+    "declare_test_split_opening",
 ]

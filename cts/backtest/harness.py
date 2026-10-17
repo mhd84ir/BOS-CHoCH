@@ -34,17 +34,23 @@ import hashlib
 import json
 import platform
 import secrets
-import subprocess
 import sys
 from bisect import bisect_right
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Final
 
 from cts.backtest.result import BacktestResult, DecisionRecord, EquityPoint, PerBarRow
-from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION_PATH, Splits, check_test_unlock
+from cts.backtest.splits import (
+    DEFAULT_HYPOTHESIS_PATH,
+    DEFAULT_PREREGISTRATION_PATH,
+    Splits,
+    check_test_unlock,
+    declare_test_split_opening,
+    git_sha,
+)
 from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig, load_risk_limits
 from cts.core.time import format_utc, interval_to_ms, nominal_settlement_ms
 from cts.core.types import ZERO, Bar, OrderIntent, RiskDecision
@@ -310,22 +316,6 @@ def _plain_mapping(obj: Mapping[str, object]) -> Mapping[str, object]:
     return plain
 
 
-def git_sha() -> str:
-    try:
-        out = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=10, check=False
-        )
-        sha = out.stdout.strip()
-        dirty = subprocess.run(
-            ["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, timeout=10, check=False
-        )
-        if out.returncode == 0 and sha:
-            return sha + ("-dirty" if dirty.stdout.strip() else "")
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return "unknown"
-
-
 def new_trial_id(spec: RunSpec) -> str:
     stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     return f"{stamp}-{spec.strategy_config.strategy}-{spec.strategy_config.variant}-{secrets.token_hex(3)}"
@@ -379,8 +369,14 @@ class Backtest:
         return self.splits if self.splits is not None else Splits.load()
 
     def _guard_test_split(self) -> None:
+        """The governing family's document and record, and this trial's id as the single-opening token (E-38)."""
         if self._splits().touches_test(self.spec.start_ms, self.spec.end_ms):
-            check_test_unlock(self.spec.unlock_test, self.hypothesis_path, record_path=self.preregistration_path)
+            check_test_unlock(
+                self.spec.unlock_test,
+                self.hypothesis_path,
+                record_path=self.preregistration_path,
+                opening_token=self.trial_id,
+            )
 
     def reads_validation(self) -> bool:
         """Whether the run window intersects the validation split (the counting rule of HYPOTHESIS.md §9)."""
@@ -661,6 +657,31 @@ def run_from_store(
     registry: TrialRegistry | None = None,
     registry_path: Path = DEFAULT_REGISTRY_PATH,
     data: MarketData | None = None,
+) -> tuple[Backtest, BacktestResult]:
+    if spec.unlock_test:
+        # the single test-split opening (E-38): the trial id is the opening token for every guard of this run,
+        # the store's data reads included, so it is fixed here before anything is read
+        if spec.trial_id is None:
+            spec = replace(spec, trial_id=new_trial_id(spec))
+        assert spec.trial_id is not None
+        with declare_test_split_opening(spec.trial_id):
+            return _run_from_store(
+                store, spec, artifacts_dir, hypothesis_path, preregistration_path, registry, registry_path, data
+            )
+    return _run_from_store(
+        store, spec, artifacts_dir, hypothesis_path, preregistration_path, registry, registry_path, data
+    )
+
+
+def _run_from_store(
+    store: SilverStore,
+    spec: RunSpec,
+    artifacts_dir: Path,
+    hypothesis_path: Path,
+    preregistration_path: Path,
+    registry: TrialRegistry | None,
+    registry_path: Path,
+    data: MarketData | None,
 ) -> tuple[Backtest, BacktestResult]:
     if data is None:
         data = load_market_data(store, spec.symbol, spec.interval, spec.start_ms, spec.end_ms, spec.warmup_bars)

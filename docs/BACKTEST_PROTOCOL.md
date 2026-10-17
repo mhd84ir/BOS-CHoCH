@@ -108,6 +108,17 @@ Trial ids of the Stage 4 campaign are deterministic (`s4-<label>`), so re-runnin
 reuses completed trials instead of spending new ones; a crashed trial keeps its row and the
 retry gets a new id (`-r2`, …).
 
+**Test-split lock (plan E-10; E-38).** The loader and the harness refuse any window that
+intersects the test split unless `unlock_test` is set and the governing family's hypothesis
+document exists; `check_test_unlock(unlock_test, hypothesis_path, record_path=…)` takes that
+family's document and pre-registration record (defaults: H1's), and with `require_hash=True`
+(Stage 5) the document's SHA-256 must equal the recorded one. The test split is opened **once,
+program-wide** (HYPOTHESIS.md §6): the first unlock that passes writes
+`config/test_split_opened.json` with the family, the document and record hashes, the commit, the
+UTC time and the opening token (the trial id, declared by the harness for every read of the
+opening run), and while that marker exists every further unlock attempt by any family is refused.
+The marker is committed with the opening; it has never been written.
+
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
 * **Returns.** Hourly simple returns of the equity curve, `r_t = E_t / E_{t−1} − 1` with
