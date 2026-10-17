@@ -224,3 +224,30 @@ class TestHarnessSetHash:
         assert with_missing != set_hash and per["NOPEUSDT"] == data_manifest_hash(store, "NOPEUSDT", "1h", start, end)
         with pytest.raises(HarnessError):
             data_set_manifest_hash(store, [], "1h", start, end)
+
+
+def test_a_malformed_file_fails_only_its_symbol(tmp_path: Path) -> None:
+    """A ZIP whose CSV has the wrong layout raises in bronze; the set run records it and finishes the others."""
+    import zipfile
+
+    mirror = _mirror(tmp_path, ["BTCUSDT", "BADUSDT"])
+    bad = mirror / "BADUSDT-1h-2020-02.zip"
+    with zipfile.ZipFile(bad, "w") as zf:
+        zf.writestr("BADUSDT-1h-2020-02.csv", "1580515200000,1,2\n")  # three columns, not twelve
+    (mirror / "BADUSDT-1h-2020-02.zip.CHECKSUM").write_text(f"{sha256_hex(bad.read_bytes())}  {bad.name}\n")
+    report = backfill.run_backfill_many(
+        symbols=["BADUSDT", "BTCUSDT"],
+        months=["2020-02"],
+        datasets=[(Dataset.KLINES, "1h")],
+        data_dir=tmp_path / "data",
+        state_dir=tmp_path / "state",
+        today="2026-10-15",
+        fetch=LocalFetcher(mirror),
+        report_dir=tmp_path / "reports",
+        workers=2,
+        log=lambda _msg: None,
+    )
+    assert list(report["symbols_failed"]) == ["BADUSDT"] and "BronzeError" in report["symbols_failed"]["BADUSDT"]
+    assert report["symbols_with_data"] == ["BTCUSDT"] and (tmp_path / "reports" / "BTCUSDT.json").is_file()
+    assert not (tmp_path / "reports" / "BADUSDT.json").exists()
+    assert report["data_set_manifest_hash"] == Manifest.data_set_manifest_hash(report["per_symbol_data_manifest_hash"])

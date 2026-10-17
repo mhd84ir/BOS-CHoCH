@@ -356,18 +356,22 @@ def run_backfill_many(
 
     def one(symbol: str) -> dict[str, Any]:
         row = universe.rows.get(symbol) if universe is not None else None
-        rep = backfill_symbol(
-            symbol=symbol,
-            months=months,
-            datasets=datasets,
-            data_dir=data_dir,
-            manifest=manifest,
-            fetch=fetch,
-            today=today,
-            row=row,
-            force=force,
-            log=locked_log,
-        )
+        try:
+            rep = backfill_symbol(
+                symbol=symbol,
+                months=months,
+                datasets=datasets,
+                data_dir=data_dir,
+                manifest=manifest,
+                fetch=fetch,
+                today=today,
+                row=row,
+                force=force,
+                log=locked_log,
+            )
+        except Exception as exc:  # one symbol's malformed file must not abort a multi-hour set run
+            locked_log(f"{symbol}: FAILED {type(exc).__name__}: {exc}")
+            return {"symbol": symbol, "datasets": [], "error": f"{type(exc).__name__}: {exc}"}
         rep["generated_utc"] = utc_now_iso()
         rep["today"] = today
         if report_dir is not None:
@@ -400,6 +404,7 @@ def run_backfill_many(
         "workers": workers,
         "wall_s": round(time.monotonic() - started, 1),
         "symbols_with_data": sorted(per_symbol_hashes),
+        "symbols_failed": {s["symbol"]: s["error"] for s in summaries if "error" in s},
         "per_symbol_data_manifest_hash": dict(sorted(per_symbol_hashes.items())),
         "data_set_manifest_hash": Manifest.data_set_manifest_hash(per_symbol_hashes) if per_symbol_hashes else None,
         "summaries": summaries,
@@ -408,7 +413,10 @@ def run_backfill_many(
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(json.dumps(report, indent=1, sort_keys=False) + "\n")
         log(f"set report written to {report_path}")
-    log(f"{len(symbols)} symbols in {report['wall_s']} s on {workers} worker(s)")
+    log(
+        f"{len(symbols)} symbols in {report['wall_s']} s on {workers} worker(s); "
+        f"{len(report['symbols_failed'])} failed with an exception"
+    )
     return report
 
 
