@@ -24,15 +24,18 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import http.client
 import io
 import re
 import sqlite3
 import ssl
+import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -184,6 +187,85 @@ def http_fetch(url: str, timeout_s: float = 60.0) -> bytes | None:
         raise VisionError(f"cannot fetch {url}: {exc}") from exc
 
 
+ConnectionFactory = Callable[[str], http.client.HTTPSConnection]
+
+
+def _https_connection(host: str, timeout_s: float = 60.0) -> http.client.HTTPSConnection:
+    return http.client.HTTPSConnection(host, timeout=timeout_s, context=_ssl_context())
+
+
+class KeepAliveFetcher:
+    """:func:`http_fetch` over one persistent TLS connection per thread (E-42 symbol-set backfills).
+
+    A fresh handshake to Vision costs about a second from this host, as much as the transfer of a
+    monthly ZIP; a symbol-set backfill makes tens of thousands of requests, so the connection is kept
+    open and reused. A dropped connection (server idle timeout, reset) is reopened once per request;
+    anything else is a :class:`VisionError` for :func:`download`'s own retry loop. Thread-local
+    connections make one instance safe to share between the backfill's worker threads.
+    """
+
+    def __init__(
+        self,
+        base_url: str = BASE_URL,
+        timeout_s: float = 60.0,
+        connection_factory: ConnectionFactory | None = None,
+    ) -> None:
+        parsed = urllib.parse.urlsplit(base_url)
+        if parsed.scheme != "https" or not parsed.hostname:
+            raise VisionError(f"KeepAliveFetcher needs an https base URL, got {base_url!r}")
+        self.base_url = base_url
+        self.host = parsed.hostname
+        self.timeout_s = timeout_s
+        self._factory = connection_factory or (lambda host: _https_connection(host, timeout_s))
+        self._local = threading.local()
+        self.requests = 0
+        self.reconnects = 0
+
+    def _connection(self) -> http.client.HTTPSConnection:
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            conn = self._factory(self.host)
+            self._local.conn = conn
+        assert isinstance(conn, http.client.HTTPSConnection)
+        return conn
+
+    def _drop(self) -> None:
+        conn = getattr(self._local, "conn", None)
+        if conn is not None:
+            try:
+                conn.close()
+            finally:
+                self._local.conn = None
+
+    def close(self) -> None:
+        """Close this thread's connection (other threads' connections close when they end)."""
+        self._drop()
+
+    def __call__(self, url: str) -> bytes | None:
+        if not url.startswith(self.base_url + "/"):
+            raise VisionError(f"refusing to fetch outside {self.base_url}: {url}")
+        path = url[len("https://" + self.host) :]
+        for attempt in (1, 2):
+            conn = self._connection()
+            try:
+                conn.request("GET", path, headers={"User-Agent": "cts-backfill/0.1 (+plan E-09)"})
+                resp = conn.getresponse()
+                body = resp.read()
+            except (http.client.HTTPException, TimeoutError, OSError) as exc:
+                self._drop()
+                self.reconnects += 1
+                if attempt == 2:
+                    raise VisionError(f"cannot fetch {url}: {exc}") from exc
+                continue
+            self.requests += 1
+            if resp.status == 404:
+                return None
+            if resp.status != 200:
+                raise VisionError(f"HTTP {resp.status} for {url}")
+            return body
+        raise AssertionError("unreachable")
+
+
 class LocalFetcher:
     """Serve ``<directory>/<dataset>/<basename>`` or ``<directory>/<basename>``; ``None`` when absent.
 
@@ -283,12 +365,16 @@ class Manifest:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.path)
-        self._conn.execute(self._DDL)
-        self._conn.commit()
+        # one connection shared by the backfill's worker threads, serialised by the lock (E-42 multi-symbol runs)
+        self._conn = sqlite3.connect(self.path, check_same_thread=False)
+        self._lock = threading.RLock()
+        with self._lock:
+            self._conn.execute(self._DDL)
+            self._conn.commit()
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
     def __enter__(self) -> Manifest:
         return self
@@ -297,6 +383,10 @@ class Manifest:
         self.close()
 
     def upsert(self, entry: ManifestEntry) -> None:
+        with self._lock:
+            self._upsert(entry)
+
+    def _upsert(self, entry: ManifestEntry) -> None:
         self._conn.execute(
             """
             INSERT INTO downloads (file_id, url, local_path, size, sha256, downloaded_utc, status, attempts, note)
@@ -321,11 +411,12 @@ class Manifest:
         self._conn.commit()
 
     def get(self, file_id: str) -> ManifestEntry | None:
-        row = self._conn.execute(
-            "SELECT file_id, url, local_path, size, sha256, downloaded_utc, status, attempts, note "
-            "FROM downloads WHERE file_id = ?",
-            (file_id,),
-        ).fetchone()
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT file_id, url, local_path, size, sha256, downloaded_utc, status, attempts, note "
+                "FROM downloads WHERE file_id = ?",
+                (file_id,),
+            ).fetchone()
         return None if row is None else ManifestEntry(*row)
 
     def entries(self, status: str | None = None) -> list[ManifestEntry]:
@@ -334,7 +425,8 @@ class Manifest:
         if status is not None:
             sql += " WHERE status = ?"
             params = (status,)
-        rows = self._conn.execute(sql + " ORDER BY file_id", params).fetchall()
+        with self._lock:
+            rows = self._conn.execute(sql + " ORDER BY file_id", params).fetchall()
         return [ManifestEntry(*r) for r in rows]
 
     @staticmethod
@@ -342,6 +434,18 @@ class Manifest:
         """SHA-256 over the sorted sha256 values of the files a run read (plan F.4 item 9); order-independent."""
         joined = "\n".join(sorted(set(sha256s)))
         return hashlib.sha256(joined.encode("ascii")).hexdigest()
+
+    @staticmethod
+    def data_set_manifest_hash(per_symbol: Mapping[str, str]) -> str:
+        """One hash for a symbol set (E-42 item 4): SHA-256 over sorted ``"<symbol>\\t<per-symbol hash>"`` lines.
+
+        Keyed by symbol so that the same files attributed to different symbols give a different hash
+        (a flat union of file digests would not see the difference); independent of the mapping's order.
+        """
+        if not per_symbol:
+            raise ValueError("data_set_manifest_hash needs at least one symbol")
+        lines = [f"{symbol}\t{digest}" for symbol, digest in sorted(per_symbol.items())]
+        return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
 # --------------------------------------------------------------------------------------
@@ -540,7 +644,9 @@ __all__ = [
     "CsvPayload",
     "Dataset",
     "DownloadResult",
+    "ConnectionFactory",
     "Fetcher",
+    "KeepAliveFetcher",
     "LocalFetcher",
     "Manifest",
     "Sleeper",
