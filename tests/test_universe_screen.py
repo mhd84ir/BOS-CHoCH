@@ -225,3 +225,39 @@ def test_cli_writes_document(data_dir: Path, tmp_path: Path) -> None:
     doc = json.loads(out.read_text())
     assert doc["union"] == ["BIGUSDT", "ENDEDUSDT", "MIDUSDT"] and doc["rule_id"].startswith("E-42")
     assert "not a pre-registered parameter" in doc["rule_id"] and doc["params"]["window"] == ["2020-02", "2020-05"]
+
+
+class TestCommittedScreen:
+    """``config/universe_screen.json`` as committed (built from the 2026-10-18 daily backfill)."""
+
+    def test_document_shape_and_labels(self) -> None:
+        from cts.data.universe_screen import DEFAULT_SCREEN_PATH, read_screen
+
+        doc = read_screen(DEFAULT_SCREEN_PATH)
+        assert doc["rule_id"].startswith("E-42") and "not a pre-registered parameter" in doc["rule_id"]
+        assert doc["params"] == {
+            "top_n": 40,
+            "trailing_days": 30,
+            "min_history_days": 60,
+            "min_window_obs": 20,
+            "window": ["2020-02", "2025-05"],
+        }
+        months = list(doc["months"])
+        assert months[0] == "2020-02" and months[-1] == "2025-05" and len(months) == 64
+        assert all(len(rows) <= 40 for rows in doc["months"].values())
+        assert all(rows[0]["rank"] == 1 for rows in doc["months"].values() if rows)
+        union = set(doc["union"])
+        assert union >= {e["symbol"] for rows in doc["months"].values() for e in rows}
+        assert union == set(doc["union_month_end"]) | set(doc["daily_extra"]) and doc["union"] == sorted(union)
+        assert set(doc["daily_extra"]).isdisjoint(doc["union_month_end"])
+        assert all("BTCUSDT" in {e["symbol"] for e in rows} for rows in doc["months"].values())
+
+    def test_depth_matches_the_proposal_burn_in_check(self) -> None:
+        from cts.data.universe_screen import read_screen
+
+        counts = read_screen()["candidates_by_month"]
+        # proposal §3: "the burn-in checks that at least 30 candidates exist from 2021-02"
+        assert all(n >= 30 for m, n in counts.items() if m >= "2021-02"), "fewer than 30 candidates after 2021-02"
+        assert all(n >= 40 for m, n in counts.items() if m >= "2020-10")
+        assert counts["2020-02"] == 3, "Vision history starts 2020-01: only BTC, ETH and BCH have 60 daily bars"
+        assert counts["2021-02"] == 80 and counts["2025-05"] == 380
