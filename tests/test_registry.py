@@ -133,7 +133,7 @@ class TestCounting:
 
         def writer(tag: str) -> int:
             with TrialRegistry(path) as reg:
-                barrier.wait()
+                barrier.wait(timeout=30)  # a worker that dies before the barrier must fail the test, not hang it
                 for i in range(per_writer):
                     reg.register(_record(f"{tag}-{i}"), ceiling=1_000)
                     reg.complete(f"{tag}-{i}", "completed", metrics={"i": i})
@@ -156,7 +156,7 @@ class TestCounting:
         def writer(tag: str) -> int:
             accepted = 0
             with TrialRegistry(path) as reg:
-                barrier.wait()
+                barrier.wait(timeout=30)  # a worker that dies before the barrier must fail the test, not hang it
                 for i in range(30):
                     try:
                         reg.register(_record(f"{tag}-{i}"), ceiling=ceiling)

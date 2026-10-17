@@ -27,7 +27,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 import sqlite3
-from collections.abc import Iterable, Mapping, Sequence
+import time
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Final
@@ -127,6 +128,21 @@ class TrialBudgetExceededError(RegistryError):
 
 def utc_now() -> str:
     return dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _retry_locked(action: Callable[[], object], *, total_seconds: float = BUSY_TIMEOUT_MS / 1000) -> None:
+    """Run ``action``, retrying on ``database is locked`` with a growing pause for up to ``total_seconds``."""
+    deadline = time.monotonic() + total_seconds
+    pause = 0.005
+    while True:
+        try:
+            action()
+            return
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc).lower() or time.monotonic() >= deadline:
+                raise
+            time.sleep(pause)
+            pause = min(pause * 2, 0.25)
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,11 +290,14 @@ class TrialRegistry:
             str(self.path) if self.path is not None else MEMORY, isolation_level=None, timeout=BUSY_TIMEOUT_MS / 1000
         )
         self._conn.row_factory = sqlite3.Row
-        if self.path is not None:
-            self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
+        # Opening a brand-new file from two writers at once: switching the journal mode and creating the
+        # schema both need an exclusive lock, and SQLite returns SQLITE_BUSY *without* invoking the busy
+        # handler when it suspects a deadlock, so the open sequence retries with a short backoff.
+        if self.path is not None:
+            _retry_locked(lambda: self._conn.execute("PRAGMA journal_mode=WAL"))
         self._conn.execute("PRAGMA synchronous=FULL")
-        self._conn.executescript(_SCHEMA)
+        _retry_locked(lambda: self._conn.executescript(_SCHEMA))
         self._closed = False
 
     # ---- lifecycle --------------------------------------------------------------------
