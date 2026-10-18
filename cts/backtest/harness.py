@@ -36,7 +36,7 @@ import platform
 import secrets
 import sys
 from bisect import bisect_right
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
@@ -54,7 +54,7 @@ from cts.backtest.splits import (
 from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig, load_risk_limits
 from cts.core.time import format_utc, interval_to_ms, nominal_settlement_ms
 from cts.core.types import ZERO, Bar, OrderIntent, RiskDecision
-from cts.data.binance_vision import Dataset
+from cts.data.binance_vision import Dataset, Manifest
 from cts.data.loader import SilverStore
 from cts.data.symbol_registry import SymbolRegistry
 from cts.execution.book import PortfolioState
@@ -190,6 +190,22 @@ def data_manifest_hash(store: SilverStore, symbol: str, interval: str, start_ms:
             if path.is_file():
                 digests.append(_file_sha256(path))
     return hashlib.sha256("\n".join(sorted(set(digests))).encode("ascii")).hexdigest()
+
+
+def data_set_manifest_hash(
+    store: SilverStore, symbols: Iterable[str], interval: str, start_ms: int, end_ms: int
+) -> tuple[str, dict[str, str]]:
+    """One hash for a symbol set (E-42 item 4): the per-symbol hashes keyed by symbol, then
+    :meth:`~cts.data.binance_vision.Manifest.data_set_manifest_hash` over them (sorted; order-independent).
+
+    Returns ``(set hash, {symbol: per-symbol hash})`` so a multi-symbol trial can record both. A symbol without any
+    silver file in the window still contributes (the hash of an empty file list), so a missing symbol changes the set
+    hash rather than disappearing from it.
+    """
+    per_symbol = {s: data_manifest_hash(store, s, interval, start_ms, end_ms) for s in set(symbols)}
+    if not per_symbol:
+        raise HarnessError("data_set_manifest_hash needs at least one symbol")
+    return Manifest.data_set_manifest_hash(per_symbol), dict(sorted(per_symbol.items()))
 
 
 def load_market_data(
@@ -720,6 +736,7 @@ __all__ = [
     "RunSpec",
     "Sequence",
     "data_manifest_hash",
+    "data_set_manifest_hash",
     "default_risk_limits",
     "git_sha",
     "load_market_data",

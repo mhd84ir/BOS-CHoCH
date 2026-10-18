@@ -1,0 +1,103 @@
+{
+ "timezone": "UTC",
+ "serverTime": 1792137674760,
+ "futuresType": "U_MARGINED",
+ "rateLimits": [],
+ "exchangeFilters": [],
+ "assets": [],
+ "symbols": [
+  {
+   "symbol": "BTCUSDT",
+   "pair": "BTCUSDT",
+   "contractType": "PERPETUAL",
+   "deliveryDate": 4133404800000,
+   "onboardDate": 1567965300000,
+   "status": "TRADING",
+   "baseAsset": "BTC",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 2,
+   "quantityPrecision": 3,
+   "filters": [
+    {
+     "tickSize": "0.10",
+     "filterType": "PRICE_FILTER",
+     "minPrice": "556.80",
+     "maxPrice": "4529764"
+    },
+    {
+     "minQty": "0.001",
+     "maxQty": "1000",
+     "filterType": "LOT_SIZE",
+     "stepSize": "0.001"
+    },
+    {
+     "filterType": "MIN_NOTIONAL",
+     "notional": "50"
+    }
+   ]
+  },
+  {
+   "symbol": "ETHUSDT",
+   "pair": "ETHUSDT",
+   "contractType": "PERPETUAL",
+   "deliveryDate": 4133404800000,
+   "onboardDate": 1574840700000,
+   "status": "TRADING",
+   "baseAsset": "ETH",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 2,
+   "quantityPrecision": 3,
+   "filters": [
+    {
+     "tickSize": "0.01",
+     "filterType": "PRICE_FILTER",
+     "minPrice": "556.80",
+     "maxPrice": "4529764"
+    },
+    {
+     "minQty": "0.001",
+     "maxQty": "1000",
+     "filterType": "LOT_SIZE",
+     "stepSize": "0.001"
+    },
+    {
+     "filterType": "MIN_NOTIONAL",
+     "notional": "5"
+    }
+   ]
+  },
+  {
+   "symbol": "BNXUSDT",
+   "pair": "BNXUSDT",
+   "contractType": "PERPETUAL",
+   "deliveryDate": 4133404800000,
+   "onboardDate": 1677000000000,
+   "status": "TRADING",
+   "baseAsset": "BNX",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 2,
+   "quantityPrecision": 3,
+   "filters": [
+    {
+     "tickSize": "0.001",
+     "filterType": "PRICE_FILTER",
+     "minPrice": "556.80",
+     "maxPrice": "4529764"
+    },
+    {
+     "minQty": "0.1",
+     "maxQty": "1000",
+     "filterType": "LOT_SIZE",
+     "stepSize": "0.1"
+    },
+    {
+     "filterType": "MIN_NOTIONAL",
+     "notional": "5"
+    }
+   ]
+  }
+ ]
+}
