@@ -1,0 +1,6238 @@
+{
+ "generated_utc": "2026-10-18T08:28:00Z",
+ "min_run": 3,
+ "symbols": 237,
+ "symbols_without_funding_data": [],
+ "symbols_with_interval_changes": [
+  "1000BONKUSDT",
+  "1000RATSUSDT",
+  "1000SATSUSDT",
+  "1000XECUSDT",
+  "1MBABYDOGEUSDT",
+  "ACTUSDT",
+  "AEVOUSDT",
+  "AIXBTUSDT",
+  "ALCHUSDT",
+  "ALICEUSDT",
+  "AMBUSDT",
+  "ANKRUSDT",
+  "API3USDT",
+  "ARCUSDT",
+  "ARKUSDT",
+  "AUCTIONUSDT",
+  "AXSUSDT",
+  "BBUSDT",
+  "BERAUSDT",
+  "BIGTIMEUSDT",
+  "BLURUSDT",
+  "BLZUSDT",
+  "BNXUSDT",
+  "BOMEUSDT",
+  "CAKEUSDT",
+  "COTIUSDT",
+  "COWUSDT",
+  "DOGSUSDT",
+  "ENAUSDT",
+  "ENJUSDT",
+  "ETHFIUSDT",
+  "FARTCOINUSDT",
+  "FLMUSDT",
+  "FLOWUSDT",
+  "GMTUSDT",
+  "GOATUSDT",
+  "HNTUSDT",
+  "ICXUSDT",
+  "IDUSDT",
+  "IMXUSDT",
+  "IOSTUSDT",
+  "IOUSDT",
+  "JTOUSDT",
+  "JUPUSDT",
+  "KAITOUSDT",
+  "KAVAUSDT",
+  "LAYERUSDT",
+  "LITUSDT",
+  "LPTUSDT",
+  "LRCUSDT",
+  "LUNA2USDT",
+  "MAGICUSDT",
+  "MANTAUSDT",
+  "MASKUSDT",
+  "MEMEUSDT",
+  "MEWUSDT",
+  "MOODENGUSDT",
+  "MOVEUSDT",
+  "MTLUSDT",
+  "MUBARAKUSDT",
+  "NEIROUSDT",
+  "NOTUSDT",
+  "OGNUSDT",
+  "OMGUSDT",
+  "OMUSDT",
+  "ONDOUSDT",
+  "ONEUSDT",
+  "ONGUSDT",
+  "ONTUSDT",
+  "ORCAUSDT",
+  "ORDIUSDT",
+  "PENGUUSDT",
+  "PERPUSDT",
+  "PNUTUSDT",
+  "POLYXUSDT",
+  "POPCATUSDT",
+  "PYTHUSDT",
+  "RAREUSDT",
+  "REEFUSDT",
+  "RVNUSDT",
+  "SAGAUSDT",
+  "SOLUSDT",
+  "STGUSDT",
+  "STMXUSDT",
+  "STORJUSDT",
+  "SUSDT",
+  "SWARMSUSDT",
+  "TAOUSDT",
+  "TIAUSDT",
+  "TLMUSDT",
+  "TONUSDT",
+  "TRBUSDT",
+  "TRUMPUSDT",
+  "TURBOUSDT",
+  "UMAUSDT",
+  "UNFIUSDT",
+  "USUALUSDT",
+  "VANAUSDT",
+  "VIDTUSDT",
+  "VIRTUALUSDT",
+  "WIFUSDT",
+  "WUSDT",
+  "XAIUSDT",
+  "XTZUSDT",
+  "YGGUSDT",
+  "ZEREBROUSDT",
+  "ZILUSDT",
+  "ZROUSDT",
+  "ZRXUSDT"
+ ],
+ "symbols_declared_vs_observed_disagree": [
+  "1000BONKUSDT",
+  "1000RATSUSDT",
+  "1000SATSUSDT",
+  "1000XECUSDT",
+  "1MBABYDOGEUSDT",
+  "ACTUSDT",
+  "AEVOUSDT",
+  "AIXBTUSDT",
+  "ALCHUSDT",
+  "ALICEUSDT",
+  "ANKRUSDT",
+  "API3USDT",
+  "ARCUSDT",
+  "ARKUSDT",
+  "AUCTIONUSDT",
+  "AXSUSDT",
+  "BBUSDT",
+  "BERAUSDT",
+  "BIGTIMEUSDT",
+  "BLURUSDT",
+  "BNXUSDT",
+  "BOMEUSDT",
+  "CAKEUSDT",
+  "COTIUSDT",
+  "COWUSDT",
+  "DOGSUSDT",
+  "ENAUSDT",
+  "ENJUSDT",
+  "ETHFIUSDT",
+  "FARTCOINUSDT",
+  "FLMUSDT",
+  "FLOWUSDT",
+  "GMTUSDT",
+  "GOATUSDT",
+  "HNTUSDT",
+  "ICXUSDT",
+  "IDUSDT",
+  "IMXUSDT",
+  "IOSTUSDT",
+  "IOUSDT",
+  "JTOUSDT",
+  "JUPUSDT",
+  "KAITOUSDT",
+  "KAVAUSDT",
+  "LAYERUSDT",
+  "LITUSDT",
+  "LPTUSDT",
+  "LUNA2USDT",
+  "MAGICUSDT",
+  "MANTAUSDT",
+  "MASKUSDT",
+  "MEMEUSDT",
+  "MEWUSDT",
+  "MOODENGUSDT",
+  "MOVEUSDT",
+  "MTLUSDT",
+  "MUBARAKUSDT",
+  "NEIROUSDT",
+  "NOTUSDT",
+  "OGNUSDT",
+  "OMGUSDT",
+  "OMUSDT",
+  "ONDOUSDT",
+  "ONEUSDT",
+  "ONGUSDT",
+  "ONTUSDT",
+  "ORCAUSDT",
+  "ORDIUSDT",
+  "PENGUUSDT",
+  "PNUTUSDT",
+  "POLYXUSDT",
+  "POPCATUSDT",
+  "PYTHUSDT",
+  "RAREUSDT",
+  "REEFUSDT",
+  "RVNUSDT",
+  "SAGAUSDT",
+  "SOLUSDT",
+  "STGUSDT",
+  "STMXUSDT",
+  "STORJUSDT",
+  "SUSDT",
+  "SWARMSUSDT",
+  "TAOUSDT",
+  "TIAUSDT",
+  "TLMUSDT",
+  "TONUSDT",
+  "TRBUSDT",
+  "TRUMPUSDT",
+  "TURBOUSDT",
+  "UMAUSDT",
+  "USUALUSDT",
+  "VANAUSDT",
+  "VIRTUALUSDT",
+  "WIFUSDT",
+  "WUSDT",
+  "XAIUSDT",
+  "XTZUSDT",
+  "YGGUSDT",
+  "ZEREBROUSDT",
+  "ZILUSDT",
+  "ZROUSDT",
+  "ZRXUSDT"
+ ],
+ "declared_values_histogram": {
+  "1": 37,
+  "2": 8,
+  "4": 112,
+  "8": 178
+ },
+ "per_symbol": {
+  "1000BONKUSDT": {
+   "settlements": 6259,
+   "first_utc": "2023-11-22T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "1000FLOKIUSDT": {
+   "settlements": 3730,
+   "first_utc": "2023-05-06T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "1000LUNCUSDT": {
+   "settlements": 4447,
+   "first_utc": "2022-09-09T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "1000PEPEUSDT": {
+   "settlements": 3733,
+   "first_utc": "2023-05-05T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "1000RATSUSDT": {
+   "settlements": 6121,
+   "first_utc": "2023-12-15T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "1000SATSUSDT": {
+   "settlements": 6139,
+   "first_utc": "2023-12-12T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "1000SHIBUSDT": {
+   "settlements": 5908,
+   "first_utc": "2021-05-10T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "1000XECUSDT": {
+   "settlements": 5930,
+   "first_utc": "2021-09-17T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-07-13T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-07-23T00:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-07-13T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-07-23T04:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "1INCHUSDT": {
+   "settlements": 6316,
+   "first_utc": "2020-12-25T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "1MBABYDOGEUSDT": {
+   "settlements": 4466,
+   "first_utc": "2024-09-16T12:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "AAVEUSDT": {
+   "settlements": 6527,
+   "first_utc": "2020-10-16T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ACHUSDT": {
+   "settlements": 3950,
+   "first_utc": "2023-02-22T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ACTUSDT": {
+   "settlements": 4129,
+   "first_utc": "2024-11-11T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ADAUSDT": {
+   "settlements": 7339,
+   "first_utc": "2020-01-19T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "AEVOUSDT": {
+   "settlements": 5587,
+   "first_utc": "2024-03-13T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "AGIXUSDT": {
+   "settlements": 2565,
+   "first_utc": "2023-02-15T16:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "AGLDUSDT": {
+   "settlements": 3481,
+   "first_utc": "2023-07-28T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "AI16ZUSDT": {
+   "settlements": 1847,
+   "first_utc": "2025-01-02T16:00:00.000Z",
+   "last_utc": "2025-11-06T08:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "AIUSDT": {
+   "settlements": 5045,
+   "first_utc": "2024-01-08T16:00:00.000Z",
+   "last_utc": "2026-04-28T08:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "AIXBTUSDT": {
+   "settlements": 3894,
+   "first_utc": "2024-12-20T20:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ALCHUSDT": {
+   "settlements": 3788,
+   "first_utc": "2025-01-07T12:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ALGOUSDT": {
+   "settlements": 6939,
+   "first_utc": "2020-06-01T00:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ALICEUSDT": {
+   "settlements": 6780,
+   "first_utc": "2021-03-15T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-02-28T01:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-03-03T08:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-02-28T01:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-03-03T12:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ALPHAUSDT": {
+   "settlements": 5296,
+   "first_utc": "2020-11-23T08:00:00.000Z",
+   "last_utc": "2025-09-23T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "AMBUSDT": {
+   "settlements": 4285,
+   "first_utc": "2023-03-30T08:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ANKRUSDT": {
+   "settlements": 6844,
+   "first_utc": "2021-01-25T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-03-18T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-03-20T04:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-03-18T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-03-20T08:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "ANTUSDT": {
+   "settlements": 2805,
+   "first_utc": "2021-12-27T08:00:00.000Z",
+   "last_utc": "2024-07-19T00:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "APEUSDT": {
+   "settlements": 4975,
+   "first_utc": "2022-03-17T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "API3USDT": {
+   "settlements": 8889,
+   "first_utc": "2022-02-21T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2025-08-19T13:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2025-09-21T08:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2025-08-19T13:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2025-09-21T12:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "APTUSDT": {
+   "settlements": 4330,
+   "first_utc": "2022-10-18T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ARBUSDT": {
+   "settlements": 3863,
+   "first_utc": "2023-03-23T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ARCUSDT": {
+   "settlements": 3727,
+   "first_utc": "2025-01-17T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ARKMUSDT": {
+   "settlements": 3484,
+   "first_utc": "2023-07-27T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ARKUSDT": {
+   "settlements": 5158,
+   "first_utc": "2023-09-19T16:00:00.000Z",
+   "last_utc": "2026-09-30T23:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-02-17T16:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-02-01T17:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-02-02T12:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-09-14T05:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-09-17T00:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-09-30T21:00:00.000Z",
+     "from": 4,
+     "to": 1
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-02-17T20:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-02-01T17:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-02-02T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-09-14T05:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-09-17T04:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-09-30T21:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 3,
+   "declared_vs_observed_disagree": true
+  },
+  "ARPAUSDT": {
+   "settlements": 5423,
+   "first_utc": "2021-10-19T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ARUSDT": {
+   "settlements": 5489,
+   "first_utc": "2021-09-27T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ASTRUSDT": {
+   "settlements": 3977,
+   "first_utc": "2023-02-13T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ATOMUSDT": {
+   "settlements": 7285,
+   "first_utc": "2020-02-06T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "AUCTIONUSDT": {
+   "settlements": 6183,
+   "first_utc": "2023-12-15T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-01-25T17:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-29T04:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-01-25T17:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-29T08:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "AUDIOUSDT": {
+   "settlements": 3195,
+   "first_utc": "2021-08-19T08:00:00.000Z",
+   "last_utc": "2024-07-19T00:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "AVAXUSDT": {
+   "settlements": 6598,
+   "first_utc": "2020-09-22T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "AXSUSDT": {
+   "settlements": 7346,
+   "first_utc": "2020-11-20T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-01-17T17:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-26T08:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-01-17T17:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-26T12:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "BAKEUSDT": {
+   "settlements": 4795,
+   "first_utc": "2021-05-19T08:00:00.000Z",
+   "last_utc": "2025-10-03T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BALUSDT": {
+   "settlements": 5257,
+   "first_utc": "2020-09-01T08:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BANDUSDT": {
+   "settlements": 6764,
+   "first_utc": "2020-07-29T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BATUSDT": {
+   "settlements": 7265,
+   "first_utc": "2020-02-13T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BBUSDT": {
+   "settlements": 5221,
+   "first_utc": "2024-05-13T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "BCHUSDT": {
+   "settlements": 7395,
+   "first_utc": "2020-01-01T00:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BELUSDT": {
+   "settlements": 6428,
+   "first_utc": "2020-11-18T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BERAUSDT": {
+   "settlements": 3607,
+   "first_utc": "2025-02-06T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "BIGTIMEUSDT": {
+   "settlements": 6505,
+   "first_utc": "2023-10-12T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "BLURUSDT": {
+   "settlements": 4347,
+   "first_utc": "2023-04-27T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-04-01T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-04-03T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-04-01T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-04-04T00:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "BLZUSDT": {
+   "settlements": 7133,
+   "first_utc": "2020-09-16T16:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-08-14T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2023-08-31T16:00:00.000Z",
+     "from": 4,
+     "to": 8
+    },
+    {
+     "at_utc": "2023-09-05T20:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2023-09-13T16:00:00.000Z",
+     "from": 4,
+     "to": 8
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-08-14T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2023-08-31T16:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 8.0
+    },
+    {
+     "at_utc": "2023-09-05T20:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2023-09-13T16:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 8.0
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BNBUSDT": {
+   "settlements": 7274,
+   "first_utc": "2020-02-10T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BNXUSDT": {
+   "settlements": 2998,
+   "first_utc": "2023-02-01T00:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-02-09T16:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-02-09T20:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": true
+  },
+  "BOMEUSDT": {
+   "settlements": 5571,
+   "first_utc": "2024-03-16T00:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2024-03-16T16:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "BTCUSDT": {
+   "settlements": 7395,
+   "first_utc": "2020-01-01T00:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BTTUSDT": {
+   "settlements": 892,
+   "first_utc": "2021-04-06T08:00:00.000Z",
+   "last_utc": "2022-01-28T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "BZRXUSDT": {
+   "settlements": 1445,
+   "first_utc": "2020-09-04T16:00:00.000Z",
+   "last_utc": "2021-12-30T00:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "C98USDT": {
+   "settlements": 5591,
+   "first_utc": "2021-08-24T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "CAKEUSDT": {
+   "settlements": 6379,
+   "first_utc": "2023-11-02T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "CELOUSDT": {
+   "settlements": 5489,
+   "first_utc": "2021-09-27T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "CELRUSDT": {
+   "settlements": 6035,
+   "first_utc": "2021-03-29T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "CFXUSDT": {
+   "settlements": 3956,
+   "first_utc": "2023-02-20T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "CHRUSDT": {
+   "settlements": 6086,
+   "first_utc": "2021-03-12T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "CHZUSDT": {
+   "settlements": 6297,
+   "first_utc": "2021-01-01T00:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "CKBUSDT": {
+   "settlements": 3932,
+   "first_utc": "2023-02-28T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "COCOSUSDT": {
+   "settlements": 1542,
+   "first_utc": "2023-02-21T08:00:00.000Z",
+   "last_utc": "2024-07-19T00:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "COMPUSDT": {
+   "settlements": 6851,
+   "first_utc": "2020-06-30T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "COTIUSDT": {
+   "settlements": 6914,
+   "first_utc": "2021-03-10T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-07-28T01:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-08-31T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-07-28T01:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-09-01T00:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": true
+  },
+  "COWUSDT": {
+   "settlements": 4159,
+   "first_utc": "2024-11-06T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "CRVUSDT": {
+   "settlements": 6662,
+   "first_utc": "2020-09-01T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "CTSIUSDT": {
+   "settlements": 5402,
+   "first_utc": "2021-10-26T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "DASHUSDT": {
+   "settlements": 7292,
+   "first_utc": "2020-02-04T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "DEFIUSDT": {
+   "settlements": 5431,
+   "first_utc": "2020-08-27T08:00:00.000Z",
+   "last_utc": "2025-08-11T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "DENTUSDT": {
+   "settlements": 5563,
+   "first_utc": "2021-03-24T08:00:00.000Z",
+   "last_utc": "2026-04-21T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "DODOUSDT": {
+   "settlements": 1386,
+   "first_utc": "2021-02-19T16:00:00.000Z",
+   "last_utc": "2022-05-27T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "DOGEUSDT": {
+   "settlements": 6821,
+   "first_utc": "2020-07-10T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "DOGSUSDT": {
+   "settlements": 4591,
+   "first_utc": "2024-08-26T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "DOTUSDT": {
+   "settlements": 6698,
+   "first_utc": "2020-08-20T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "DYDXUSDT": {
+   "settlements": 5542,
+   "first_utc": "2021-09-09T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "EGLDUSDT": {
+   "settlements": 6625,
+   "first_utc": "2020-09-13T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ENAUSDT": {
+   "settlements": 5467,
+   "first_utc": "2024-04-02T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ENJUSDT": {
+   "settlements": 7437,
+   "first_utc": "2020-09-29T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-03-18T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-03-23T16:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-04-08T17:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-04-18T12:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-03-18T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-03-23T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-04-08T17:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-04-18T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 3,
+   "declared_vs_observed_disagree": true
+  },
+  "ENSUSDT": {
+   "settlements": 5299,
+   "first_utc": "2021-11-29T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "EOSUSDT": {
+   "settlements": 7373,
+   "first_utc": "2020-01-08T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ETCUSDT": {
+   "settlements": 7349,
+   "first_utc": "2020-01-16T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ETHFIUSDT": {
+   "settlements": 5557,
+   "first_utc": "2024-03-18T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ETHUSDT": {
+   "settlements": 7395,
+   "first_utc": "2020-01-01T00:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "FARTCOINUSDT": {
+   "settlements": 3894,
+   "first_utc": "2024-12-20T20:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "FETUSDT": {
+   "settlements": 4061,
+   "first_utc": "2023-01-16T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "FILUSDT": {
+   "settlements": 6527,
+   "first_utc": "2020-10-16T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "FLMUSDT": {
+   "settlements": 8483,
+   "first_utc": "2020-09-29T08:00:00.000Z",
+   "last_utc": "2025-11-21T08:00:00.000Z",
+   "declared_values": [
+    2,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-09-05T20:00:00.000Z",
+     "from": 8,
+     "to": 2
+    },
+    {
+     "at_utc": "2023-09-09T00:00:00.000Z",
+     "from": 2,
+     "to": 8
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2025-04-25T08:00:00.000Z",
+     "from": 4,
+     "to": 2
+    },
+    {
+     "at_utc": "2025-07-18T16:00:00.000Z",
+     "from": 2,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    2.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-09-05T22:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 2.0
+    },
+    {
+     "at_utc": "2023-09-09T00:00:00.000Z",
+     "from_hours": 2.0,
+     "to_hours": 8.0
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2025-04-25T10:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 2.0
+    },
+    {
+     "at_utc": "2025-07-18T20:00:00.000Z",
+     "from_hours": 2.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "FLOWUSDT": {
+   "settlements": 6285,
+   "first_utc": "2022-02-09T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-12-27T17:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-17T08:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-12-27T17:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-17T12:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "FOOTBALLUSDT": {
+   "settlements": 2064,
+   "first_utc": "2022-08-31T08:00:00.000Z",
+   "last_utc": "2024-07-19T00:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "FRONTUSDT": {
+   "settlements": 3313,
+   "first_utc": "2023-09-22T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "FTMUSDT": {
+   "settlements": 5190,
+   "first_utc": "2020-09-23T16:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "GALAUSDT": {
+   "settlements": 5518,
+   "first_utc": "2021-09-17T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "GMTUSDT": {
+   "settlements": 5866,
+   "first_utc": "2022-03-14T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-01-09T17:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-14T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-01-09T17:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-14T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "GOATUSDT": {
+   "settlements": 4237,
+   "first_utc": "2024-10-24T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "GRTUSDT": {
+   "settlements": 6335,
+   "first_utc": "2020-12-19T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "GTCUSDT": {
+   "settlements": 5813,
+   "first_utc": "2021-06-11T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "HBARUSDT": {
+   "settlements": 6071,
+   "first_utc": "2021-03-17T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "HIGHUSDT": {
+   "settlements": 3673,
+   "first_utc": "2023-02-03T08:00:00.000Z",
+   "last_utc": "2026-06-11T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "HNTUSDT": {
+   "settlements": 4266,
+   "first_utc": "2020-09-28T08:00:00.000Z",
+   "last_utc": "2024-08-15T08:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2022-12-21T20:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2022-12-26T08:00:00.000Z",
+     "from": 4,
+     "to": 8
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2022-12-21T20:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2022-12-26T16:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 8.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": true
+  },
+  "ICPUSDT": {
+   "settlements": 4473,
+   "first_utc": "2022-09-01T00:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ICXUSDT": {
+   "settlements": 7052,
+   "first_utc": "2020-09-14T16:00:00.000Z",
+   "last_utc": "2026-08-26T08:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-03-11T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-03-13T04:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-03-11T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-03-13T08:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "IDUSDT": {
+   "settlements": 4307,
+   "first_utc": "2023-03-23T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-05-29T17:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-06-02T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-05-29T17:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-06-02T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "IMXUSDT": {
+   "settlements": 8331,
+   "first_utc": "2022-02-11T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "INJUSDT": {
+   "settlements": 4519,
+   "first_utc": "2022-08-16T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "IOSTUSDT": {
+   "settlements": 7407,
+   "first_utc": "2020-02-21T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-09-10T01:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-09-15T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-09-10T01:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-09-16T00:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "IOTAUSDT": {
+   "settlements": 7268,
+   "first_utc": "2020-02-12T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "IOTXUSDT": {
+   "settlements": 5629,
+   "first_utc": "2021-08-11T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "IOUSDT": {
+   "settlements": 5047,
+   "first_utc": "2024-06-11T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "JASMYUSDT": {
+   "settlements": 4877,
+   "first_utc": "2022-04-19T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "JTOUSDT": {
+   "settlements": 6164,
+   "first_utc": "2023-12-08T12:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "JUPUSDT": {
+   "settlements": 5836,
+   "first_utc": "2024-02-01T04:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "KAITOUSDT": {
+   "settlements": 3523,
+   "first_utc": "2025-02-20T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "KAVAUSDT": {
+   "settlements": 8489,
+   "first_utc": "2020-07-28T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-11-09T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2025-12-20T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-11-09T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2025-12-21T00:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "KLAYUSDT": {
+   "settlements": 4041,
+   "first_utc": "2021-10-11T16:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "KNCUSDT": {
+   "settlements": 6875,
+   "first_utc": "2020-06-22T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "KSMUSDT": {
+   "settlements": 6533,
+   "first_utc": "2020-10-14T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "LAYERUSDT": {
+   "settlements": 5694,
+   "first_utc": "2025-02-11T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    2,
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-02-12T06:00:00.000Z",
+     "from": 4,
+     "to": 2
+    },
+    {
+     "at_utc": "2025-02-17T08:00:00.000Z",
+     "from": 2,
+     "to": 4
+    },
+    {
+     "at_utc": "2025-05-06T09:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2025-07-18T16:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2025-11-22T17:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-02T16:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-05-10T09:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-05-12T04:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    2.0,
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-02-12T06:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 2.0
+    },
+    {
+     "at_utc": "2025-02-17T12:00:00.000Z",
+     "from_hours": 2.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2025-05-06T09:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2025-07-18T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2025-11-22T17:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-02T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-05-10T09:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-05-12T08:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "LDOUSDT": {
+   "settlements": 4409,
+   "first_utc": "2022-09-22T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "LENDUSDT": {
+   "settlements": 243,
+   "first_utc": "2020-07-21T08:00:00.000Z",
+   "last_utc": "2020-10-10T00:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "LEVERUSDT": {
+   "settlements": 2665,
+   "first_utc": "2023-03-30T08:00:00.000Z",
+   "last_utc": "2025-09-03T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "LINAUSDT": {
+   "settlements": 4660,
+   "first_utc": "2021-03-19T08:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "LINKUSDT": {
+   "settlements": 7346,
+   "first_utc": "2020-01-17T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "LITUSDT": {
+   "settlements": 6433,
+   "first_utc": "2021-02-18T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-12-23T20:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-12-24T00:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "LPTUSDT": {
+   "settlements": 9519,
+   "first_utc": "2021-11-11T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-08-13T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2023-08-21T16:00:00.000Z",
+     "from": 4,
+     "to": 8
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2025-05-30T09:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2025-07-18T16:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-08-13T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2023-08-21T16:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 8.0
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2025-05-30T09:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2025-07-18T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "LQTYUSDT": {
+   "settlements": 3904,
+   "first_utc": "2023-03-09T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "LRCUSDT": {
+   "settlements": 6662,
+   "first_utc": "2020-10-19T08:00:00.000Z",
+   "last_utc": "2026-03-24T08:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-12-11T01:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-02T16:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-12-11T01:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-02T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "LTCUSDT": {
+   "settlements": 7370,
+   "first_utc": "2020-01-09T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "LUNA2USDT": {
+   "settlements": 5892,
+   "first_utc": "2022-09-10T00:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-12-05T17:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-05T08:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-12-05T17:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-05T08:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "LUNAUSDT": {
+   "settlements": 1410,
+   "first_utc": "2021-01-28T08:00:00.000Z",
+   "last_utc": "2022-05-13T00:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "MAGICUSDT": {
+   "settlements": 5620,
+   "first_utc": "2023-01-23T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-04-21T20:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-04-21T20:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "MANAUSDT": {
+   "settlements": 6077,
+   "first_utc": "2021-03-15T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "MANTAUSDT": {
+   "settlements": 5917,
+   "first_utc": "2024-01-18T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "MASKUSDT": {
+   "settlements": 7777,
+   "first_utc": "2021-08-26T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-06-07T01:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2025-07-18T16:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-06-07T01:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2025-07-18T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "MATICUSDT": {
+   "settlements": 6509,
+   "first_utc": "2020-10-22T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "MEMEUSDT": {
+   "settlements": 6373,
+   "first_utc": "2023-11-03T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "MEWUSDT": {
+   "settlements": 5011,
+   "first_utc": "2024-06-17T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "MINAUSDT": {
+   "settlements": 4007,
+   "first_utc": "2023-02-03T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "MKRUSDT": {
+   "settlements": 5557,
+   "first_utc": "2020-08-13T08:00:00.000Z",
+   "last_utc": "2025-09-08T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "MOODENGUSDT": {
+   "settlements": 4232,
+   "first_utc": "2024-10-25T12:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "MOVEUSDT": {
+   "settlements": 3997,
+   "first_utc": "2024-12-09T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-02-12T13:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-02-14T12:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-02-12T13:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-02-14T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "MTLUSDT": {
+   "settlements": 6197,
+   "first_utc": "2021-03-30T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-06-07T20:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2023-06-09T00:00:00.000Z",
+     "from": 4,
+     "to": 8
+    },
+    {
+     "at_utc": "2026-09-13T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-09-19T12:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-06-07T20:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2023-06-09T00:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 8.0
+    },
+    {
+     "at_utc": "2026-09-13T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-09-19T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "MUBARAKUSDT": {
+   "settlements": 3373,
+   "first_utc": "2025-03-17T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "NEARUSDT": {
+   "settlements": 6532,
+   "first_utc": "2020-10-14T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "NEIROETHUSDT": {
+   "settlements": 2309,
+   "first_utc": "2024-09-06T16:00:00.000Z",
+   "last_utc": "2025-09-26T08:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "NEIROUSDT": {
+   "settlements": 4466,
+   "first_utc": "2024-09-16T12:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "NEOUSDT": {
+   "settlements": 7253,
+   "first_utc": "2020-02-17T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "NOTUSDT": {
+   "settlements": 5203,
+   "first_utc": "2024-05-16T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "OCEANUSDT": {
+   "settlements": 5070,
+   "first_utc": "2020-11-02T16:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "OGNUSDT": {
+   "settlements": 6679,
+   "first_utc": "2021-04-01T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-03-12T01:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-03-14T12:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-03-12T01:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-03-14T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "OMGUSDT": {
+   "settlements": 5448,
+   "first_utc": "2020-07-01T00:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    2,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2021-11-11T14:00:00.000Z",
+     "from": 8,
+     "to": 2
+    },
+    {
+     "at_utc": "2021-11-12T08:00:00.000Z",
+     "from": 2,
+     "to": 8
+    }
+   ],
+   "observed_spacing_hours": [
+    2.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2021-11-11T16:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 2.0
+    },
+    {
+     "at_utc": "2021-11-12T08:00:00.000Z",
+     "from_hours": 2.0,
+     "to_hours": 8.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "OMUSDT": {
+   "settlements": 4623,
+   "first_utc": "2024-02-13T08:00:00.000Z",
+   "last_utc": "2026-02-23T08:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2024-02-13T16:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-02-13T13:00:00.000Z",
+     "from": 4,
+     "to": 1
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-02-13T13:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ONDOUSDT": {
+   "settlements": 5905,
+   "first_utc": "2024-01-20T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ONEUSDT": {
+   "settlements": 6294,
+   "first_utc": "2021-03-18T08:00:00.000Z",
+   "last_utc": "2026-09-30T23:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-09-18T01:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-09-22T12:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-09-25T01:00:00.000Z",
+     "from": 4,
+     "to": 1
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-09-18T01:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-09-22T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-09-25T01:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ONGUSDT": {
+   "settlements": 6645,
+   "first_utc": "2023-11-27T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-08-21T01:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-08-25T08:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-08-26T21:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-09-14T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-08-21T01:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-08-25T12:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-08-26T21:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-09-15T00:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 3,
+   "declared_vs_observed_disagree": true
+  },
+  "ONTUSDT": {
+   "settlements": 8574,
+   "first_utc": "2020-02-11T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-12-27T17:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-02T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-03-24T13:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-04-13T16:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-12-27T17:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-03T00:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-03-24T13:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-04-13T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 3,
+   "declared_vs_observed_disagree": true
+  },
+  "OPUSDT": {
+   "settlements": 4748,
+   "first_utc": "2022-06-01T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ORCAUSDT": {
+   "settlements": 4997,
+   "first_utc": "2024-12-06T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    2,
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-03-21T10:00:00.000Z",
+     "from": 4,
+     "to": 2
+    },
+    {
+     "at_utc": "2025-03-24T08:00:00.000Z",
+     "from": 2,
+     "to": 4
+    },
+    {
+     "at_utc": "2025-04-12T08:00:00.000Z",
+     "from": 4,
+     "to": 2
+    },
+    {
+     "at_utc": "2025-04-16T12:00:00.000Z",
+     "from": 2,
+     "to": 4
+    },
+    {
+     "at_utc": "2025-11-27T09:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-02T16:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-02-17T05:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-02-25T00:00:00.000Z",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "at_utc": "2026-04-26T09:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-05-06T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    2.0,
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-03-21T10:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 2.0
+    },
+    {
+     "at_utc": "2025-03-24T12:00:00.000Z",
+     "from_hours": 2.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2025-04-12T10:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 2.0
+    },
+    {
+     "at_utc": "2025-04-16T16:00:00.000Z",
+     "from_hours": 2.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2025-11-27T09:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-02T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-02-17T05:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-02-25T00:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-04-26T09:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-05-06T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ORDIUSDT": {
+   "settlements": 6349,
+   "first_utc": "2023-11-07T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "PENDLEUSDT": {
+   "settlements": 3490,
+   "first_utc": "2023-07-25T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "PENGUUSDT": {
+   "settlements": 3913,
+   "first_utc": "2024-12-17T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2024-12-17T20:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "PEOPLEUSDT": {
+   "settlements": 5227,
+   "first_utc": "2021-12-23T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "PERPUSDT": {
+   "settlements": 5295,
+   "first_utc": "2023-03-03T16:00:00.000Z",
+   "last_utc": "2025-11-21T08:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "PNUTUSDT": {
+   "settlements": 4129,
+   "first_utc": "2024-11-11T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "POLYXUSDT": {
+   "settlements": 6531,
+   "first_utc": "2023-10-24T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-10-25T04:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2025-12-31T05:00:00.000Z",
+     "from": 4,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-05T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-12-31T05:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-05T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "POPCATUSDT": {
+   "settlements": 4615,
+   "first_utc": "2024-08-22T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "PYTHUSDT": {
+   "settlements": 6259,
+   "first_utc": "2023-11-22T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "QTUMUSDT": {
+   "settlements": 7215,
+   "first_utc": "2020-03-01T00:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "RAREUSDT": {
+   "settlements": 4657,
+   "first_utc": "2024-08-15T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "REEFUSDT": {
+   "settlements": 5473,
+   "first_utc": "2021-02-22T08:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2024-10-16T08:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2024-10-16T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": true
+  },
+  "RENUSDT": {
+   "settlements": 5131,
+   "first_utc": "2020-10-13T08:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "RLCUSDT": {
+   "settlements": 6758,
+   "first_utc": "2020-07-31T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "RNDRUSDT": {
+   "settlements": 1678,
+   "first_utc": "2023-02-03T08:00:00.000Z",
+   "last_utc": "2024-08-15T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ROSEUSDT": {
+   "settlements": 5207,
+   "first_utc": "2021-12-30T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "RSRUSDT": {
+   "settlements": 6518,
+   "first_utc": "2020-10-19T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "RUNEUSDT": {
+   "settlements": 6653,
+   "first_utc": "2020-09-04T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "RVNUSDT": {
+   "settlements": 8357,
+   "first_utc": "2021-02-23T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-06-05T17:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2025-07-18T16:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-06-05T17:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2025-07-18T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "SAGAUSDT": {
+   "settlements": 5428,
+   "first_utc": "2024-04-09T00:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2024-04-09T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "SANDUSDT": {
+   "settlements": 6224,
+   "first_utc": "2021-01-25T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "SEIUSDT": {
+   "settlements": 3424,
+   "first_utc": "2023-08-16T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "SFPUSDT": {
+   "settlements": 6134,
+   "first_utc": "2021-02-24T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "SNXUSDT": {
+   "settlements": 6716,
+   "first_utc": "2020-08-14T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "SOLUSDT": {
+   "settlements": 6700,
+   "first_utc": "2020-09-13T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    2,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2022-11-09T20:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2022-11-10T04:00:00.000Z",
+     "from": 4,
+     "to": 2
+    },
+    {
+     "at_utc": "2022-11-18T16:00:00.000Z",
+     "from": 2,
+     "to": 8
+    }
+   ],
+   "observed_spacing_hours": [
+    2.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2022-11-09T20:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2022-11-10T06:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 2.0
+    },
+    {
+     "at_utc": "2022-11-18T16:00:00.000Z",
+     "from_hours": 2.0,
+     "to_hours": 8.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": true
+  },
+  "SPELLUSDT": {
+   "settlements": 4456,
+   "first_utc": "2022-09-06T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "SRMUSDT": {
+   "settlements": 4241,
+   "first_utc": "2020-09-04T16:00:00.000Z",
+   "last_utc": "2024-07-19T00:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "STGUSDT": {
+   "settlements": 4864,
+   "first_utc": "2022-08-25T16:00:00.000Z",
+   "last_utc": "2026-09-24T08:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-06-13T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-06-18T00:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-13T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-06-18T04:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 2,
+   "declared_vs_observed_disagree": true
+  },
+  "STMXUSDT": {
+   "settlements": 6519,
+   "first_utc": "2021-03-22T08:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    2,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-07-23T10:00:00.000Z",
+     "from": 8,
+     "to": 2
+    },
+    {
+     "at_utc": "2023-07-25T16:00:00.000Z",
+     "from": 2,
+     "to": 8
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    2.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-07-23T10:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 2.0
+    },
+    {
+     "at_utc": "2023-07-26T00:00:00.000Z",
+     "from_hours": 2.0,
+     "to_hours": 8.0
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "STORJUSDT": {
+   "settlements": 7368,
+   "first_utc": "2020-09-15T16:00:00.000Z",
+   "last_utc": "2026-08-26T08:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-12-28T01:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-04T12:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-12-28T01:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-04T12:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "STXUSDT": {
+   "settlements": 3953,
+   "first_utc": "2023-02-21T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "SUIUSDT": {
+   "settlements": 3739,
+   "first_utc": "2023-05-03T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "SUSDT": {
+   "settlements": 3734,
+   "first_utc": "2025-01-16T12:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "SUSHIUSDT": {
+   "settlements": 6653,
+   "first_utc": "2020-09-04T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "SWARMSUSDT": {
+   "settlements": 3787,
+   "first_utc": "2025-01-07T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "SXPUSDT": {
+   "settlements": 5890,
+   "first_utc": "2020-07-21T08:00:00.000Z",
+   "last_utc": "2025-12-05T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "TAOUSDT": {
+   "settlements": 5413,
+   "first_utc": "2024-04-11T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "THETAUSDT": {
+   "settlements": 6955,
+   "first_utc": "2020-05-26T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "TIAUSDT": {
+   "settlements": 6390,
+   "first_utc": "2023-10-31T20:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "TLMUSDT": {
+   "settlements": 4589,
+   "first_utc": "2023-03-01T00:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-03-02T01:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-03-03T04:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-03-02T01:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-03-03T08:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "TOMOUSDT": {
+   "settlements": 4210,
+   "first_utc": "2020-10-12T08:00:00.000Z",
+   "last_utc": "2024-08-15T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "TONUSDT": {
+   "settlements": 5064,
+   "first_utc": "2024-03-01T08:00:00.000Z",
+   "last_utc": "2026-06-23T08:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2024-03-01T16:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "TRBUSDT": {
+   "settlements": 9909,
+   "first_utc": "2020-09-03T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "TRUMPUSDT": {
+   "settlements": 3721,
+   "first_utc": "2025-01-18T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "TRXUSDT": {
+   "settlements": 7352,
+   "first_utc": "2020-01-15T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "TURBOUSDT": {
+   "settlements": 5119,
+   "first_utc": "2024-05-30T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "UMAUSDT": {
+   "settlements": 6676,
+   "first_utc": "2023-05-09T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2024-01-20T00:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2024-01-20T04:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "UNFIUSDT": {
+   "settlements": 6647,
+   "first_utc": "2021-02-01T00:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "UNIUSDT": {
+   "settlements": 6614,
+   "first_utc": "2020-09-17T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "USUALUSDT": {
+   "settlements": 3907,
+   "first_utc": "2024-12-18T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "UXLINKUSDT": {
+   "settlements": 2255,
+   "first_utc": "2024-09-15T16:00:00.000Z",
+   "last_utc": "2025-09-26T08:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "VANAUSDT": {
+   "settlements": 3919,
+   "first_utc": "2024-12-16T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "VETUSDT": {
+   "settlements": 7262,
+   "first_utc": "2020-02-14T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "VIDTUSDT": {
+   "settlements": 2227,
+   "first_utc": "2024-08-23T08:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    2,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2024-08-23T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    },
+    {
+     "at_utc": "2025-04-09T10:00:00.000Z",
+     "from": 4,
+     "to": 2
+    }
+   ],
+   "observed_spacing_hours": [
+    2.0,
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-04-09T10:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 2.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "VIRTUALUSDT": {
+   "settlements": 3955,
+   "first_utc": "2024-12-10T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "WAVESUSDT": {
+   "settlements": 5317,
+   "first_utc": "2020-08-12T08:00:00.000Z",
+   "last_utc": "2025-06-19T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "WIFUSDT": {
+   "settlements": 5917,
+   "first_utc": "2024-01-18T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "WLDUSDT": {
+   "settlements": 3493,
+   "first_utc": "2023-07-24T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "WOOUSDT": {
+   "settlements": 4912,
+   "first_utc": "2022-04-07T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "WUSDT": {
+   "settlements": 5461,
+   "first_utc": "2024-04-03T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "XAIUSDT": {
+   "settlements": 5971,
+   "first_utc": "2024-01-09T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "XLMUSDT": {
+   "settlements": 7339,
+   "first_utc": "2020-01-19T16:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "XMRUSDT": {
+   "settlements": 7302,
+   "first_utc": "2020-02-01T00:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "XRPUSDT": {
+   "settlements": 7379,
+   "first_utc": "2020-01-06T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "XTZUSDT": {
+   "settlements": 8643,
+   "first_utc": "2020-02-04T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-07-20T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2025-07-22T12:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-07-20T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2025-07-22T16:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "YFIIUSDT": {
+   "settlements": 1765,
+   "first_utc": "2020-09-03T08:00:00.000Z",
+   "last_utc": "2022-04-14T08:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "YFIUSDT": {
+   "settlements": 6665,
+   "first_utc": "2020-08-31T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "YGGUSDT": {
+   "settlements": 6722,
+   "first_utc": "2023-08-04T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    2,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2023-08-07T14:00:00.000Z",
+     "from": 8,
+     "to": 2
+    },
+    {
+     "at_utc": "2023-08-08T16:00:00.000Z",
+     "from": 2,
+     "to": 8
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from": 8,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    2.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2023-08-07T16:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 2.0
+    },
+    {
+     "at_utc": "2023-08-09T00:00:00.000Z",
+     "from_hours": 2.0,
+     "to_hours": 8.0
+    },
+    {
+     "at_utc": "2023-10-12T12:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 3,
+   "declared_vs_observed_disagree": true
+  },
+  "ZECUSDT": {
+   "settlements": 7292,
+   "first_utc": "2020-02-04T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ZENUSDT": {
+   "settlements": 6410,
+   "first_utc": "2020-11-24T08:00:00.000Z",
+   "last_utc": "2026-09-30T16:00:00.000Z",
+   "declared_values": [
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    8.0
+   ],
+   "observed_changes": [],
+   "observed_runs_shorter_than_min_run": 0,
+   "declared_vs_observed_disagree": false
+  },
+  "ZEREBROUSDT": {
+   "settlements": 3817,
+   "first_utc": "2025-01-02T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ZILUSDT": {
+   "settlements": 7778,
+   "first_utc": "2020-06-17T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2026-02-02T17:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-02-12T04:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-02-02T17:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-02-12T04:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ZROUSDT": {
+   "settlements": 4993,
+   "first_utc": "2024-06-20T16:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    4
+   ],
+   "declared_null": 0,
+   "declared_changes": [],
+   "observed_spacing_hours": [
+    4.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  },
+  "ZRXUSDT": {
+   "settlements": 7824,
+   "first_utc": "2020-06-24T08:00:00.000Z",
+   "last_utc": "2026-09-30T20:00:00.000Z",
+   "declared_values": [
+    1,
+    4,
+    8
+   ],
+   "declared_null": 0,
+   "declared_changes": [
+    {
+     "at_utc": "2025-12-30T09:00:00.000Z",
+     "from": 8,
+     "to": 1
+    },
+    {
+     "at_utc": "2026-01-06T20:00:00.000Z",
+     "from": 1,
+     "to": 4
+    }
+   ],
+   "observed_spacing_hours": [
+    1.0,
+    4.0,
+    8.0
+   ],
+   "observed_changes": [
+    {
+     "at_utc": "2025-12-30T09:00:00.000Z",
+     "from_hours": 8.0,
+     "to_hours": 1.0
+    },
+    {
+     "at_utc": "2026-01-06T20:00:00.000Z",
+     "from_hours": 1.0,
+     "to_hours": 4.0
+    },
+    {
+     "at_utc": "2026-06-24T12:00:00.000Z",
+     "from_hours": 4.0,
+     "to_hours": 4.0
+    }
+   ],
+   "observed_runs_shorter_than_min_run": 1,
+   "declared_vs_observed_disagree": true
+  }
+ }
+}
