@@ -134,6 +134,7 @@ def backfill_dataset(
     fetch: Fetcher,
     today: str,
     force: bool = False,
+    retries: int = 3,
     log: Logger = print,
 ) -> dict[str, Any]:
     raw_dir = data_dir / "raw" / "binance_vision" / "futures_um"
@@ -146,7 +147,9 @@ def backfill_dataset(
     label = f"{symbol} {dataset}" + (f" {interval}" if interval else "")
 
     for month in months:
-        res = download(monthly_file(symbol, dataset, interval, month), raw_dir, manifest, fetch, force=force)
+        res = download(
+            monthly_file(symbol, dataset, interval, month), raw_dir, manifest, fetch, retries=retries, force=force
+        )
         files.append(_result_dict(res))
         payloads: list[CsvPayload] = []
         if res.status == STATUS_OK and res.path is not None and res.sha256:
@@ -155,7 +158,7 @@ def backfill_dataset(
         elif res.status == STATUS_MISSING and month == today[:7]:
             missing_days: list[str] = []
             for daily in daily_fallback_files(symbol, dataset, interval, month, today):
-                dres = download(daily, raw_dir, manifest, fetch, force=force)
+                dres = download(daily, raw_dir, manifest, fetch, retries=retries, force=force)
                 files.append(_result_dict(dres))
                 if dres.status == STATUS_OK and dres.path is not None and dres.sha256:
                     payloads.append(read_zip_csv(dres.path))
@@ -215,6 +218,7 @@ def backfill_symbol(
     today: str,
     row: UniverseRow | None = None,
     force: bool = False,
+    retries: int = 3,
     log: Logger = print,
 ) -> dict[str, Any]:
     """Every dataset of one symbol; the month range is clipped per dataset to the universe row when given."""
@@ -249,6 +253,7 @@ def backfill_symbol(
                 fetch=fetch,
                 today=today,
                 force=force,
+                retries=retries,
                 log=log,
             )
         )
@@ -339,6 +344,7 @@ def run_backfill_many(
     universe: SymbolUniverse | None = None,
     workers: int = 1,
     force: bool = False,
+    retries: int = 3,
     log: Logger = print,
 ) -> dict[str, Any]:
     """Backfill a symbol set on ``workers`` threads: full reports in ``report_dir``, a summary in ``report_path``."""
@@ -367,6 +373,7 @@ def run_backfill_many(
                 today=today,
                 row=row,
                 force=force,
+                retries=retries,
                 log=locked_log,
             )
         except Exception as exc:  # one symbol's malformed file must not abort a multi-hour set run
@@ -402,6 +409,7 @@ def run_backfill_many(
         "datasets": [f"{d}:{iv}" if iv else str(d) for d, iv in datasets],
         "symbols": list(symbols),
         "workers": workers,
+        "retries": retries,
         "wall_s": round(time.monotonic() - started, 1),
         "symbols_with_data": sorted(per_symbol_hashes),
         "symbols_failed": {s["symbol"]: s["error"] for s in summaries if "error" in s},
@@ -447,6 +455,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--no-universe-clip", action="store_true", help="request every month for every symbol")
     parser.add_argument("--workers", type=int, default=1, help="symbols processed concurrently (threads)")
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=3,
+        help="download attempts per file (1 s, 2 s, 4 s … backoff on transport errors)",
+    )
     parser.add_argument("--today", default=None, help="UTC date YYYY-MM-DD (default: now); bounds the daily fallback")
     parser.add_argument("--offline-dir", type=Path, default=None, help="serve ZIPs from this directory, no network")
     parser.add_argument("--force", action="store_true", help="re-download even when the local copy verifies")
@@ -498,6 +512,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         universe=universe,
         workers=max(1, args.workers),
         force=args.force,
+        retries=max(1, args.retries),
     )
     return 0
 
