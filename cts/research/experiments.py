@@ -27,8 +27,10 @@ acceptance threshold both are recorded and both hold):
 * **E6** parameter fragility: plateau score (mean / max of the 27 grid Sharpes; the 3×3×3 grid is
   the whole radius-1 neighbourhood of the primary configuration) < 0.6, or any cliff (an
   adjacent-point drop larger than 30 % of the neighbourhood maximum); acceptance T7 needs > 0.8.
-* **E7** statistical significance: T1 (CI lower bound > 0), T2 (DSR p-value with the full registry
-  count), T10 (inverted signal must not look profitable), T11 (minimum backtest length ≤ actual).
+* **E7** statistical significance: T1 (CI lower bound > 0), T2 (DSR p-value with ``N`` = every
+  validation-reading trial of every family and ``V`` from the trials spanning the family's full
+  decision window, rules R1 and R2 of docs/BACKTEST_PROTOCOL.md §6), T10 (inverted signal must not
+  look profitable), T11 (minimum backtest length ≤ actual, with the same ``N``).
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ from cts.analytics.stratified import regime_slices
 from cts.backtest.harness import DEFAULT_WARMUP_BARS, MarketData, RunSpec, load_market_data, run_from_store
 from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, Splits
 from cts.config.loader import RiskLimits, StrategyConfig
+from cts.core.time import format_utc
 from cts.data.loader import SilverStore
 from cts.execution.sim import SimConfig
 from cts.strategies.catalog import load_strategy
@@ -77,6 +80,12 @@ BASELINES: Final[tuple[tuple[str, str, str], ...]] = (
 COST_RERUNS: Final[tuple[float, ...]] = (0.5, 2.0, 3.0)
 E0_TOLERANCE: Final[float] = 1e-4  # 0.01 % of the allocated capital
 TRIAL_PREFIX: Final[str] = "s4"
+#: Rule R1: ``N`` counts every validation-reading trial of every family (docs/BACKTEST_PROTOCOL.md §6).
+N_TRIALS_SCOPE: Final[str] = "validation_reading_trials_all_families"
+#: Rule R2: ``V`` from the validation-reading trials, across families, whose window is the full decision split …
+VARIANCE_SCOPE_FULL_WINDOW: Final[str] = "full_decision_window_validation_trials_all_families"
+#: … falling back to every validation-reading trial when fewer than two span the full window.
+VARIANCE_SCOPE_FALLBACK: Final[str] = "all_validation_reading_trials_all_families_fallback"
 
 
 class ExperimentError(RuntimeError):
@@ -465,6 +474,66 @@ def e6_plateau(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class DeflationInputs:
+    """``N`` and the Sharpes behind ``V`` for the deflated Sharpe ratio (rules R1 and R2, BACKTEST_PROTOCOL.md §6)."""
+
+    n_trials: int
+    n_trials_scope: str
+    variance_scope: str
+    variance_trial_ids: tuple[str, ...]
+    sharpes: tuple[float, ...]
+    family_count: int
+    decision_window_utc: Mapping[str, str]
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "n_trials": self.n_trials,
+            "n_trials_scope": self.n_trials_scope,
+            "variance_scope": self.variance_scope,
+            "variance_trial_ids": list(self.variance_trial_ids),
+            "variance_sharpes": len(self.sharpes),
+            "family_count": self.family_count,
+            "decision_window_utc": dict(self.decision_window_utc),
+        }
+
+
+def deflation_inputs(
+    registry: TrialRegistry, hypothesis_id: str, decision_window_utc: Mapping[str, str]
+) -> DeflationInputs:
+    """R1: ``N`` is every validation-reading trial of every family. R2: ``V`` is estimated from the
+    validation-reading trials, across families, whose ``notes.window_utc`` equals the family's full
+    decision window; when fewer than two qualify, from all validation-reading trials with a Sharpe."""
+    rows: list[tuple[str, float, bool]] = []
+    for row in registry.trials(reads_validation=True):
+        metrics = row.metrics
+        if metrics is None or metrics.get("sharpe_naive") is None:
+            continue
+        try:
+            sharpe = float(str(metrics["sharpe_naive"]))
+        except ValueError:
+            continue
+        if not math.isfinite(sharpe):
+            continue
+        window = row.notes.get("window_utc")
+        full = isinstance(window, Mapping) and {str(k): v for k, v in window.items()} == dict(decision_window_utc)
+        rows.append((row.trial_id, sharpe, full))
+    full_rows = [(tid, s) for tid, s, is_full in rows if is_full]
+    if len(full_rows) >= 2:
+        chosen, scope = full_rows, VARIANCE_SCOPE_FULL_WINDOW
+    else:
+        chosen, scope = [(tid, s) for tid, s, _ in rows], VARIANCE_SCOPE_FALLBACK
+    return DeflationInputs(
+        n_trials=registry.count_all(),
+        n_trials_scope=N_TRIALS_SCOPE,
+        variance_scope=scope,
+        variance_trial_ids=tuple(tid for tid, _ in chosen),
+        sharpes=tuple(s for _, s in chosen),
+        family_count=registry.count(hypothesis_id),
+        decision_window_utc=dict(decision_window_utc),
+    )
+
+
 def e7_significance(
     variant: str,
     a: RunAnalysis,
@@ -473,7 +542,8 @@ def e7_significance(
     hypothesis_id: str,
     thresholds: Thresholds,
     inverted: RunAnalysis | None,
-) -> tuple[ExperimentResult, DeflatedSharpe | None, float | None]:
+    decision_window_utc: Mapping[str, str],
+) -> tuple[ExperimentResult, DeflatedSharpe | None, float | None, DeflationInputs]:
     reasons: list[str] = []
     values: dict[str, object] = {}
     ci = a.sharpe_ci
@@ -485,8 +555,9 @@ def e7_significance(
         values["sharpe_ci_reported_from"] = ci.reported_from
         if not ci.lower > thresholds.sharpe_ci_lower_bound_gt:
             reasons.append(f"T1: CI lower bound {ci.lower:.3f} ≤ 0")
-    count = registry.count(hypothesis_id)
-    sharpes = registry.metric_values(hypothesis_id, "sharpe_naive")
+    deflation = deflation_inputs(registry, hypothesis_id, decision_window_utc)
+    count = deflation.n_trials
+    sharpes = list(deflation.sharpes)
     dsr: DeflatedSharpe | None = None
     try:
         var = trial_sharpe_variance(sharpes)
@@ -495,11 +566,15 @@ def e7_significance(
         )
         values["dsr"] = dsr.to_dict()
         if not dsr.passed:
-            reasons.append(f"T2: DSR p-value {dsr.p_value:.4f} ≥ {dsr.threshold:g} with {count} registered trials")
+            reasons.append(
+                f"T2: DSR p-value {dsr.p_value:.4f} ≥ {dsr.threshold:g} with N = {count} validation-reading trials "
+                f"of every family (V from {len(sharpes)} trials, {deflation.variance_scope})"
+            )
     except DsrError as exc:
         reasons.append(f"T2: DSR not computable ({exc})")
     values["registry_count"] = count
     values["registered_sharpes"] = len(sharpes)
+    values["deflation"] = deflation.to_dict()
     inverted_lower: float | None = None
     if inverted is None or inverted.sharpe_ci is None:
         values["inverted"] = None
@@ -533,6 +608,7 @@ def e7_significance(
         ),
         dsr,
         inverted_lower,
+        deflation,
     )
 
 
@@ -616,6 +692,11 @@ class Campaign:
                 raise ExperimentError(f"window override must lie inside the {self.config.split} split")
             return start, end
         return s.start_ms, s.end_ms
+
+    def decision_window_utc(self) -> dict[str, str]:
+        """The family's full decision split, written as the harness writes ``notes.window_utc`` (rule R2)."""
+        s = self.splits.get(self.config.split)
+        return {"start": format_utc(s.start_ms), "end": format_utc(s.end_ms)}
 
     def market_data(self) -> MarketData:
         if self._data is None:
@@ -838,13 +919,14 @@ class Campaign:
                 self.budget_check([req])
                 self.run(req)
                 inverted = self.analyze(req.label)
-            r7, dsr, inverted_lower = e7_significance(
+            r7, dsr, inverted_lower, deflation = e7_significance(
                 variant,
                 a,
                 registry=self.registry,
                 hypothesis_id=cfg.hypothesis_id,
                 thresholds=self.thresholds,
                 inverted=inverted,
+                decision_window_utc=self.decision_window_utc(),
             )
             self.results.append(r7)
             self.gate_inputs[variant] = GateInputs(
@@ -855,7 +937,7 @@ class Campaign:
                 sharpe_ci_upper=a.sharpe_ci.upper if a.sharpe_ci else float("nan"),
                 closed_trades=a.metrics.trades.closed_trades,
                 actual_hours=a.metrics.hours,
-                trial_count=self.registry.count(cfg.hypothesis_id),
+                trial_count=deflation.n_trials,
                 sharpe_by_multiplier={m: p.sharpe for m, p in points.items()},
                 baseline_sharpes={k: b.metrics.sharpe_naive for k, b in baselines.items()},
                 dsr_p_value=None if dsr is None else dsr.p_value,
@@ -873,6 +955,12 @@ class Campaign:
                     "survived_e1_to_e5": survived,
                     "cost": cost.to_dict(),
                     "first_kill": next((r.id for r in (r1, r2, r3, r4, r5, r6, r7) if r.killed), None),
+                    # rules R1 / R2 (BACKTEST_PROTOCOL.md §6): what N and V were computed from
+                    "n_trials_scope": deflation.n_trials_scope,
+                    "family_count": deflation.family_count,
+                    "variance_scope": deflation.variance_scope,
+                    "variance_trial_ids": list(deflation.variance_trial_ids),
+                    "decision_window_utc": dict(deflation.decision_window_utc),
                 },
             )
 
@@ -938,7 +1026,8 @@ class Campaign:
             f"{cfg.symbol} {cfg.interval}, warm-up {cfg.warmup_bars} bars, costs at 1× unless stated; "
             f"bootstrap {cfg.reps} replications, seed {cfg.seed}.",
             f"Registry: {self.registry.count(cfg.hypothesis_id)} validation-reading trials of {cfg.hypothesis_id} "
-            f"({len(self.executed)} executed in this campaign, {len(self.reused)} reused).",
+            f"({len(self.executed)} executed in this campaign, {len(self.reused)} reused); "
+            f"N for T2 = {self.registry.count_all()} validation-reading trials of every family (rule R1).",
             "",
             "## Decision per variant",
             "",
@@ -1035,16 +1124,21 @@ __all__ = [
     "BASELINES",
     "COST_RERUNS",
     "E0_TOLERANCE",
+    "N_TRIALS_SCOPE",
     "TRIAL_PREFIX",
+    "VARIANCE_SCOPE_FALLBACK",
+    "VARIANCE_SCOPE_FULL_WINDOW",
     "VARIANTS",
     "VARIANT_LABEL",
     "Campaign",
     "CampaignConfig",
     "CostSensitivity",
+    "DeflationInputs",
     "ExperimentError",
     "ExperimentResult",
     "PlateauResult",
     "RunRequest",
+    "deflation_inputs",
     "e0_sanity",
     "e1_frequency",
     "e2_costs",

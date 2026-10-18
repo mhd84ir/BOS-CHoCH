@@ -82,23 +82,42 @@ the silver files read), `git_sha` (`-dirty` when the tree had uncommitted change
 and notes. `artifacts/runs/<trial_id>/trial.json` mirrors the row; the registry is the record.
 
 Counting rule: a trial whose window intersects the validation split increments the count of its
-hypothesis family **whatever its purpose or status** (a crashed run read the data too). The
-deflated Sharpe ratio uses that count with no exclusions. When the family's pre-registered
-ceiling (150 for H1, read from HYPOTHESIS.md §8.1) is reached, the registry refuses the next
-validation-reading trial; continuing requires a new pre-registration.
+hypothesis family **whatever its purpose or status** (a crashed run read the data too), with no
+exclusions. When the family's pre-registered ceiling (150 for H1, read from HYPOTHESIS.md §8.1) is
+reached, the registry refuses the next validation-reading trial; continuing requires a new
+pre-registration. The deflated Sharpe ratio does **not** use the family's own count: its `N` is
+`count_all()`, the number of validation-reading trials of **every** family (rule R1, §6), so that
+opening a new family never lowers the multiple-testing penalty.
 
 The registry is bootstrapped with `config/preregistration.json` (the SHA-256 of the frozen
-hypothesis document, verified against the file on every import) and with
+hypothesis document, verified against the file on every import), with
 `config/historical_trials.json`: the eight runs that read validation data before the registry
 existed (purpose `probe`), recorded from their `trial.json` files so that the count is complete
-from the first run that ever read validation data. Automated tests exercise the harness on
-fixture data (including one committed month of validation data) against throwaway registries
-under `tmp`; they evaluate no configuration and record no number that could inform a selection,
-so they are not trials. The CLI default registry is `state/trials.db`; `--registry` overrides it.
+from the first run that ever read validation data, and with every `config/registered_trials_*.json`:
+the rows of finished campaigns, restored because a registry file lives in a worktree and dies with
+it. `config/registered_trials_h1.json` holds the 37 validation-reading H1 trials (the eight probes
+plus the 29 Stage 4 campaign runs, every field as exported to
+`docs/decisions/gate_c_evidence/registry_export.json`, metrics and `notes.window_utc` included); a
+fresh registry therefore starts at 37 and the import is idempotent (task E-36). Automated tests
+exercise the harness on fixture data (including one committed month of validation data) against
+throwaway registries under `tmp`; they evaluate no configuration and record no number that could
+inform a selection, so they are not trials. The CLI default registry is `state/trials.db`;
+`--registry` overrides it.
 
 Trial ids of the Stage 4 campaign are deterministic (`s4-<label>`), so re-running the campaign
 reuses completed trials instead of spending new ones; a crashed trial keeps its row and the
 retry gets a new id (`-r2`, …).
+
+**Test-split lock (plan E-10; E-38).** The loader and the harness refuse any window that
+intersects the test split unless `unlock_test` is set and the governing family's hypothesis
+document exists; `check_test_unlock(unlock_test, hypothesis_path, record_path=…)` takes that
+family's document and pre-registration record (defaults: H1's), and with `require_hash=True`
+(Stage 5) the document's SHA-256 must equal the recorded one. The test split is opened **once,
+program-wide** (HYPOTHESIS.md §6): the first unlock that passes writes
+`config/test_split_opened.json` with the family, the document and record hashes, the commit, the
+UTC time and the opening token (the trial id, declared by the harness for every read of the
+opening run), and while that marker exists every further unlock attempt by any family is refused.
+The marker is committed with the opening; it has never been written.
 
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
@@ -134,12 +153,25 @@ retry gets a new id (`-r2`, …).
   The Sharpe-difference interval versus a baseline resamples both series on the same indices.
   The max-drawdown distribution resamples hourly PnL in USD (additive under the fixed unit) and
   reports its 95th percentile as a fraction of the 2,000 USD capital (T9).
-* **Deflated Sharpe ratio** (Bailey & López de Prado). `N` = the registry's validation-reading
-  count of the family; `V` = the sample variance of the annualised Sharpes recorded for those
-  trials, converted to hourly units (`/ 8760`); skewness and non-excess kurtosis of the hourly
-  returns; `p = 1 − DSR`; threshold 0.05 when the final count is ≤ 100, 0.01 above (T2). The
-  minimum backtest length (years → hours) uses the same `N` and the observed annual Sharpe (T11);
-  it is infinite for a non-positive Sharpe.
+* **Deflated Sharpe ratio** (Bailey & López de Prado), with the program's two deflation rules:
+  * **R1 — the count never resets.** `N` = `count_all()`, the number of validation-reading trials in
+    the registry **across all hypothesis families**, with no exclusions, at the moment the gate is
+    evaluated (37 before any family after H1 runs). Opening a new family never lowers the penalty.
+  * **R2 — the variance comes from comparable trials.** `V` = the sample variance of the annualised
+    naive Sharpes of the validation-reading trials, across families, whose `notes.window_utc` equals
+    the family's **full decision window** (for H1 the validation split of `config/splits.json`),
+    converted to hourly units (`/ 8760`). Trials on shorter windows count in `N` but not in `V`: a
+    one-month Sharpe has a sampling standard error about 3.5 times that of a 16-month one and would
+    measure window length, not the dispersion of what was tried. When fewer than two full-window
+    trials exist, `V` falls back to all validation-reading trials with a recorded Sharpe.
+  * Skewness and non-excess kurtosis of the hourly returns; `p = 1 − DSR`; threshold 0.05 when `N`
+    is ≤ 100, 0.01 above (T2). The minimum backtest length (years → hours) uses the same `N` and the
+    observed annual Sharpe (T11); it is infinite for a non-positive Sharpe. The gate inputs and the
+    gate report record `n_trials_scope`, `variance_scope` and the trial ids behind `V`.
+  * **History.** The H1 Gate C evaluation (`docs/decisions/gate_c.md`) used the earlier rule — the
+    family's own count and all 37 Sharpes, the eight one-month probes included; it is not recomputed
+    here (its §3 already records the sensitivity with the 30 full-window Sharpes: p = 0.83 / 0.80,
+    T2 failing either way). R1 and R2 apply from the next family on.
 * **Stratification.** From the per-bar log: by the direction of the position held at the bar's
   close, by the regime label **in force at the previous close** (causal; the first bar uses its
   own label), by symbol and by strategy; stratum PnLs sum to the total PnL (asserted). T8 uses

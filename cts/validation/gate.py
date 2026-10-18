@@ -15,6 +15,11 @@ every required criterion to pass.
 The gate also refuses to run when the artifacts and the trial registry disagree (a run directory
 without a registry row, or more run directories than registered trials): an unregistered run
 would make the DSR count a lie (HYPOTHESIS.md §9).
+
+T2's trial count ``N`` is the number of validation-reading trials of **every** family and its
+variance ``V`` comes from the trials that span the family's full decision window (rules R1 and R2,
+docs/BACKTEST_PROTOCOL.md §6); the experiments supply both in :class:`GateInputs` and record the
+scopes and the trial ids behind ``V`` in the inputs' ``notes``, which the gate report carries over.
 """
 
 from __future__ import annotations
@@ -281,6 +286,7 @@ class GateResult:
     passed: bool
     criteria: tuple[CriterionResult, ...]
     trial_count: int
+    notes: Mapping[str, object] = field(default_factory=dict)  # the inputs' notes: deflation scopes, trial ids behind V
 
     @property
     def failing(self) -> tuple[CriterionResult, ...]:
@@ -299,6 +305,7 @@ class GateResult:
             "criteria": [c.to_dict() for c in self.criteria],
             "failing": [c.id for c in self.failing],
             "blocking": [c.id for c in self.blocking],
+            "notes": dict(self.notes),
         }
 
     def markdown(self) -> str:
@@ -340,7 +347,7 @@ def evaluate_gate(inputs: GateInputs, thresholds: Thresholds | None = None) -> G
         f"> {t.sharpe_ci_lower_bound_gt:g}",
         inputs.sharpe_ci_lower > t.sharpe_ci_lower_bound_gt,
     )
-    # T2 DSR p-value with the full registry count
+    # T2 DSR p-value with N = every validation-reading trial of every family (rule R1)
     p_thr = t.dsr_p_threshold(inputs.trial_count)
     if inputs.dsr_p_value is None:
         add("T2", "deflated Sharpe p-value", "–", f"< {p_thr:g} (count {inputs.trial_count})", None, NOT_EVALUATED)
@@ -349,7 +356,8 @@ def evaluate_gate(inputs: GateInputs, thresholds: Thresholds | None = None) -> G
             "T2",
             "deflated Sharpe p-value",
             f"{inputs.dsr_p_value:.4f}",
-            f"< {p_thr:g} (registry count {inputs.trial_count}, rule: ≤ 100 → 0.05, > 100 → 0.01)",
+            f"< {p_thr:g} (N = {inputs.trial_count} validation-reading trials of every family; "
+            "rule: ≤ 100 → 0.05, > 100 → 0.01)",
             inputs.dsr_p_value < p_thr,
         )
     # T3 PBO
@@ -503,7 +511,7 @@ def evaluate_gate(inputs: GateInputs, thresholds: Thresholds | None = None) -> G
     add("T13", "test split (opened once)", "–", "net Sharpe > 0 and above buy_hold and flat", None, DEFERRED)
 
     passed = all(c.status == "pass" for c in out if c.id in REQUIRED_AT_GATE_C)
-    return GateResult(inputs.variant, inputs.trial_id, passed, tuple(out), inputs.trial_count)
+    return GateResult(inputs.variant, inputs.trial_id, passed, tuple(out), inputs.trial_count, dict(inputs.notes))
 
 
 # --------------------------------------------------------------------------------------
@@ -546,7 +554,7 @@ def check_registry_consistency(
             incomplete.append(d.name)
     return ConsistencyReport(
         run_directories=len(run_dirs),
-        registered_trials=registry.count_all(),
+        registered_trials=registry.count_all(all_splits=True),
         registered_validation_trials=registry.count(hypothesis_id),
         orphan_runs=tuple(orphans),
         incomplete_runs=tuple(incomplete),

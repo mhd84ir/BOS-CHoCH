@@ -18,12 +18,14 @@ from cts.strategies.base import BaseStrategy
 from cts.validation.hypothesis_doc import HypothesisDocumentError, extract_preregistered_yaml, load_preregistered
 from cts.validation.registry import (
     DEFAULT_HISTORICAL_PATH,
+    DEFAULT_REGISTERED_TRIALS_H1_PATH,
     RegistryError,
     TrialBudgetExceededError,
     TrialRecord,
     TrialRegistry,
     bootstrap_registry,
     load_historical_trials,
+    registered_trial_files,
 )
 from tests.harness_helpers import make_spec, run_synthetic, synthetic_market
 from tests.synthetic import random_walk_bars
@@ -109,7 +111,8 @@ class TestCounting:
             assert reg.count("H1") == 3
             assert reg.count("H1", all_splits=True) == 4
             assert reg.count("H2") == 1 and reg.count("H3") == 0
-            assert reg.count_all() == 5
+            assert reg.count_all() == 4, "N for the DSR: validation-reading trials of every family (rule R1)"
+            assert reg.count_all(all_splits=True) == 5
             assert [t.trial_id for t in reg.trials("H1", reads_validation=True)] == ["v1", "v2", "v3"]
             assert [t.trial_id for t in reg.trials(purpose="probe")] == ["v3"]
             assert [t.trial_id for t in reg.trials(status="failed")] == ["v1"]
@@ -233,14 +236,75 @@ class TestPreregistrationAndHistory:
 
     def test_bootstrap_registry(self, tmp_path: Path) -> None:
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.preregistration("H1") is not None and reg.count("H1") == 8
+            assert reg.preregistration("H1") is not None and reg.count("H1") == 37 == reg.count_all()
             reg.register(_record("new"))
-            assert reg.count("H1") == 9
+            assert reg.count("H1") == 38
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count("H1") == 9, "bootstrapping again adds nothing"
+            assert reg.count("H1") == 38, "bootstrapping again adds nothing"
             out = reg.export_json(tmp_path / "export.json")
             payload = json.loads(out.read_text())
-            assert len(payload["trials"]) == 9 and payload["preregistration"][0]["hypothesis_id"] == "H1"
+            assert len(payload["trials"]) == 38 and payload["preregistration"][0]["hypothesis_id"] == "H1"
+        with bootstrap_registry(tmp_path / "probes-only.db", registered_trials_paths=[]) as reg:
+            assert reg.count("H1") == 8, "without the restored campaign rows only the probes are imported"
+
+
+class TestRestoredH1Trials:
+    """Task E-36 (docs/decisions/bos_choch_closure.md §5): the 37 validation-reading H1 trials, back from the export."""
+
+    EXPORT = Path(__file__).resolve().parent.parent / "docs" / "decisions" / "gate_c_evidence" / "registry_export.json"
+    VALIDATION_WINDOW = {"start": "2024-02-01T00:00:00.000Z", "end": "2025-05-31T23:59:59.999Z"}
+
+    def test_file_holds_the_37_exported_trials_with_their_hashes(self) -> None:
+        assert registered_trial_files() == [DEFAULT_REGISTERED_TRIALS_H1_PATH]
+        records = load_historical_trials(DEFAULT_REGISTERED_TRIALS_H1_PATH)
+        export = json.loads(self.EXPORT.read_text(encoding="utf-8"))
+        assert len(records) == 37 == len(export["trials"])
+        assert all(r.hypothesis_id == "H1" and r.reads_validation and r.status == "completed" for r in records)
+        by_id = {t["trial_id"]: t for t in export["trials"]}
+        hash_fields = ("config_hash", "risk_config_hash", "execution_config_hash", "data_manifest_hash", "git_sha")
+        for r in records:
+            exported = by_id[r.trial_id]
+            assert all(getattr(r, f) == exported[f] for f in hash_fields), r.trial_id
+            assert r.metrics_json == exported["metrics_json"] and r.notes_json == exported["notes_json"]
+            assert r.params_json == exported["params_json"] and r.created_utc == exported["created_utc"]
+            assert r.metrics is not None and "sharpe_naive" in r.metrics, "the E-19 statistics are kept"
+        purposes = {p: sum(1 for r in records if r.purpose == p) for p in {r.purpose for r in records}}
+        assert purposes == {"probe": 8, "sanity": 1, "research": 2, "baseline": 5, "cost_sensitivity": 21}
+        full = [r for r in records if r.notes.get("window_utc") == self.VALIDATION_WINDOW]
+        assert len(full) == 30, "30 trials span the whole validation split (rule R2 reads the window from the notes)"
+        assert {r.strategy for r in records} == {"bos_choch", "buy_hold", "flat", "tsm_12_1", "donchian_20_55"}
+        splits = Splits.load()
+        for r in records:
+            assert r.window_start_ms is not None and r.window_end_ms is not None
+            assert splits.overlapping(r.window_start_ms, r.window_end_ms) == ("validation",)
+
+    def test_probes_are_a_subset_and_the_import_is_idempotent(self, tmp_path: Path) -> None:
+        probes = load_historical_trials(DEFAULT_HISTORICAL_PATH)
+        restored = {r.trial_id: r for r in load_historical_trials(DEFAULT_REGISTERED_TRIALS_H1_PATH)}
+        assert {p.trial_id for p in probes} <= set(restored)
+        assert all(restored[p.trial_id] == p for p in probes), "identical rows: the double import cannot conflict"
+        with TrialRegistry(tmp_path / "t.db") as reg:
+            assert reg.import_historical(probes) == 8
+            assert reg.import_historical(restored.values()) == 29
+            assert reg.import_historical(restored.values()) == 0 and reg.count("H1") == 37 == reg.count_all()
+            assert reg.count("H1", all_splits=True) == 37 and reg.trials("H1", reads_validation=False) == []
+            sharpes = reg.metric_values("H1", "sharpe_naive")
+            assert len(sharpes) == 37 and all(abs(s) < 10 for s in sharpes)
+
+    def test_fresh_bootstrap_counts_37_and_refuses_a_tampered_record(self, tmp_path: Path) -> None:
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            assert reg.count_all() == 37 and reg.count("H1") == 37 and reg.count("H2") == 0
+            assert [t.trial_id for t in reg.trials("H1")][:3] == [
+                "historical-probe-buy-hold",
+                "historical-probe-leg_following",
+                "historical-probe-bos_entry_choch_exit",
+            ]
+        payload = json.loads(DEFAULT_REGISTERED_TRIALS_H1_PATH.read_text(encoding="utf-8"))
+        payload["trials"][10]["git_sha"] = "tampered"
+        tampered = tmp_path / "registered_trials_h1.json"
+        tampered.write_text(json.dumps(payload))
+        with pytest.raises(RegistryError, match="different content"):
+            bootstrap_registry(tmp_path / "t.db", registered_trials_paths=[tampered])
 
 
 class TestHypothesisDocument:

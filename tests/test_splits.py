@@ -1,27 +1,37 @@
 """Splits and the locked test partition (plan task E-10; docs/HYPOTHESIS.md §6).
 
 Tests named by the plan: loading the test split without the unlock raises; a hash mismatch raises
-(the Stage 5 rule, already implemented behind ``require_hash``).
+(the Stage 5 rule, already implemented behind ``require_hash``). Task E-38 adds the family-aware
+parameters of ``check_test_unlock`` and the program-wide single-opening marker.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import polars as pl
 import pytest
 
+from cts.backtest import splits as splits_module
+from cts.backtest.harness import Backtest, run_from_store
 from cts.backtest.splits import (
     DEFAULT_HYPOTHESIS_PATH,
     DEFAULT_PREREGISTRATION_PATH,
     DEFAULT_SPLITS_PATH,
     LockedTestSplitError,
+    OpeningRecord,
     Split,
     Splits,
     SplitsError,
     check_test_unlock,
+    current_opening_token,
+    declare_test_split_opening,
     hypothesis_sha256,
+    read_test_split_opening,
+    record_test_split_opening,
     recorded_hypothesis_sha256,
 )
 from cts.core.time import parse_utc
@@ -29,9 +39,13 @@ from cts.data.binance_vision import Dataset, read_zip_csv
 from cts.data.bronze import funding_to_bronze, klines_to_bronze
 from cts.data.loader import SilverStore
 from cts.data.silver import build_silver_funding, build_silver_klines, write_silver_by_month
+from cts.validation.registry import TrialRegistry
+from tests.harness_helpers import make_spec, synthetic_market
+from tests.synthetic import random_walk_bars
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "vision"
 ROOT = Path(__file__).resolve().parent.parent
+REPO_MARKER = ROOT / "config" / "test_split_opened.json"
 
 TRAIN = ("2020-02-01T00:00:00.000Z", "2024-01-31T23:59:59.999Z")
 VALIDATION = ("2024-02-01T00:00:00.000Z", "2025-05-31T23:59:59.999Z")
@@ -118,6 +132,130 @@ class TestUnlockRule:
         assert record["document"] == "docs/HYPOTHESIS.md" and record["hypothesis_family"] == "H1"
         assert hypothesis_sha256() == recorded_hypothesis_sha256() == record["sha256"]
 
+    def test_family_aware_unlock_with_another_document_and_record(self, tmp_path: Path) -> None:
+        """E-38: the governing family's document and record are parameters; the H1 defaults are unchanged."""
+        doc = tmp_path / "HYPOTHESIS_HX.md"
+        doc.write_text("# family HX\n", encoding="utf-8")
+        record = tmp_path / "preregistration_hx.json"
+        record.write_text(
+            json.dumps({"hypothesis_family": "HX", "document": doc.name, "sha256": hypothesis_sha256(doc)})
+        )
+        marker = tmp_path / "opened.json"
+        check_test_unlock(True, doc, require_hash=True, record_path=record, marker_path=marker, opening_token="hx-1")
+        opening = read_test_split_opening(marker)
+        assert opening is not None and opening.hypothesis_id == "HX" and opening.opening_token == "hx-1"
+        assert opening.document_sha256 == hypothesis_sha256(doc) == opening.record_sha256
+        # the H1 record does not vouch for the HX document
+        with pytest.raises(LockedTestSplitError, match="edited after registration"):
+            check_test_unlock(True, doc, require_hash=True, marker_path=tmp_path / "other.json", opening_token="x")
+        # an edited HX document is refused against the HX record
+        doc.write_text("# family HX, edited\n", encoding="utf-8")
+        with pytest.raises(LockedTestSplitError, match="edited after registration"):
+            check_test_unlock(
+                True, doc, require_hash=True, record_path=record, marker_path=tmp_path / "x.json", opening_token="hx-2"
+            )
+        assert not (tmp_path / "x.json").exists(), "a refused unlock writes no marker"
+
+
+class TestSingleOpening:
+    """E-38: the program-wide marker is written at the first unlock and refuses every later one."""
+
+    def test_first_unlock_writes_the_marker_and_later_attempts_are_refused(self, tmp_path: Path) -> None:
+        marker = tmp_path / "opened.json"
+        assert read_test_split_opening(marker) is None and current_opening_token() is None
+        with declare_test_split_opening("trial-1"):
+            assert current_opening_token() == "trial-1"
+            check_test_unlock(True, marker_path=marker)
+            check_test_unlock(True, marker_path=marker)  # the same opening may read again (bars, marks, funding)
+        assert current_opening_token() is None
+        opening = read_test_split_opening(marker)
+        assert opening is not None and opening.opening_token == "trial-1" and opening.hypothesis_id == "H1"
+        assert opening.document == "docs/HYPOTHESIS.md" and opening.document_sha256 == hypothesis_sha256()
+        assert opening.record_sha256 == recorded_hypothesis_sha256() and opening.commit not in ("", "unknown")
+        assert opening.opened_utc.endswith("Z") and "once" in opening.note
+        payload = json.loads(marker.read_text(encoding="utf-8"))
+        assert payload == opening.to_dict() and OpeningRecord.from_mapping(payload) == opening
+        # every later attempt without that token is refused, for any family, with or without a declared opening
+        with pytest.raises(LockedTestSplitError, match="opened once already"):
+            check_test_unlock(True, marker_path=marker)
+        with declare_test_split_opening("trial-2"), pytest.raises(LockedTestSplitError, match="trial trial-1"):
+            check_test_unlock(True, marker_path=marker)
+        with pytest.raises(LockedTestSplitError, match="opened once already"):
+            check_test_unlock(True, marker_path=marker, opening_token="trial-2")
+        with pytest.raises(LockedTestSplitError, match="opened once already"):
+            check_test_unlock(
+                True, tmp_path / "HYPOTHESIS_HX.md", record_path=tmp_path / "none.json", marker_path=marker
+            )
+        check_test_unlock(True, marker_path=marker, opening_token="trial-1")  # the recorded opening still passes
+        with pytest.raises(LockedTestSplitError, match="opened once already"):
+            record_test_split_opening(opening, marker)
+        with pytest.raises(LockedTestSplitError, match="locked"):
+            check_test_unlock(False, marker_path=marker, opening_token="trial-1")
+
+    def test_an_undeclared_unlock_locks_everything_afterwards(self, tmp_path: Path) -> None:
+        marker = tmp_path / "opened.json"
+        check_test_unlock(True, marker_path=marker)  # no token declared: a one-shot opening
+        opening = read_test_split_opening(marker)
+        assert opening is not None and opening.opening_token is None
+        with pytest.raises(LockedTestSplitError, match="opened once already"):
+            check_test_unlock(True, marker_path=marker)
+        with declare_test_split_opening("later"), pytest.raises(LockedTestSplitError, match="opened once already"):
+            check_test_unlock(True, marker_path=marker)
+
+    def test_default_marker_is_isolated_from_the_repository_and_unreadable_markers_lock(self, tmp_path: Path) -> None:
+        assert splits_module.DEFAULT_TEST_SPLIT_OPENED_PATH != REPO_MARKER, "tests/conftest.py redirects the marker"
+        assert not REPO_MARKER.exists(), "the test split has never been opened"
+        check_test_unlock(True, opening_token="default-path")
+        assert read_test_split_opening() is not None and not REPO_MARKER.exists()
+        bad = tmp_path / "bad.json"
+        bad.write_text("[]")
+        with pytest.raises(LockedTestSplitError, match="not a JSON object"):
+            check_test_unlock(True, marker_path=bad, opening_token="x")
+        bad.write_text("{not json")
+        with pytest.raises(LockedTestSplitError, match="unreadable"):
+            check_test_unlock(True, marker_path=bad, opening_token="x")
+        with pytest.raises(ValueError):
+            with declare_test_split_opening(""):
+                pass
+
+    def test_harness_run_is_the_opening_and_a_second_run_is_refused(self, tmp_path: Path) -> None:
+        test_start = parse_utc("2025-06-01")
+        bars = random_walk_bars(40, seed=1, start_ms=test_start, volume=Decimal("5000"))
+        spec = dataclasses.replace(
+            make_spec(bars, strategy="flat", variant="default", trial_id="opening-run"), unlock_test=True
+        )
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            bt = Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path / "a", registry=registry)
+            result = bt.run()
+            assert result.status == "completed" and registry.get("opening-run") is not None
+            opening = read_test_split_opening()
+            assert opening is not None and opening.opening_token == "opening-run" and opening.hypothesis_id == "H1"
+            second = dataclasses.replace(spec, trial_id="second-run")
+            other = Backtest(second, synthetic_market(bars), artifacts_dir=tmp_path / "b", registry=registry)
+            with pytest.raises(LockedTestSplitError, match="opened once already"):
+                other.run()
+            assert registry.get("second-run") is None and not other.out_dir.exists()
+            # the opening run itself can be replayed under its own id only through the registry's duplicate check
+            with pytest.raises(Exception, match="already registered"):
+                Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path / "c", registry=registry).run()
+
+    def test_run_from_store_declares_the_trial_id_as_the_opening(
+        self, test_period_store: SilverStore, tmp_path: Path
+    ) -> None:
+        store = SilverStore(test_period_store.data_dir, unlock_test=True)
+        bars = store_bars = None
+        with declare_test_split_opening("peek"):
+            store_bars = store.bars("BTCUSDT", "1h", parse_utc("2025-06-01"), parse_utc("2025-06-02T15:59:59.999Z"))
+        assert store_bars is not None and len(store_bars) == 38 and bars is None
+        opening = read_test_split_opening()
+        assert opening is not None and opening.opening_token == "peek"
+        # the store's reads inside run_from_store carry the trial id; here the marker already names another opening
+        spec = dataclasses.replace(
+            make_spec(store_bars, strategy="flat", variant="default", trial_id="from-store"), unlock_test=True
+        )
+        with TrialRegistry(tmp_path / "t.db") as registry, pytest.raises(LockedTestSplitError, match="trial peek"):
+            run_from_store(store, spec, artifacts_dir=tmp_path / "art", registry=registry)
+
 
 @pytest.fixture
 def test_period_store(tmp_path: Path) -> SilverStore:
@@ -167,12 +305,17 @@ class TestLoaderLock:
 
     def test_unlock_with_document_serves_the_test_split(self, test_period_store: SilverStore) -> None:
         unlocked = SilverStore(test_period_store.data_dir, unlock_test=True)
-        bars = unlocked.bars("BTCUSDT", "1h", self.JUNE_START, self.JUNE_END)
-        assert len(bars) == 38 and bars[0].open_time_ms == self.JUNE_START
-        assert (
-            len(unlocked.funding_schedule("BTCUSDT", parse_utc("2026-09-01"), parse_utc("2026-09-30T23:59:59.999Z")))
-            == 13
-        )
+        with declare_test_split_opening("one-opening"):  # two reads of the same declared opening (E-38)
+            bars = unlocked.bars("BTCUSDT", "1h", self.JUNE_START, self.JUNE_END)
+            assert len(bars) == 38 and bars[0].open_time_ms == self.JUNE_START
+            schedule = unlocked.funding_schedule(
+                "BTCUSDT", parse_utc("2026-09-01"), parse_utc("2026-09-30T23:59:59.999Z")
+            )
+            assert len(schedule) == 13
+        opening = read_test_split_opening()
+        assert opening is not None and opening.opening_token == "one-opening"
+        with pytest.raises(LockedTestSplitError, match="opened once already"):
+            unlocked.bars("BTCUSDT", "1h", self.JUNE_START, self.JUNE_END)
 
     def test_unlock_without_document_or_with_hash_mismatch_stays_locked(
         self, test_period_store: SilverStore, tmp_path: Path

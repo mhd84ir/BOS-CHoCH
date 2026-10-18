@@ -14,6 +14,7 @@ import polars as pl
 import pytest
 
 import scripts.backfill as backfill
+from cts.backtest.splits import declare_test_split_opening
 from cts.core.time import bars_between
 from cts.data.binance_vision import STATUS_MISSING, STATUS_OK, Dataset, LocalFetcher
 from cts.data.loader import DataIntegrityError, SilverStore, frame_to_bars
@@ -163,10 +164,11 @@ class TestLoader:
     def test_funding_schedule_is_read_from_data(self, backfilled: tuple[SilverStore, dict[str, Any]]) -> None:
         locked, _ = backfilled
         store = SilverStore(locked.data_dir, unlock_test=True)  # 2026-09 lies in the test split (see test_splits.py)
-        schedule = store.funding_schedule("BTCUSDT", 1_788_220_800_000, 1_790_899_199_999)
-        assert len(schedule) == 13 and schedule.settlements_ms[0] == 1_788_220_800_005
-        assert set(schedule.intervals_ms()) >= {14_400_000, 28_800_000}
-        assert store.funding("BTCUSDT", 1_788_220_800_000, 1_790_899_199_999, include_duplicates=True).height == 14
+        with declare_test_split_opening("test-loader-funding"):  # several reads of one declared opening (plan E-38)
+            schedule = store.funding_schedule("BTCUSDT", 1_788_220_800_000, 1_790_899_199_999)
+            assert len(schedule) == 13 and schedule.settlements_ms[0] == 1_788_220_800_005
+            assert set(schedule.intervals_ms()) >= {14_400_000, 28_800_000}
+            assert store.funding("BTCUSDT", 1_788_220_800_000, 1_790_899_199_999, include_duplicates=True).height == 14
 
     def test_frame_to_bars_rejects_nulls(self) -> None:
         df = pl.DataFrame(
