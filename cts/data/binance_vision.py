@@ -218,6 +218,7 @@ class KeepAliveFetcher:
         self.timeout_s = timeout_s
         self._factory = connection_factory or (lambda host: _https_connection(host, timeout_s))
         self._local = threading.local()
+        self._counter_lock = threading.Lock()
         self.requests = 0
         self.reconnects = 0
 
@@ -253,11 +254,13 @@ class KeepAliveFetcher:
                 body = resp.read()
             except (http.client.HTTPException, TimeoutError, OSError) as exc:
                 self._drop()
-                self.reconnects += 1
+                with self._counter_lock:
+                    self.reconnects += 1
                 if attempt == 2:
                     raise VisionError(f"cannot fetch {url}: {exc}") from exc
                 continue
-            self.requests += 1
+            with self._counter_lock:
+                self.requests += 1
             if resp.status == 404:
                 return None
             if resp.status != 200:

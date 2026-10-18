@@ -6,9 +6,10 @@ Usage (from the repository root)::
         --start 2020-01 --end 2026-09 --workers 8 --report-dir artifacts/backfill_1d --report artifacts/backfill_1d.json
     uv run python scripts/build_universe_screen.py --start 2020-02 --end 2025-05
 
-The rule is documented in :mod:`cts.data.universe_screen` and ``docs/DATA_NOTES.md`` §6; it is the
-E-42 data-selection screen, not a pre-registered parameter. Only daily bars up to the end month are
-read, so with the default window the test split is never touched.
+The rule is documented in :mod:`cts.data.universe_screen` and ``docs/DATA_NOTES.md`` §7; it is the
+E-42 data-selection screen, not a pre-registered parameter, perpetuals only, and its month-end lists
+are a backfill superset, not a causal trading universe (``causality`` in the document). Only daily
+bars up to the end month are read, so with the default window the test split is never touched.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from cts.data.binance_vision import utc_now_iso  # noqa: E402
 from cts.data.symbol_universe import DEFAULT_UNIVERSE_PATH, read_universe_csv  # noqa: E402
 from cts.data.universe_screen import (  # noqa: E402
     DEFAULT_SCREEN_PATH,
+    SCREEN_KINDS,
     ScreenParams,
     build_screen,
     rank_candidates,
@@ -56,7 +58,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         end_month=args.end,
     )
     universe = read_universe_csv(args.universe)
-    symbols = universe.symbols()
+    symbols = universe.symbols(kinds=SCREEN_KINDS)  # perpetuals only: settled histories are never candidates
     long, bars_read = symbol_measures(args.data_dir, symbols, params)
     ranked = rank_candidates(long, params)
     doc = build_screen(

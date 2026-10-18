@@ -16,6 +16,19 @@ data up to that day), and the union over months. Because a daily rule can pick a
 month-ends, the screen also keeps every symbol that was in the daily top ``top_n`` on *any* day of
 the window; ``union`` is the union of both.
 
+**Not causal, superset only.** The month-end list of month *M* ranks on the last day of *M* with a
+window that includes that day (right-closed), so ``months[M]`` is *not* the trading universe of
+*M* — nobody may use it as one. It is a superset for the backfill: a causal top-*n* on any day *d*
+(measure through *d* − 1) is contained in the screen's daily top-``top_n`` of day *d* − 1 with the
+same measure for ``n <= top_n``, and that daily pass feeds ``union``. The H3 trading universe must
+be rebuilt causally per day in the harness from the daily data; :func:`causal_daily_top` is that
+rule for tests and checks, and ``months_causal[M]`` (the ranking on the last day of *M* − 1) is the
+causal month view, available from the second month of the window.
+
+**Perpetuals only.** Settled histories (``kind = settled`` in the universe file) have no funding
+data and are archives of a contract's earlier life, so they are never candidates; the screen takes
+``kinds = (perpetual,)`` from the universe file.
+
 Only daily bars whose open time lies inside the window are read, so the screen never looks at the
 test split (``2025-06-01`` onwards) as long as the window ends in 2025-05; this module asserts it.
 Rows flagged ``duplicate`` are dropped (the retained copy stays); other flags are kept — a flagged
@@ -38,6 +51,12 @@ from cts.data.bronze import layer_dir
 
 DEFAULT_SCREEN_PATH: Final[Path] = Path(__file__).resolve().parents[2] / "config" / "universe_screen.json"
 SCREEN_RULE_ID: Final[str] = "E-42 volume screen v1 (data selection; not a pre-registered parameter)"
+SCREEN_KINDS: Final[tuple[str, ...]] = ("perpetual",)
+CAUSALITY_NOTE: Final[str] = (
+    "month-end lists use data through the month's last day (right-closed window): backfill superset only, never the "
+    "trading universe of that month; the H3 trading universe must be rebuilt causally per day in the harness from the "
+    "daily data (cts.data.universe_screen.causal_daily_top). months_causal[M] is the ranking on the last day of M-1."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,10 +205,26 @@ def rank_candidates(long: pl.DataFrame, params: ScreenParams) -> pl.DataFrame:
     return candidates.with_columns(pl.int_range(1, pl.len() + 1, dtype=pl.UInt32).over("day").alias("rank"))
 
 
+def causal_daily_top(ranked: pl.DataFrame, n: int) -> dict[dt.date, list[str]]:
+    """The causal daily universe rule: on day ``d`` the top ``n`` candidates by the measure **as of d − 1**.
+
+    ``ranked`` is :func:`rank_candidates`'s frame (one row per candidate and day, with ``rank``). Day ``d`` gets
+    the symbols ranked 1 … ``n`` on the previous calendar day; days whose previous day has no candidates (the
+    first day of the window, or a day without data) get no entry. This is the rule the harness has to apply
+    per day; the screen's ``union`` must contain every symbol it ever returns (tested).
+    """
+    out: dict[dt.date, list[str]] = {}
+    top = ranked.filter(pl.col("rank") <= n).sort(["day", "rank"])
+    for (day,), part in top.group_by("day", maintain_order=True):
+        assert isinstance(day, dt.date)
+        out[day + dt.timedelta(days=1)] = part["symbol"].to_list()
+    return out
+
+
 def build_screen(
     ranked: pl.DataFrame, params: ScreenParams, *, bars_read: Mapping[str, int], generated_utc: str, source: str
 ) -> dict[str, Any]:
-    """The JSON document: per-month top-N at month-end, candidate counts, daily extras, union."""
+    """The JSON document: per-month top-N at month-end, candidate counts, daily extras, union, causality note."""
     months: dict[str, list[dict[str, Any]]] = {}
     candidates_by_month: dict[str, int] = {}
     for month, last_day in _month_days(params.start_month, params.end_month):
@@ -205,6 +240,8 @@ def build_screen(
             }
             for r in top.iter_rows(named=True)
         ]
+    month_keys = list(months)
+    months_causal = {m: months[prev] for prev, m in zip(month_keys, month_keys[1:], strict=False)}
     union_month_end = sorted({e["symbol"] for rows in months.values() for e in rows})
     daily_top = ranked.filter(pl.col("rank") <= params.top_n)
     ever_daily = sorted(set(daily_top["symbol"].unique().to_list()))
@@ -220,17 +257,20 @@ def build_screen(
             "per symbol and day: median daily quote volume (USDT) over the trailing 30 calendar days with >= "
             f"{params.min_window_obs} daily bars in the window; candidate when >= {params.min_history_days} daily bars "
             f"exist up to that day and the median is > 0; per month the top {params.top_n} candidates on the "
-            "month's last day; "
+            "month's last day (right-closed: NOT the trading universe of that month, see 'causality'); "
             f"'daily_extra' = symbols in the daily top {params.top_n} on some day but never at a month-end; "
-            "union = month-end union + daily_extra. Data: Binance Vision klines/1d silver, duplicates dropped."
+            "union = month-end union + daily_extra. Perpetuals only (settled histories are never candidates). "
+            "Data: Binance Vision klines/1d silver, duplicates dropped."
         ),
+        "causality": CAUSALITY_NOTE,
         "generated_utc": generated_utc,
         "source": source,
-        "params": params.as_dict(),
+        "params": {**params.as_dict(), "kinds": list(SCREEN_KINDS)},
         "symbols_read": len(bars_read),
         "symbols_with_daily_bars": sum(1 for n in bars_read.values() if n),
         "candidates_by_month": candidates_by_month,
         "months": months,
+        "months_causal": months_causal,
         "union_month_end": union_month_end,
         "daily_extra": daily_extra,
         "first_day_in_daily_top": {s: first_seen[s] for s in sorted(first_seen)},
@@ -248,11 +288,14 @@ def read_screen(path: str | Path = DEFAULT_SCREEN_PATH) -> dict[str, Any]:
 
 
 __all__ = [
+    "CAUSALITY_NOTE",
     "DEFAULT_SCREEN_PATH",
+    "SCREEN_KINDS",
     "SCREEN_RULE_ID",
     "ScreenError",
     "ScreenParams",
     "build_screen",
+    "causal_daily_top",
     "daily_silver_paths",
     "load_daily_quote_volume",
     "rank_candidates",

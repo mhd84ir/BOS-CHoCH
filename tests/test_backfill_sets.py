@@ -67,7 +67,10 @@ class TestClipping:
         assert backfill.clip_months(months, eth, Dataset.KLINES) == ["2020-02"]
         assert backfill.clip_months(months, eth, Dataset.MARK_PRICE_KLINES) == ["2020-02"]
         assert backfill.clip_months(months, eth, Dataset.FUNDING_RATE) == ["2025-03"]
-        assert backfill.clip_months(months, uni.get("BTCUSDT"), Dataset.KLINES) == months[:-1]
+        assert backfill.clip_months(months, uni.get("BTCUSDT"), Dataset.KLINES) == months, (
+            "an active symbol is open-ended: the running month comes from daily files"
+        )
+        assert backfill.clip_months(months, uni.get("BTCUSDT"), Dataset.FUNDING_RATE) == months
         assert backfill.clip_months(months, None, Dataset.KLINES) == months
         rows, _ = build_universe({"XUSDT": {"2024-01": 1}}, {}, listing_date="2024-03-01", exchange_info=None)
         assert backfill.clip_months(months, rows[0], Dataset.FUNDING_RATE) == []

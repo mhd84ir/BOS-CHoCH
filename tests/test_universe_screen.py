@@ -16,9 +16,12 @@ from cts.data.binance_vision import Dataset
 from cts.data.silver import SILVER_KLINE_SCHEMA, write_silver_by_month
 from cts.data.symbol_universe import build_universe, write_universe_csv
 from cts.data.universe_screen import (
+    CAUSALITY_NOTE,
+    SCREEN_KINDS,
     ScreenError,
     ScreenParams,
     build_screen,
+    causal_daily_top,
     daily_silver_paths,
     load_daily_quote_volume,
     rank_candidates,
@@ -86,6 +89,8 @@ def data_dir(tmp_path: Path) -> Path:
     _write(data, _daily_silver("ENDEDUSDT", 0, [2000.0] * 90), "ENDEDUSDT")
     # DEADUSDT: 200 days of zero-volume placeholder bars (a delisted contract) → never a candidate
     _write(data, _daily_silver("DEADUSDT", 0, [0.0] * 200), "DEADUSDT")
+    # OLDUSDTSETTLED: a settled history with the largest volume of all → never a candidate (perpetuals only)
+    _write(data, _daily_silver("OLDUSDTSETTLED", 0, [99999.0] * 200), "OLDUSDTSETTLED")
     dup = _daily_silver("DUPUSDT", 0, [100.0] * 100)
     dup = pl.concat([dup, dup.head(1).with_columns(pl.lit("duplicate").alias("quality_flags"))])
     _write(data, dup, "DUPUSDT")
@@ -191,6 +196,25 @@ class TestScreen:
         assert [e["symbol"] for e in doc["months"]["2020-03"]] == ["BIGUSDT"]
         assert doc["daily_extra"] == ["SPIKEUSDT"] and doc["union"] == ["BIGUSDT", "SPIKEUSDT"]
 
+    def test_causal_daily_top_is_inside_the_union(self, data_dir: Path, params: ScreenParams) -> None:
+        """The screen is a superset: a causal top-n on day d (measure as of d − 1) ⊆ union for n <= top_n."""
+        long, bars_read = symbol_measures(data_dir, ["BIGUSDT", "MIDUSDT", "LATEUSDT", "ENDEDUSDT", "DUPUSDT"], params)
+        ranked = rank_candidates(long, params)
+        doc = build_screen(ranked, params, bars_read=bars_read, generated_utc="t", source="s")
+        causal = causal_daily_top(ranked, params.top_n)
+        assert causal, "the window has candidates"
+        assert dt.date(2020, 2, 1) not in causal, "no previous-day ranking for the first day of the window"
+        assert causal[dt.date(2020, 3, 1)] == [e["symbol"] for e in doc["months"]["2020-02"]], (
+            "day d uses the ranking of d − 1: 2020-03-01 sees the month-end list of February"
+        )
+        assert set().union(*causal.values()) <= set(doc["union"])
+        for n in (1, 2):
+            assert set().union(*causal_daily_top(ranked, n).values()) <= set(doc["union"])
+        assert "trading universe" in doc["causality"] and doc["causality"] == CAUSALITY_NOTE
+        assert list(doc["months_causal"]) == ["2020-03", "2020-04", "2020-05"], "available from the second month"
+        assert doc["months_causal"]["2020-03"] == doc["months"]["2020-02"]
+        assert doc["params"]["kinds"] == ["perpetual"] and SCREEN_KINDS == ("perpetual",)
+
     def test_no_data_at_all(self, tmp_path: Path, params: ScreenParams) -> None:
         with pytest.raises(ScreenError, match="no daily data"):
             symbol_measures(tmp_path, ["XUSDT"], params)
@@ -198,11 +222,15 @@ class TestScreen:
 
 def test_cli_writes_document(data_dir: Path, tmp_path: Path) -> None:
     rows, _ = build_universe(
-        {s: {"2020-01": 1} for s in ["BIGUSDT", "MIDUSDT", "LATEUSDT", "ENDEDUSDT", "DUPUSDT", "DEADUSDT"]},
+        {
+            s: {"2020-01": 1}
+            for s in ["BIGUSDT", "MIDUSDT", "LATEUSDT", "ENDEDUSDT", "DUPUSDT", "DEADUSDT", "OLDUSDTSETTLED"]
+        },
         {},
         listing_date="2020-07-01",
         exchange_info=None,
     )
+    assert {r.kind for r in rows} == {"perpetual", "settled"}
     universe = write_universe_csv(tmp_path / "universe.csv", rows, {"listing_date": "2020-07-01"})
     out = tmp_path / "screen.json"
     rc = screen_script.main(
@@ -225,6 +253,9 @@ def test_cli_writes_document(data_dir: Path, tmp_path: Path) -> None:
     doc = json.loads(out.read_text())
     assert doc["union"] == ["BIGUSDT", "ENDEDUSDT", "MIDUSDT"] and doc["rule_id"].startswith("E-42")
     assert "not a pre-registered parameter" in doc["rule_id"] and doc["params"]["window"] == ["2020-02", "2020-05"]
+    assert "OLDUSDTSETTLED" not in doc["union"] and doc["symbols_read"] == 6, "the settled row was never read"
+    assert all("OLDUSDTSETTLED" != e["symbol"] for rows in doc["months"].values() for e in rows)
+    assert doc["causality"] == CAUSALITY_NOTE and "NOT the trading universe" in doc["rule"]
 
 
 class TestCommittedScreen:
@@ -241,6 +272,7 @@ class TestCommittedScreen:
             "min_history_days": 60,
             "min_window_obs": 20,
             "window": ["2020-02", "2025-05"],
+            "kinds": ["perpetual"],
         }
         months = list(doc["months"])
         assert months[0] == "2020-02" and months[-1] == "2025-05" and len(months) == 64
@@ -251,6 +283,9 @@ class TestCommittedScreen:
         assert union == set(doc["union_month_end"]) | set(doc["daily_extra"]) and doc["union"] == sorted(union)
         assert set(doc["daily_extra"]).isdisjoint(doc["union_month_end"])
         assert all("BTCUSDT" in {e["symbol"] for e in rows} for rows in doc["months"].values())
+        assert doc["causality"] == CAUSALITY_NOTE and doc["params"]["kinds"] == ["perpetual"]
+        assert list(doc["months_causal"]) == months[1:] and doc["months_causal"]["2021-02"] == doc["months"]["2021-01"]
+        assert not any(s.endswith("SETTLED") for s in union), "settled histories are never in the screen"
 
     def test_depth_matches_the_proposal_burn_in_check(self) -> None:
         from cts.data.universe_screen import read_screen

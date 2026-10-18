@@ -111,7 +111,11 @@ def _result_dict(res: DownloadResult) -> dict[str, Any]:
 
 
 def clip_months(months: Sequence[str], row: UniverseRow | None, dataset: Dataset) -> list[str]:
-    """Months the listing has files for (klines/1h months stand in for every kline interval); all when no row."""
+    """Months the listing has files for (klines/1h months stand in for every kline interval); all when no row.
+
+    An ``active`` row is not clipped at its last listed month: the listing only knows months whose monthly file
+    exists, and the running month comes from the daily files (``fundingRate`` has none; its request is one 404).
+    """
     if row is None:
         return list(months)
     if dataset == Dataset.FUNDING_RATE:
@@ -120,6 +124,8 @@ def clip_months(months: Sequence[str], row: UniverseRow | None, dataset: Dataset
         first, last = row.klines_1h_first_month, row.klines_1h_last_month
     if first is None or last is None:
         return []
+    if row.is_active:
+        return [m for m in months if first <= m]
     return [m for m in months if first <= m <= last]
 
 
