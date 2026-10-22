@@ -370,15 +370,18 @@ bars after an instant changes nothing before it (`TestDeterminismAndLookAhead`).
 
 ### 9.6 Measured (2026-10-22, this Mac, Python 3.13, real train data)
 
-Integration trial `e43-integration-buy_hold-5sym-2021Q1` (`purpose = integration`,
-`hypothesis_id = H3-dev`, train-only, `reads_validation = false`): `buy_hold` on `ADAUSDT`,
+Integration trials `e43-integration-buy_hold-5sym-2021Q1` and `…-r2` (`purpose = integration`,
+`hypothesis_id = H3-dev`, train-only, `reads_validation = false`; `r2` is the record whose data
+hashes match the final backfill pass — a cached pass re-ingests the silver files with a new
+`ingested_utc` stamp and changes every hash, which is why the first row's hashes are stale; the two
+runs' equity, fills, per-bar, funding and decision files are byte-identical): `buy_hold` on `ADAUSDT`,
 `ATOMUSDT`, `AVAXUSDT`, `AXSUSDT`, `BTCUSDT`, window 2021-02-01 → 2021-04-01 with the default
 8,760-bar warm-up (`AXSUSDT` and `AVAXUSDT` clipped to their listings: 3,161 and 4,553 bars loaded
 against 10,176 for the others).
 
 | phase | measured |
 |---|---|
-| whole CLI run (`/usr/bin/time -l`: imports, registry bootstrap with the 37 H1 rows, hashing, loading, loop, artifacts) | 9.3 s wall, 7.9 s user, **269 MB** maximum resident set |
+| whole CLI run (`/usr/bin/time -l`: imports, registry bootstrap with the 37 H1 rows, hashing, loading, loop, artifacts) | 9.3 s wall, 7.9 s user, **269 MB** maximum resident set (`r2`: 8.1 s, 311 MB) |
 | `load_market_data_set` (5 symbols, 38,109 bars, 4,763 settlements, set hash over 15 silver datasets) | 1.3 s |
 | structure engines + loop + artifacts, 1,416 closes / 7,080 symbol-bars, 6,176 risk decisions, 86 fills | 3.8 s (`buy_hold`); 3.1 s with `bos_choch/leg_following` (114 fills) |
 | artifacts | 14 MB (12 MB of them `audit.jsonl` and `decisions.jsonl`: one decision per symbol and close under Phase-1 limits) |
