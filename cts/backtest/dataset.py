@@ -36,7 +36,7 @@ from __future__ import annotations
 import heapq
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Final
 
@@ -378,12 +378,12 @@ def load_market_data_set(
         raise HarnessError("a symbol set needs at least one symbol")
     step = interval_to_ms(interval)
     warm_start = start_ms - warmup_bars * step
-    set_hash, per_hash = data_set_manifest_hash(store, wanted, interval, warm_start, end_ms)
+    store.require_unlocked(warm_start, end_ms)  # the whole run window, before any file is hashed or read
     source = str(store.data_dir)
     if universe_source is None:
         universe_source = str(store.registry.source_path) if store.registry.source_path is not None else ""
 
-    data: dict[str, MarketData] = {}
+    loaded: dict[str, tuple[tuple[Bar, ...], dict[int, Bar], tuple[tuple[int, Decimal], ...]]] = {}
     quality: dict[str, SymbolQuality] = {}
     for symbol in wanted:
         record = store.registry.get(symbol)
@@ -416,7 +416,6 @@ def load_market_data_set(
                 request_end_ms=_hi,
                 placeholder_bars_dropped=dropped,
                 months_missing=months_missing,
-                data_manifest_hash=per_hash[_symbol],
                 note=note,
             )
 
@@ -457,7 +456,11 @@ def load_market_data_set(
         )
         if note:
             continue
-        data[symbol] = MarketData(
+        loaded[symbol] = (bars, mark_by_open, funding)
+    set_hash, per_hash = data_set_manifest_hash(store, wanted, interval, warm_start, end_ms)
+    quality = {s: replace(q, data_manifest_hash=per_hash[s]) for s, q in quality.items()}
+    data = {
+        symbol: MarketData(
             symbol=symbol,
             interval=interval,
             bars=bars,
@@ -466,6 +469,8 @@ def load_market_data_set(
             data_manifest_hash=per_hash[symbol],
             source=source,
         )
+        for symbol, (bars, mark_by_open, funding) in loaded.items()
+    }
     return MarketDataSet(
         symbols=wanted,
         interval=interval,

@@ -97,7 +97,7 @@ def test_symbol_without_bars_stays_in_the_set_and_unknown_symbols_raise(store: S
     assert ds.symbols == ("AAAUSDT", "NODATAUSDT") and ds.symbols_with_bars == ("AAAUSDT",)
     q = ds.quality["NODATAUSDT"]
     assert q.bars == 0 and q.note == "no bars in the listed window" and "NODATAUSDT" in ds.per_symbol_manifest_hash
-    assert q.months_missing["klines"] == ["2024-01"] or tuple(q.months_missing["klines"]) == ("2024-01",)
+    assert q.months_missing["klines"] == ("2024-01",)
     assert ds.quality_report()["symbols_without_bars"] == ["NODATAUSDT"]
     # a window entirely before a symbol's listing: summarised, not loaded
     late = load_market_data_set(store, ["BBBUSDT"], "1h", START_MS, START_MS + 10 * MS_PER_HOUR - 1, warmup_bars=0)
@@ -134,6 +134,12 @@ def test_test_split_lock_applies_to_every_symbol_of_a_set(tmp_path: Path) -> Non
         load_market_data_set(locked, ["AAAUSDT"], "1h", june - 5 * MS_PER_HOUR, june + 1, warmup_bars=0)
     fine = load_market_data_set(locked, ["AAAUSDT", "BBBUSDT"], "1h", START_MS, START_MS + 48 * MS_PER_HOUR - 1, 0)
     assert fine.symbols_with_bars == ("AAAUSDT", "BBBUSDT")
+    # every symbol delisted long before the split: nothing of the split could be read, the window is refused anyway
+    ended = write_registry(tmp_path / "e.csv", {"AAAUSDT": (START_MS, START_MS + 48 * MS_PER_HOUR)})
+    with pytest.raises(LockedTestSplitError):
+        load_market_data_set(
+            SilverStore(data_dir, registry=ended, splits=Splits.load()), ["AAAUSDT"], "1h", june, june + 1, 0
+        )
 
 
 def test_in_memory_set_validation_and_iteration() -> None:
