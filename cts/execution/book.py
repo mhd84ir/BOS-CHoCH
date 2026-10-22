@@ -65,6 +65,24 @@ class _Pos:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class SymbolTotals:
+    """What one symbol contributed to the book so far (symbol-set attribution, E-43)."""
+
+    symbol: str
+    quantity: Decimal
+    entry_price: Decimal
+    mark_price: Decimal | None
+    realized_usd: Decimal
+    fees_usd: Decimal
+    funding_usd: Decimal
+    unrealized_usd: Decimal
+
+    @property
+    def net_usd(self) -> Decimal:
+        return self.realized_usd + self.unrealized_usd - self.fees_usd - self.funding_usd
+
+
 class PortfolioState:
     def __init__(self, initial_equity_usd: Decimal) -> None:
         if not isinstance(initial_equity_usd, Decimal) or initial_equity_usd <= ZERO:
@@ -155,6 +173,26 @@ class PortfolioState:
         if p is None or p.quantity == ZERO or p.mark_price is None:
             return ZERO
         return abs(p.quantity) * p.mark_price
+
+    def symbol_totals(self, symbol: str) -> SymbolTotals:
+        """Realized, fees, funding and unrealized of one symbol (zeros for a symbol the book never saw)."""
+        p = self._pos.get(symbol)
+        if p is None:
+            return SymbolTotals(symbol, ZERO, ZERO, None, ZERO, ZERO, ZERO, ZERO)
+        return SymbolTotals(
+            symbol=symbol,
+            quantity=p.quantity,
+            entry_price=p.entry_price if p.quantity != ZERO else ZERO,
+            mark_price=p.mark_price,
+            realized_usd=p.realized_usd,
+            fees_usd=p.fees_usd,
+            funding_usd=p.funding_paid_usd,
+            unrealized_usd=p.unrealized(),
+        )
+
+    @property
+    def symbols_seen(self) -> tuple[str, ...]:
+        return tuple(sorted(self._pos))
 
     # ---- events -------------------------------------------------------------------------
 
@@ -283,4 +321,4 @@ class PortfolioState:
         self.assert_identity()
 
 
-__all__ = ["IDENTITY_TOLERANCE", "MONEY", "AccountingError", "PortfolioState", "quantize_money"]
+__all__ = ["IDENTITY_TOLERANCE", "MONEY", "AccountingError", "PortfolioState", "SymbolTotals", "quantize_money"]

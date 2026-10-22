@@ -118,58 +118,84 @@ class BacktestResult:
 
     def write(self, out_dir: Path) -> dict[str, object]:
         out_dir.mkdir(parents=True, exist_ok=True)
-        _write_csv(
-            out_dir / "equity.csv",
-            ("close_time_ms", "equity_usd", "cash_usd", "unrealized_usd", "realized_usd", "fees_usd", "funding_usd"),
-            (
-                (
-                    p.close_time_ms,
-                    dec_text(p.equity_usd),
-                    dec_text(p.cash_usd),
-                    dec_text(p.unrealized_usd),
-                    dec_text(p.realized_usd),
-                    dec_text(p.fees_usd),
-                    dec_text(p.funding_usd),
-                )
-                for p in self.equity
-            ),
+        write_event_files(
+            out_dir,
+            equity=self.equity,
+            per_bar=self.per_bar,
+            fills=self.fills,
+            decisions=self.decisions,
+            structure_events=self.structure_events,
+            funding=self.funding,
+            rejected_excess=self.rejected_excess,
+            liquidations=self.liquidations,
         )
-        _write_csv(
-            out_dir / "per_bar.csv",
-            (
-                "close_time_ms",
-                "symbol",
-                "strategy_id",
-                "regime",
-                "target_direction",
-                "position_quantity",
-                "equity_usd",
-                "close_usd",
-            ),
-            (
-                (
-                    r.close_time_ms,
-                    r.symbol,
-                    r.strategy_id,
-                    r.regime,
-                    r.target_direction,
-                    dec_text(r.position_quantity),
-                    dec_text(r.equity_usd),
-                    dec_text(r.close_usd),
-                )
-                for r in self.per_bar
-            ),
-        )
-        _write_jsonl(out_dir / "fills.jsonl", (fill_event_to_dict(f) for f in self.fills))
-        _write_jsonl(out_dir / "decisions.jsonl", (decision_to_dict(d) for d in self.decisions))
-        _write_jsonl(out_dir / "structure_events.jsonl", (structure_to_dict(s) for s in self.structure_events))
-        _write_jsonl(out_dir / "funding.jsonl", (funding_to_dict(f) for f in self.funding))
-        _write_jsonl(out_dir / "rejected_excess.jsonl", (excess_to_dict(e) for e in self.rejected_excess))
-        _write_jsonl(out_dir / "liquidations.jsonl", (liquidation_to_dict(e) for e in self.liquidations))
         metrics = self.compute_metrics()
         (out_dir / "metrics.json").write_text(_json(metrics) + "\n", encoding="utf-8")
         (out_dir / "config.json").write_text(_json(self.config) + "\n", encoding="utf-8")
         return metrics
+
+
+def write_event_files(
+    out_dir: Path,
+    *,
+    equity: Sequence[EquityPoint],
+    per_bar: Sequence[PerBarRow],
+    fills: Sequence[FillEvent],
+    decisions: Sequence[DecisionRecord],
+    structure_events: Sequence[StructureSignal],
+    funding: Sequence[FundingEvent],
+    rejected_excess: Sequence[RejectedExcess],
+    liquidations: Sequence[LiquidationEvent],
+) -> None:
+    """The deterministic event files shared by the single-symbol and the symbol-set results (same bytes)."""
+    write_csv(
+        out_dir / "equity.csv",
+        ("close_time_ms", "equity_usd", "cash_usd", "unrealized_usd", "realized_usd", "fees_usd", "funding_usd"),
+        (
+            (
+                p.close_time_ms,
+                dec_text(p.equity_usd),
+                dec_text(p.cash_usd),
+                dec_text(p.unrealized_usd),
+                dec_text(p.realized_usd),
+                dec_text(p.fees_usd),
+                dec_text(p.funding_usd),
+            )
+            for p in equity
+        ),
+    )
+    write_csv(
+        out_dir / "per_bar.csv",
+        (
+            "close_time_ms",
+            "symbol",
+            "strategy_id",
+            "regime",
+            "target_direction",
+            "position_quantity",
+            "equity_usd",
+            "close_usd",
+        ),
+        (
+            (
+                r.close_time_ms,
+                r.symbol,
+                r.strategy_id,
+                r.regime,
+                r.target_direction,
+                dec_text(r.position_quantity),
+                dec_text(r.equity_usd),
+                dec_text(r.close_usd),
+            )
+            for r in per_bar
+        ),
+    )
+    write_jsonl(out_dir / "fills.jsonl", (fill_event_to_dict(f) for f in fills))
+    write_jsonl(out_dir / "decisions.jsonl", (decision_to_dict(d) for d in decisions))
+    write_jsonl(out_dir / "structure_events.jsonl", (structure_to_dict(s) for s in structure_events))
+    write_jsonl(out_dir / "funding.jsonl", (funding_to_dict(f) for f in funding))
+    write_jsonl(out_dir / "rejected_excess.jsonl", (excess_to_dict(e) for e in rejected_excess))
+    write_jsonl(out_dir / "liquidations.jsonl", (liquidation_to_dict(e) for e in liquidations))
 
 
 # --------------------------------------------------------------------------------------
@@ -372,7 +398,7 @@ def _json_default(obj: object) -> object:
     raise TypeError(f"not JSON serialisable: {type(obj).__name__}")
 
 
-def _write_csv(path: Path, header: Sequence[str], rows: Iterable[Sequence[object]]) -> None:
+def write_csv(path: Path, header: Sequence[str], rows: Iterable[Sequence[object]]) -> None:
     with path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh, lineterminator="\n")
         writer.writerow(header)
@@ -380,7 +406,7 @@ def _write_csv(path: Path, header: Sequence[str], rows: Iterable[Sequence[object
             writer.writerow(row)
 
 
-def _write_jsonl(path: Path, records: Iterable[Mapping[str, object]]) -> None:
+def write_jsonl(path: Path, records: Iterable[Mapping[str, object]]) -> None:
     with path.open("w", encoding="utf-8") as fh:
         for rec in records:
             fh.write(json.dumps(rec, sort_keys=True, separators=(",", ":"), default=_json_default, allow_nan=False))
@@ -407,4 +433,7 @@ __all__ = [
     "compute_metrics",
     "dec_text",
     "read_jsonl",
+    "write_event_files",
+    "write_csv",
+    "write_jsonl",
 ]
