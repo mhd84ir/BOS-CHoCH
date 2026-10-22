@@ -367,3 +367,28 @@ bars after an instant changes nothing before it (`TestDeterminismAndLookAhead`).
   liquidation check, the halt-with-resume semantics on the portfolio.
 * **E-46** — portfolio turnover, per-leg and per-symbol attribution in the analytics, funding
   received versus paid, the rename history of the registry.
+
+### 9.6 Measured (2026-10-22, this Mac, Python 3.13, real train data)
+
+Integration trial `e43-integration-buy_hold-5sym-2021Q1` (`purpose = integration`,
+`hypothesis_id = H3-dev`, train-only, `reads_validation = false`): `buy_hold` on `ADAUSDT`,
+`ATOMUSDT`, `AVAXUSDT`, `AXSUSDT`, `BTCUSDT`, window 2021-02-01 → 2021-04-01 with the default
+8,760-bar warm-up (`AXSUSDT` and `AVAXUSDT` clipped to their listings: 3,161 and 4,553 bars loaded
+against 10,176 for the others).
+
+| phase | measured |
+|---|---|
+| whole CLI run (`/usr/bin/time -l`: imports, registry bootstrap with the 37 H1 rows, hashing, loading, loop, artifacts) | 9.3 s wall, 7.9 s user, **269 MB** maximum resident set |
+| `load_market_data_set` (5 symbols, 38,109 bars, 4,763 settlements, set hash over 15 silver datasets) | 1.3 s |
+| structure engines + loop + artifacts, 1,416 closes / 7,080 symbol-bars, 6,176 risk decisions, 86 fills | 3.8 s (`buy_hold`); 3.1 s with `bos_choch/leg_following` (114 fills) |
+| artifacts | 14 MB (12 MB of them `audit.jsonl` and `decisions.jsonl`: one decision per symbol and close under Phase-1 limits) |
+
+So the loop costs about 0.5 ms per symbol-bar plus about 0.4 ms per risk decision; a 237-symbol
+run over the 2021-02 → 2025-05 decision window (≈ 7.5 M symbol-bars) is on the order of an hour
+of loop time plus the per-symbol structure engines, not minutes — acceptable for E-44's
+development runs, and the first thing to measure again once the portfolio allocator replaces
+one decision per symbol and close. The Phase-1 limits (1,000 USD unit on 2,000 USD, 1× leverage,
+3 % daily loss, 15 % drawdown halt) are single-symbol sized: five buy-and-holds fill two of them,
+hit the daily-loss flatten repeatedly and the drawdown halt after a month, which is what the
+registered record shows (6,090 rejected decisions, 43 closed trades, `halted = true`); the
+portfolio limits are E-45's.
