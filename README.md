@@ -156,6 +156,15 @@ uv run python -m cts.backtest --strategy bos_choch --variant bos_entry_choch_exi
 Artifacts land under `artifacts/runs/<trial_id>/` (configuration with hashes, equity, per-bar
 log, fills, decisions, structure events, funding, metrics, risk audit).
 
+A **symbol set** (several `--symbol` values, or `--symbols-file config/universe_screen.json`) runs
+the same strategy on every symbol through one portfolio book and one equity curve
+(`docs/BACKTEST_PROTOCOL.md` §9; symbols absent from `config/symbol_registry.csv` get their listed
+window from `config/symbol_universe.csv`):
+
+```bash
+uv run python -m cts.backtest --strategy buy_hold --symbol ADAUSDT --symbol ATOMUSDT --symbol BTCUSDT --start 2021-02-01 --end 2021-04-01 --hypothesis-id H3-dev --purpose integration
+```
+
 ## The kill experiments and the gate
 
 ```bash
