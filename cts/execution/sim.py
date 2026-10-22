@@ -231,6 +231,27 @@ class LiquidationEvent:
     equity_after_usd: Decimal
 
 
+@dataclass(frozen=True, slots=True)
+class ForcedCloseEvent:
+    """A symbol's data ended (delisting, rename, trailing hole) while the venue still held something of it (E-43).
+
+    The position is closed at the close of the symbol's last traded bar at ``close × (1 ∓ slippage_multiplier × s)``
+    (clamped to the bar's range, taker fee), every order of the symbol still queued is cancelled, and the harness
+    writes an audit line. ``fill`` is ``None`` when the symbol was flat and only orders were cancelled.
+    """
+
+    ts_ms: int
+    symbol: str
+    reason: str
+    close_price: Decimal
+    slippage_multiplier: Decimal
+    position_quantity: Decimal
+    fill: Fill | None
+    slippage_clamped: bool
+    cancelled_orders: tuple[str, ...]
+    equity_after_usd: Decimal
+
+
 @dataclass(slots=True)
 class _Queued:
     order: ApprovedOrder
@@ -246,11 +267,13 @@ class SimStats:
     mark_missing: int = 0
     funding_events: int = 0
     liquidations: int = 0
+    forced_closes: int = 0
     capacity_limited: bool = False
     fills_log: list[FillEvent] = field(default_factory=list)
     excess_log: list[RejectedExcess] = field(default_factory=list)
     funding_log: list[FundingEvent] = field(default_factory=list)
     liquidation_log: list[LiquidationEvent] = field(default_factory=list)
+    forced_close_log: list[ForcedCloseEvent] = field(default_factory=list)
 
 
 class SimulatedExchange:
@@ -422,16 +445,23 @@ class SimulatedExchange:
         *,
         mark_known_at: MarkLookup,
         prev_bar: Bar | None,
+        allow_before_open: bool = False,
     ) -> list[FundingEvent]:
         """Apply every ``(settlement_ms, rate)`` lying inside the bar to the position open at that instant.
 
         The caller decides *when* inside the bar this runs (the harness applies settlements at the
         bar's open before that bar's fills); the notional is valued at the mark price known at the
         settlement instant (``mark_known_at``), else at ``prev_bar``'s close flagged ``mark_missing``.
+        With ``allow_before_open`` (the symbol-set harness, E-43) a settlement that fell inside a gap
+        of this symbol's bars — after ``prev_bar`` and before this bar's open — is accepted too: it is
+        due since the previous close and is charged on the position carried through the gap.
         """
         events: list[FundingEvent] = []
+        earliest = bar.open_time_ms
+        if allow_before_open:
+            earliest = prev_bar.close_time_ms + 1 if prev_bar is not None else 0
         for settlement_ms, rate in settlements:
-            if not (bar.open_time_ms <= settlement_ms <= bar.close_time_ms):
+            if not (earliest <= settlement_ms <= bar.close_time_ms):
                 raise SimulationError(f"settlement {settlement_ms} outside bar {bar.open_time_ms}..{bar.close_time_ms}")
             quantity = self._positions.get(bar.symbol, ZERO)
             if quantity == ZERO:
@@ -517,6 +547,108 @@ class SimulatedExchange:
             raise BankruptError(f"account bankrupt at {bar.close_time_ms}: equity {self.book.equity_usd}")
         return event
 
+    # ---- a symbol's data ends (E-43) -----------------------------------------------------
+
+    def cancel_symbol_orders(self, symbol: str, ts_ms: int, reason: str) -> tuple[str, ...]:
+        """Cancel every queued order of ``symbol`` (there is no later bar of it to fill them)."""
+        ids = tuple(q.order.client_order_id for q in self._queue if q.order.intent.symbol == symbol)
+        self._queue = deque(q for q in self._queue if q.order.intent.symbol != symbol)
+        for cid in ids:
+            self.oms.cancel(cid, ts_ms, reason)
+        return ids
+
+    def force_close(
+        self, bar: Bar, *, slippage_multiplier: Decimal = Decimal(2), reason: str = "data_ends"
+    ) -> ForcedCloseEvent | None:
+        """Close the symbol's position at the close of its last traded bar with ``slippage_multiplier × s`` slippage.
+
+        A venue event like a liquidation, not an order: the exchange settles the positions of a contract it
+        delists, and the harness has no later bar of the symbol to fill an exit at. The penalty slippage stands
+        for the thin last session. Queued orders of the symbol are cancelled first. Returns ``None`` when there
+        was nothing to close and nothing to cancel.
+        """
+        if slippage_multiplier < ZERO:
+            raise SimulationError("slippage_multiplier must be non-negative")
+        cancelled = self.cancel_symbol_orders(bar.symbol, bar.close_time_ms, f"symbol_ended:{reason}")
+        quantity = self._positions.get(bar.symbol, ZERO)
+        self._last_close[bar.symbol] = bar.close
+        self._last_ts = max(self._last_ts, bar.close_time_ms)
+        if quantity == ZERO:
+            if not cancelled:
+                return None
+            event = ForcedCloseEvent(
+                bar.close_time_ms,
+                bar.symbol,
+                reason,
+                bar.close,
+                slippage_multiplier,
+                ZERO,
+                None,
+                False,
+                cancelled,
+                self.book.equity_usd,
+            )
+            self.stats.forced_close_log.append(event)
+            return event
+        s = self.config.effective_slippage_rate * slippage_multiplier
+        side = "sell" if quantity > ZERO else "buy"
+        raw = bar.close * (ONE + s) if side == "buy" else bar.close * (ONE - s)
+        clamped = False
+        price = raw
+        if side == "buy" and raw > bar.high:
+            price, clamped = bar.high, True
+        elif side == "sell" and raw < bar.low:
+            price, clamped = bar.low, True
+        if not (bar.low <= price <= bar.high):
+            raise SimulationError(f"forced close of {bar.symbol}: price {price} outside [{bar.low}, {bar.high}]")
+        notional = abs(quantity) * price
+        fill = Fill(
+            client_order_id=f"end-{bar.close_time_ms}-{bar.symbol}",
+            fill_time_ms=bar.close_time_ms,
+            symbol=bar.symbol,
+            side=side,
+            price=price,
+            quantity=abs(quantity),
+            fee_usd=quantize_money(notional * self.config.effective_taker_fee_rate),
+            is_maker=False,
+            is_liquidation=False,
+        )
+        self._book_fill(fill)
+        self.stats.fills += 1
+        self.stats.forced_closes += 1
+        if clamped:
+            self.stats.clamped_fills += 1
+        self.stats.fills_log.append(
+            FillEvent(
+                fill=fill,
+                decision_time_ms=bar.close_time_ms,
+                bar_open_time_ms=bar.open_time_ms,
+                requested_notional_usd=notional,
+                filled_notional_usd=notional,
+                slippage_clamped=clamped,
+                reduce_only=True,
+                strategy_id="forced_close",
+                bar_open_price=bar.open,
+                slippage_usd=quantize_money(abs(price - bar.close) * abs(quantity)),
+            )
+        )
+        event = ForcedCloseEvent(
+            bar.close_time_ms,
+            bar.symbol,
+            reason,
+            bar.close,
+            slippage_multiplier,
+            quantity,
+            fill,
+            clamped,
+            cancelled,
+            self.book.equity_usd,
+        )
+        self.stats.forced_close_log.append(event)
+        if self.book.equity_usd <= ZERO:
+            raise BankruptError(f"account bankrupt at {bar.close_time_ms}: equity {self.book.equity_usd}")
+        return event
+
     # ---- end of data ---------------------------------------------------------------------
 
     def end_of_data(self, ts_ms: int) -> tuple[str, ...]:
@@ -532,6 +664,7 @@ __all__ = [
     "DEFAULT_EXECUTION_CONFIG_PATH",
     "BankruptError",
     "FillEvent",
+    "ForcedCloseEvent",
     "FundingEvent",
     "LiquidationEvent",
     "MarkLookup",

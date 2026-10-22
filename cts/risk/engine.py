@@ -40,7 +40,7 @@ from __future__ import annotations
 import hashlib
 import math
 from collections import deque
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Final, Protocol
@@ -228,17 +228,43 @@ class RiskEngine:
     # ---- per-bar state update ---------------------------------------------------------
 
     def on_bar(self, book: PortfolioView, market: MarketState) -> RiskActions:
-        bar = market.bar
-        last = self._last_bar_close_ms.get(bar.symbol)
-        if last is not None and bar.close_time_ms <= last:
-            raise ValueError(f"bars of {bar.symbol} must arrive in order ({bar.close_time_ms} after {last})")
-        self._last_bar_close_ms[bar.symbol] = bar.close_time_ms
+        return self._on_close(book, market.now_ms, (market.bar,))
+
+    def on_close(self, book: PortfolioView, now_ms: int, bars: Sequence[Bar]) -> RiskActions:
+        """The per-close update of a symbol set (task E-43): once per close on the portfolio equity.
+
+        ``bars`` are the bars of every symbol that closed at this instant (one per symbol, all with the same
+        ``close_time_ms``, at or before ``now_ms``); the UTC-day roll, the peaks, the daily-loss and drawdown
+        checks run **once** on ``book.equity_usd``, then the realized-volatility state of every bar's symbol
+        is updated and a halved cap is reported for each symbol whose limit is active. With one bar this is
+        exactly :meth:`on_bar` (same state transitions, same audit line).
+        """
+        if not bars:
+            raise ValueError("on_close needs at least one bar")
+        ordered = tuple(sorted(bars, key=lambda b: b.symbol))
+        symbols = [b.symbol for b in ordered]
+        if len(set(symbols)) != len(symbols):
+            raise ValueError("on_close takes at most one bar per symbol")
+        closes = {b.close_time_ms for b in ordered}
+        if len(closes) != 1:
+            raise ValueError("every bar of a close must have the same close_time_ms")
+        if now_ms < ordered[0].close_time_ms:
+            raise ValueError("now_ms cannot precede the close of the decision bars")
+        return self._on_close(book, now_ms, ordered)
+
+    def _on_close(self, book: PortfolioView, now_ms: int, bars: tuple[Bar, ...]) -> RiskActions:
+        for bar in bars:
+            last = self._last_bar_close_ms.get(bar.symbol)
+            if last is not None and bar.close_time_ms <= last:
+                raise ValueError(f"bars of {bar.symbol} must arrive in order ({bar.close_time_ms} after {last})")
+            self._last_bar_close_ms[bar.symbol] = bar.close_time_ms
+        close_ms = bars[0].close_time_ms
         equity = book.equity_usd
         reasons: list[str] = []
         flatten = False
 
         # UTC day roll: start-of-day equity is the equity at the end of the previous day
-        day = day_of(bar.close_time_ms)
+        day = day_of(close_ms)
         if day != self._day:
             if self._day is not None and self._sod_equity is not None and self._last_equity is not None:
                 self._loss_streak = self._loss_streak + 1 if self._last_equity < self._sod_equity else 0
@@ -262,7 +288,7 @@ class RiskEngine:
         # resumable halt: at the first bar close at or after halt_until the engine resumes and the reference
         # peak is reset to the equity at that close (otherwise it would re-halt at once); nothing else is reset
         if self._halted and not self._stopped and self._halt_until_ms is not None:
-            if bar.close_time_ms >= self._halt_until_ms:
+            if close_ms >= self._halt_until_ms:
                 resume = {
                     "halt_reason": self._halt_reason,
                     "halt_until_ms": self._halt_until_ms,
@@ -289,7 +315,7 @@ class RiskEngine:
                 self._halt_reason = f"drawdown_halt:{drawdown:.4f}"
                 self._halts += 1
                 cooldown = self.policy.drawdown_halt_cooldown_ms
-                self._halt_until_ms = None if cooldown is None else bar.close_time_ms + cooldown
+                self._halt_until_ms = None if cooldown is None else close_ms + cooldown
                 reasons.append(self._halt_reason)
                 flatten = True
 
@@ -301,12 +327,13 @@ class RiskEngine:
                 reasons.append(f"daily_loss_limit:{daily:.4f}")
                 flatten = True
 
-        # abnormal volatility: trailing realized vol over its (causal) baseline
-        self._update_volatility(bar)
+        # abnormal volatility: trailing realized vol over its (causal) baseline, per symbol
         caps: dict[str, Decimal] = {}
-        if self._vol_active.get(bar.symbol, False):
-            caps[bar.symbol] = self.position_cap_usd(bar.symbol)
-            reasons.append(f"abnormal_volatility:{self._vol_multiple.get(bar.symbol) or 0:.3f}")
+        for bar in bars:
+            self._update_volatility(bar)
+            if self._vol_active.get(bar.symbol, False):
+                caps[bar.symbol] = self.position_cap_usd(bar.symbol)
+                reasons.append(f"abnormal_volatility:{self._vol_multiple.get(bar.symbol) or 0:.3f}")
 
         self._last_equity = equity
         actions = RiskActions(
@@ -321,15 +348,19 @@ class RiskEngine:
         if self.audit is not None and reasons:
             record: dict[str, object] = {
                 "kind": "risk_action",
-                "ts_ms": market.now_ms,
+                "ts_ms": now_ms,
                 "session_id": self.session_id,
                 "git_sha": self.git_sha,
-                "symbol": bar.symbol,
                 "flatten_all": flatten,
                 "position_cap_usd": {k: str(v) for k, v in caps.items()},
                 "reasons": list(reasons),
-                "state": self._state_snapshot(book, bar.symbol),
             }
+            if len(bars) == 1:
+                record["symbol"] = bars[0].symbol
+                record["state"] = self._state_snapshot(book, bars[0].symbol)
+            else:
+                record["symbols"] = [b.symbol for b in bars]
+                record["state"] = self._set_snapshot(book, [b.symbol for b in bars])
             if resume is not None:
                 record["resume"] = resume
             self.audit.append(record)
@@ -532,6 +563,38 @@ class RiskEngine:
             "vol_limit_active": self._vol_active.get(symbol, False),
             "vol_limit_warm": self.vol_limit_warm(symbol),
             "position_cap_usd": str(self.position_cap_usd(symbol)),
+        }
+
+    def _set_snapshot(self, book: PortfolioView, symbols: Sequence[str]) -> dict[str, object]:
+        """The portfolio-level fields once, the per-symbol volatility fields keyed by symbol (symbol-set runs)."""
+        peak = self._peak_equity
+        all_time = self._all_time_peak
+        equity = book.equity_usd
+        return {
+            "equity_usd": str(equity),
+            "start_of_day_equity_usd": None if self._sod_equity is None else str(self._sod_equity),
+            "peak_equity_usd": None if peak is None else str(peak),
+            "drawdown": None if peak is None or peak <= ZERO else str((peak - equity) / peak),
+            "all_time_peak_equity_usd": None if all_time is None else str(all_time),
+            "all_time_drawdown": None if all_time is None or all_time <= ZERO else str((all_time - equity) / all_time),
+            "gross_notional_usd": str(book.gross_notional_usd()),
+            "halted": self._halted,
+            "halt_until_ms": self._halt_until_ms,
+            "stopped": self._stopped,
+            "halts": self._halts,
+            "resumes": self._resumes,
+            "daily_loss_breached": self._daily_loss_breached,
+            "loss_streak": self._loss_streak,
+            "per_symbol": {
+                s: {
+                    "position_quantity": str(book.position(s).quantity),
+                    "vol_multiple": self._vol_multiple.get(s),
+                    "vol_limit_active": self._vol_active.get(s, False),
+                    "vol_limit_warm": self.vol_limit_warm(s),
+                    "position_cap_usd": str(self.position_cap_usd(s)),
+                }
+                for s in symbols
+            },
         }
 
     def _audit_decision(
