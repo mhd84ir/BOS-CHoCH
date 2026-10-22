@@ -1,0 +1,149 @@
+"""The CLI on a symbol set (E-43): an offline two-symbol store built from the committed Vision ZIPs."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+import scripts.backfill as backfill
+from cts.backtest import __main__ as cli
+from cts.backtest.portfolio import SET_RESULT_FILES
+from cts.backtest.result import read_jsonl
+from cts.data.binance_vision import Dataset, LocalFetcher, sha256_hex
+from cts.validation.registry import TrialRegistry
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "vision"
+SYMBOLS = ("BTCUSDT", "ETHUSDT")
+
+
+def _mirror(tmp_path: Path) -> Path:
+    """The 2025-03 BTCUSDT samples (klines with the planted anomalies, mark klines, funding) under both symbols."""
+    mirror = tmp_path / "mirror"
+    (mirror / "markPriceKlines").mkdir(parents=True)
+    for symbol in SYMBOLS:
+        for name in ("BTCUSDT-1h-2025-03.zip", "BTCUSDT-fundingRate-2025-03.zip"):
+            new = name.replace("BTCUSDT", symbol)
+            shutil.copy(FIXTURES / name, mirror / new)
+            (mirror / f"{new}.CHECKSUM").write_text(f"{sha256_hex((FIXTURES / name).read_bytes())}  {new}\n")
+        mark = "BTCUSDT-1h-2025-03.zip"
+        new = mark.replace("BTCUSDT", symbol)
+        shutil.copy(FIXTURES / "markPriceKlines" / mark, mirror / "markPriceKlines" / new)
+        digest = sha256_hex((FIXTURES / "markPriceKlines" / mark).read_bytes())
+        (mirror / "markPriceKlines" / f"{new}.CHECKSUM").write_text(f"{digest}  {new}\n")
+    return mirror
+
+
+@pytest.fixture(scope="module")
+def offline_set(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("set")
+    backfill.run_backfill_many(
+        symbols=list(SYMBOLS),
+        months=["2025-03"],
+        datasets=[(Dataset.KLINES, "1h"), (Dataset.MARK_PRICE_KLINES, "1h"), (Dataset.FUNDING_RATE, None)],
+        data_dir=root / "data",
+        state_dir=root / "state",
+        today="2026-10-15",
+        fetch=LocalFetcher(_mirror(root)),
+        report_path=root / "set.json",
+        report_dir=root / "reports",
+        universe=None,
+        workers=2,
+        log=lambda _msg: None,
+    )
+    return root / "data"
+
+
+def _args(data_dir: Path, artifacts: Path) -> list[str]:
+    """One month of (validation) data against a throwaway registry next to the artifacts (never state/trials.db)."""
+    return [
+        "--start",
+        "2025-03-01",
+        "--end",
+        "2025-03-31T23:59:59.999Z",
+        "--warmup-bars",
+        "0",
+        "--data-dir",
+        str(data_dir),
+        "--artifacts-dir",
+        str(artifacts),
+        "--registry",
+        str(artifacts / "trials.db"),
+        "--quiet",
+    ]
+
+
+def test_two_symbols_run_the_set_harness(offline_set: Path, tmp_path: Path) -> None:
+    rc = cli.main(
+        [
+            "--strategy",
+            "buy_hold",
+            "--symbol",
+            "ETHUSDT",
+            "--symbol",
+            "BTCUSDT",
+            "--trial-id",
+            "set-cli",
+            *_args(offline_set, tmp_path),
+        ]
+    )
+    assert rc == 0
+    out = tmp_path / "runs" / "set-cli"
+    for name in SET_RESULT_FILES:
+        assert (out / name).is_file(), name
+    metrics = json.loads((out / "metrics.json").read_text())
+    assert metrics["run_kind"] == "symbol_set" and metrics["symbols"] == ["BTCUSDT", "ETHUSDT"]
+    assert metrics["closes"] == 742 and metrics["symbol_bars"] == 2 * 742 and metrics["status"] == "completed"
+    assert metrics["per_symbol"]["BTCUSDT"]["fills"] >= 1 and metrics["per_symbol"]["ETHUSDT"]["fills"] >= 1
+    assert metrics["forced_closes"] == 0 and metrics["mark_missing"] == 0
+    trial = json.loads((out / "trial.json").read_text())
+    assert trial["symbol"] == "BTCUSDT+ETHUSDT" and trial["split"] == "validation" and trial["reads_validation"] is True
+    assert trial["notes"]["run_kind"] == "symbol_set" and len(trial["data_manifest_hash"]) == 64
+    assert (
+        trial["notes"]["per_symbol_data_manifest_hash"]["BTCUSDT"]
+        != trial["notes"]["per_symbol_data_manifest_hash"]["ETHUSDT"]
+    ), "the same bytes under two symbols still hash differently per symbol (the set hash is keyed by symbol)"
+    fills = read_jsonl(out / "fills.jsonl")
+    assert {f["symbol"] for f in fills} == set(SYMBOLS)
+    with TrialRegistry(tmp_path / "trials.db") as registry:
+        row = registry.get("set-cli")
+        assert row is not None and row.notes["symbol_count"] == 2 and registry.count("H1") == 38
+
+
+def test_symbols_file_and_a_derived_registry_row(offline_set: Path, tmp_path: Path) -> None:
+    listing = tmp_path / "symbols.txt"
+    listing.write_text("BTCUSDT\nETHUSDT\n", encoding="utf-8")
+    rc = cli.main(
+        ["--strategy", "flat", "--symbols-file", str(listing), "--trial-id", "set-file", *_args(offline_set, tmp_path)]
+    )
+    assert rc == 0
+    metrics = json.loads((tmp_path / "runs" / "set-file" / "metrics.json").read_text())
+    assert metrics["symbol_count"] == 2 and metrics["fills"] == 0 and metrics["decisions"] == 0
+    # a symbol absent from the committed registry and the universe file is refused (exit code 2), not guessed
+    rc = cli.main(
+        [
+            "--strategy",
+            "flat",
+            "--symbol",
+            "BTCUSDT",
+            "--symbol",
+            "NOPEUSDT",
+            "--trial-id",
+            "nope",
+            *_args(offline_set, tmp_path),
+        ]
+    )
+    assert rc == 2
+
+
+def test_single_symbol_path_is_unchanged(offline_set: Path, tmp_path: Path) -> None:
+    rc = cli.main(
+        ["--strategy", "buy_hold", "--symbol", "ETHUSDT", "--trial-id", "single-eth", *_args(offline_set, tmp_path)]
+    )
+    assert rc == 0
+    metrics = json.loads((tmp_path / "runs" / "single-eth" / "metrics.json").read_text())
+    assert "run_kind" not in metrics and metrics["bars"] == 742
+    trial = json.loads((tmp_path / "runs" / "single-eth" / "trial.json").read_text())
+    assert trial["symbol"] == "ETHUSDT" and "run_kind" not in trial["notes"]
