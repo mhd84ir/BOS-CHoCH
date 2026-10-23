@@ -109,7 +109,7 @@ def test_two_symbols_run_the_set_harness(offline_set: Path, tmp_path: Path) -> N
     assert {f["symbol"] for f in fills} == set(SYMBOLS)
     with TrialRegistry(tmp_path / "trials.db") as registry:
         row = registry.get("set-cli")
-        assert row is not None and row.notes["symbol_count"] == 2 and registry.count("H1") == 38
+        assert row is not None and row.notes["symbol_count"] == 2 and registry.count("H1") == 39
 
 
 def test_symbols_file_and_a_derived_registry_row(offline_set: Path, tmp_path: Path) -> None:

@@ -97,8 +97,11 @@ from the first run that ever read validation data, and with every `config/regist
 the rows of finished campaigns, restored because a registry file lives in a worktree and dies with
 it. `config/registered_trials_h1.json` holds the 37 validation-reading H1 trials (the eight probes
 plus the 29 Stage 4 campaign runs, every field as exported to
-`docs/decisions/gate_c_evidence/registry_export.json`, metrics and `notes.window_utc` included); a
-fresh registry therefore starts at 37 and the import is idempotent (task E-36). Automated tests
+`docs/decisions/gate_c_evidence/registry_export.json`, metrics and `notes.window_utc` included);
+`config/registered_trials_h1_audit.json` holds the one further validation-reading trial of the
+2026-10-23 status audit (`docs/decisions/status_audit_2026-10-23.md` item 2: buy-and-hold on the
+validation split with the drawdown halt and the daily-loss limit disabled, the benchmark without the
+envelope); a fresh registry therefore starts at 38 and the import is idempotent (task E-36). Automated tests
 exercise the harness on fixture data (including one committed month of validation data) against
 throwaway registries under `tmp`; they evaluate no configuration and record no number that could
 inform a selection, so they are not trials. The CLI default registry is `state/trials.db`;
