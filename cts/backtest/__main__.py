@@ -1,6 +1,14 @@
-"""Command-line backtest (plan task E-17)::
+"""Command-line backtest (plan task E-17; symbol sets in E-43)::
 
     uv run python -m cts.backtest --strategy bos_choch --variant bos_entry_choch_exit --split validation --costs 1.0
+    uv run python -m cts.backtest --strategy buy_hold --symbol ADAUSDT --symbol ATOMUSDT --symbol BTCUSDT \\
+        --start 2021-02-01 --end 2021-04-01 --hypothesis-id H3-dev --purpose integration
+
+One ``--symbol`` (the default ``BTCUSDT``) runs the single-symbol harness exactly as before. Several
+``--symbol`` values, or ``--symbols-file`` (a universe CSV, a ``universe_screen.json`` or a text list),
+run the symbol-set harness of :mod:`cts.backtest.portfolio`: one portfolio book, one equity curve, the
+same strategy on every symbol. Symbols missing from ``config/symbol_registry.csv`` get their listed
+window derived from the universe file (``--universe``, default ``config/symbol_universe.csv``).
 
 Every run is registered in the trial registry (``--registry``, default ``state/trials.db``;
 plan E-18, docs/HYPOTHESIS.md §9) before it starts and writes ``artifacts/runs/<trial_id>/``
@@ -21,10 +29,15 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from cts.backtest.harness import DEFAULT_ARTIFACTS_DIR, DEFAULT_WARMUP_BARS, HarnessError, RunSpec, run_from_store
+from cts.backtest.portfolio import FORCED_CLOSE_SLIPPAGE_MULTIPLIER, PortfolioRunSpec, run_set_from_store
 from cts.backtest.splits import DEFAULT_SPLITS_PATH, LockedTestSplitError, Splits
 from cts.config.loader import ConfigError, load_risk_limits, load_strategy_config
 from cts.core.time import parse_utc
 from cts.data.loader import SilverStore
+from cts.data.symbol_registry import SymbolRegistry, SymbolRegistryError, UnknownSymbolError
+from cts.data.symbol_universe import DEFAULT_UNIVERSE_PATH, SymbolUniverseError, read_symbol_list, read_universe_csv
+from cts.data.universe_registry import UniverseRegistryError, registry_from_universe
+from cts.data.universe_screen import read_screen
 from cts.execution.sim import DEFAULT_EXECUTION_CONFIG_PATH, SimConfig
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.base import StrategyError
@@ -58,7 +71,33 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--start", default=None, type=_ts, help="window start (UTC date/time or ms); with --end")
     p.add_argument("--end", default=None, type=_ts, help="window end, inclusive (UTC date = that day's 00:00; or ms)")
     p.add_argument("--costs", default="1.0", type=_decimal, help="cost multiplier on fees and slippage (not funding)")
-    p.add_argument("--symbol", default="BTCUSDT")
+    p.add_argument(
+        "--symbol",
+        action="append",
+        default=None,
+        help="repeatable; default BTCUSDT; several run the symbol-set harness",
+    )
+    p.add_argument(
+        "--symbols-file", default=None, type=Path, help="universe CSV, universe_screen.json or a text list (symbol set)"
+    )
+    p.add_argument(
+        "--universe",
+        default=None,
+        type=Path,
+        help=f"universe file: listed windows for symbols the registry lacks (default {DEFAULT_UNIVERSE_PATH.name})",
+    )
+    p.add_argument(
+        "--symbol-registry", default=None, type=Path, help="symbol registry CSV (default: config/symbol_registry.csv)"
+    )
+    p.add_argument(
+        "--screen-rule-id", default=None, help="screen rule recorded with a set run (default: the screen file's)"
+    )
+    p.add_argument(
+        "--forced-close-slippage",
+        default=FORCED_CLOSE_SLIPPAGE_MULTIPLIER,
+        type=_decimal,
+        help="slippage multiplier of a forced close at a symbol's last traded bar (symbol sets)",
+    )
     p.add_argument("--interval", default="1h")
     p.add_argument("--warmup-bars", default=DEFAULT_WARMUP_BARS, type=int, help="history bars before the window")
     p.add_argument("--data-dir", default=Path("data"), type=Path)
@@ -101,11 +140,89 @@ def main(argv: Sequence[str] | None = None) -> int:
             split_name = overlapping[0] if len(overlapping) == 1 else "+".join(overlapping)
         else:
             raise HarnessError("a window is required: --split, or --start and --end")
+        symbols: list[str] = list(args.symbol or [])
+        screen_rule_id = args.screen_rule_id
+        if args.symbols_file is not None:
+            symbols += [sym for sym in read_symbol_list(args.symbols_file) if sym not in symbols]
+            if screen_rule_id is None and args.symbols_file.suffix == ".json":
+                rule = read_screen(args.symbols_file).get("rule_id")
+                screen_rule_id = str(rule) if rule is not None else None
+        if not symbols:
+            symbols = ["BTCUSDT"]
+        symbol_registry = (
+            SymbolRegistry.load(args.symbol_registry) if args.symbol_registry is not None else SymbolRegistry.load()
+        )
+        universe_source = ""
+        if any(sym not in symbol_registry for sym in symbols):
+            universe_path = args.universe or (DEFAULT_UNIVERSE_PATH if DEFAULT_UNIVERSE_PATH.is_file() else None)
+            if universe_path is None:
+                raise HarnessError(
+                    f"symbols outside the registry need a universe file: {sorted(set(symbols) - set(symbol_registry))}"
+                )
+            universe = read_universe_csv(universe_path)
+            symbol_registry = registry_from_universe(universe, symbols, base=symbol_registry)
+            universe_source = str(universe_path)
+        set_run = len(symbols) > 1 or args.symbols_file is not None
+        store = SilverStore(args.data_dir, registry=symbol_registry, splits=splits, unlock_test=args.unlock_test)
+        if set_run:
+            set_spec = PortfolioRunSpec(
+                strategy_config=strategy_config,
+                risk_limits=risk_limits,
+                sim_config=sim_config,
+                symbols=tuple(symbols),
+                interval=args.interval,
+                start_ms=start_ms,
+                end_ms=end_ms,
+                split=split_name,
+                warmup_bars=args.warmup_bars,
+                purpose=args.purpose,
+                hypothesis_id=args.hypothesis_id,
+                unlock_test=args.unlock_test,
+                trial_id=args.trial_id,
+                universe_source=universe_source,
+                screen_rule_id=screen_rule_id,
+                forced_close_slippage_multiplier=args.forced_close_slippage,
+            )
+            with bootstrap_registry(args.registry) as registry:
+                set_bt, set_result = run_set_from_store(
+                    store, set_spec, artifacts_dir=args.artifacts_dir, registry=registry
+                )
+            set_metrics = set_result.compute_metrics()
+            if not args.quiet:
+                summary = {
+                    k: set_metrics[k]
+                    for k in (
+                        "symbol_count",
+                        "closes",
+                        "symbol_bars",
+                        "fills",
+                        "closed_trades",
+                        "forced_closes",
+                        "final_equity_usd",
+                        "net_pnl_usd",
+                        "net_return",
+                        "fees_usd",
+                        "funding_usd",
+                        "max_drawdown_fraction",
+                        "rejected_decisions",
+                        "capacity_limited",
+                        "mark_missing",
+                        "halted",
+                        "status",
+                    )
+                }
+                print(
+                    f"trial {set_bt.trial_id}: {set_result.strategy_id} on {len(symbols)} symbols "
+                    f"{args.interval} {split_name}"
+                )
+                print(f"artifacts: {set_bt.out_dir}")
+                print(json.dumps(summary, indent=2))
+            return 0 if set_result.status == "completed" else 1
         spec = RunSpec(
             strategy_config=strategy_config,
             risk_limits=risk_limits,
             sim_config=sim_config,
-            symbol=args.symbol,
+            symbol=symbols[0],
             interval=args.interval,
             start_ms=start_ms,
             end_ms=end_ms,
@@ -116,7 +233,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             unlock_test=args.unlock_test,
             trial_id=args.trial_id,
         )
-        store = SilverStore(args.data_dir, splits=splits, unlock_test=args.unlock_test)
         with bootstrap_registry(args.registry) as registry:
             bt, result = run_from_store(store, spec, artifacts_dir=args.artifacts_dir, registry=registry)
     except LockedTestSplitError as exc:
@@ -125,7 +241,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     except RegistryError as exc:
         print(f"refused by the trial registry: {exc}", file=sys.stderr)
         return 3
-    except (HarnessError, ConfigError, StrategyError, FileNotFoundError) as exc:
+    except (
+        HarnessError,
+        ConfigError,
+        StrategyError,
+        FileNotFoundError,
+        SymbolRegistryError,
+        SymbolUniverseError,
+        UniverseRegistryError,
+        UnknownSymbolError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     metrics = result.compute_metrics()

@@ -223,3 +223,175 @@ deterministic (two runs on the same inputs are byte-identical, `tests/test_deter
 trial record carries the wall-clock timestamps. All randomness is confined to the post-hoc
 statistics and its seed is recorded with every interval. A `replay` command that re-runs a
 trial from its stored configuration and asserts identical output is Stage 5 work.
+
+## 9. Symbol sets (task E-43; `docs/decisions/next_family_proposal.md` §6)
+
+Status: **E-43 version** (2026-10-22). Family H3 trades a cross-section of USDT perpetuals, so the
+harness runs a *symbol set* through one portfolio book: `cts/backtest/portfolio.py`
+(`PortfolioRunSpec`, `PortfolioBacktest`, `run_set_from_store`), its data layer
+`cts/backtest/dataset.py` (`MarketDataSet`) and the CLI (`python -m cts.backtest --symbol A
+--symbol B …` or `--symbols-file config/universe_screen.json`). Everything of §1–§8 stays in
+force; this section records only what a set adds. One `--symbol` still runs the single-symbol
+harness of §1, unchanged byte for byte.
+
+### 9.1 Data of a set
+
+* **Registry rows.** `config/symbol_registry.csv` keeps its hand-checked rows (`BTCUSDT`,
+  `ETHUSDT`). Every other symbol of a set gets its listed window at run time from
+  `config/symbol_universe.csv` (`cts/data/universe_registry.py`): `listed_from` is the
+  `exchangeInfo` onboard date when the snapshot has the symbol, else the first instant of the
+  earliest month with any Vision file; `delisted_after` is `None` for an `active` row and the last
+  instant of the last **funding** month for an `ended` one (kline files are not a delisting
+  marker: Vision publishes zero-volume placeholder bars for months after a delisting,
+  `docs/DATA_NOTES.md` §8, §10); the contract multiplier follows the `1000…` / `1M…` naming
+  (informational: the accounting is `price × quantity` in USDT); rename history stays empty
+  (renames are visible only as klines stopping while funding continues, DATA_NOTES §10). The
+  committed rows win, unknown symbols and settled histories are refused, nothing is written back
+  to the registry file, and the audit lines of a run list only the symbols of that run's registry.
+* **Listing-span clipping.** Each symbol's request is `[max(start − warm-up, listed_from),
+  min(end, delisted_after)]`, read through the same `SilverStore` (registry guard and the test-split
+  lock of §5 per symbol, `tests/test_dataset.py`). A symbol listed after the window start or
+  delisted before its end simply has fewer bars; a symbol without a bar inside the window stays in
+  the set (it counts in the hash and the quality summary) but has no market data and is never
+  traded.
+* **Placeholder tails.** For a symbol the registry marks as ended, the loaded bar stream is cut
+  after its **last bar with positive volume**; the dropped count is recorded. Active symbols are
+  not cut (an untraded hour of a thin name is a market with no trades).
+* **Hashes.** The per-symbol hash is the single-symbol `data_manifest_hash` over
+  `[start − warm-up, end]` (months without a file contribute nothing, so clamping changes nothing);
+  the set hash is `data_set_manifest_hash` over them (E-42 item 4, keyed by symbol). It covers every
+  silver month file of klines, mark klines and funding in that span for every symbol of the set —
+  placeholder months included, since they are files a run could read — not the rows kept.
+  `trial.json` carries both (`data_manifest_hash` = the set hash; `notes.per_symbol_data_manifest_hash`).
+* **Quality summary** (`data_quality.json`): per symbol the listed window, the clipped request, bars
+  loaded and in window, flag counts, missing bars inside the stream and the longest gap, bars
+  without a mark bar, settlements and the observed funding intervals in hours (1/2/4/8 h episodes,
+  DATA_NOTES §9), placeholder bars dropped, months of the span without a silver file per dataset,
+  and whether the symbol starts after the window start or ends before the set's last close.
+
+### 9.2 Event order at one close of the set
+
+One loop over the **union of the bar close times** of the set, aligned on `close_time_ms`
+(`MarketDataSet.iter_closes`). At every close *t*:
+
+1. For every symbol with a bar closing at *t*, in sorted symbol order: the settlements due since
+   the symbol's previous processed bar — those whose nominal instant is this bar's open and any that
+   fell inside a gap of this symbol's bars — applied to the position carried into the bar, **before**
+   its fills, at the mark known at the settlement instant (§2 "Funding", ERRATA E1; a settlement
+   older than one interval after the last mark bar falls back to the last kline close flagged
+   `mark_missing`); then the fills of that symbol's orders decided at earlier closes, at this bar's
+   open, within its range and its own participation cap; then settlements later inside the bar;
+   then the book is marked at the kline close and the liquidation check runs for that symbol at its
+   mark close against the account's equity (the maintenance margin of that symbol's position only,
+   as in §2; cross-margin aggregation is E-45).
+2. The PnL identity across symbols and the venue/book reconciliation are asserted once.
+3. **Forced closes** (§9.3).
+4. The risk engine's per-close update **once** on the portfolio equity (`RiskEngine.on_close`:
+   UTC-day roll, reference and all-time peaks, daily-loss and drawdown checks, then the realized-
+   volatility state of every symbol that closed; a halved cap per symbol whose limit is active), then
+   its flatten (every open position, each through its own symbol's market state) or reduce intents.
+5. The decision source sees the `CloseView` (the bars that closed, each symbol's structure signal and
+   regime label, every position, the equity, the latest bar of every symbol, the ended symbols) and
+   answers per symbol; one risk decision per intent in sorted symbol order (the per-symbol limits,
+   and the leverage limit on the portfolio's gross notional, as in `docs/RISK_POLICY.md`); the OMS
+   queues every approved order for its symbol's next bar.
+6. One per-bar row per symbol that closed (its position, the portfolio equity, its close) and one
+   equity point for the portfolio.
+
+A symbol without a bar at *t* (gap, not yet listed, delisted) is skipped for that close with its
+position carried and marked at its latest mark; the stale-bar rule of the risk engine refuses new
+exposure in it while its last bar is older than `stale_bar_intervals`, reduce-only exits pass.
+Warm-up closes feed the structure engines, the regime detectors, the strategies and the risk
+engine's volatility state, trade nothing and are absent from the logs.
+
+The decision source of this stage is `PerSymbolStrategies`: one single-symbol strategy instance
+per symbol (any of the catalog, e.g. `buy_hold` or `bos_choch` on every symbol) through the Phase-1
+allocator, one net position per symbol. `cts/strategies/portfolio.py` fixes the seam for E-44:
+`PortfolioStrategy.on_close(view) → {symbol: target weight}`; the allocator that turns weights into
+intents (reduce-only first), volatility targeting, the rank buffer and minimum-notional handling do
+not exist yet.
+
+### 9.3 The forced-close rule (delisting, rename, trailing hole)
+
+A symbol whose **last loaded bar closes before the set's last close** has its data end inside the
+run. At that close, after its own bar is processed and before the risk engine runs, the venue
+closes any open position of the symbol at the **close of that bar** at `close × (1 ∓ m × s)`,
+`m = 2` (`--forced-close-slippage`), clamped to the bar's range (`slippage_clamped` when it is), with
+the taker fee; every order of the symbol still queued is cancelled (`symbol_ended:<reason>`); an
+audit line `kind = forced_close` and a row in `forced_closes.jsonl` record it (the fill carries
+`strategy_id = forced_close`, `reduce_only = true`); the symbol accepts no further intent. The reason
+is `delisted` when the registry has a delisting instant and `data_ends` otherwise (a renamed
+contract whose klines stop while funding continues, or a trailing hole in an active symbol — the
+harness cannot carry a position past the end of its knowledge, and cannot tell the two apart from
+the data). Because the loader has cut the placeholder tail, this is the symbol's last *traded* bar,
+never a placeholder (DATA_NOTES §8). It is a venue event like a liquidation, not an order: the
+exchange settles the positions of a contract it delists, the delisting is announced days ahead, and
+the doubled slippage stands for the thin last session. `tests/test_portfolio_harness.py::TestForcedClose`
+pins the price, the fee, the cancellation, the audit line and the absence of later decisions.
+
+Not covered here: a delist-and-relist gap (`BNXUSDT`, `ICPUSDT`, `TLMUSDT`, DATA_NOTES §8) is a gap
+whose bars resume, so a position is carried through it under the rule above; the delisting window
+of E-45 is where that becomes a rule.
+
+### 9.4 Trial record and artifacts
+
+The registry row is the one of §5 with `symbol` = the symbols joined by `+` (sets of more than
+eight symbols: `set[N]`, the list in the notes), `data_manifest_hash` = the set hash,
+`reads_validation` from the window, the ceiling from the governing document, and notes carrying
+`run_kind = symbol_set`, `symbols`, `symbol_count`, `symbols_with_bars`, `universe_source`,
+`screen_rule_id` (the `rule_id` of a `universe_screen.json` given to `--symbols-file`),
+`data_set_manifest_hash`, `per_symbol_data_manifest_hash` and the forced-close multiplier. The
+test-split lock is the single-symbol one: the loader refuses any symbol whose clipped request
+touches the split and the harness guard runs `check_test_unlock` with the family's document and
+record (the trial id as the opening token).
+
+`artifacts/runs/<trial_id>/` holds the files of §8 — `equity.csv` is the portfolio curve,
+`per_bar.csv` has one row per symbol and close, `fills.jsonl`, `funding.jsonl` and `decisions.jsonl`
+carry the symbol column — plus `forced_closes.jsonl`, `data_quality.json` and `metrics.json` in the
+portfolio layout (`closes`, `symbol_bars`, the totals of §8's metrics, `forced_closes`,
+`symbols_ended`, and `per_symbol` with bars, exposure, fills, closed trades, decisions, funding
+events and the attribution realized / fees / funding / unrealized / net from the book). A set of one
+symbol writes byte-identical `equity.csv`, `per_bar.csv`, `fills.jsonl`, `funding.jsonl`,
+`decisions.jsonl`, `structure_events.jsonl` and audit lines to the single-symbol harness
+(`tests/test_portfolio_harness.py::TestGoldenSingleSymbol`); only `metrics.json` and `config.json`
+have the set layout. Two set runs on the same inputs are byte-identical, and shifting one symbol's
+bars after an instant changes nothing before it (`TestDeterminismAndLookAhead`).
+
+### 9.5 Deferred
+
+* **E-44** — `PortfolioStrategy` implementations, the weight allocator (reduce-only first),
+  volatility targeting, the rank buffer, minimum-notional handling, the causal daily universe from
+  `cts.data.universe_screen.causal_daily_top`.
+* **E-45** — per-asset, gross and net notional limits, the correlated-exposure factor, the liquidity
+  cap, the delisting window (including relist gaps), cross-margin maintenance aggregation in the
+  liquidation check, the halt-with-resume semantics on the portfolio.
+* **E-46** — portfolio turnover, per-leg and per-symbol attribution in the analytics, funding
+  received versus paid, the rename history of the registry.
+
+### 9.6 Measured (2026-10-22, this Mac, Python 3.13, real train data)
+
+Integration trials `e43-integration-buy_hold-5sym-2021Q1` and `…-r2` (`purpose = integration`,
+`hypothesis_id = H3-dev`, train-only, `reads_validation = false`; `r2` is the record whose data
+hashes match the final backfill pass — a cached pass re-ingests the silver files with a new
+`ingested_utc` stamp and changes every hash, which is why the first row's hashes are stale; the two
+runs' equity, fills, per-bar, funding and decision files are byte-identical): `buy_hold` on `ADAUSDT`,
+`ATOMUSDT`, `AVAXUSDT`, `AXSUSDT`, `BTCUSDT`, window 2021-02-01 → 2021-04-01 with the default
+8,760-bar warm-up (`AXSUSDT` and `AVAXUSDT` clipped to their listings: 3,161 and 4,553 bars loaded
+against 10,176 for the others).
+
+| phase | measured |
+|---|---|
+| whole CLI run (`/usr/bin/time -l`: imports, registry bootstrap with the 37 H1 rows, hashing, loading, loop, artifacts) | 9.3 s wall, 7.9 s user, **269 MB** maximum resident set (`r2`: 8.1 s, 311 MB) |
+| `load_market_data_set` (5 symbols, 38,109 bars, 4,763 settlements, set hash over 15 silver datasets) | 1.3 s |
+| structure engines + loop + artifacts, 1,416 closes / 7,080 symbol-bars, 6,176 risk decisions, 86 fills | 3.8 s (`buy_hold`); 3.1 s with `bos_choch/leg_following` (114 fills) |
+| artifacts | 14 MB (12 MB of them `audit.jsonl` and `decisions.jsonl`: one decision per symbol and close under Phase-1 limits) |
+
+So the loop costs about 0.5 ms per symbol-bar plus about 0.4 ms per risk decision; a 237-symbol
+run over the 2021-02 → 2025-05 decision window (≈ 7.5 M symbol-bars) is on the order of an hour
+of loop time plus the per-symbol structure engines, not minutes — acceptable for E-44's
+development runs, and the first thing to measure again once the portfolio allocator replaces
+one decision per symbol and close. The Phase-1 limits (1,000 USD unit on 2,000 USD, 1× leverage,
+3 % daily loss, 15 % drawdown halt) are single-symbol sized: five buy-and-holds fill two of them,
+hit the daily-loss flatten repeatedly and the drawdown halt after a month, which is what the
+registered record shows (6,090 rejected decisions, 43 closed trades, `halted = true`); the
+portfolio limits are E-45's.

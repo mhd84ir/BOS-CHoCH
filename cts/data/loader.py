@@ -66,6 +66,14 @@ class SilverStore:
         if end_ms < start_ms:
             raise ValueError("end_ms must be >= start_ms")
         self.registry.require_listed_window(symbol, start_ms, end_ms)
+        self.require_unlocked(start_ms, end_ms)
+
+    def require_unlocked(self, start_ms: int, end_ms: int) -> None:
+        """The test-split lock alone: raise unless ``[start_ms, end_ms]`` may be read under this store's settings.
+
+        The symbol-set loader (E-43) checks the whole run window here before it hashes or reads any file,
+        so that a set whose every symbol is clipped away from the split is still refused like a single symbol.
+        """
         if self.splits.touches_test(start_ms, end_ms):
             check_test_unlock(
                 self.unlock_test,

@@ -627,35 +627,47 @@ class Backtest:
         intent: OrderIntent,
         source: str,
     ) -> RiskDecision:
-        decision = engine.evaluate(intent, book, market)
-        submitted = False
-        if decision.approved:
-            oms.submit(decision)
-            submitted = True
-        order = decision.approved_order
-        self.result.decisions.append(
-            DecisionRecord(
-                decision_time_ms=intent.decision_time_ms,
-                symbol=intent.symbol,
-                strategy_id=intent.strategy_id,
-                side=intent.side,
-                notional_usd=intent.notional_usd,
-                reduce_only=intent.reduce_only,
-                approved=decision.approved,
-                approved_notional_usd=decision.approved_notional_usd,
-                reasons=decision.reasons,
-                client_order_id=None if order is None else order.client_order_id,
-                nonce=None if order is None else order.nonce,
-                submitted=submitted,
-                source=source,
-            )
-        )
+        decision, record = evaluate_and_submit(engine, oms, book, market, intent, source)
+        self.result.decisions.append(record)
         return decision
 
     def _dump_state(self, book: PortfolioState, engine: RiskEngine, strategy: BaseStrategy) -> None:
         self.out_dir.mkdir(parents=True, exist_ok=True)
         dump = {"book": book.state_dict(), "risk": engine.state_dict(), "strategy": strategy.state_dict()}
         (self.out_dir / "state_dump.json").write_text(json.dumps(dump, sort_keys=True, indent=2, default=str))
+
+
+def evaluate_and_submit(
+    engine: RiskEngine,
+    oms: OrderManagementSystem,
+    book: PortfolioState,
+    market: MarketState,
+    intent: OrderIntent,
+    source: str,
+) -> tuple[RiskDecision, DecisionRecord]:
+    """One risk decision and, when approved, its OMS submission; the record the harness logs for it."""
+    decision = engine.evaluate(intent, book, market)
+    submitted = False
+    if decision.approved:
+        oms.submit(decision)
+        submitted = True
+    order = decision.approved_order
+    record = DecisionRecord(
+        decision_time_ms=intent.decision_time_ms,
+        symbol=intent.symbol,
+        strategy_id=intent.strategy_id,
+        side=intent.side,
+        notional_usd=intent.notional_usd,
+        reduce_only=intent.reduce_only,
+        approved=decision.approved,
+        approved_notional_usd=decision.approved_notional_usd,
+        reasons=decision.reasons,
+        client_order_id=None if order is None else order.client_order_id,
+        nonce=None if order is None else order.nonce,
+        submitted=submitted,
+        source=source,
+    )
+    return decision, record
 
 
 # --------------------------------------------------------------------------------------
@@ -738,6 +750,7 @@ __all__ = [
     "data_manifest_hash",
     "data_set_manifest_hash",
     "default_risk_limits",
+    "evaluate_and_submit",
     "git_sha",
     "load_market_data",
     "new_trial_id",
