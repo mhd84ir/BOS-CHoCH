@@ -321,7 +321,7 @@ class TestBaselines:
             BtcBuyHoldPortfolioStrategy("default", {"symbol": ""})
 
     @pytest.mark.parametrize("name", sorted(PORTFOLIO_STRATEGY_CLASSES))
-    def test_committed_yaml_builds_and_declares_the_placeholders(self, name: str) -> None:
+    def test_committed_yaml_builds_and_cites_the_preregistration(self, name: str) -> None:
         cfg: StrategyConfig = load_strategy(name)
         strat = build_portfolio_strategy(cfg)
         assert strat.strategy_id == f"{name}/default"
@@ -349,7 +349,8 @@ class TestBaselines:
                 vol["sigma_target_annual"] == 0.05 and vol["lookback_days"] == 30 and vol["warmup_gross_fraction"] == 0
             )
         text = (load_strategy.__globals__["CONFIG_DIR"] / f"{name}.yaml").read_text(encoding="utf-8")
-        assert "E-47" in text and "PLACEHOLDER" in text.upper(), "every YAML says E-47 fixes its values"
+        # E-47: the values are fixed by the pre-registration draft, no longer placeholders
+        assert "docs/HYPOTHESIS_H3.md" in text and "PLACEHOLDER" not in text.upper(), "every YAML cites the document"
 
 
 def test_symbol_table_of_the_fixture_is_what_the_tests_assume() -> None:

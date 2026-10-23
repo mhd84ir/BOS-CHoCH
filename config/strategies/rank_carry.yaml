@@ -12,7 +12,7 @@ params:
   signal:
     lookback_days: 3              # trailing window of settlements, time-based: Σ rate / Σ interval (per day) → 4 h and 8 h comparable
   universe:
-    top_n: 30                     # proposal §3: the 30 candidates with the highest trailing-30-day median daily quote volume as of d−1
+    top_n: 30                     # §1.1: the 30 candidates with the highest trailing-30-day median daily quote volume as of d−1
     trailing_days: 30
     min_history_days: 60          # a candidate from its 60th day of data
     min_window_obs: 20            # the E-42 screen's minimum observations inside the window
@@ -23,7 +23,7 @@ params:
     gross_fraction: 1.0           # gross at full scale = equity × 1 (the Phase-1 leverage rule; the risk engine enforces it anyway)
     vol_target:
       enabled: true
-      sigma_target_annual: 0.05   # proposal §3: ≈ 5.8 % by the drawdown bound, to be derived in E-47 (placeholder 5 %)
+      sigma_target_annual: 0.05   # §3.2: min(halt bound 5.75 %, T9 budget bound 5.43 %) floored to the 0.5 % step
       lookback_days: 30           # trailing realised volatility of the unit-gross long-short basket's daily returns
       warmup_gross_fraction: 0    # while σ̂ is not warm: no exposure (fail closed; the warm-up bars make it warm before the window)
       annualisation_days: 365
