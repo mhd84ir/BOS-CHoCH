@@ -169,20 +169,14 @@ def market(
 #: Volumes rank the symbols; rates give a persistent cross-section (positive = longs pay) so that a carry rule
 #: has something to rank; two names rotate sign so that legs change over time.
 CARRY_SYMBOLS: tuple[tuple[str, int, int, int, tuple[str, ...]], ...] = (
-    ("AAAUSDT", 0, 9_600_000, 8, ("0.0010",)),  # the most liquid, always strongly positive funding → short leg
-    (
-        "BBBUSDT",
-        0,
-        7_200_000,
-        4,
-        ("0.0003",),
-    ),  # 4 h schedule: half the per-settlement rate, same daily carry as 0.0006/8h
-    ("CCCUSDT", 0, 4_800_000, 8, ("-0.0008",)),  # strongly negative → long leg
-    ("DDDUSDT", 0, 2_400_000, 4, ("-0.0002", "-0.0002", "0.0004")),  # mixed signs
-    ("EEEUSDT", 0, 1_200_000, 8, ("0.0001", "-0.0001")),  # alternates: near-zero mean
-    ("FFFUSDT", 0, 240_000, 8, ("0.0005",)),  # thin
-    ("GGGUSDT", 40, 12_000_000, 4, ("-0.0006",)),  # lists late: eligible only after its 60th day
-    ("HHHUSDT", 0, 3_600_000, 8, ("0.0007",)),  # ends early (its bars stop; see carry_set)
+    ("AAAUSDT", 0, 480_000_000, 8, ("0.0010",)),  # most liquid; strongly positive funding → short leg
+    ("BBBUSDT", 0, 360_000_000, 4, ("0.0003",)),  # 4 h schedule: 0.0003 × 6 a day = 0.0018 per day
+    ("CCCUSDT", 0, 240_000_000, 8, ("-0.0008",)),  # strongly negative → long leg
+    ("DDDUSDT", 0, 120_000_000, 4, ("-0.0002", "-0.0002", "0.0004")),  # mixed signs, zero mean
+    ("EEEUSDT", 0, 60_000_000, 8, ("0.0001", "-0.0001")),  # alternates: near-zero mean
+    ("FFFUSDT", 0, 12_000_000, 8, ("0.0005",)),  # thin: outside a top-6 universe
+    ("GGGUSDT", 40, 600_000_000, 4, ("-0.0006",)),  # lists on day 40: eligible from its 60th day (day 100)
+    ("HHHUSDT", 0, 180_000_000, 8, ("0.0007",)),  # ends on day 95 (its bars stop; see carry_set)
 )
 
 

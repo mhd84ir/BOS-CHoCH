@@ -1,0 +1,18 @@
+# H3 DEVELOPMENT risk limits for the E-44 integration runs (hypothesis H3-dev, purpose integration) — NOT CALIBRATED,
+# NOT PRE-REGISTERED, NOT FOR ANY DECISION-WINDOW RUN. config/risk/phase1.yaml (byte-identical, H1) is sized for one
+# symbol on 2,000 USD: max_order_notional_usd 1,000 refuses a 2,500 USD basket leg, and min_order_notional_usd 100
+# refuses the ~80 USD legs of a volatility-targeted basket at the 10,000 USD research scale. This file changes only the
+# two order-notional bounds so that the portfolio allocator's mechanics can be observed on real data; every other limit
+# (leverage 1x, 3 % daily loss, 15 % drawdown halt, funding-rate, volatility, stale-bar) is phase1's. The Phase-2
+# limits of E-45 (per-asset, gross/net, correlated exposure, liquidity, delisting window) replace it, calibrated on the
+# burn-in by plan H.4. Every key is mandatory (cts.config.loader.load_risk_limits).
+limits:
+  max_position_notional_usd: 5000     # unchanged (the Phase-2 per-asset cap is E-45's)
+  max_order_notional_usd: 5000        # = the position cap: one order may build a whole leg
+  min_order_notional_usd: 10          # 2 x the exchange minimum of an alt perpetual (5 USDT); phase1: 2 x BTCUSDT's 50
+  max_leverage: 1.0                   # gross notional / equity — unchanged
+  max_daily_loss_pct: 3.0             # unchanged
+  drawdown_halt_pct: 15.0             # unchanged
+  max_funding_rate_abs: 0.003         # unchanged
+  max_realized_vol_multiple: 3.0      # unchanged
+  stale_bar_intervals: 2              # unchanged

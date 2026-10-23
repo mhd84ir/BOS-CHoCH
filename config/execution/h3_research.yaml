@@ -1,0 +1,16 @@
+# Execution model for the H3 development runs (E-44): identical to config/execution/phase1.yaml except the research
+# scale — initial_equity_usd 10,000 (proposal §3 "Sizing", §7 item 3): a scale at which twelve positions clear the
+# per-symbol minimum notional, NOT a capital allocation (plan L.15 stays open). The values are placeholders until the
+# H3 pre-registration (E-47). Loaded by cts.execution.sim.SimConfig.from_yaml; its canonical-JSON SHA-256 is recorded
+# with every trial. The cost multiplier (0.5x / 1x / 2x / 3x) is a run parameter scaling taker_fee_rate and
+# slippage_rate, never funding.
+execution:
+  taker_fee_rate: 0.0004          # 0.04 % per fill
+  maker_fee_rate: 0.0002          # unused (no resting orders)
+  slippage_rate: 0.0002           # 2 bp per leg
+  participation_cap: 0.001        # an order fills in full up to 0.1 % of the next bar's quote volume
+  maintenance_margin_rate: 0.004  # provisional tier-1 rate (E-27 loads leverageBracket)
+  liquidation_fee_rate: 0.0125    # provisional
+  initial_equity_usd: 10000       # the research scale of family H3 (a scale, not an allocation)
+  compounding: false              # irrelevant to the weights allocator, which sizes from the current equity
+  quantity_step: 0.00000001
