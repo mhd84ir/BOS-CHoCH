@@ -1,0 +1,603 @@
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-rank_carry-burnin-2020H2-1x 
+run e47-calibration-rank_carry-burnin-2020H2-1x: rank_carry window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config a48e09ff0749 risk 63ac4d0baa75 execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 1288.22 (metrics 1288.22), funding 365.21 (metrics 365.21), fees 72.65 (metrics 72.65); received 442.70 paid 77.49 (metrics 442.70 / 77.49)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price  +1621.98  funding  +118.06  fees   29.38  net  +1710.66
+  short: price   -333.76  funding  +247.15  fees   43.27  net   -129.88
+    net +1580.78; funding share of net 23.1%; net funding received +365.21; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = 0.00 (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  CRVUSDT      net  +449.53  price  +427.55  funding  +23.26  bars long/short 1487/240
+  THETAUSDT    net  +384.74  price  +338.98  funding  +47.11  bars long/short 2903/0
+  LINKUSDT     net  +196.00  price  +191.85  funding   +6.16  bars long/short 816/576
+  SUSHIUSDT    net  +177.00  price  +177.11  funding   +0.94  bars long/short 672/72
+  ZILUSDT      net  +139.45  price  +134.26  funding   +6.02  bars long/short 552/96
+  WAVESUSDT    net  +119.71  price  +108.37  funding  +12.88  bars long/short 1536/168
+  BANDUSDT     net  +118.39  price  +115.56  funding   +4.35  bars long/short 144/624
+  KAVAUSDT     net  +104.73  price  +105.22  funding   +0.48  bars long/short 288/336
+  SNXUSDT      net   -68.36  price   -73.05  funding   +5.39  bars long/short 384/168
+  BATUSDT      net   -72.43  price   -81.42  funding  +10.24  bars long/short 48/576
+  ADAUSDT      net   -76.61  price   -82.27  funding   +9.31  bars long/short 288/1848
+  ONTUSDT      net  -114.02  price  -127.16  funding  +14.47  bars long/short 456/360
+  ETHUSDT      net  -207.19  price  -217.58  funding  +12.20  bars long/short 120/1272
+    top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT']: +1030.27 = 65% of net +1580.78 (39% of the positive contributions +2648.10); without them +550.52
+    symbols with PnL 82: 31 positive, 51 negative; HHI of |net| 0.046 (1/HHI = 21.8 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('THETAUSDT', 'long', 2903, 0.24338592359967412), ('ETHUSDT', 'short', 1392, -0.13106735374788267), ('SUSHIUSDT', 'long', 744, 0.1119685388109612)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.002 alpha +0.0810%/day R² 0.001 beta-explained PnL -27 USD
+     long leg beta -0.010 (R² 0.01), short leg beta +0.007 (R² 0.01)
+  portfolio vs BTC         : beta -0.006 alpha +0.0841%/day R² 0.006 beta-explained PnL -89 USD
+     long leg beta -0.001 (R² 0.00), short leg beta -0.005 (R² 0.00)
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+    ranked names min/max 25/30; names without a settlement in the window (sum over days) 0
+(6) fills 1738; allocator skips below the exchange minimum 656 (total 2857.50 USD, median 2.97 USD, max 47.96); risk refusals {'below_min_order_notional': 172, 'bar_flagged:flash_wick': 39, 'abnormal_volatility': 24}; participation-cap excess rejections 31 (rejected notional 1873.99 USD)
+(7) factor f min/mean/max 0.107/0.187/0.387; σ̂ min/mean/max 0.129/0.299/0.466; gross target / equity min/mean/max 0.107/0.187/0.387; warm decisions 184/184
+    gross exposure / equity mean/max 0.183/0.400; net exposure / equity mean +0.0010 min/max -0.0231/+0.0296, mean |net| 0.0037; largest single name / equity max 0.0406, / gross max 0.169
+    fill notionals: median 108 USD, p95 286, max 363; traded per day 987 USD, turnover per day 0.099
+    leg membership changes per decision (names entering + leaving): mean 5.4 max 14
+(8) forced closes 0 []; net PnL of the forced-closed names +0.00 USD; net without them +1580.78 (+15.81% of capital vs +15.81%)
+(9) hours 4415; net return +15.81%; Sharpe net 4.821 (Lo 4.550) gross 5.151; gross − net +0.330; observed max drawdown 2.23% (257.69 USD); daily σ of hourly returns ×√8760 = 0.061 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 3.78% of capital (p50 2.26%, p99 4.67%); resampled hourly returns compounded 3.43% (p50 2.07%, p99 4.26%); reading (b), the halted path's observed drawdown 2.23%; halts 0
+    hourly return moments: skew 0.34 kurtosis 12.4; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg, exactly) 156; closed symbol-trades 477 (946 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +1.7407% of entry notional
+(11) net PnL by month: 2020-08 +382, 2020-09 +46, 2020-10 +231, 2020-11 +417, 2020-12 +408, 2021-01 +97
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-rank_carry-burnin-2020H2-2x 
+run e47-calibration-rank_carry-burnin-2020H2-2x: rank_carry window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config a48e09ff0749 risk 63ac4d0baa75 execution 7cfc9cd7ca84 data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 1246.17 (metrics 1246.17), funding 363.31 (metrics 363.31), fees 144.58 (metrics 144.58); received 440.45 paid 77.14 (metrics 440.45 / 77.14)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price  +1597.86  funding  +117.40  fees   58.47  net  +1656.79
+  short: price   -351.70  funding  +245.91  fees   86.11  net   -191.89
+    net +1464.90; funding share of net 24.8%; net funding received +363.31; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = 0.00 (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  CRVUSDT      net  +444.07  price  +423.51  funding  +23.11  bars long/short 1487/240
+  THETAUSDT    net  +380.57  price  +336.39  funding  +46.87  bars long/short 2903/0
+  LINKUSDT     net  +193.38  price  +191.26  funding   +6.13  bars long/short 816/576
+  SUSHIUSDT    net  +174.18  price  +175.33  funding   +0.93  bars long/short 672/72
+  ZILUSDT      net  +137.00  price  +132.69  funding   +5.97  bars long/short 552/96
+  WAVESUSDT    net  +116.72  price  +106.98  funding  +12.80  bars long/short 1536/168
+  BANDUSDT     net  +115.46  price  +114.15  funding   +4.32  bars long/short 144/624
+  KAVAUSDT     net  +102.89  price  +104.35  funding   +0.48  bars long/short 288/336
+  SNXUSDT      net   -68.97  price   -72.95  funding   +5.36  bars long/short 384/168
+  BATUSDT      net   -74.26  price   -81.98  funding  +10.23  bars long/short 48/576
+  ADAUSDT      net   -81.36  price   -83.39  funding   +9.28  bars long/short 288/1848
+  ONTUSDT      net  -115.74  price  -127.53  funding  +14.45  bars long/short 456/360
+  ETHUSDT      net  -208.41  price  -216.91  funding  +12.10  bars long/short 120/1272
+    top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT']: +1018.03 = 69% of net +1464.90 (40% of the positive contributions +2574.22); without them +446.87
+    symbols with PnL 82: 28 positive, 54 negative; HHI of |net| 0.046 (1/HHI = 21.9 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('THETAUSDT', 'long', 2903, 0.25979651818498717), ('ETHUSDT', 'short', 1392, -0.142270000513881), ('SUSHIUSDT', 'long', 744, 0.11890564269344317)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.002 alpha +0.0755%/day R² 0.001 beta-explained PnL -26 USD
+     long leg beta -0.010 (R² 0.01), short leg beta +0.007 (R² 0.01)
+  portfolio vs BTC         : beta -0.006 alpha +0.0786%/day R² 0.006 beta-explained PnL -88 USD
+     long leg beta -0.001 (R² 0.00), short leg beta -0.005 (R² 0.00)
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+    ranked names min/max 25/30; names without a settlement in the window (sum over days) 0
+(6) fills 1737; allocator skips below the exchange minimum 660 (total 2863.71 USD, median 2.98 USD, max 47.95); risk refusals {'below_min_order_notional': 169, 'bar_flagged:flash_wick': 39, 'abnormal_volatility': 24}; participation-cap excess rejections 31 (rejected notional 1849.49 USD)
+(7) factor f min/mean/max 0.107/0.187/0.387; σ̂ min/mean/max 0.129/0.299/0.466; gross target / equity min/mean/max 0.107/0.187/0.387; warm decisions 184/184
+    gross exposure / equity mean/max 0.183/0.400; net exposure / equity mean +0.0010 min/max -0.0231/+0.0295, mean |net| 0.0037; largest single name / equity max 0.0406, / gross max 0.169
+    fill notionals: median 107 USD, p95 286, max 361; traded per day 982 USD, turnover per day 0.098
+    leg membership changes per decision (names entering + leaving): mean 5.4 max 14
+(8) forced closes 0 []; net PnL of the forced-closed names +0.00 USD; net without them +1464.90 (+14.65% of capital vs +14.65%)
+(9) hours 4415; net return +14.65%; Sharpe net 4.489 (Lo 4.278) gross 5.150; gross − net +0.660; observed max drawdown 2.27% (259.85 USD); daily σ of hourly returns ×√8760 = 0.061 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 3.90% of capital (p50 2.32%, p99 4.88%); resampled hourly returns compounded 3.58% (p50 2.14%, p99 4.42%); reading (b), the halted path's observed drawdown 2.27%; halts 0
+    hourly return moments: skew 0.33 kurtosis 12.3; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg, exactly) 156; closed symbol-trades 477 (946 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +1.6211% of entry notional
+(11) net PnL by month: 2020-08 +353, 2020-09 +33, 2020-10 +212, 2020-11 +393, 2020-12 +389, 2021-01 +85
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-rank_carry-burnin-2020H2-h3limits 
+run e47-calibration-rank_carry-burnin-2020H2-h3limits: rank_carry window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config a48e09ff0749 risk a7179837ca3b execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 1288.22 (metrics 1288.22), funding 365.21 (metrics 365.21), fees 72.65 (metrics 72.65); received 442.70 paid 77.49 (metrics 442.70 / 77.49)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price  +1621.98  funding  +118.06  fees   29.38  net  +1710.66
+  short: price   -333.76  funding  +247.15  fees   43.27  net   -129.88
+    net +1580.78; funding share of net 23.1%; net funding received +365.21; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = 0.00 (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  CRVUSDT      net  +449.53  price  +427.55  funding  +23.26  bars long/short 1487/240
+  THETAUSDT    net  +384.74  price  +338.98  funding  +47.11  bars long/short 2903/0
+  LINKUSDT     net  +196.00  price  +191.85  funding   +6.16  bars long/short 816/576
+  SUSHIUSDT    net  +177.00  price  +177.11  funding   +0.94  bars long/short 672/72
+  ZILUSDT      net  +139.45  price  +134.26  funding   +6.02  bars long/short 552/96
+  WAVESUSDT    net  +119.71  price  +108.37  funding  +12.88  bars long/short 1536/168
+  BANDUSDT     net  +118.39  price  +115.56  funding   +4.35  bars long/short 144/624
+  KAVAUSDT     net  +104.73  price  +105.22  funding   +0.48  bars long/short 288/336
+  SNXUSDT      net   -68.36  price   -73.05  funding   +5.39  bars long/short 384/168
+  BATUSDT      net   -72.43  price   -81.42  funding  +10.24  bars long/short 48/576
+  ADAUSDT      net   -76.61  price   -82.27  funding   +9.31  bars long/short 288/1848
+  ONTUSDT      net  -114.02  price  -127.16  funding  +14.47  bars long/short 456/360
+  ETHUSDT      net  -207.19  price  -217.58  funding  +12.20  bars long/short 120/1272
+    top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT']: +1030.27 = 65% of net +1580.78 (39% of the positive contributions +2648.10); without them +550.52
+    symbols with PnL 82: 31 positive, 51 negative; HHI of |net| 0.046 (1/HHI = 21.8 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('THETAUSDT', 'long', 2903, 0.24338592359967412), ('ETHUSDT', 'short', 1392, -0.13106735374788267), ('SUSHIUSDT', 'long', 744, 0.1119685388109612)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.002 alpha +0.0810%/day R² 0.001 beta-explained PnL -27 USD
+     long leg beta -0.010 (R² 0.01), short leg beta +0.007 (R² 0.01)
+  portfolio vs BTC         : beta -0.006 alpha +0.0841%/day R² 0.006 beta-explained PnL -89 USD
+     long leg beta -0.001 (R² 0.00), short leg beta -0.005 (R² 0.00)
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+    ranked names min/max 25/30; names without a settlement in the window (sum over days) 0
+(6) fills 1738; allocator skips below the exchange minimum 656 (total 2857.50 USD, median 2.97 USD, max 47.96); risk refusals {'below_min_order_notional': 172, 'bar_flagged:flash_wick': 39, 'abnormal_volatility': 24}; participation-cap excess rejections 31 (rejected notional 1873.99 USD)
+(7) factor f min/mean/max 0.107/0.187/0.387; σ̂ min/mean/max 0.129/0.299/0.466; gross target / equity min/mean/max 0.107/0.187/0.387; warm decisions 184/184
+    gross exposure / equity mean/max 0.183/0.400; net exposure / equity mean +0.0010 min/max -0.0231/+0.0296, mean |net| 0.0037; largest single name / equity max 0.0406, / gross max 0.169
+    fill notionals: median 108 USD, p95 286, max 363; traded per day 987 USD, turnover per day 0.099
+    leg membership changes per decision (names entering + leaving): mean 5.4 max 14
+(8) forced closes 0 []; net PnL of the forced-closed names +0.00 USD; net without them +1580.78 (+15.81% of capital vs +15.81%)
+(9) hours 4415; net return +15.81%; Sharpe net 4.821 (Lo 4.550) gross 5.151; gross − net +0.330; observed max drawdown 2.23% (257.69 USD); daily σ of hourly returns ×√8760 = 0.061 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 3.78% of capital (p50 2.26%, p99 4.67%); resampled hourly returns compounded 3.43% (p50 2.07%, p99 4.26%); reading (b), the halted path's observed drawdown 2.23%; halts 0
+    hourly return moments: skew 0.34 kurtosis 12.4; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg, exactly) 156; closed symbol-trades 477 (946 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +1.7407% of entry notional
+(11) net PnL by month: 2020-08 +382, 2020-09 +46, 2020-10 +231, 2020-11 +417, 2020-12 +408, 2021-01 +97
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-rank_carry-burnin-2020H2-sigma03 
+run e47-calibration-rank_carry-burnin-2020H2-sigma03: rank_carry window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config f70b0291d3f7 risk 63ac4d0baa75 execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 733.23 (metrics 733.23), funding 213.42 (metrics 213.42), fees 41.92 (metrics 41.92); received 258.76 paid 45.33 (metrics 258.76 / 45.33)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price   +922.00  funding   +68.34  fees   16.92  net   +973.41
+  short: price   -188.77  funding  +145.09  fees   24.99  net    -68.67
+    net +904.74; funding share of net 23.6%; net funding received +213.42; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = 0.00 (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  CRVUSDT      net  +260.50  price  +247.75  funding  +13.49  bars long/short 1487/240
+  THETAUSDT    net  +220.63  price  +194.02  funding  +27.37  bars long/short 2903/0
+  LINKUSDT     net  +118.58  price  +116.16  funding   +3.58  bars long/short 816/576
+  SUSHIUSDT    net  +100.25  price  +100.29  funding   +0.54  bars long/short 672/72
+  ZILUSDT      net   +78.27  price   +75.29  funding   +3.44  bars long/short 552/96
+  BANDUSDT     net   +69.16  price   +67.49  funding   +2.53  bars long/short 144/624
+  WAVESUSDT    net   +68.53  price   +61.88  funding   +7.51  bars long/short 1536/168
+  KAVAUSDT     net   +62.13  price   +62.42  funding   +0.28  bars long/short 288/336
+  SNXUSDT      net   -39.54  price   -42.27  funding   +3.14  bars long/short 384/168
+  ADAUSDT      net   -42.84  price   -46.30  funding   +5.54  bars long/short 288/1848
+  BATUSDT      net   -46.04  price   -51.68  funding   +6.38  bars long/short 48/576
+  ONTUSDT      net   -68.49  price   -76.29  funding   +8.59  bars long/short 456/360
+  ETHUSDT      net  -119.56  price  -125.75  funding   +7.23  bars long/short 120/1272
+    top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT']: +599.71 = 66% of net +904.74 (39% of the positive contributions +1530.55); without them +305.03
+    symbols with PnL 82: 31 positive, 51 negative; HHI of |net| 0.046 (1/HHI = 21.9 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('THETAUSDT', 'long', 2903, 0.24385937972654292), ('ETHUSDT', 'short', 1392, -0.1321477063556816), ('SUSHIUSDT', 'long', 744, 0.11080113687806813)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.002 alpha +0.0479%/day R² 0.002 beta-explained PnL -19 USD
+     long leg beta -0.006 (R² 0.01), short leg beta +0.004 (R² 0.01)
+  portfolio vs BTC         : beta -0.004 alpha +0.0497%/day R² 0.007 beta-explained PnL -54 USD
+     long leg beta -0.000 (R² 0.00), short leg beta -0.004 (R² 0.00)
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+    ranked names min/max 25/30; names without a settlement in the window (sum over days) 0
+(6) fills 1466; allocator skips below the exchange minimum 897 (total 3127.56 USD, median 2.62 USD, max 36.56); risk refusals {'below_min_order_notional': 210, 'bar_flagged:flash_wick': 33, 'abnormal_volatility': 23}; participation-cap excess rejections 12 (rejected notional 310.64 USD)
+(7) factor f min/mean/max 0.064/0.112/0.232; σ̂ min/mean/max 0.129/0.299/0.466; gross target / equity min/mean/max 0.064/0.112/0.232; warm decisions 184/184
+    gross exposure / equity mean/max 0.110/0.240; net exposure / equity mean +0.0004 min/max -0.0145/+0.0185, mean |net| 0.0023; largest single name / equity max 0.0245, / gross max 0.166
+    fill notionals: median 67 USD, p95 178, max 212; traded per day 570 USD, turnover per day 0.057
+    leg membership changes per decision (names entering + leaving): mean 5.4 max 14
+(8) forced closes 0 []; net PnL of the forced-closed names +0.00 USD; net without them +904.74 (+9.05% of capital vs +9.05%)
+(9) hours 4415; net return +9.05%; Sharpe net 4.721 (Lo 4.375) gross 5.047; gross − net +0.326; observed max drawdown 1.44% (156.80 USD); daily σ of hourly returns ×√8760 = 0.037 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 2.22% of capital (p50 1.34%, p99 2.77%); resampled hourly returns compounded 2.11% (p50 1.27%, p99 2.58%); reading (b), the halted path's observed drawdown 1.44%; halts 0
+    hourly return moments: skew 0.34 kurtosis 12.3; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg, exactly) 156; closed symbol-trades 477 (946 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +1.7267% of entry notional
+(11) net PnL by month: 2020-08 +225, 2020-09 +30, 2020-10 +138, 2020-11 +239, 2020-12 +230, 2021-01 +43
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-rank_carry-burnin-2020H2-sigma08 
+run e47-calibration-rank_carry-burnin-2020H2-sigma08: rank_carry window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config 30deaa4ee7d5 risk 63ac4d0baa75 execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 2124.19 (metrics 2124.19), funding 607.52 (metrics 607.52), fees 120.89 (metrics 120.89); received 734.95 paid 127.44 (metrics 734.95 / 127.44)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price  +2712.62  funding  +198.09  fees   48.78  net  +2861.93
+  short: price   -588.43  funding  +409.42  fees   72.11  net   -251.11
+    net +2610.81; funding share of net 23.3%; net funding received +607.52; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = 0.00 (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  CRVUSDT      net  +766.92  price  +730.24  funding  +38.89  bars long/short 1487/240
+  THETAUSDT    net  +650.95  price  +574.43  funding  +78.83  bars long/short 2903/0
+  LINKUSDT     net  +303.50  price  +296.79  funding  +10.08  bars long/short 816/576
+  SUSHIUSDT    net  +297.74  price  +297.93  funding   +1.60  bars long/short 672/72
+  ZILUSDT      net  +238.52  price  +229.48  funding  +10.42  bars long/short 552/96
+  BANDUSDT     net  +196.17  price  +191.36  funding   +7.41  bars long/short 144/624
+  WAVESUSDT    net  +195.79  price  +176.89  funding  +21.53  bars long/short 1536/168
+  YFIUSDT      net  +175.51  price  +171.34  funding   +5.84  bars long/short 288/287
+  BATUSDT      net  -107.92  price  -121.65  funding  +15.73  bars long/short 48/576
+  SNXUSDT      net  -114.64  price  -122.41  funding   +8.95  bars long/short 384/168
+  ADAUSDT      net  -132.66  price  -141.90  funding  +15.33  bars long/short 288/1848
+  ONTUSDT      net  -190.28  price  -211.09  funding  +22.94  bars long/short 456/360
+  ETHUSDT      net  -344.41  price  -361.92  funding  +20.60  bars long/short 120/1272
+    top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT']: +1721.37 = 66% of net +2610.81 (39% of the positive contributions +4391.32); without them +889.44
+    symbols with PnL 82: 29 positive, 53 negative; HHI of |net| 0.047 (1/HHI = 21.5 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('THETAUSDT', 'long', 2903, 0.2493300712139149), ('ETHUSDT', 'short', 1392, -0.1319183381427087), ('SUSHIUSDT', 'long', 744, 0.11404218829375418)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.003 alpha +0.1286%/day R² 0.001 beta-explained PnL -47 USD
+     long leg beta -0.017 (R² 0.01), short leg beta +0.011 (R² 0.01)
+  portfolio vs BTC         : beta -0.011 alpha +0.1339%/day R² 0.007 beta-explained PnL -160 USD
+     long leg beta -0.001 (R² 0.00), short leg beta -0.009 (R² 0.00)
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+    ranked names min/max 25/30; names without a settlement in the window (sum over days) 0
+(6) fills 1968; allocator skips below the exchange minimum 457 (total 2158.36 USD, median 3.25 USD, max 44.26); risk refusals {'below_min_order_notional': 138, 'bar_flagged:flash_wick': 42, 'abnormal_volatility': 24}; participation-cap excess rejections 96 (rejected notional 10597.20 USD)
+(7) factor f min/mean/max 0.172/0.299/0.619; σ̂ min/mean/max 0.129/0.299/0.466; gross target / equity min/mean/max 0.172/0.299/0.619; warm decisions 184/184
+    gross exposure / equity mean/max 0.291/0.609; net exposure / equity mean +0.0017 min/max -0.0446/+0.0623, mean |net| 0.0066; largest single name / equity max 0.0645, / gross max 0.170
+    fill notionals: median 138 USD, p95 430, max 581; traded per day 1643 USD, turnover per day 0.164
+    leg membership changes per decision (names entering + leaving): mean 5.4 max 14
+(8) forced closes 0 []; net PnL of the forced-closed names +0.00 USD; net without them +2610.81 (+26.11% of capital vs +26.11%)
+(9) hours 4415; net return +26.11%; Sharpe net 4.794 (Lo 4.478) gross 5.125; gross − net +0.330; observed max drawdown 3.50% (439.25 USD); daily σ of hourly returns ×√8760 = 0.097 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 6.30% of capital (p50 3.80%, p99 7.90%); resampled hourly returns compounded 5.45% (p50 3.30%, p99 6.68%); reading (b), the halted path's observed drawdown 3.50%; halts 0
+    hourly return moments: skew 0.33 kurtosis 12.3; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg, exactly) 156; closed symbol-trades 477 (946 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +1.7277% of entry notional
+(11) net PnL by month: 2020-08 +620, 2020-09 +71, 2020-10 +362, 2020-11 +671, 2020-12 +700, 2021-01 +185
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-rank_carry_buffered-burnin-2020H2-1x --buffered
+run e47-calibration-rank_carry_buffered-burnin-2020H2-1x: rank_carry_buffered window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config cba1392739d0 risk 63ac4d0baa75 execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 1065.29 (metrics 1065.29), funding 350.07 (metrics 350.07), fees 53.60 (metrics 53.60); received 452.35 paid 102.28 (metrics 452.35 / 102.28)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price  +1693.18  funding   +81.78  fees   22.84  net  +1752.13
+  short: price   -627.90  funding  +268.29  fees   30.76  net   -390.37
+    net +1361.76; funding share of net 25.7%; net funding received +350.07; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = 0.00 (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  CRVUSDT      net  +412.76  price  +395.19  funding  +18.70  bars long/short 1535/312
+  THETAUSDT    net  +273.54  price  +233.08  funding  +41.70  bars long/short 3311/0
+  LINKUSDT     net  +143.99  price  +139.09  funding   +6.52  bars long/short 1224/960
+  YFIUSDT      net  +137.33  price  +135.15  funding   +3.00  bars long/short 432/407
+  SUSHIUSDT    net  +123.24  price  +123.93  funding   +0.16  bars long/short 912/144
+  ZILUSDT      net  +114.65  price  +111.52  funding   +3.89  bars long/short 672/96
+  WAVESUSDT    net  +114.17  price  +103.72  funding  +11.40  bars long/short 1872/240
+  YFIIUSDT     net  +104.95  price  +103.55  funding   +2.25  bars long/short 504/504
+  KNCUSDT      net   -62.16  price   -65.12  funding   +3.24  bars long/short 672/0
+  ADAUSDT      net   -74.74  price   -83.78  funding  +11.46  bars long/short 479/2808
+  ONTUSDT      net   -94.71  price  -108.17  funding  +14.59  bars long/short 480/504
+  XRPUSDT      net  -125.29  price  -129.91  funding   +6.13  bars long/short 480/1128
+  ETHUSDT      net  -164.68  price  -175.35  funding  +12.19  bars long/short 216/1823
+    top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT']: +830.30 = 61% of net +1361.76 (34% of the positive contributions +2440.87); without them +531.46
+    symbols with PnL 82: 28 positive, 54 negative; HHI of |net| 0.039 (1/HHI = 25.7 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('THETAUSDT', 'long', 3311, 0.20087274552221107)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.005 alpha +0.0735%/day R² 0.009 beta-explained PnL -71 USD
+     long leg beta -0.014 (R² 0.02), short leg beta +0.011 (R² 0.01)
+  portfolio vs BTC         : beta -0.007 alpha +0.0746%/day R² 0.007 beta-explained PnL -91 USD
+     long leg beta -0.004 (R² 0.00), short leg beta -0.005 (R² 0.00)
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+    ranked names min/max 25/30; names without a settlement in the window (sum over days) 0
+(6) fills 2202; allocator skips below the exchange minimum 824 (total 4612.29 USD, median 3.17 USD, max 47.98); risk refusals {'below_min_order_notional': 210, 'bar_flagged:flash_wick': 36, 'abnormal_volatility': 22}; participation-cap excess rejections 19 (rejected notional 746.11 USD)
+(7) factor f min/mean/max 0.122/0.215/0.424; σ̂ min/mean/max 0.118/0.257/0.410; gross target / equity min/mean/max 0.122/0.215/0.424; warm decisions 184/184
+    gross exposure / equity mean/max 0.212/0.463; net exposure / equity mean +0.0002 min/max -0.0318/+0.0182, mean |net| 0.0034; largest single name / equity max 0.0431, / gross max 0.129
+    fill notionals: median 30 USD, p95 181, max 319; traded per day 728 USD, turnover per day 0.073
+    leg membership changes per decision (names entering + leaving): mean 3.8 max 9
+(8) forced closes 1 [('LENDUSDT', 'delisted', '2020-10-09T23:59:59')]; net PnL of the forced-closed names -13.17 USD; net without them +1374.93 (+13.75% of capital vs +13.62%)
+(9) hours 4415; net return +13.62%; Sharpe net 4.216 (Lo 3.708) gross 4.461; gross − net +0.246; observed max drawdown 2.62% (298.22 USD); daily σ of hourly returns ×√8760 = 0.061 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 4.09% of capital (p50 2.38%, p99 5.30%); resampled hourly returns compounded 3.72% (p50 2.18%, p99 4.79%); reading (b), the halted path's observed drawdown 2.62%; halts 0
+    hourly return moments: skew 0.34 kurtosis 14.2; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg) 179; closed symbol-trades 344 (683 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +2.0325% of entry notional
+(11) net PnL by month: 2020-08 +380, 2020-09 +90, 2020-10 +183, 2020-11 +275, 2020-12 +371, 2021-01 +63
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-rank_carry_buffered-burnin-2020H2-2x --buffered
+run e47-calibration-rank_carry_buffered-burnin-2020H2-2x: rank_carry_buffered window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config cba1392739d0 risk 63ac4d0baa75 execution 7cfc9cd7ca84 data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 1036.17 (metrics 1036.17), funding 348.56 (metrics 348.56), fees 106.83 (metrics 106.83); received 450.46 paid 101.90 (metrics 450.46 / 101.90)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price  +1674.23  funding   +81.47  fees   45.51  net  +1710.19
+  short: price   -638.06  funding  +267.09  fees   61.32  net   -432.30
+    net +1277.89; funding share of net 27.3%; net funding received +348.56; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = 0.00 (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  CRVUSDT      net  +408.71  price  +392.34  funding  +18.62  bars long/short 1535/312
+  THETAUSDT    net  +270.55  price  +231.48  funding  +41.54  bars long/short 3311/0
+  LINKUSDT     net  +141.82  price  +138.56  funding   +6.49  bars long/short 1224/960
+  YFIUSDT      net  +135.36  price  +134.01  funding   +2.98  bars long/short 432/407
+  SUSHIUSDT    net  +121.36  price  +122.90  funding   +0.16  bars long/short 912/144
+  ZILUSDT      net  +112.75  price  +110.38  funding   +3.86  bars long/short 672/96
+  WAVESUSDT    net  +112.31  price  +102.85  funding  +11.34  bars long/short 1872/240
+  YFIIUSDT     net  +103.17  price  +102.62  funding   +2.23  bars long/short 504/504
+  KNCUSDT      net   -62.45  price   -65.12  funding   +3.23  bars long/short 672/0
+  ADAUSDT      net   -77.88  price   -84.48  funding  +11.42  bars long/short 479/2808
+  ONTUSDT      net   -96.19  price  -108.50  funding  +14.57  bars long/short 480/504
+  XRPUSDT      net  -126.97  price  -130.05  funding   +6.09  bars long/short 480/1128
+  ETHUSDT      net  -166.12  price  -175.21  funding  +12.11  bars long/short 216/1823
+    top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT']: +821.08 = 64% of net +1277.89 (34% of the positive contributions +2389.28); without them +456.81
+    symbols with PnL 82: 28 positive, 54 negative; HHI of |net| 0.039 (1/HHI = 25.9 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('THETAUSDT', 'long', 3311, 0.2117192123903436)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.005 alpha +0.0695%/day R² 0.009 beta-explained PnL -70 USD
+     long leg beta -0.014 (R² 0.02), short leg beta +0.011 (R² 0.01)
+  portfolio vs BTC         : beta -0.007 alpha +0.0705%/day R² 0.007 beta-explained PnL -91 USD
+     long leg beta -0.004 (R² 0.00), short leg beta -0.005 (R² 0.00)
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+    ranked names min/max 25/30; names without a settlement in the window (sum over days) 0
+(6) fills 2202; allocator skips below the exchange minimum 825 (total 4627.72 USD, median 3.17 USD, max 47.77); risk refusals {'below_min_order_notional': 209, 'bar_flagged:flash_wick': 36, 'abnormal_volatility': 22}; participation-cap excess rejections 19 (rejected notional 736.24 USD)
+(7) factor f min/mean/max 0.122/0.215/0.424; σ̂ min/mean/max 0.118/0.257/0.410; gross target / equity min/mean/max 0.122/0.215/0.424; warm decisions 184/184
+    gross exposure / equity mean/max 0.212/0.463; net exposure / equity mean +0.0002 min/max -0.0318/+0.0182, mean |net| 0.0034; largest single name / equity max 0.0431, / gross max 0.129
+    fill notionals: median 30 USD, p95 181, max 319; traded per day 726 USD, turnover per day 0.073
+    leg membership changes per decision (names entering + leaving): mean 3.8 max 9
+(8) forced closes 1 [('LENDUSDT', 'delisted', '2020-10-09T23:59:59')]; net PnL of the forced-closed names -13.52 USD; net without them +1291.42 (+12.91% of capital vs +12.78%)
+(9) hours 4415; net return +12.78%; Sharpe net 3.972 (Lo 3.518) gross 4.463; gross − net +0.491; observed max drawdown 2.65% (299.63 USD); daily σ of hourly returns ×√8760 = 0.061 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 4.21% of capital (p50 2.44%, p99 5.46%); resampled hourly returns compounded 3.86% (p50 2.25%, p99 4.91%); reading (b), the halted path's observed drawdown 2.65%; halts 0
+    hourly return moments: skew 0.33 kurtosis 14.1; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg) 179; closed symbol-trades 344 (683 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +1.9139% of entry notional
+(11) net PnL by month: 2020-08 +360, 2020-09 +79, 2020-10 +170, 2020-11 +258, 2020-12 +358, 2021-01 +53
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-rank_carry_buffered-burnin-2020H2-h3limits --buffered
+run e47-calibration-rank_carry_buffered-burnin-2020H2-h3limits: rank_carry_buffered window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config cba1392739d0 risk a7179837ca3b execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 1065.29 (metrics 1065.29), funding 350.07 (metrics 350.07), fees 53.60 (metrics 53.60); received 452.35 paid 102.28 (metrics 452.35 / 102.28)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price  +1693.18  funding   +81.78  fees   22.84  net  +1752.13
+  short: price   -627.90  funding  +268.29  fees   30.76  net   -390.37
+    net +1361.76; funding share of net 25.7%; net funding received +350.07; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = 0.00 (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  CRVUSDT      net  +412.76  price  +395.19  funding  +18.70  bars long/short 1535/312
+  THETAUSDT    net  +273.54  price  +233.08  funding  +41.70  bars long/short 3311/0
+  LINKUSDT     net  +143.99  price  +139.09  funding   +6.52  bars long/short 1224/960
+  YFIUSDT      net  +137.33  price  +135.15  funding   +3.00  bars long/short 432/407
+  SUSHIUSDT    net  +123.24  price  +123.93  funding   +0.16  bars long/short 912/144
+  ZILUSDT      net  +114.65  price  +111.52  funding   +3.89  bars long/short 672/96
+  WAVESUSDT    net  +114.17  price  +103.72  funding  +11.40  bars long/short 1872/240
+  YFIIUSDT     net  +104.95  price  +103.55  funding   +2.25  bars long/short 504/504
+  KNCUSDT      net   -62.16  price   -65.12  funding   +3.24  bars long/short 672/0
+  ADAUSDT      net   -74.74  price   -83.78  funding  +11.46  bars long/short 479/2808
+  ONTUSDT      net   -94.71  price  -108.17  funding  +14.59  bars long/short 480/504
+  XRPUSDT      net  -125.29  price  -129.91  funding   +6.13  bars long/short 480/1128
+  ETHUSDT      net  -164.68  price  -175.35  funding  +12.19  bars long/short 216/1823
+    top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT']: +830.30 = 61% of net +1361.76 (34% of the positive contributions +2440.87); without them +531.46
+    symbols with PnL 82: 28 positive, 54 negative; HHI of |net| 0.039 (1/HHI = 25.7 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('THETAUSDT', 'long', 3311, 0.20087274552221107)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.005 alpha +0.0735%/day R² 0.009 beta-explained PnL -71 USD
+     long leg beta -0.014 (R² 0.02), short leg beta +0.011 (R² 0.01)
+  portfolio vs BTC         : beta -0.007 alpha +0.0746%/day R² 0.007 beta-explained PnL -91 USD
+     long leg beta -0.004 (R² 0.00), short leg beta -0.005 (R² 0.00)
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+    ranked names min/max 25/30; names without a settlement in the window (sum over days) 0
+(6) fills 2202; allocator skips below the exchange minimum 824 (total 4612.29 USD, median 3.17 USD, max 47.98); risk refusals {'below_min_order_notional': 210, 'bar_flagged:flash_wick': 36, 'abnormal_volatility': 22}; participation-cap excess rejections 19 (rejected notional 746.11 USD)
+(7) factor f min/mean/max 0.122/0.215/0.424; σ̂ min/mean/max 0.118/0.257/0.410; gross target / equity min/mean/max 0.122/0.215/0.424; warm decisions 184/184
+    gross exposure / equity mean/max 0.212/0.463; net exposure / equity mean +0.0002 min/max -0.0318/+0.0182, mean |net| 0.0034; largest single name / equity max 0.0431, / gross max 0.129
+    fill notionals: median 30 USD, p95 181, max 319; traded per day 728 USD, turnover per day 0.073
+    leg membership changes per decision (names entering + leaving): mean 3.8 max 9
+(8) forced closes 1 [('LENDUSDT', 'delisted', '2020-10-09T23:59:59')]; net PnL of the forced-closed names -13.17 USD; net without them +1374.93 (+13.75% of capital vs +13.62%)
+(9) hours 4415; net return +13.62%; Sharpe net 4.216 (Lo 3.708) gross 4.461; gross − net +0.246; observed max drawdown 2.62% (298.22 USD); daily σ of hourly returns ×√8760 = 0.061 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 4.09% of capital (p50 2.38%, p99 5.30%); resampled hourly returns compounded 3.72% (p50 2.18%, p99 4.79%); reading (b), the halted path's observed drawdown 2.62%; halts 0
+    hourly return moments: skew 0.34 kurtosis 14.2; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg) 179; closed symbol-trades 344 (683 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +2.0325% of entry notional
+(11) net PnL by month: 2020-08 +380, 2020-09 +90, 2020-10 +183, 2020-11 +275, 2020-12 +371, 2021-01 +63
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-market_ew-burnin-2020H2-1x --buffered
+run e47-calibration-market_ew-burnin-2020H2-1x: market_ew window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config 0cd00fcd66d6 risk 63ac4d0baa75 execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 676.08 (metrics 676.08), funding -471.43 (metrics -471.43), fees 127.35 (metrics 127.35); received 25.67 paid 497.10 (metrics 25.67 / 497.10)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price   +676.08  funding  -471.43  fees  127.35  net    +77.30
+  short: price     +0.00  funding    +0.00  fees    0.00  net     +0.00
+    net +77.30; funding share of net -609.9%; net funding received -471.43; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = inf (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  NEOUSDT      net  +153.80  price  +181.04  funding  -22.46  bars long/short 689/0
+  THETAUSDT    net  +147.63  price  +165.26  funding  -13.06  bars long/short 665/0
+  TRXUSDT      net  +129.44  price  +151.23  funding  -17.04  bars long/short 665/0
+  ATOMUSDT     net  +126.79  price  +150.30  funding  -18.71  bars long/short 665/0
+  IOTAUSDT     net  +104.40  price  +116.78  funding   -9.07  bars long/short 586/0
+  LINKUSDT     net  +103.99  price  +115.13  funding   -6.34  bars long/short 689/0
+  QTUMUSDT     net   +69.71  price   +93.64  funding  -19.27  bars long/short 665/0
+  IOSTUSDT     net   +69.16  price   +96.48  funding  -22.91  bars long/short 689/0
+  ZILUSDT      net   -82.72  price   -74.95  funding   -4.85  bars long/short 336/0
+  ETCUSDT      net   -92.31  price   -59.90  funding  -27.82  bars long/short 665/0
+  ADAUSDT      net   -98.71  price   -71.83  funding  -22.21  bars long/short 689/0
+  ZRXUSDT      net  -115.50  price  -106.86  funding   -6.34  bars long/short 256/0
+  ALGOUSDT     net  -248.08  price  -229.96  funding  -14.78  bars long/short 408/0
+    top 3 ['NEOUSDT', 'THETAUSDT', 'TRXUSDT']: +430.87 = 557% of net +77.30 (38% of the positive contributions +1122.42); without them -353.57
+    symbols with PnL 82: 16 positive, 66 negative; HHI of |net| 0.051 (1/HHI = 19.5 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('ALGOUSDT', 'long', 408, -3.209403266862544), ('NEOUSDT', 'long', 689, 1.9897229963826077), ('THETAUSDT', 'long', 665, 1.9099287824962035), ('TRXUSDT', 'long', 665, 1.6745322823543953), ('ATOMUSDT', 'long', 665, 1.64026417735817), ('ZRXUSDT', 'long', 256, -1.4942304490314957)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta +0.124 alpha -0.0590%/day R² 0.135 beta-explained PnL +1409 USD
+  portfolio vs BTC         : beta +0.111 alpha -0.0554%/day R² 0.058 beta-explained PnL +1364 USD
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+(6) fills 1159; allocator skips below the exchange minimum 226 (total 1154.72 USD, median 3.30 USD, max 27.62); risk refusals {'funding_rate_too_high_for_long:0.00348399': 1, 'funding_rate_too_high_for_long:0.00309104': 1, 'below_min_order_notional': 47, 'funding_rate_too_high_for_long:0.00424343': 1, 'funding_rate_too_high_for_long:0.00310353': 1, 'reduced:leverage_limit,reduced_below_min_order_notional': 1, 'bar_flagged:flash_wick': 10, 'abnormal_volatility': 9, 'halted:drawdown_halt:0.1504': 4380}; participation-cap excess rejections 87 (rejected notional 10523.02 USD)
+(7) factor f min/mean/max 1.000/1.000/1.000; σ̂ min/mean/max 0.406/0.897/1.431; gross target / equity min/mean/max 1.000/1.000/1.000; warm decisions 184/184
+    gross exposure / equity mean/max 0.956/1.002; net exposure / equity mean +0.9560 min/max +0.7175/+1.0016, mean |net| 0.9560; largest single name / equity max 0.0514, / gross max 0.062
+    fill notionals: median 362 USD, p95 429, max 464; traded per day 1730 USD, turnover per day 0.173
+    leg membership changes per decision (names entering + leaving): mean 0.7 max 6
+(8) forced closes 0 []; net PnL of the forced-closed names +0.00 USD; net without them +77.30 (+0.77% of capital vs +0.77%)
+(9) hours 4415; net return +0.77%; Sharpe net 0.209 (Lo 0.321) gross 0.328; gross − net +0.119; observed max drawdown 15.08% (1789.49 USD); daily σ of hourly returns ×√8760 = 0.312 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 49.10% of capital (p50 23.65%, p99 62.85%); resampled hourly returns compounded 36.12% (p50 19.52%, p99 44.33%); reading (b), the halted path's observed drawdown 15.08%; halts 1
+    hourly return moments: skew -9.46 kurtosis 301.7; share of zero hours 84.1%
+(10) decision days 184, with a full book (≥ 6 names per leg) 0; closed symbol-trades 416 (825 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +0.0486% of entry notional
+(11) net PnL by month: 2020-08 +1396, 2020-09 -1319, 2020-10 +0, 2020-11 +0, 2020-12 +0, 2021-01 +0
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-market_vol_targeted-burnin-2020H2-1x --buffered
+run e47-calibration-market_vol_targeted-burnin-2020H2-1x: market_vol_targeted window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config 4610b700ea68 risk 63ac4d0baa75 execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 621.94 (metrics 621.94), funding -90.15 (metrics -90.15), fees 2.30 (metrics 2.30); received 24.86 paid 115.01 (metrics 24.86 / 115.01)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price   +621.94  funding   -90.15  fees    2.30  net   +529.49
+  short: price     +0.00  funding    +0.00  fees    0.00  net     +0.00
+    net +529.49; funding share of net -17.0%; net funding received -90.15; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = inf (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  SUSHIUSDT    net   +61.08  price   +62.22  funding   -1.10  bars long/short 2159/0
+  THETAUSDT    net   +50.32  price   +46.67  funding   +3.72  bars long/short 3743/0
+  LINKUSDT     net   +41.37  price   +44.95  funding   -3.53  bars long/short 4415/0
+  CRVUSDT      net   +39.20  price   +37.73  funding   +1.50  bars long/short 2231/0
+  ETHUSDT      net   +37.46  price   +43.02  funding   -5.52  bars long/short 4415/0
+  WAVESUSDT    net   +27.97  price   +27.60  funding   +0.40  bars long/short 2448/0
+  DOTUSDT      net   +27.50  price   +29.28  funding   -1.75  bars long/short 2471/0
+  XRPUSDT      net   +26.12  price   +29.96  funding   -3.77  bars long/short 4415/0
+  SXPUSDT      net    -6.35  price    -2.75  funding   -3.55  bars long/short 3071/0
+  ETCUSDT      net    -7.53  price    -2.00  funding   -5.51  bars long/short 4415/0
+  KNCUSDT      net   -10.40  price   -10.73  funding   +0.37  bars long/short 768/0
+  ZRXUSDT      net   -10.56  price   -10.09  funding   -0.46  bars long/short 888/0
+  ALGOUSDT     net   -17.37  price   -15.90  funding   -1.44  bars long/short 1896/0
+    top 3 ['SUSHIUSDT', 'THETAUSDT', 'LINKUSDT']: +152.77 = 29% of net +529.49 (25% of the positive contributions +605.61); without them +376.71
+    symbols with PnL 82: 36 positive, 46 negative; HHI of |net| 0.040 (1/HHI = 24.8 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('SUSHIUSDT', 'long', 2159, 0.11536213469123682)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta +0.056 alpha -0.0064%/day R² 0.920 beta-explained PnL +664 USD
+  portfolio vs BTC         : beta +0.050 alpha -0.0048%/day R² 0.395 beta-explained PnL +631 USD
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+(6) fills 414; allocator skips below the exchange minimum 4728 (total 16463.27 USD, median 2.06 USD, max 49.23); risk refusals {'below_min_order_notional': 326, 'abnormal_volatility': 3, 'bar_flagged:flash_wick': 7}; participation-cap excess rejections 0 (rejected notional 0.00 USD)
+(7) factor f min/mean/max 0.035/0.060/0.123; σ̂ min/mean/max 0.406/0.903/1.440; gross target / equity min/mean/max 0.035/0.060/0.123; warm decisions 184/184
+    gross exposure / equity mean/max 0.059/0.127; net exposure / equity mean +0.0588 min/max +0.0343/+0.1269, mean |net| 0.0588; largest single name / equity max 0.0064, / gross max 0.078
+    fill notionals: median 10 USD, p95 49, max 49; traded per day 31 USD, turnover per day 0.003
+    leg membership changes per decision (names entering + leaving): mean 0.7 max 6
+(8) forced closes 1 [('LENDUSDT', 'delisted', '2020-10-09T23:59:59')]; net PnL of the forced-closed names -0.14 USD; net without them +529.63 (+5.30% of capital vs +5.29%)
+(9) hours 4415; net return +5.29%; Sharpe net 1.777 (Lo 2.434) gross 1.788; gross − net +0.011; observed max drawdown 3.17% (324.39 USD); daily σ of hourly returns ×√8760 = 0.059 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 5.35% of capital (p50 2.90%, p99 6.83%); resampled hourly returns compounded 5.15% (p50 2.82%, p99 6.50%); reading (b), the halted path's observed drawdown 3.17%; halts 0
+    hourly return moments: skew -2.56 kurtosis 46.6; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg) 0; closed symbol-trades 58 (115 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +18.4114% of entry notional
+(11) net PnL by month: 2020-08 +174, 2020-09 -113, 2020-10 -75, 2020-11 +263, 2020-12 +21, 2021-01 +260
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-naive_carry-burnin-2020H2-1x --buffered
+run e47-calibration-naive_carry-burnin-2020H2-1x: naive_carry window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config 77a398cae6e2 risk 63ac4d0baa75 execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price -471.70 (metrics -471.70), funding 149.07 (metrics 149.07), fees 12.08 (metrics 12.08); received 157.54 paid 8.47 (metrics 157.54 / 8.47)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price   +120.48  funding   +23.86  fees    4.53  net   +139.81
+  short: price   -592.19  funding  +125.21  fees    7.55  net   -474.52
+    net -334.72; funding share of net -44.5%; net funding received +149.07; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = 3.16 (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  ALGOUSDT     net   +22.14  price   +20.60  funding   +1.58  bars long/short 0/1896
+  KAVAUSDT     net   +19.06  price   +18.63  funding   +0.59  bars long/short 120/1056
+  CRVUSDT      net   +18.50  price   +14.54  funding   +4.35  bars long/short 864/1295
+  BNBUSDT      net   +15.48  price   +10.79  funding   +5.40  bars long/short 816/2232
+  ZILUSDT      net   +14.38  price   +13.14  funding   +1.53  bars long/short 288/1560
+  WAVESUSDT    net   +12.74  price   +10.39  funding   +2.87  bars long/short 840/1608
+  FILUSDT      net   +12.12  price   +11.59  funding   +0.64  bars long/short 168/624
+  SXPUSDT      net   +10.92  price    +6.31  funding   +4.81  bars long/short 120/2951
+  DOTUSDT      net   -34.57  price   -36.47  funding   +2.01  bars long/short 24/2447
+  XRPUSDT      net   -40.98  price   -45.84  funding   +5.14  bars long/short 264/4151
+  ETHUSDT      net   -43.84  price   -50.14  funding   +6.55  bars long/short 120/4271
+  YFIUSDT      net   -45.44  price   -47.47  funding   +2.21  bars long/short 48/2135
+  SUSHIUSDT    net   -62.90  price   -63.99  funding   +1.36  bars long/short 192/1943
+    top 3 ['ALGOUSDT', 'KAVAUSDT', 'CRVUSDT']: +59.70 = -18% of net -334.72 (28% of the positive contributions +213.50); without them -394.41
+    symbols with PnL 82: 23 positive, 59 negative; HHI of |net| 0.035 (1/HHI = 28.8 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('SUSHIUSDT', 'short', 2135, 0.1879338376125481), ('YFIUSDT', 'short', 2183, 0.13575395448097186), ('ETHUSDT', 'short', 4391, 0.1309714434313923), ('XRPUSDT', 'short', 4415, 0.12242431037967341), ('DOTUSDT', 'short', 2471, 0.10327620945936132)]
+(4) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.055 alpha +0.0163%/day R² 0.822 beta-explained PnL -642 USD
+     long leg beta -0.001 (R² 0.03), short leg beta +0.004 (R² 0.00)
+  portfolio vs BTC         : beta -0.048 alpha +0.0137%/day R² 0.332 beta-explained PnL -598 USD
+     long leg beta +0.000 (R² 0.00), short leg beta -0.002 (R² 0.00)
+(5) universe size min/mean/max 25/29.5/30; candidates first/last 25/75 (last decision day 18658 = 2021-01-31); distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+(6) fills 1283; allocator skips below the exchange minimum 4224 (total 16861.26 USD, median 2.00 USD, max 48.06); risk refusals {'below_min_order_notional': 293, 'bar_flagged:flash_wick': 20, 'abnormal_volatility': 5}; participation-cap excess rejections 0 (rejected notional 0.00 USD)
+(7) factor f min/mean/max 0.040/0.075/0.148; σ̂ min/mean/max 0.338/0.749/1.260; gross target / equity min/mean/max 0.040/0.075/0.148; warm decisions 184/184
+    gross exposure / equity mean/max 0.075/0.162; net exposure / equity mean -0.0602 min/max -0.1489/-0.0092, mean |net| 0.0602; largest single name / equity max 0.0074, / gross max 0.110
+    fill notionals: median 20 USD, p95 47, max 64; traded per day 164 USD, turnover per day 0.016
+    leg membership changes per decision (names entering + leaving): mean 5.4 max 19
+(8) forced closes 1 [('LENDUSDT', 'delisted', '2020-10-09T23:59:59')]; net PnL of the forced-closed names -8.35 USD; net without them -326.36 (-3.26% of capital vs -3.35%)
+(9) hours 4415; net return -3.35%; Sharpe net -1.058 (Lo -1.515) gross -1.000; gross − net +0.058; observed max drawdown 4.76% (482.00 USD); daily σ of hourly returns ×√8760 = 0.062 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 11.16% of capital (p50 6.27%, p99 13.04%); resampled hourly returns compounded 10.67% (p50 6.15%, p99 12.36%); reading (b), the halted path's observed drawdown 4.76%; halts 0
+    hourly return moments: skew 3.49 kurtosis 73.1; share of zero hours 0.0%
+(10) decision days 184, with a full book (≥ 6 names per leg) 33; closed symbol-trades 469 (931 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = -2.2163% of entry notional
+(11) net PnL by month: 2020-08 -137, 2020-09 +132, 2020-10 +84, 2020-11 -238, 2020-12 +81, 2021-01 -257
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/analyze_run.py artifacts/runs/e47-calibration-btc_buy_hold-burnin-2020H2-1x --buffered
+run e47-calibration-btc_buy_hold-burnin-2020H2-1x: btc_buy_hold window {'end': '2021-01-31T23:59:59.999Z', 'start': '2020-08-01T00:00:00.000Z'}
+  hashes: config 6b813c818c9c risk 63ac4d0baa75 execution 27776295623c data ed341e9509b8 git ccefa73be2ed
+(1) reconstruction: price 1862.04 (metrics 1862.04), funding -245.16 (metrics -245.16), fees 2.04 (metrics 2.04); received 4.06 paid 249.22 (metrics 4.06 / 249.22)
+    ties to the cent: True
+(2) by leg (price + funding − fees = net):
+  long : price  +1862.04  funding  -245.16  fees    2.04  net  +1614.84
+  short: price     +0.00  funding    +0.00  fees    0.00  net     +0.00
+    net +1614.84; funding share of net -15.2%; net funding received -245.16; E3 restated: price PnL consumption of net funding = max(0, −price/net funding) = inf (kill if > 0.5 or net funding ≤ 0)
+(3) by symbol, net = price + funding − fees (top 8, bottom 5):
+  BTCUSDT      net +1614.84  price +1862.04  funding -245.16  bars long/short 4397/0
+  RSRUSDT      net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  ONTUSDT      net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  ZENUSDT      net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  CHZUSDT      net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  BLZUSDT      net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  RUNEUSDT     net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  DOTUSDT      net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  BANDUSDT     net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  THETAUSDT    net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  SUSHIUSDT    net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  LINKUSDT     net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+  SOLUSDT      net    +0.00  price    +0.00  funding   +0.00  bars long/short 0/0
+    top 3 ['BTCUSDT', 'RSRUSDT', 'ONTUSDT']: +1614.84 = 100% of net +1614.84 (100% of the positive contributions +1614.84); without them +0.00
+    symbols with PnL 82: 1 positive, 81 negative; HHI of |net| 1.000 (1/HHI = 1.0 effective names)
+    one-sided names (≥ 90 % of held bars on one side and ≥ 10 % of |net|; up to 6 by |share|): [('BTCUSDT', 'long', 4397, 1.0)]
+(4) daily returns between decision closes, n=18
+(6) fills 3; allocator skips below the exchange minimum 0 (total 0.00 USD, median 0.00 USD, max 0.00); risk refusals {'daily_loss_limit': 17}; participation-cap excess rejections 0 (rejected notional 0.00 USD)
+(7) factor f min/mean/max 0.100/0.100/0.100; σ̂ min/mean/max none (no volatility target); gross target / equity min/mean/max 0.100/0.100/0.100; warm decisions 0/19
+    gross exposure / equity mean/max 0.129/0.295; net exposure / equity mean +0.1293 min/max +0.0860/+0.2952, mean |net| 0.1293; largest single name / equity max 0.2952, / gross max 1.000
+    fill notionals: median 1171 USD, p95 2924, max 2924; traded per day 28 USD, turnover per day 0.003
+    leg membership changes per decision (names entering + leaving): mean 0.0 max 0
+(8) forced closes 0 []; net PnL of the forced-closed names +0.00 USD; net without them +1614.84 (+16.15% of capital vs +16.15%)
+(9) hours 4415; net return +16.15%; Sharpe net 2.557 (Lo 2.154) gross 2.562; gross − net +0.005; observed max drawdown 8.01% (1001.98 USD); daily σ of hourly returns ×√8760 = 0.119 annualised
+    T9 reading (a), stationary bootstrap block 16, 2000 reps, seed 20261017: p95 of max drawdown of resampled hourly USD PnL 15.30% of capital (p50 7.25%, p99 20.89%); resampled hourly returns compounded 12.04% (p50 5.96%, p99 16.00%); reading (b), the halted path's observed drawdown 8.01%; halts 0
+    hourly return moments: skew -0.96 kurtosis 27.4; share of zero hours 0.4%
+(10) decision days 19, with a full book (≥ 6 names per leg) 0; closed symbol-trades 1 (2 per year); expectancy as a ratio of sums ≈ net / (traded notional / 2) = +63.3973% of entry notional
+(11) net PnL by month: 2020-08 +10, 2020-09 -85, 2020-10 +262, 2020-11 +496, 2020-12 +775, 2021-01 +156
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/capacity.py artifacts/runs/e47-calibration-rank_carry-burnin-2020H2-1x --data-dir data
+capacity: 53 universe members over the window, fill hour 01:00 UTC
+  thinnest fill bars (1st percentile of quote volume, USD): [('IOTAUSDT', 27029), ('EGLDUSDT', 33352), ('BATUSDT', 38515), ('QTUMUSDT', 39617), ('ZILUSDT', 39718)]
+  median fill-bar quote volume across members: min 211,774, median 856,690, max 119,854,009 USD
+  0.1 % participation cap: 27 USD per order on the thinnest member's 1st-percentile bar, 857 on the median member's median bar
+  run's fill notionals: median 108, p95 286, max 363 USD; capacity_limited = True
+  scale multiple before the thinnest member's 1st-percentile fill bar clips a p95 order: ×0.1; before the median member's median bar does: ×3
+  order notional / trailing-30-day median daily quote volume: median 1.35e-06, p99 2.40e-05, max 3.71e-05 (1553 fills with ≥ 20 days)
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/power_dsr_h3.py
+decision window 2021-02-01 → 2025-05-31: 1581 days = 37944 hours = 4.332 years
+(A) max drawdown of a driftless path over T as a multiple of σ√T: mean 1.223 (continuous-time theory √(π/2) = 1.2533), p95 2.214, p99 2.768 (20000 daily-step paths, seed 20261017)
+    halt bound: 1.2533 σ √T ≤ 15% → σ ≤ 0.0575; budget bound (T9): p95 ≤ 25% → σ ≤ 0.0543; the smaller, floored to the 0.5% step → σ_target = 0.050
+    at σ = 3.0%: expected max drawdown 7.83%, p95 13.82%, p99 17.28%; the 15 % halt is a 2.40 σ√T event
+    at σ = 5.0%: expected max drawdown 13.04%, p95 23.04%, p99 28.80%; the 15 % halt is a 1.44 σ√T event
+    at σ = 8.0%: expected max drawdown 20.87%, p95 36.86%, p99 46.08%; the 15 % halt is a 0.90 σ√T event
+(B) research scale 10,000 USD; per-name notional = f × equity / (2 × leg size):
+    leg size 6, f = 0.19:     158 USD per name =  31.7 × 5 USDT (alts),  7.9 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  3.2 × 50 USDT (BTC)
+    leg size 6, f = 1.00:     833 USD per name = 166.7 × 5 USDT (alts), 41.7 × 20 USDT (ETH/LTC/LINK/BCH/ETC), 16.7 × 50 USDT (BTC)
+    leg size 5, f = 0.19:     190 USD per name =  38.0 × 5 USDT (alts),  9.5 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  3.8 × 50 USDT (BTC)
+    leg size 5, f = 1.00:    1000 USD per name = 200.0 × 5 USDT (alts), 50.0 × 20 USDT (ETH/LTC/LINK/BCH/ETC), 20.0 × 50 USDT (BTC)
+    leg size 4, f = 0.19:     238 USD per name =  47.5 × 5 USDT (alts), 11.9 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  4.8 × 50 USDT (BTC)
+    leg size 4, f = 1.00:    1250 USD per name = 250.0 × 5 USDT (alts), 62.5 × 20 USDT (ETH/LTC/LINK/BCH/ETC), 25.0 × 50 USDT (BTC)
+    a rebalance delta is executed only above max(exchange minimum, 10 USD risk minimum): the book may drift from its target by up to 10 USD per name per day, 6.3% of a 158 USD position at f = 0.19 and 1.2% at f = 1
+(C) se(annualised Sharpe) ≈ √(8760 / 37944) = 0.480 (iid); T1 (95 % CI lower bound > 0) needs SR > 0.94
+    registry: 38 validation-reading trials (rule R1 starts N at 38), 37 with a Sharpe, 30 spanning the whole validation split; none spans the H3 decision window, so rule R2's V falls back to all 37 (sd 3.14) until the first H3 full-window trials exist
+    return moments used: burn-in rank_carry hourly returns skew 0.34 kurtosis 12.4; and normal (0, 3)
+    T2 (DSR p < 0.05 for N ≤ 100, < 0.01 above): net annualised Sharpe required on the decision window
+      N =  38 (p < 0.05): R2 fallback: all 37 registered Sharpes           E[max SR]  6.81 → required  7.60 (normal) /  7.59 (burn-in moments)
+      N =  38 (p < 0.05): 30 full-validation-window H1 trials (reference)  E[max SR]  1.00 → required  1.79 (normal) /  1.79 (burn-in moments)
+      N =  38 (p < 0.05): H3 full-window trials with sd 0.25               E[max SR]  0.54 → required  1.33 (normal) /  1.33 (burn-in moments)
+      N =  38 (p < 0.05): H3 full-window trials with sd 0.50               E[max SR]  1.08 → required  1.87 (normal) /  1.87 (burn-in moments)
+      N =  38 (p < 0.05): H3 full-window trials with sd 1.00               E[max SR]  2.17 → required  2.96 (normal) /  2.96 (burn-in moments)
+      N =  71 (p < 0.05): R2 fallback: all 37 registered Sharpes           E[max SR]  7.55 → required  8.35 (normal) /  8.34 (burn-in moments)
+      N =  71 (p < 0.05): 30 full-validation-window H1 trials (reference)  E[max SR]  1.11 → required  1.90 (normal) /  1.90 (burn-in moments)
+      N =  71 (p < 0.05): H3 full-window trials with sd 0.25               E[max SR]  0.60 → required  1.39 (normal) /  1.39 (burn-in moments)
+      N =  71 (p < 0.05): H3 full-window trials with sd 0.50               E[max SR]  1.20 → required  1.99 (normal) /  1.99 (burn-in moments)
+      N =  71 (p < 0.05): H3 full-window trials with sd 1.00               E[max SR]  2.41 → required  3.20 (normal) /  3.19 (burn-in moments)
+      N = 118 (p < 0.01): R2 fallback: all 37 registered Sharpes           E[max SR]  8.12 → required  9.24 (normal) /  9.24 (burn-in moments)
+      N = 118 (p < 0.01): 30 full-validation-window H1 trials (reference)  E[max SR]  1.19 → required  2.31 (normal) /  2.31 (burn-in moments)
+      N = 118 (p < 0.01): H3 full-window trials with sd 0.25               E[max SR]  0.65 → required  1.76 (normal) /  1.76 (burn-in moments)
+      N = 118 (p < 0.01): H3 full-window trials with sd 0.50               E[max SR]  1.29 → required  2.41 (normal) /  2.41 (burn-in moments)
+      N = 118 (p < 0.01): H3 full-window trials with sd 1.00               E[max SR]  2.59 → required  3.71 (normal) /  3.70 (burn-in moments)
+    T11 (MinBTL ≤ actual hours): required annualised Sharpe
+      N =  38: SR ≥ 1.04 (MinBTL at SR 1.0: 41,217 h; at 1.5: 18,319 h)
+      N =  71: SR ≥ 1.16 (MinBTL at SR 1.0: 50,780 h; at 1.5: 22,569 h)
+      N = 118: SR ≥ 1.24 (MinBTL at SR 1.0: 58,686 h; at 1.5: 26,083 h)
+    no deflation (PSR vs 0 at p < 0.05, normal): SR > 0.79
+
+# PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/summary_table.py --registry state/trials.db
+| trial id | strategy / costs / risk | window (UTC) | config · risk · execution · data · git | net return | Sharpe net | max DD | fills · closed symbol-trades · forced | funding received / paid · fees | f mean · σ̂ mean · gross mean / max | skipped · refused · halts |
+|---|---|---|---|---:|---:|---:|---|---|---|---|
+| `e47-calibration-btc_buy_hold-burnin-2020H2-1x` | btc_buy_hold / 1.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `6b813c81` · `63ac4d0b` · `27776295` · `ed341e95` · `ccefa73b` | +16.15% | 2.56 | 8.01% | 3 · 1 · 0 | 4 / 249 · 2 | 0.100 · 0.000 · 0.129 / 0.295 | 0 · 17 · 0 |
+| `e47-calibration-market_ew-burnin-2020H2-1x` | market_ew / 1.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `0cd00fcd` · `63ac4d0b` · `27776295` · `ed341e95` · `ccefa73b` | +0.77% | 0.21 | 15.08% | 1159 · 416 · 0 | 26 / 497 · 127 | 1.000 · 0.897 · 0.149 / 1.002 | 226 · 4451 · 1 |
+| `e47-calibration-market_vol_targeted-burnin-2020H2-1x` | market_vol_targeted / 1.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `4610b700` · `63ac4d0b` · `27776295` · `ed341e95` · `ccefa73b` | +5.29% | 1.78 | 3.17% | 414 · 58 · 1 | 25 / 115 · 2 | 0.060 · 0.903 · 0.059 / 0.127 | 4728 · 336 · 0 |
+| `e47-calibration-naive_carry-burnin-2020H2-1x` | naive_carry / 1.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `77a398ca` · `63ac4d0b` · `27776295` · `ed341e95` · `ccefa73b` | -3.35% | -1.06 | 4.76% | 1283 · 469 · 1 | 158 / 8 · 12 | 0.075 · 0.749 · 0.075 / 0.162 | 4224 · 318 · 0 |
+| `e47-calibration-rank_carry-burnin-2020H2-1x` | rank_carry / 1.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `a48e09ff` · `63ac4d0b` · `27776295` · `ed341e95` · `ccefa73b` | +15.81% | 4.82 | 2.23% | 1738 · 477 · 0 | 443 / 77 · 73 | 0.187 · 0.299 · 0.183 / 0.400 | 656 · 235 · 0 |
+| `e47-calibration-rank_carry-burnin-2020H2-2x` | rank_carry / 2.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `a48e09ff` · `63ac4d0b` · `7cfc9cd7` · `ed341e95` · `ccefa73b` | +14.65% | 4.49 | 2.27% | 1737 · 477 · 0 | 440 / 77 · 145 | 0.187 · 0.299 · 0.183 / 0.400 | 660 · 232 · 0 |
+| `e47-calibration-rank_carry-burnin-2020H2-h3limits` | rank_carry / 1.0× / h3.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `a48e09ff` · `a7179837` · `27776295` · `ed341e95` · `ccefa73b` | +15.81% | 4.82 | 2.23% | 1738 · 477 · 0 | 443 / 77 · 73 | 0.187 · 0.299 · 0.183 / 0.400 | 656 · 235 · 0 |
+| `e47-calibration-rank_carry-burnin-2020H2-sigma03` | rank_carry / 1.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `f70b0291` · `63ac4d0b` · `27776295` · `ed341e95` · `ccefa73b` | +9.05% | 4.72 | 1.44% | 1466 · 477 · 0 | 259 / 45 · 42 | 0.112 · 0.299 · 0.110 / 0.240 | 897 · 266 · 0 |
+| `e47-calibration-rank_carry-burnin-2020H2-sigma08` | rank_carry / 1.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `30deaa4e` · `63ac4d0b` · `27776295` · `ed341e95` · `ccefa73b` | +26.11% | 4.79 | 3.50% | 1968 · 477 · 0 | 735 / 127 · 121 | 0.299 · 0.299 · 0.291 / 0.609 | 457 · 204 · 0 |
+| `e47-calibration-rank_carry_buffered-burnin-2020H2-1x` | rank_carry_buffered / 1.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `cba13927` · `63ac4d0b` · `27776295` · `ed341e95` · `ccefa73b` | +13.62% | 4.22 | 2.62% | 2202 · 344 · 1 | 452 / 102 · 54 | 0.215 · 0.257 · 0.212 / 0.463 | 824 · 268 · 0 |
+| `e47-calibration-rank_carry_buffered-burnin-2020H2-2x` | rank_carry_buffered / 2.0× / h3_dev.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `cba13927` · `63ac4d0b` · `7cfc9cd7` · `ed341e95` · `ccefa73b` | +12.78% | 3.97 | 2.65% | 2202 · 344 · 1 | 450 / 102 · 107 | 0.215 · 0.257 · 0.212 / 0.463 | 825 · 267 · 0 |
+| `e47-calibration-rank_carry_buffered-burnin-2020H2-h3limits` | rank_carry_buffered / 1.0× / h3.yaml | 2020-08-01 → 2021-01-31T23:59:59Z | `cba13927` · `a7179837` · `27776295` · `ed341e95` · `ccefa73b` | +13.62% | 4.22 | 2.62% | 2202 · 344 · 1 | 452 / 102 · 54 | 0.215 · 0.257 · 0.212 / 0.463 | 824 · 268 · 0 |
+
+registry state/trials.db: 12 H3-dev calibration rows exported to docs/HYPOTHESIS_H3_calibration/registry_rows.json; count_all() = 38 (unchanged by them)
+
+# byte comparison of the pre-flight runs (config/risk/h3.yaml) with the h3_dev.yaml runs
+rank_carry equity.csv identical
+rank_carry fills.jsonl identical
+rank_carry per_bar.csv identical
+rank_carry funding.jsonl identical
+rank_carry_buffered equity.csv identical
+rank_carry_buffered fills.jsonl identical
+rank_carry_buffered per_bar.csv identical
+rank_carry_buffered funding.jsonl identical

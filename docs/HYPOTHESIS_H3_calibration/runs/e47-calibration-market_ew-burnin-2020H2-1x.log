@@ -1,0 +1,21 @@
+trial e47-calibration-market_ew-burnin-2020H2-1x: market_ew/default on 237 symbols 1h train
+artifacts: artifacts/runs/e47-calibration-market_ew-burnin-2020H2-1x
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 283224,
+  "fills": 1159,
+  "closed_trades": 416,
+  "forced_closes": 0,
+  "final_equity_usd": "10077.29753108126344282400000",
+  "net_pnl_usd": "77.29753108126344282400000",
+  "net_return": "0.00772975310812634428240",
+  "fees_usd": "127.35433330",
+  "funding_usd": "471.42500236",
+  "max_drawdown_fraction": "0.1507978772240059863304594960",
+  "rejected_decisions": 4451,
+  "capacity_limited": true,
+  "mark_missing": 0,
+  "halted": true,
+  "status": "completed"
+}

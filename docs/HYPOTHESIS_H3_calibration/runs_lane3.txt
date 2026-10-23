@@ -1,0 +1,9 @@
+=== e47-calibration-rank_carry-burnin-2020H2-h3limits (2026-10-23T19:47:17Z)
+        692721362136  instructions retired
+        212348405842  cycles elapsed
+          1081479680  peak memory footprint
+=== e47-calibration-rank_carry_buffered-burnin-2020H2-h3limits (2026-10-23T19:49:11Z)
+        765312029181  instructions retired
+        201575365805  cycles elapsed
+          1082298816  peak memory footprint
+done lane 3

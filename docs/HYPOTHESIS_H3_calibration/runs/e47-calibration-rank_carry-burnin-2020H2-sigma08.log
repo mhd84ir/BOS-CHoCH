@@ -1,0 +1,21 @@
+trial e47-calibration-rank_carry-burnin-2020H2-sigma08: rank_carry/default on 237 symbols 1h train
+artifacts: artifacts/runs/e47-calibration-rank_carry-burnin-2020H2-sigma08
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 283224,
+  "fills": 1968,
+  "closed_trades": 477,
+  "forced_closes": 0,
+  "final_equity_usd": "12610.81497650798747836600004",
+  "net_pnl_usd": "2610.81497650798747836600004",
+  "net_return": "0.261081497650798747836600004",
+  "fees_usd": "120.89024369",
+  "funding_usd": "-607.51604633",
+  "max_drawdown_fraction": "0.03502474634294966713601625666",
+  "rejected_decisions": 204,
+  "capacity_limited": true,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}

@@ -1,0 +1,19 @@
+# Family H3 risk envelope — DRAFT of docs/HYPOTHESIS_H3.md §7 (E-47), for the keys the loader accepts today
+# (cts.config.loader: the nine Phase-1 keys plus the optional resumable-halt keys of docs/RISK_POLICY.md §3).
+# The Phase-2 limits that need new engine code (net-notional cap, correlated-exposure factor, liquidity cap per order,
+# delisting window; §7.3–§7.5) are specified in the document and implemented by E-45, which adds their keys here.
+# NOT FROZEN: the freeze records this file's hash with the document. config/risk/phase1.yaml (H1) is untouched;
+# config/risk/h3_dev.yaml (development, uncalibrated) is not for any decision-window run.
+# Values at the 10,000 USD research scale (config/execution/h3_research.yaml); §7 states each as a fraction of equity.
+limits:
+  max_position_notional_usd: 1500     # §7.2 per-asset cap: 15 % of the research scale = 1.8 × a full-factor leg name of 30 (833 USD), 3.7 × the burn-in maximum (406 USD)
+  max_order_notional_usd: 1500        # = the per-asset cap: one order may build a whole position (a leg name enters in one fill)
+  min_order_notional_usd: 10          # §3.4 rebalance threshold: 2 × the 5 USDT exchange minimum of an alt perpetual (phase1: 2 × BTC's 50)
+  max_leverage: 1.0                   # §7.2 gross cap: gross notional ≤ 1 × equity (the Phase-1 rule, unchanged)
+  max_daily_loss_pct: 3.0             # unchanged from phase1 (a 10 σ day at σ_target 5 %)
+  drawdown_halt_pct: 15.0             # §7.1: halt from the reference peak, flatten, 48 h cooldown, resume with the peak reset
+  drawdown_halt_cooldown_hours: 48    # §7.1 (the H2 design, docs/HYPOTHESIS_H2.md §7.2; implemented by E-33)
+  drawdown_stop_pct: 25.0             # §7.1: permanent stop from the all-time peak = the T9 budget
+  max_funding_rate_abs: 0.003         # unchanged: no opening of exposure that pays more than 0.3 % per settlement
+  max_realized_vol_multiple: 3.0      # unchanged (causal 720-bar baseline); 24 refusals in the burn-in rank_carry run
+  stale_bar_intervals: 2              # unchanged; §7.5 delisting window builds on it
