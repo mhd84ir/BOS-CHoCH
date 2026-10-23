@@ -1,6 +1,7 @@
-# Baseline market_ew (proposal §3 "Baselines"): equal-weight long of the day's causal universe, rebalanced daily,
-# the same decision close, costs and universe as rank_carry; gross = equity (no volatility target).
-# PLACEHOLDER VALUES, NOT PRE-REGISTERED: E-47 fixes them. config_hash = canonical-JSON SHA-256 of this document.
+# Baseline market_ew (docs/HYPOTHESIS_H3.md §5): equal-weight long of the day's causal universe (§1.1), rebalanced daily
+# at the decision close of §1.4, the same costs and universe as rank_carry; FULL GROSS: gross = 1 × equity, no volatility
+# target (passive exposure to the universe, which the resumable halt of §7.1 halts and resumes as the market does).
+# Values fixed by the document (DRAFT until the freeze); config_hash = canonical-JSON SHA-256 of this mapping.
 strategy: market_ew
 variant: default
 params:
