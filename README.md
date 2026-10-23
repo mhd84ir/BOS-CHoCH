@@ -123,7 +123,7 @@ edited, deviations dated in [`docs/HYPOTHESIS_ERRATA.md`](docs/HYPOTHESIS_ERRATA
 | `simulator/` | the Pine-faithful structure engine (parity record: [`docs/PINE_PARITY.md`](docs/PINE_PARITY.md)) |
 | `cts/core`, `cts/config` | frozen contracts (`Bar`, `Signal`, `OrderIntent`, `ApprovedOrder`, `Fill`, …), YAML configuration with content hashes |
 | `cts/data` | Binance Vision ingestion → bronze → silver Parquet with quality flags, symbol registry, the locked test split ([`docs/DATA_NOTES.md`](docs/DATA_NOTES.md)) |
-| `cts/features`, `cts/strategies`, `cts/portfolio` | causal structure signals, the H1 variants and five baselines, the allocator |
+| `cts/features`, `cts/strategies`, `cts/portfolio` | causal structure signals, the H1 variants and five baselines, the Phase-1 allocator; the H3 portfolio strategies (`strategies/carry.py`), the causal daily universe and the weights allocator (`portfolio/universe.py`, `portfolio/weights.py`) |
 | `cts/risk`, `cts/execution` | the only minter of executable orders (approval ledger, audit), OMS and the bar-driven fill simulator ([`docs/RISK_POLICY.md`](docs/RISK_POLICY.md)) |
 | `cts/backtest` | event-loop harness, artifacts, CLI ([`docs/BACKTEST_PROTOCOL.md`](docs/BACKTEST_PROTOCOL.md)) |
 | `cts/validation`, `cts/analytics`, `cts/research` | trial registry, bootstrap, deflated Sharpe, gate, metrics, tear sheets, the kill experiments E0–E7 |
@@ -163,6 +163,15 @@ window from `config/symbol_universe.csv`):
 
 ```bash
 uv run python -m cts.backtest --strategy buy_hold --symbol ADAUSDT --symbol ATOMUSDT --symbol BTCUSDT --start 2021-02-01 --end 2021-04-01 --hypothesis-id H3-dev --purpose integration
+```
+
+A **portfolio strategy** of family H3 (`rank_carry`, `rank_carry_buffered`) or one of its baselines
+(`market_ew`, `market_vol_targeted`, `naive_carry`, `btc_buy_hold`, `flat`) decides daily over the
+causal universe of the set and is sized by the weights allocator (`docs/BACKTEST_PROTOCOL.md` §10;
+every parameter is a placeholder until the E-47 pre-registration):
+
+```bash
+uv run python -m cts.backtest --strategy rank_carry --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H3-dev --purpose integration
 ```
 
 ## The kill experiments and the gate

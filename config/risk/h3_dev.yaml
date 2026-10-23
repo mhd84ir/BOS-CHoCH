@@ -1,11 +1,13 @@
 # H3 DEVELOPMENT risk limits for the E-44 integration runs (hypothesis H3-dev, purpose integration) — NOT CALIBRATED,
 # NOT PRE-REGISTERED, NOT FOR ANY DECISION-WINDOW RUN. config/risk/phase1.yaml (byte-identical, H1) is sized for one
-# symbol on 2,000 USD: max_order_notional_usd 1,000 refuses a 2,500 USD basket leg, and min_order_notional_usd 100
-# refuses the ~80 USD legs of a volatility-targeted basket at the 10,000 USD research scale. This file changes only the
-# two order-notional bounds so that the portfolio allocator's mechanics can be observed on real data; every other limit
-# (leverage 1x, 3 % daily loss, 15 % drawdown halt, funding-rate, volatility, stale-bar) is phase1's. The Phase-2
-# limits of E-45 (per-asset, gross/net, correlated exposure, liquidity, delisting window) replace it, calibrated on the
-# burn-in by plan H.4. Every key is mandatory (cts.config.loader.load_risk_limits).
+# symbol on 2,000 USD: max_order_notional_usd 1,000 refuses any single order above it (btc_buy_hold's 10,000 USD order,
+# a leg of a basket of few names at full scale), and min_order_notional_usd 100 refuses the daily rebalance deltas of a
+# volatility-targeted basket at the 10,000 USD research scale (750 of 2,133 intents in the burn-in run; the ~155 USD
+# legs themselves passed), so the book drifts from its targets. This file changes only the two order-notional bounds so
+# that the portfolio allocator's mechanics can be observed on real data; every other limit (leverage 1x, 3 % daily
+# loss, 15 % drawdown halt, funding-rate, volatility, stale-bar) is phase1's. The Phase-2 limits of E-45 (per-asset,
+# gross/net, correlated exposure, liquidity, delisting window) replace it, calibrated on the burn-in by plan H.4.
+# Every key is mandatory (cts.config.loader.load_risk_limits). docs/BACKTEST_PROTOCOL.md §10.4, §10.8.
 limits:
   max_position_notional_usd: 5000     # unchanged (the Phase-2 per-asset cap is E-45's)
   max_order_notional_usd: 5000        # = the position cap: one order may build a whole leg
