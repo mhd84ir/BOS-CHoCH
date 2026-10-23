@@ -430,7 +430,7 @@ def test_cli_argument_errors(tmp_path: Path) -> None:
     with TrialRegistry(tmp_path / "t.db") as registry:  # bootstrapped (38 restored H1 trials), nothing new registered
         assert registry.trials(purpose="research") == registry.trials("H1", purpose="research")
         assert [t.trial_id for t in registry.trials(purpose="research")] == ["s4-h1a-1x", "s4-h1b-1x"]
-        assert registry.count("H1") == 39 and registry.trials(status="running") == []
+        assert registry.count("H1") == 38 and registry.trials(status="running") == []
 
 
 @needs_data
