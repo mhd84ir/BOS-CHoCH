@@ -35,6 +35,7 @@ import contextvars
 import datetime as dt
 import hashlib
 import json
+import re
 import subprocess
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -165,6 +166,28 @@ def recorded_hypothesis_sha256(record_path: str | Path = DEFAULT_PREREGISTRATION
     if not isinstance(digest, str) or len(digest) != 64:
         raise LockedTestSplitError(f"pre-registration record {record_path} has no valid sha256")
     return digest.lower()
+
+
+_REGISTERED_UTC_RE = re.compile(r"^###\s+8\.1\b.*?```yaml\s*\n(?P<block>.*?)\n```", re.MULTILINE | re.DOTALL)
+_REGISTERED_LINE_RE = re.compile(r"^registered_utc:\s*(?P<value>.*?)\s*$", re.MULTILINE)
+#: ``registered_utc`` values of a draft (kept in step with ``cts.validation.hypothesis_doc.DRAFT_MARKERS``).
+_DRAFT_VALUES = frozenset({"", "DRAFT", "draft", "UNSET", "unset", "null", "~"})
+
+
+def document_is_draft(path: str | Path) -> bool:
+    """True when the document's §8.1 block exists and its ``registered_utc`` is unset or a draft marker.
+
+    A document without a §8.1 block (test doubles) is not called a draft here; the parser refuses it elsewhere.
+    """
+    text = Path(path).read_text(encoding="utf-8")
+    block = _REGISTERED_UTC_RE.search(text)
+    if block is None:
+        return False
+    line = _REGISTERED_LINE_RE.search(block.group("block"))
+    if line is None:
+        return True
+    value = line.group("value").strip().strip("'\"").strip()
+    return value in _DRAFT_VALUES
 
 
 def git_sha(cwd: Path = ROOT) -> str:
@@ -323,6 +346,11 @@ def check_test_unlock(
     hp = Path(hypothesis_path)
     if not hp.is_file():
         raise LockedTestSplitError(f"the test split cannot be unlocked without the pre-registration document {hp}")
+    if document_is_draft(hp):
+        raise LockedTestSplitError(
+            f"{hp} is a draft (its §8.1 registered_utc is not set): an unfrozen pre-registration cannot unlock "
+            "the test split (E-47; the freeze sets registered_utc and records the hash)"
+        )
     actual = hypothesis_sha256(hp)
     if require_hash:
         expected = recorded_hypothesis_sha256(record_path)
@@ -360,6 +388,7 @@ __all__ = [
     "OpeningRecord",
     "check_test_unlock",
     "current_opening_token",
+    "document_is_draft",
     "git_sha",
     "hypothesis_sha256",
     "read_test_split_opening",

@@ -32,6 +32,7 @@ from typing import Final
 
 from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH
 from cts.validation.dsr import dsr_threshold
+from cts.validation.families import H1
 from cts.validation.hypothesis_doc import load_preregistered
 from cts.validation.registry import TrialRegistry
 
@@ -183,10 +184,84 @@ def gate_thresholds() -> Thresholds:
     return Thresholds.from_mapping(GATE_CONSTANTS, KILL_LEVELS)
 
 
+#: Per threshold, the direction in which a later family may move it: ``"ge"`` (must be ≥ H1's) or ``"le"`` (≤ H1's).
+#: Names of baselines are family-specific and only have to be present (``"names"``).
+_STRICTER_DIRECTION: Final[Mapping[str, str]] = {
+    "sharpe_ci_lower_bound_gt": "ge",
+    "dsr_p_value_lt_when_count_le_100": "le",
+    "dsr_p_value_lt_when_count_gt_100": "le",
+    "pbo_lt": "le",
+    "min_closed_trades": "ge",
+    "cost_sharpe_2x_over_1x_ge": "ge",
+    "cost_sharpe_3x_gt": "ge",
+    "baseline_superiority": "names",
+    "sharpe_difference_ci_excludes_zero_vs": "names",
+    "plateau_score_gt": "ge",
+    "plateau_max_cliff_drop": "le",
+    "regime_sharpe_nonnegative_min_count": "ge",
+    "regime_sharpe_floor": "ge",
+    "max_drawdown_p95_lt_fraction_of_capital": "le",
+    "inverted_signal_ci_lower_bound_must_not_exceed": "le",
+    "walk_forward_sd_over_mean_lt": "le",
+    "walk_forward_decay_corr_gt": "ge",
+    "walk_forward_positive_window_fraction_ge": "ge",
+    "test_split_sharpe_gt": "ge",
+    "test_split_above_baselines": "names",
+}
+_STRICTER_KILL_DIRECTION: Final[Mapping[str, str]] = {
+    "e2_gross_minus_net_sharpe_max": "le",
+    "e3_funding_share_of_gross_pnl_max": "le",
+    "e6_plateau_score_min": "ge",
+}
+
+
+def looser_than_h1(parsed: Thresholds, own: Thresholds | None = None) -> list[str]:
+    """The thresholds and kill levels of ``parsed`` that are looser than the gate's H1 constants (plan G.6).
+
+    A later family may restate a criterion for its own instruments, but never loosen it: every H1 numeric
+    threshold must be at least as demanding (direction per key above), every H1 kill level too, and the
+    family-specific baseline names must be present; extra keys (new criteria or kills) are allowed.
+    """
+    base = own if own is not None else gate_thresholds()
+    theirs, ours = parsed.as_constants(), base.as_constants()
+    looser: list[str] = []
+    for key, direction in _STRICTER_DIRECTION.items():
+        a, b = theirs.get(key), ours.get(key)
+        if direction == "names":
+            if not a:
+                looser.append(key)
+            continue
+        if not isinstance(a, int | float) or not isinstance(b, int | float):
+            looser.append(key)
+        elif (direction == "ge" and a < b) or (direction == "le" and a > b):
+            looser.append(key)
+    for key, direction in _STRICTER_KILL_DIRECTION.items():
+        if key not in parsed.kill_levels:
+            looser.append(f"kill_levels.{key}")
+            continue
+        a, b = parsed.kill_levels[key], base.kill_levels[key]
+        if (direction == "ge" and a < b) or (direction == "le" and a > b):
+            looser.append(f"kill_levels.{key}")
+    return sorted(looser)
+
+
 def load_thresholds(path: str | Path = DEFAULT_HYPOTHESIS_PATH, *, require_match: bool = True) -> Thresholds:
-    """Parse HYPOTHESIS.md §8.1; with ``require_match`` refuse to proceed if it differs from the gate's constants."""
+    """Parse a hypothesis document's §8.1 thresholds.
+
+    With ``require_match`` the H1 document must carry exactly the gate's constants (documentation currency),
+    and the document of any other family must be **at least as demanding** on every H1 criterion and kill
+    level (:func:`looser_than_h1`); either violation refuses the gate.
+    """
     pre = load_preregistered(path)
     parsed = Thresholds.from_mapping(pre.thresholds, pre.kill_levels)
+    if require_match and pre.hypothesis_family != H1:
+        looser = looser_than_h1(parsed)
+        if looser:
+            raise GateError(
+                f"{path}: family {pre.hypothesis_family} loosens the H1 thresholds on {looser}; thresholds are "
+                "never loosened for a later family (plan G.6), the gate refuses to run"
+            )
+        return parsed
     if require_match:
         own = gate_thresholds()
         if parsed.as_constants() != own.as_constants() or dict(parsed.kill_levels) != dict(own.kill_levels):
@@ -227,6 +302,8 @@ class GateInputs:
     sharpe_by_multiplier: Mapping[float, float]  # keys 1.0, 2.0, 3.0 (0.5 optional)
     baseline_sharpes: Mapping[str, float]  # at least donchian_20_55 and buy_hold
     dsr_p_value: float | None = None
+    #: the 95 % CI of the Sharpe difference vs the family's ``sharpe_difference_ci_excludes_zero_vs`` baseline
+    #: (``donchian_20_55`` for H1, hence the name; ``naive_carry`` for H3)
     sharpe_diff_vs_donchian_ci: tuple[float, float] | None = None
     plateau_score: float | None = None
     plateau_max_cliff_drop: float | None = None
@@ -395,7 +472,8 @@ def evaluate_gate(inputs: GateInputs, thresholds: Thresholds | None = None) -> G
             "T6",
             "baseline superiority",
             "–",
-            "above donchian_20_55 and buy_hold; diff CI vs donchian excludes 0",
+            f"above {' and '.join(t.baseline_superiority)}; diff CI vs {t.sharpe_difference_ci_excludes_zero_vs} "
+            "excludes 0",
             None,
             NOT_EVALUATED,
         )
@@ -409,7 +487,8 @@ def evaluate_gate(inputs: GateInputs, thresholds: Thresholds | None = None) -> G
             "baseline superiority",
             f"Sharpe {inputs.sharpe:.3f} vs {baselines_text}; diff CI vs {t.sharpe_difference_ci_excludes_zero_vs} "
             f"[{lo:.3f}, {hi:.3f}]",
-            "net Sharpe above both; 95 % CI of the Sharpe difference vs donchian_20_55 excludes 0",
+            f"net Sharpe above {' and '.join(t.baseline_superiority)}; 95 % CI of the Sharpe difference vs "
+            f"{t.sharpe_difference_ci_excludes_zero_vs} excludes 0",
             above and excludes,
             "" if above and excludes else ("not above both baselines" if not above else "difference CI includes 0"),
         )
@@ -508,7 +587,14 @@ def evaluate_gate(inputs: GateInputs, thresholds: Thresholds | None = None) -> G
     add(
         "T12", "walk-forward (Gate D)", "–", "SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive", None, DEFERRED
     )
-    add("T13", "test split (opened once)", "–", "net Sharpe > 0 and above buy_hold and flat", None, DEFERRED)
+    add(
+        "T13",
+        "test split (opened once)",
+        "–",
+        f"net Sharpe > {t.test_split_sharpe_gt:g} and above {' and '.join(t.test_split_above_baselines)}",
+        None,
+        DEFERRED,
+    )
 
     passed = all(c.status == "pass" for c in out if c.id in REQUIRED_AT_GATE_C)
     return GateResult(inputs.variant, inputs.trial_id, passed, tuple(out), inputs.trial_count, dict(inputs.notes))
@@ -598,5 +684,6 @@ __all__ = [
     "gate_c_outcome",
     "gate_thresholds",
     "load_thresholds",
+    "looser_than_h1",
     "require_consistency",
 ]

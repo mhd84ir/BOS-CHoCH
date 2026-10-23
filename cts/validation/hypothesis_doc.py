@@ -1,11 +1,16 @@
-"""Read the machine-readable copy of the pre-registration (docs/HYPOTHESIS.md §8.1).
+"""Read the machine-readable copy of a pre-registration (docs/HYPOTHESIS.md §8.1; docs/HYPOTHESIS_<family>.md §8.1).
 
-The frozen hypothesis document carries, under the heading ``8.1``, a fenced ``yaml`` block
-with every pre-registered quantity (thresholds, kill levels, grid, costs, trial budget, regime
-definitions). This module extracts and parses that block; nothing here ever writes to the
-document. The trial registry (E-18) reads the trial ceiling from it, the acceptance gate (E-20)
-the thresholds, the experiment runner (E-21) the grid and the cost multipliers, and a test
-asserts that the parsed thresholds equal the gate's own constants.
+A hypothesis document carries, under the heading ``8.1``, a fenced ``yaml`` block with every
+pre-registered quantity (thresholds, kill levels, grid, costs, trial budget, regime definitions).
+This module extracts and parses that block; nothing here ever writes to the document. The trial
+registry (E-18) reads the trial ceiling from it, the acceptance gate (E-20) the thresholds, the
+experiment runner (E-21) the grid and the cost multipliers, and a test asserts that the parsed H1
+thresholds equal the gate's own constants.
+
+Family-aware since E-47: :func:`trial_ceiling_for` resolves the governing document from the
+hypothesis id (:mod:`cts.validation.families`) when no path is given, and a block without a fixed
+``unit_notional_usd`` (a portfolio family sized by a volatility target) parses with ``None`` there.
+What the parser returns for the H1 document is unchanged.
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ from typing import Final
 import yaml
 
 from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH
+from cts.validation.families import family_of, hypothesis_document_for
 
 _SECTION_RE: Final[re.Pattern[str]] = re.compile(r"^###\s+8\.1\b.*$", re.MULTILINE)
 _FENCE_RE: Final[re.Pattern[str]] = re.compile(r"```yaml\s*\n(.*?)\n```", re.DOTALL)
@@ -66,6 +72,16 @@ def _str(data: Mapping[str, object], key: str) -> str:
     return value
 
 
+def _optional_int(data: Mapping[str, object], key: str) -> int | None:
+    if key not in data or data[key] is None:
+        return None
+    return _int(data, key)
+
+
+#: ``registered_utc`` values that mean "not frozen" (docs/HYPOTHESIS_H2.md, docs/HYPOTHESIS_H3.md drafts).
+DRAFT_MARKERS: Final[tuple[str, ...]] = ("", "DRAFT", "draft", "UNSET", "unset")
+
+
 @dataclass(frozen=True, slots=True)
 class Preregistered:
     """Typed view of the §8.1 block; ``raw`` keeps the full mapping."""
@@ -78,7 +94,7 @@ class Preregistered:
     alternative_timeframes: tuple[str, ...]
     primary_params: Mapping[str, object]
     grid: Mapping[str, tuple[int, ...]]
-    unit_notional_usd: int
+    unit_notional_usd: int | None
     initial_equity_usd: int
     costs: Mapping[str, object]
     annualization_periods: int
@@ -87,6 +103,7 @@ class Preregistered:
     regime: Mapping[str, object]
     trial_budget: Mapping[str, object]
     test_split_rule: str
+    registered_utc: str | None = None
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, object]) -> Preregistered:
@@ -108,7 +125,7 @@ class Preregistered:
             alternative_timeframes=tuple(alternatives),
             primary_params=_mapping(data, "primary_params"),
             grid=grid,
-            unit_notional_usd=_int(data, "unit_notional_usd"),
+            unit_notional_usd=_optional_int(data, "unit_notional_usd"),
             initial_equity_usd=_int(data, "initial_equity_usd"),
             costs=_mapping(data, "costs"),
             annualization_periods=_int(data, "annualization_periods"),
@@ -117,7 +134,13 @@ class Preregistered:
             regime=_mapping(data, "regime"),
             trial_budget=_mapping(data, "trial_budget"),
             test_split_rule=_str(data, "test_split_rule"),
+            registered_utc=None if data.get("registered_utc") is None else str(data["registered_utc"]),
         )
+
+    @property
+    def is_frozen(self) -> bool:
+        """``registered_utc`` carries a date: the document is frozen (H1); a draft marker or no value means not."""
+        return self.registered_utc is not None and self.registered_utc.strip() not in DRAFT_MARKERS
 
     @property
     def trial_ceiling(self) -> int:
@@ -134,14 +157,16 @@ class Preregistered:
             raise HypothesisDocumentError("8.1 block: costs.multipliers must be a list of numbers")
         return tuple(float(m) for m in raw)
 
-    def grid_points(self) -> tuple[tuple[int, int, int], ...]:
-        """The Cartesian product ``left_bars × right_bars × min_bars`` in document order (27 points)."""
-        return tuple(
-            (left, right, min_bars)
-            for left in self.grid["left_bars"]
-            for right in self.grid["right_bars"]
-            for min_bars in self.grid["min_bars"]
-        )
+    def grid_points(self) -> tuple[tuple[int, ...], ...]:
+        """The Cartesian product of the grid axes in document order.
+
+        H1: ``left_bars × right_bars × min_bars`` (27 points); H3: ``lookback_days × universe_top_n ×
+        leg_quantile_pct`` (18 points).
+        """
+        points: list[tuple[int, ...]] = [()]
+        for values in self.grid.values():
+            points = [(*p, v) for p in points for v in values]
+        return tuple(points) if self.grid else ()
 
 
 def load_preregistered(path: str | Path = DEFAULT_HYPOTHESIS_PATH) -> Preregistered:
@@ -153,16 +178,24 @@ def load_preregistered(path: str | Path = DEFAULT_HYPOTHESIS_PATH) -> Preregiste
     return Preregistered.from_mapping(extract_preregistered_yaml(text))
 
 
-def trial_ceiling_for(hypothesis_id: str, path: str | Path = DEFAULT_HYPOTHESIS_PATH) -> int | None:
-    """The pre-registered ceiling of ``hypothesis_id``, or ``None`` when the document does not govern it."""
+def trial_ceiling_for(hypothesis_id: str, path: str | Path | None = None) -> int | None:
+    """The pre-registered ceiling of ``hypothesis_id``, or ``None`` when no document governs it.
+
+    ``path`` defaults to the family's governing document (``H1`` → ``docs/HYPOTHESIS.md``, ``H3`` and ``H3-dev`` →
+    ``docs/HYPOTHESIS_H3.md``, :mod:`cts.validation.families`); a document whose ``hypothesis_family`` is not the
+    id's family, or that is missing or unparseable, governs nothing (no ceiling). A draft document (not frozen)
+    still carries its ceiling: the budget binds from the first run made under the family id.
+    """
+    doc = Path(path) if path is not None else hypothesis_document_for(hypothesis_id)
     try:
-        pre = load_preregistered(path)
+        pre = load_preregistered(doc)
     except HypothesisDocumentError:
         return None
-    return pre.trial_ceiling if pre.hypothesis_family == hypothesis_id else None
+    return pre.trial_ceiling if pre.hypothesis_family == family_of(hypothesis_id) else None
 
 
 __all__ = [
+    "DRAFT_MARKERS",
     "HypothesisDocumentError",
     "Preregistered",
     "extract_preregistered_yaml",

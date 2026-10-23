@@ -19,9 +19,12 @@ Every run is registered in the trial registry (``--registry``, default ``state/t
 plan E-18, docs/HYPOTHESIS.md §9) before it starts and writes ``artifacts/runs/<trial_id>/``
 (plan G.7) with ``trial.json`` mirroring the registry row. The registry is bootstrapped on
 first use with ``config/preregistration.json`` and the historical probe runs of
-``config/historical_trials.json``. The test split is refused unless ``--unlock-test`` is
-passed and ``docs/HYPOTHESIS.md`` exists (plan E-10); the window may also be given explicitly
-with ``--start``/``--end`` (UTC dates or timestamps), which must then lie inside one split.
+``config/historical_trials.json``. The governing document and record follow from
+``--hypothesis-id`` (``H1`` → ``docs/HYPOTHESIS.md``; ``H3`` and ``H3-dev`` → ``docs/HYPOTHESIS_H3.md``,
+:mod:`cts.validation.families`): the trial ceiling is read from that document and the test split is
+refused unless ``--unlock-test`` is passed and that document exists and is frozen (plan E-10, E-47); the
+window may also be given explicitly with ``--start``/``--end`` (UTC dates or timestamps), which must then lie
+inside one split.
 """
 
 from __future__ import annotations
@@ -47,6 +50,7 @@ from cts.execution.sim import DEFAULT_EXECUTION_CONFIG_PATH, SimConfig
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.base import StrategyError
 from cts.strategies.catalog import CONFIG_DIR, is_portfolio_strategy, load_strategy, strategy_ids
+from cts.validation.families import governing_paths
 from cts.validation.registry import DEFAULT_REGISTRY_PATH, RegistryError, bootstrap_registry
 
 
@@ -112,7 +116,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--splits", default=DEFAULT_SPLITS_PATH, type=Path)
     p.add_argument("--registry", default=DEFAULT_REGISTRY_PATH, type=Path, help="trial registry (SQLite, plan E-18)")
     p.add_argument("--purpose", default="research", help="research | sanity | cost_sensitivity | calibration | …")
-    p.add_argument("--hypothesis-id", default="H1")
+    p.add_argument(
+        "--hypothesis-id", default="H1", help="family (or <family>-dev): fixes the governing document and the ceiling"
+    )
     p.add_argument("--trial-id", default=None, help="fixed trial id (tests); default: timestamp + random suffix")
     p.add_argument("--unlock-test", action="store_true", help="deliberately open the locked test split (plan E-10)")
     p.add_argument("--quiet", action="store_true")
@@ -176,7 +182,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if row is not None and row.min_notional is not None:
                     min_notional[sym] = row.min_notional
         set_run = len(symbols) > 1 or args.symbols_file is not None or portfolio_run
-        store = SilverStore(args.data_dir, registry=symbol_registry, splits=splits, unlock_test=args.unlock_test)
+        governing = governing_paths(args.hypothesis_id)
+        store = SilverStore(
+            args.data_dir,
+            registry=symbol_registry,
+            splits=splits,
+            unlock_test=args.unlock_test,
+            hypothesis_path=governing.document,
+            preregistration_path=governing.record,
+        )
         if set_run:
             set_spec = PortfolioRunSpec(
                 strategy_config=strategy_config,
@@ -199,7 +213,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             with bootstrap_registry(args.registry) as registry:
                 set_bt, set_result = run_set_from_store(
-                    store, set_spec, artifacts_dir=args.artifacts_dir, registry=registry
+                    store,
+                    set_spec,
+                    artifacts_dir=args.artifacts_dir,
+                    hypothesis_path=governing.document,
+                    preregistration_path=governing.record,
+                    registry=registry,
                 )
             set_metrics = set_result.compute_metrics()
             if not args.quiet:
@@ -248,7 +267,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             trial_id=args.trial_id,
         )
         with bootstrap_registry(args.registry) as registry:
-            bt, result = run_from_store(store, spec, artifacts_dir=args.artifacts_dir, registry=registry)
+            bt, result = run_from_store(
+                store,
+                spec,
+                artifacts_dir=args.artifacts_dir,
+                hypothesis_path=governing.document,
+                preregistration_path=governing.record,
+                registry=registry,
+            )
     except LockedTestSplitError as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 3
