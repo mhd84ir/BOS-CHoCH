@@ -243,6 +243,10 @@ class DailyVolumeKnown:
         i = bisect_right(self.history.day_starts, day_start, 0, self.count)
         return i > 0 and self.history.day_starts[i - 1] == day_start
 
+    def count_through(self, day_start: int) -> int:
+        """Number of completed days at or before ``day_start`` (the history length as of that day)."""
+        return bisect_right(self.history.day_starts, day_start, 0, self.count)
+
     def window(self, first_day_start: int, last_day_start: int) -> tuple[Decimal, ...]:
         """Quote volumes of the completed days with ``first_day_start <= day <= last_day_start``."""
         starts = self.history.day_starts
