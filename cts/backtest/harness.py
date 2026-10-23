@@ -42,6 +42,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Final
 
+import polars as pl
+
 from cts.backtest.result import BacktestResult, DecisionRecord, EquityPoint, PerBarRow
 from cts.backtest.splits import (
     DEFAULT_HYPOTHESIS_PATH,
@@ -97,6 +99,9 @@ class MarketData:
     funding: tuple[tuple[int, Decimal], ...]  # (settlement_ms, rate), strictly increasing
     data_manifest_hash: str = ""
     source: str = "<memory>"
+    #: the interval the funding data declares per settlement (``funding_interval_hours``, DATA_NOTES §9); empty
+    #: when unknown (in-memory fixtures), else one entry per settlement. E-44's time-based signal reads it.
+    funding_interval_hours: tuple[int | None, ...] = ()
     mark_close_times: tuple[int, ...] = field(default=(), init=False, repr=False)
     mark_by_close: Mapping[int, Bar] = field(default_factory=dict, init=False, repr=False)
 
@@ -106,6 +111,8 @@ class MarketData:
         for a, b in zip(self.funding, self.funding[1:], strict=False):
             if b[0] <= a[0]:
                 raise HarnessError("funding settlements must be strictly increasing")
+        if self.funding_interval_hours and len(self.funding_interval_hours) != len(self.funding):
+            raise HarnessError("funding_interval_hours needs one entry per settlement (or none)")
         by_close = {m.close_time_ms: m for m in self.mark_by_open.values()}
         object.__setattr__(self, "mark_by_close", by_close)
         object.__setattr__(self, "mark_close_times", tuple(sorted(by_close)))
@@ -226,12 +233,9 @@ def load_market_data(
     except Exception:  # no mark dataset at all: every bar falls back with mark_missing
         marks = []
     try:
-        funding_df = store.funding(symbol, warm_start, end_ms)
-        funding = tuple(
-            (int(row["funding_time_ms"]), Decimal(str(row["funding_rate"]))) for row in funding_df.iter_rows(named=True)
-        )
+        funding, intervals = funding_from_frame(store.funding(symbol, warm_start, end_ms))
     except Exception:
-        funding = ()
+        funding, intervals = (), ()
     return MarketData(
         symbol=symbol,
         interval=interval,
@@ -240,7 +244,25 @@ def load_market_data(
         funding=funding,
         data_manifest_hash=data_manifest_hash(store, symbol, interval, warm_start, end_ms),
         source=str(store.data_dir),
+        funding_interval_hours=intervals,
     )
+
+
+def funding_from_frame(
+    funding_df: pl.DataFrame,
+) -> tuple[tuple[tuple[int, Decimal], ...], tuple[int | None, ...]]:
+    """``((settlement_ms, rate), ...)`` and the declared interval hours per settlement from a silver funding frame.
+
+    The interval column is optional (older fixtures); absent or null entries are ``None``.
+    """
+    has_interval = "funding_interval_hours" in funding_df.columns
+    funding: list[tuple[int, Decimal]] = []
+    intervals: list[int | None] = []
+    for row in funding_df.iter_rows(named=True):
+        funding.append((int(row["funding_time_ms"]), Decimal(str(row["funding_rate"]))))
+        declared = row["funding_interval_hours"] if has_interval else None
+        intervals.append(None if declared is None else int(declared))
+    return tuple(funding), tuple(intervals) if has_interval else ()
 
 
 # --------------------------------------------------------------------------------------
@@ -751,6 +773,7 @@ __all__ = [
     "data_set_manifest_hash",
     "default_risk_limits",
     "evaluate_and_submit",
+    "funding_from_frame",
     "git_sha",
     "load_market_data",
     "new_trial_id",

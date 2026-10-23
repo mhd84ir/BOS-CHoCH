@@ -103,7 +103,13 @@ from cts.risk.ledger import ApprovalLedger
 from cts.risk.policy import RiskPolicy
 from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import build_strategy
-from cts.strategies.portfolio import CloseView
+from cts.strategies.portfolio import (
+    CloseView,
+    DailyVolumeAtClose,
+    DailyVolumeHistory,
+    FundingAtClose,
+    FundingHistory,
+)
 from cts.validation.hypothesis_doc import trial_ceiling_for
 from cts.validation.registry import DEFAULT_REGISTRY_PATH, TrialRecord, TrialRegistry
 
@@ -698,6 +704,11 @@ class PortfolioBacktest:
         symbols = data.symbols_with_bars
         series: dict[str, StructureSeries] = {s: compute_structure(data.data[s].bars, engine_config) for s in symbols}
         regimes: dict[str, RegimeDetector] = {s: RegimeDetector() for s in symbols}
+        # E-44: the two causal series of the view, built once per symbol and bound to each close below
+        funding_histories = {
+            s: FundingHistory(s, data.data[s].funding, data.data[s].funding_interval_hours) for s in symbols
+        }
+        daily_volume_histories = {s: DailyVolumeHistory.from_bars(s, data.data[s].bars) for s in symbols}
         result = self.result
         result.structure_events = tuple(
             sorted(
@@ -819,6 +830,8 @@ class PortfolioBacktest:
                     equity_usd=book.equity_usd,
                     latest_bars=dict(latest),
                     ended=frozenset(ended),
+                    funding=FundingAtClose(funding_histories, close),
+                    daily_quote_volume=DailyVolumeAtClose(daily_volume_histories, close),
                 )
                 decisions = source.on_close(view)
                 if in_window:
@@ -840,6 +853,13 @@ class PortfolioBacktest:
                                 close_usd=bar.close,
                             )
                         )
+                    # a portfolio source may want out of a symbol that has no bar at this close (a gap): its
+                    # intents are decided against the symbol's latest bar, where the stale-bar rule lets only
+                    # reduce-only exits pass; there is no per-bar row because there is no bar
+                    for symbol in sorted(set(decisions) - set(bars_at)):
+                        if symbol in latest and symbol not in ended and not flattened:
+                            for it in decisions[symbol].intents:
+                                self._decide(engine, oms, book, market_for(symbol, close), it, "strategy")
                     result.equity.append(
                         EquityPoint(
                             close_time_ms=close,
