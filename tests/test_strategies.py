@@ -21,7 +21,16 @@ from cts.strategies.bos_choch import (
     LEG_TO_DIRECTION,
     BosChochStrategy,
 )
-from cts.strategies.catalog import CONFIG_DIR, STRATEGY_CLASSES, build_strategy, load_strategy, strategy_ids
+from cts.strategies.catalog import (
+    CONFIG_DIR,
+    PORTFOLIO_STRATEGY_CLASSES,
+    STRATEGY_CLASSES,
+    build_portfolio_strategy,
+    build_strategy,
+    is_portfolio_strategy,
+    load_strategy,
+    strategy_ids,
+)
 from tests.synthetic import START_MS, fixture_bars, make_bar, random_walk_bars, trend_bars
 
 SYMBOL = "BTCUSDT"
@@ -330,6 +339,8 @@ class TestCatalog:
     def test_every_registered_strategy_has_a_config_file(self) -> None:
         for name in STRATEGY_CLASSES:
             assert (CONFIG_DIR / f"{name}.yaml").is_file(), name
+        for name in PORTFOLIO_STRATEGY_CLASSES:
+            assert (CONFIG_DIR / f"{name}.yaml").is_file(), name
         assert set(strategy_ids()) == {
             "bos_choch/leg_following",
             "bos_choch/bos_entry_choch_exit",
@@ -338,15 +349,30 @@ class TestCatalog:
             "tsm_12_1/long_short",
             "tsm_12_1/long_flat",
             "donchian_20_55/long_short",
+            # the portfolio catalog of E-44 (``flat`` is in both)
+            "rank_carry/default",
+            "rank_carry_buffered/default",
+            "market_ew/default",
+            "market_vol_targeted/default",
+            "naive_carry/default",
+            "btc_buy_hold/default",
         }
+        assert is_portfolio_strategy("rank_carry") and is_portfolio_strategy("flat")
+        assert not is_portfolio_strategy("buy_hold") and not is_portfolio_strategy("bos_choch")
 
     @pytest.mark.parametrize("path", sorted(CONFIG_DIR.glob("*.yaml")), ids=lambda p: p.stem)
     def test_build_from_yaml(self, path: Path) -> None:
         cfg = load_strategy(path.stem)
-        strat = build_strategy(cfg, SYMBOL)
-        assert strat.strategy_id == cfg.strategy_id
-        assert Decimal(str(cfg.params["unit_notional_usd"])) == Decimal(1000)
         assert cfg.params["interval"] == "1h"
+        if cfg.strategy in STRATEGY_CLASSES:
+            strat = build_strategy(cfg, SYMBOL)
+            assert strat.strategy_id == cfg.strategy_id
+            assert Decimal(str(cfg.params["unit_notional_usd"])) == Decimal(1000)
+        else:
+            assert is_portfolio_strategy(cfg.strategy)
+            portfolio = build_portfolio_strategy(cfg)
+            assert portfolio.strategy_id == cfg.strategy_id
+            assert "unit_notional_usd" not in cfg.params, "a portfolio strategy is sized by the weights allocator"
 
     def test_variant_override_changes_the_hash(self) -> None:
         base = load_strategy("tsm_12_1")

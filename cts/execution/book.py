@@ -251,11 +251,22 @@ class PortfolioState:
     # ---- invariants ---------------------------------------------------------------------
 
     def assert_identity(self, tolerance: Decimal = IDENTITY_TOLERANCE) -> None:
-        """``equity − initial == realized + unrealized − fees − funding`` and the cash identity, within tolerance."""
+        """``equity − initial == realized + unrealized − fees − funding`` and the cash identity, within tolerance.
+
+        The per-position totals are compared with the book totals within the same tolerance: a position
+        that was increased carries a volume-weighted entry price with the full 28 digits of the Decimal
+        context, so its realized PnL is rounded, and two sums of rounded terms in different orders can
+        differ in the last digit (10⁻²⁶ USD in the E-44 portfolio runs); a bookkeeping error is never
+        that small.
+        """
         realized = sum((p.realized_usd for p in self._pos.values()), ZERO)
         fees = sum((p.fees_usd for p in self._pos.values()), ZERO)
         funding = sum((p.funding_paid_usd for p in self._pos.values()), ZERO)
-        if realized != self._realized or fees != self._fees or funding != self._funding:
+        if (
+            abs(realized - self._realized) > tolerance
+            or abs(fees - self._fees) > tolerance
+            or abs(funding - self._funding) > tolerance
+        ):
             raise AccountingError("per-position totals disagree with the book totals")
         expected_cash = self._initial + self._realized - self._fees - self._funding
         if abs(self._cash - expected_cash) > tolerance:

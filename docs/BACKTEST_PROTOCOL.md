@@ -395,3 +395,224 @@ one decision per symbol and close. The Phase-1 limits (1,000 USD unit on 2,000 U
 hit the daily-loss flatten repeatedly and the drawdown halt after a month, which is what the
 registered record shows (6,090 rejected decisions, 43 closed trades, `halted = true`); the
 portfolio limits are E-45's.
+
+## 10. Portfolio strategies, the weights allocator and the causal universe (task E-44; proposal §6)
+
+Status: **E-44 version** (2026-10-23). Family H3 is a cross-sectional rule: one decision per day
+over a universe of perpetuals, sized as a basket. This section records what E-44 added on top of
+the symbol-set harness of §9 — the strategy interface and its data, the causal daily universe,
+the H3 strategies and their baselines, the allocator that turns weights into intents — and what
+remains for E-45/E-46/E-47. **Every parameter value in this stage is configuration with the
+proposal's placeholder values** (`config/strategies/*.yaml`, each file says so); nothing was tuned
+on data, and the pre-registration E-47 fixes the values. §1–§9 stay in force; one `--symbol` still
+runs the single-symbol harness unchanged (`tests/test_portfolio_harness.py::TestGoldenSingleSymbol`).
+
+### 10.1 What a portfolio strategy sees (`cts/strategies/portfolio.py`)
+
+The `CloseView` of §9.2 gained two per-symbol series, both **bound to the close** so that nothing
+later is reachable, and both refused by the view's validation when bound after the close:
+
+* `view.funding[symbol]` — the funding settlements known at the close: `last()`, `since(start)`
+  (a trailing time-based window `(start, close]`) and `all()`, each settlement as
+  `(time_ms, rate, interval_ms)`. The interval is the period the settlement's rate applies to: the
+  observed spacing since the previous settlement, capped at the interval the data declares for it
+  (`funding_interval_hours`, DATA_NOTES §9; a hole in the files covers at most the declared
+  interval, a shortened schedule is read from the spacing); the first settlement of a history takes
+  the declared interval, else 8 h. The loaders now read the declared column into
+  `MarketData.funding_interval_hours` (in-memory fixtures leave it empty).
+* `view.daily_quote_volume[symbol]` — the causal daily quote-volume series: the **sum of the 1h
+  bars' `quote_volume` per UTC day** with the bar count, **completed days only** (a day is complete
+  when its last instant is at or before the close, so at the 00:00–01:00 close the latest observation
+  is yesterday). Days without a bar are not observations; a day of zero-volume placeholder bars is
+  an observation of zero. The research store has no daily klines for the union, which is why the
+  harness derives the series from the bars it loaded; on the real train data the derived universe
+  equals the E-42 screen's causal month lists in rank order (`tests/test_daily_universe.py`).
+
+`PortfolioStrategy.on_close(view)` returns **target weights** — signed fractions of equity at full
+scale, absolute sum at most 1, a weight of zero or an absent symbol meaning flat — or **`None`** to
+hold what the book has (no intents at that close). Causality is tested through the harness: what
+the view exposes at every close equals what the data knows at that instant, and flipping every
+settlement after an instant, or permuting a symbol's bars after it, changes no decision, fill,
+equity point or allocation before it (`tests/test_portfolio_view.py`,
+`tests/test_portfolio_strategy_runs.py`).
+
+### 10.2 The causal daily universe (`cts/portfolio/universe.py`)
+
+On decision day `d` the universe is the top `N` candidates (placeholder 30) by the **trailing
+30-day median daily quote volume as of `d − 1`** (`[d − 30, d − 1]`, right-closed on the ranking
+day). A candidate is a perpetual (settled histories never; the kind is read from the name as
+`config/symbol_universe.csv` does), whose data has not ended (`view.ended`), with an observation on
+`d − 1`, at least 60 completed days of history through `d − 1`, at least 20 observations in the
+window and a strictly positive median; ties by symbol name. These are the semantics of
+`cts.data.universe_screen.causal_daily_top` on the E-42 screen's ranking, tested equal on fixture
+data for every day and every `N`, and every symbol the rule ever selects lies inside the screen's
+union (fixture and real data). Because the history counts come from the loaded bars, a run's
+warm-up must cover at least the 60-day minimum (the 2,400-bar warm-up of the integration runs,
+100 days, also warms the volatility target) for the universe to be exact at the window start.
+
+### 10.3 The strategies (`cts/strategies/carry.py`; catalog names in `strategy_ids()`)
+
+Every strategy decides at the **decision close** — the close of the hourly bar that opened at
+`decision_hour_utc` (placeholder 0: the 00:00–01:00 UTC bar, so the 00:00 settlement is known and
+the fills happen at the 01:00 open, §1) — and answers `None` at every other close: positions are
+held between daily decisions, there are no intraday changes.
+
+* **`rank_carry` (H3a).** Signal per universe symbol: the **realised funding rate per day** over
+  the trailing `signal.lookback_days` (placeholder 3) — `Σ rate_i / Σ interval_i` over the
+  settlements known at the close whose instant lies in `(close − lookback, close]`, intervals in
+  days. This is the time-weighted mean of each settlement's per-day-equivalent rate, so a 4 h
+  symbol paying 0.01 % six times a day and an 8 h symbol paying 0.02 % three times a day compare
+  by what they pay per day, across schedule changes inside the window. (The brief's "time-weighted
+  mean realised funding rate" is read as this per-day rate; a mean of per-settlement rates weighted
+  by their intervals would not be comparable across schedules. E-47 fixes the definition.) A
+  symbol without a settlement in the window has no signal and is not ranked (recorded). The ranked
+  universe, highest funding first, ties by name, gives the legs: **short the top quantile, long the
+  bottom quantile** (`legs.entry_quantile`, placeholder 0.2; leg size `⌊q × n⌉` over the `n`
+  ranked names, 6 of 30), equal dollar weight within a leg, legs of equal gross (`∓ ½ / n_leg`):
+  the weights sum to zero and their absolute sum to one. When either leg would be empty, both are.
+* **`rank_carry_buffered` (H3b).** As H3a with the rank buffer: a name enters a leg inside the
+  top/bottom `entry_quantile` (0.2) and leaves only outside the top/bottom `exit_quantile`
+  (0.4), ranks measured in the day's ranked universe; a name that drops out of the universe or
+  whose data ends leaves its leg; the configuration requires `entry < exit ≤ 0.5` (H3a requires
+  `exit = entry`). Membership is strategy state (`state_dict`).
+* **Baselines (proposal §3).** `market_ew`: equal-weight long of the day's universe, rebalanced
+  daily, gross = equity (no volatility target). `market_vol_targeted`: the same weights with the
+  volatility target of 10.4 switched on in its YAML. `naive_carry`: short every universe name whose
+  last known settlement rate is positive, long every one whose rate is negative, equal weights, no
+  ranking, not dollar-neutral, sized through the same volatility target as `rank_carry` so the
+  comparison isolates the ranking. `btc_buy_hold` and `flat`: the single-symbol baselines wrapped
+  into portfolio strategies (`SingleSymbolPortfolioStrategy`: the inner `buy_hold` / `flat` of the
+  catalog on `params.symbol`, a weight of +1 / −1 / nothing whenever its target changes or while
+  the book is not at the target inside the window, so a buy-and-hold trades once and `flat` never;
+  `flat.yaml` is the untouched H1 file). On a set run the CLI routes every name of the portfolio
+  catalog through the weights allocator (`cts.strategies.catalog.is_portfolio_strategy`).
+
+### 10.4 The weights allocator (`cts/portfolio/weights.py`)
+
+* **Gross target** `= equity × gross_fraction × f`, `gross_fraction ≤ 1` (placeholder 1: the
+  Phase-1 leverage rule, which the risk engine enforces anyway — nothing here bypasses it) and
+  `f = min(1, σ_target / σ̂_t)` when the volatility target is on and warm. `σ̂_t` is the trailing
+  realised volatility, annualised with √365, of the **unit-gross basket** the weights describe
+  (the equal-weight long-short basket of H3, the equal-weight long basket of
+  `market_vol_targeted`) over its last `lookback_days` (placeholder 30) returns between consecutive
+  decisions: at each decision the return of the previous decision's basket,
+  `Σ w_prev × (p_now / p_prev − 1)` at the latest closes the view knows, is appended; a decision
+  with no basket records no return. `σ_target` placeholder 5 % annualised (proposal §3: to be
+  derived in E-47 from the drawdown bound). **While `σ̂_t` is not warm the factor is
+  `warmup_gross_fraction`, placeholder 0: no exposure.** Why: a volatility target without an
+  estimate is a guess, every uncertainty of this platform resolves to *no new exposure* (plan
+  H.5), and the warm-up bars exist precisely so that the estimate is warm at the first in-window
+  decision (30 daily returns need 30 decisions with a non-empty basket, hence a universe, hence
+  60 days of history: a 100-day warm-up covers it). The decision record carries `σ̂_t`, the
+  factor and the gross target.
+* **Targets and intents.** Target notional per symbol `= weight × gross target`; the desired
+  change is the difference to the current signed exposure (quantity × latest close). A change of
+  side closes the position (reduce-only) and opens the new one; a smaller target of the same side
+  is a reduce-only cut; a larger one an increase by exactly the difference (never beyond the
+  target: no pyramiding); a symbol absent from the weights is closed; one net position per symbol.
+* **Ordering.** Every reduce-only intent first, in symbol order, then every opening or increasing
+  intent, in symbol order — across symbols: the source hands the harness the order
+  (`OrderedDecisions.intent_order`), which puts the intents to the risk engine in it and queues
+  the approved orders in it, so the venue fills the exits before the entries at the next open.
+  (The per-symbol source of §9 is unchanged: symbol by symbol.)
+* **Minimum notional.** An opening or increasing intent, or a partial reduction, below the
+  symbol's exchange minimum (`config/symbol_universe.csv` `min_notional`, passed by the CLI as
+  `PortfolioRunSpec.min_notional_usd`, else `sizing.min_notional_default_usd` = 5 USDT) is
+  **skipped and recorded** in the decision record (`skipped`, with the reason and the minimum); a
+  full close is never skipped. Weights naming a symbol without a price, or an ended symbol, are
+  skipped with their reason too. The Phase-1 risk minimum (`min_order_notional_usd`) remains the
+  engine's own check.
+* **The risk engine still decides.** Every intent goes through `RiskEngine.evaluate` in order.
+  `config/risk/phase1.yaml` (unchanged, sized for one symbol on 2,000 USD) binds a portfolio at
+  the 10,000 USD scale in two places: `max_order_notional_usd` (1,000) refuses any single leg above
+  it (`btc_buy_hold`'s one order, or a leg of a basket of few names at full scale — the test
+  fixture's 2,500 USD legs), and `min_order_notional_usd` (100) refuses the **daily rebalance
+  deltas** below it, so the book drifts from its targets (750 of 2,133 intents in the burn-in run
+  of 10.8; the ~155 USD legs themselves passed). For the development runs `config/risk/h3_dev.yaml`
+  changes only those two bounds (5,000 and 10) and keeps every other limit; it is labelled not
+  calibrated and not for any decision-window run — the Phase-2 limits of E-45 replace it.
+
+### 10.5 What the set loop does differently with a portfolio strategy
+
+The loop of §9.2 is the same; step 5 takes the intents in the source's order (above) and a
+symbol with intents but no bar at the close (a gap) is decided against its latest bar, where the
+stale-bar rule lets only reduce-only exits pass; the per-bar label of every symbol with a bar is
+the direction of its held target weight. The decision records are written as
+`allocations.jsonl` (one line per decision, warm-up included with `in_window = false`: equity,
+gross target, factor, `σ̂`, weights, targets, the intents in order, the skips, and the
+strategy's diagnostics — universe, candidates, exclusions, ranked count, legs, per-day signals,
+settlements in the window). `metrics.json` adds `funding_paid_usd` / `funding_received_usd`,
+`window_days`, `traded_notional_per_day_usd`, `turnover_per_day`, the mean and maximum gross
+exposure fraction (Σ |quantity × close| / equity over the closes) and an `allocation` block
+(decision days, mean names per leg, mean factor, mean gross-target fraction, mean `σ̂`, warm
+decisions, intents, skips). `config.json` records `portfolio_strategy` and the per-symbol
+minimum notionals. The research scale is the execution config's `initial_equity_usd`:
+`config/execution/h3_research.yaml` is `phase1.yaml` with 10,000 USD — a scale at which twelve
+positions clear the per-symbol minimum notional (proposal §3, §7 item 3), not a capital
+allocation (plan L.15 stays open).
+
+The book's identity check (`PortfolioState.assert_identity`) compares the per-position totals with
+the book totals within its 10⁻⁹ tolerance instead of exactly: a position that was increased
+carries a volume-weighted entry price with the full 28 digits of the Decimal context, so two sums
+of rounded realized-PnL terms in different orders differ in the last digit (10⁻²⁶ USD observed);
+the single-symbol harness, which never adds to a position, is unaffected.
+
+### 10.6 Configuration and what E-47 must fix
+
+`config/strategies/rank_carry.yaml`, `rank_carry_buffered.yaml`, `market_ew.yaml`,
+`market_vol_targeted.yaml`, `naive_carry.yaml`, `btc_buy_hold.yaml` carry the proposal's
+placeholders with a comment that E-47 fixes them; their canonical-JSON hash is the trial's
+`config_hash`. Open for the pre-registration (`docs/HYPOTHESIS_H3.md`): the signal definition
+(per-day rate as implemented, or another treatment of 1 h / 2 h episodes, DATA_NOTES §9), the
+lookback, `N`, the quantiles and the buffer, `σ_target` (derived from the drawdown bound and the
+burn-in), the warm-up rule (no exposure, as implemented, or a floor fraction), the decision hour,
+the source of the minimum notionals (the `exchangeInfo` snapshot has none for 32 ended symbols,
+DATA_NOTES §10 item 7), the forced-close slippage of §9.3, and the baselines' sizing.
+
+### 10.7 Deferred
+
+* **E-45** — the Phase-2 limits (per-asset, gross/net, correlated exposure, liquidity cap,
+  delisting window), calibrated on the burn-in, replacing `h3_dev.yaml`; cross-margin maintenance
+  aggregation; the halt-with-resume semantics on the portfolio.
+* **E-46** — per-leg attribution and turnover in the analytics beyond the metrics above, funding
+  received versus paid per symbol, the rename history, stable data hashes across re-ingestion.
+* **E-47** — the pre-registration (10.6) and only then the first decision-window run.
+
+### 10.8 Measured (2026-10-23, this Mac, Python 3.13, real train data; `purpose = integration`, `hypothesis_id = H3-dev`)
+
+Five set runs over the **237-symbol union** (`--symbols-file config/universe_screen.json`) on the
+burn-in window 2020-08-01 → 2021-01-31 (train only, `reads_validation = false`), warm-up 2,400 bars
+(100 days: 60 for the universe history, then 30 daily basket returns for `σ̂`, warm on 2020-07-22),
+execution `config/execution/h3_research.yaml` (10,000 USD), risk `config/risk/h3_dev.yaml` except
+the last row. Data: 82 symbols have bars in the span (349,017 bars with the warm-up, 43,627
+settlements, 528 placeholder bars cut from `LENDUSDT`, whose data ends in 2020-10 — the LEND → AAVE
+migration — and which was closed by the venue while it sat in a leg in two of the runs); all 82 were
+on the 8 h schedule in this period, so the 4 h / 8 h comparability of the signal is exercised by
+the fixtures, not by these runs. Universe: 25 names on 2020-08-01 (25 candidates), 30 once the
+candidates exceed 30 (75 on 2021-01-31); 184 decision days. Registry: 42 rows (37 H1 validation
+trials, unchanged; 5 H3-dev, train-only). Set hash `ed341e95…`, git `0e1da323`.
+
+| run (trial id `e44-integration-<strategy>-burnin-2020H2`) | wall / max RSS | names long / short (mean) | factor `f` (mean) · `σ̂` (mean, annual) | fills (reduce-only intents / opens) | skipped < min notional · rejected | traded / day · turnover / day · gross exposure mean / max | funding paid / received · fees |
+|---|---|---|---|---|---|---|---|
+| `rank_carry` | 150 s / 974 MB | 5.85 / 5.85 | 0.187 · 0.299 | 1,738 (934 / 1,039) | 656 · 235 (172 < 10 USD, 39 flagged bar, 24 abnormal volatility) | 987 USD · 0.099 · 0.183 / 0.400 | 77.49 / 442.70 · 72.65 |
+| `rank_carry_buffered` | 130 s / 937 MB | 7.63 / 8.40 | 0.215 · 0.257 | 2,202 incl. 1 forced (1,215 / 1,254) | 824 · 268 (210 / 36 / 22) | 728 USD · 0.073 · 0.212 / 0.463 | 102.28 / 452.35 · 53.60 |
+| `market_ew` | 120 s / 936 MB | 29.46 / 0 | 1.0 · (0.897, not applied) | 1,159 (190 / 5,005) | 226 · 4,451 (4,380 `halted`, 47 < 10 USD, 10 flagged, 9 abnormal volatility, 4 funding too high for a long, 1 reduced by the leverage limit) | 1,730 USD · 0.173 · 0.149 / 1.002 | 497.10 / 25.67 · 127.35 |
+| `naive_carry` | 104 s / 977 MB | 2.97 / 26.14 | 0.075 · 0.749 | 1,283 incl. 1 forced (739 / 861) | 4,224 · 318 (293 / 20 / 5) | 164 USD · 0.016 · 0.075 / 0.162 | 8.47 / 157.54 · 12.08 |
+| `rank_carry` under `phase1.yaml` (`…-phase1limits`) | 117 s / 883 MB | 5.85 / 5.85 | 0.187 · 0.299 | 1,317 (815 / 1,318) | 496 · 816 (750 < 100 USD, 42 flagged, 24 abnormal volatility) | 921 USD · 0.092 · 0.174 / 0.375 | 74.29 / 421.86 · 67.75 |
+
+What the mechanics show, and only that: the volatility target holds the gross of the carry books
+at 11–39 % of equity (`σ̂` 0.13–0.47 against a 5 % target), which is why the per-name legs are
+~150 USD and why every day leaves dust deltas below the 5 USDT exchange minimum (skipped and
+recorded) and between 5 and 10 USD (refused by `h3_dev`); the buffer (`exit_quantile` 0.4) holds
+7–8 names per leg instead of 6 and cuts the traded notional per day by a quarter; `naive_carry` is
+net short 26 of 29 names in a period of positive funding, so its basket volatility is the
+market's and its gross 7.5 %; `market_ew` at full gross hit the Phase-1 15 % drawdown halt
+(permanent without a cooldown) in the September 2020 alt drawdown and spent the rest of the window
+refused (`halted`); the participation cap bound on thin names (31 / 19 / 87 / 0 / 29 excess
+rejections); the forced-close rule of §9.3 closed a leg member whose data ended. The whole CLI run
+of 237 symbols over 4,416 closes costs about two minutes and under 1 GB, i.e. ≈ 0.35 ms per
+symbol-bar plus the daily decisions — the 237-symbol decision window of 2021-02 → 2025-05 is on the
+order of an hour, as §9.6 projected. **The equity curves of these runs (+15.8 %, +13.6 %, +0.8 %,
+−3.3 %, +15.2 %) are not evidence of anything**: a six-month burn-in window with placeholder
+parameters, development risk limits and no pre-registration; they are recorded because the trial
+registry records every run.

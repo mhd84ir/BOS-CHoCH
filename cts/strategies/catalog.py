@@ -13,6 +13,7 @@ from cts.strategies.baselines.donchian import DonchianStrategy
 from cts.strategies.baselines.flat import FlatStrategy
 from cts.strategies.baselines.tsm import TimeSeriesMomentumStrategy
 from cts.strategies.bos_choch import BosChochStrategy
+from cts.strategies.carry import PORTFOLIO_STRATEGY_CLASSES, PortfolioStrategyBase
 
 STRATEGY_CLASSES: Final[Mapping[str, type[BaseStrategy]]] = {
     cls.strategy: cls
@@ -23,7 +24,19 @@ CONFIG_DIR: Final[Path] = Path(__file__).resolve().parents[2] / "config" / "stra
 
 
 def strategy_ids() -> tuple[str, ...]:
-    return tuple(f"{name}/{v}" for name, cls in STRATEGY_CLASSES.items() for v in cls.variants)
+    """Single-symbol ids, then the portfolio (E-44) ids; ``flat`` appears in both catalogs."""
+    single = tuple(f"{name}/{v}" for name, cls in STRATEGY_CLASSES.items() for v in cls.variants)
+    portfolio = tuple(f"{name}/{v}" for name, cls in PORTFOLIO_STRATEGY_CLASSES.items() for v in cls.variants)
+    return single + tuple(p for p in portfolio if p not in single)
+
+
+def is_portfolio_strategy(name: str) -> bool:
+    """True for a :class:`~cts.strategies.portfolio.PortfolioStrategy` of family H3 and its baselines (E-44).
+
+    A symbol-set run of such a strategy goes through the weights allocator; ``flat`` is in both catalogs
+    and runs as a portfolio strategy on a set (the same result: no exposure).
+    """
+    return name in PORTFOLIO_STRATEGY_CLASSES
 
 
 def build_strategy(config: StrategyConfig, symbol: str) -> BaseStrategy:
@@ -31,6 +44,15 @@ def build_strategy(config: StrategyConfig, symbol: str) -> BaseStrategy:
     if cls is None:
         raise StrategyError(f"unknown strategy {config.strategy!r}; known: {sorted(STRATEGY_CLASSES)}")
     return cls(config.variant, symbol, config.params)
+
+
+def build_portfolio_strategy(config: StrategyConfig) -> PortfolioStrategyBase:
+    cls = PORTFOLIO_STRATEGY_CLASSES.get(config.strategy)
+    if cls is None:
+        raise StrategyError(
+            f"unknown portfolio strategy {config.strategy!r}; known: {sorted(PORTFOLIO_STRATEGY_CLASSES)}"
+        )
+    return cls(config.variant, config.params, source=config.source)
 
 
 def load_strategy(name: str, variant: str | None = None, *, config_dir: Path = CONFIG_DIR) -> StrategyConfig:
@@ -47,4 +69,13 @@ def load_strategy(name: str, variant: str | None = None, *, config_dir: Path = C
     return cfg
 
 
-__all__ = ["CONFIG_DIR", "STRATEGY_CLASSES", "build_strategy", "load_strategy", "strategy_ids"]
+__all__ = [
+    "CONFIG_DIR",
+    "PORTFOLIO_STRATEGY_CLASSES",
+    "STRATEGY_CLASSES",
+    "build_portfolio_strategy",
+    "build_strategy",
+    "is_portfolio_strategy",
+    "load_strategy",
+    "strategy_ids",
+]

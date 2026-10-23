@@ -14,8 +14,8 @@ from cts.execution.book import AccountingError, PortfolioState
 SYMBOL = "BTCUSDT"
 
 
-def _fill(side: str, qty: str, price: str, fee: str = "0", t: int = 1, liq: bool = False) -> Fill:
-    return Fill(f"o-{t}", t, SYMBOL, side, Decimal(price), Decimal(qty), Decimal(fee), False, liq)
+def _fill(side: str, qty: str, price: str, fee: str = "0", t: int = 1, liq: bool = False, symbol: str = SYMBOL) -> Fill:
+    return Fill(f"o-{t}", t, symbol, side, Decimal(price), Decimal(qty), Decimal(fee), False, liq)
 
 
 class TestHandCases:
@@ -64,6 +64,21 @@ class TestHandCases:
             book.assert_identity()
         with pytest.raises(AccountingError):
             PortfolioState(Decimal("0"))
+
+    def test_vwap_entries_across_symbols_keep_the_identity_within_tolerance(self) -> None:
+        """Increases give 28-digit VWAP entry prices; the per-position and book totals may differ by 1e-26."""
+        book = PortfolioState(Decimal("10000"))
+        t = 0
+        for sym, price_a, price_b in (("A", "14.91", "15.37"), ("B", "28.95", "27.11"), ("C", "33.45", "35.01")):
+            for side, price in (("sell", price_a), ("sell", price_b), ("buy", price_a), ("sell", price_b)):
+                t += 1
+                qty = "164.28150558" if side == "sell" else "97.27649923"
+                book.apply_fill(_fill(side, qty, price, "0.001", t=t, symbol=sym))
+            book.mark(sym, Decimal(price_b), t)
+        book.assert_identity()
+        book._realized += Decimal("0.001")  # a real bookkeeping error is still caught
+        with pytest.raises(AccountingError):
+            book.assert_identity()
 
     def test_state_round_trip(self) -> None:
         book = PortfolioState(Decimal("2000"))

@@ -79,7 +79,7 @@ from cts.backtest.splits import (
     git_sha,
 )
 from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig
-from cts.core.time import format_utc, interval_to_ms, nominal_settlement_ms
+from cts.core.time import day_of, format_utc, interval_to_ms, nominal_settlement_ms
 from cts.core.types import ZERO, Bar, OrderIntent, Regime, RiskDecision, StructureSignal
 from cts.data.loader import SilverStore
 from cts.data.symbol_registry import SymbolRegistry
@@ -97,13 +97,21 @@ from cts.execution.sim import (
 from cts.features.regime import RegimeDetector
 from cts.features.structure import StructureSeries, compute_structure, engine_config_from_params
 from cts.portfolio.allocator import Allocator, unit_notional_from_config
+from cts.portfolio.weights import AllocationPlan, SizingConfig, WeightsAllocator
 from cts.risk.audit import AuditLog
 from cts.risk.engine import MarketState, RiskEngine
 from cts.risk.ledger import ApprovalLedger
 from cts.risk.policy import RiskPolicy
 from cts.strategies.base import BaseStrategy
-from cts.strategies.catalog import build_strategy
-from cts.strategies.portfolio import CloseView
+from cts.strategies.catalog import build_portfolio_strategy, build_strategy, is_portfolio_strategy
+from cts.strategies.portfolio import (
+    CloseView,
+    DailyVolumeAtClose,
+    DailyVolumeHistory,
+    FundingAtClose,
+    FundingHistory,
+    PortfolioStrategy,
+)
 from cts.validation.hypothesis_doc import trial_ceiling_for
 from cts.validation.registry import DEFAULT_REGISTRY_PATH, TrialRecord, TrialRegistry
 
@@ -120,6 +128,7 @@ SET_RESULT_FILES: Final[tuple[str, ...]] = (
     "rejected_excess.jsonl",
     "liquidations.jsonl",
     "forced_closes.jsonl",
+    "allocations.jsonl",
     "metrics.json",
     "config.json",
     "data_quality.json",
@@ -152,6 +161,66 @@ class DecisionSource(Protocol):
     def on_close(self, view: CloseView) -> Mapping[str, SymbolDecision]: ...
 
     def state_dict(self) -> dict[str, object]: ...
+
+
+class OrderedDecisions(dict[str, SymbolDecision]):
+    """Per-symbol decisions plus the order in which the harness must put the intents to the risk engine.
+
+    The weights allocator orders every reduce-only intent before every opening one across symbols; a plain
+    mapping is decided symbol by symbol (the per-symbol source).
+    """
+
+    def __init__(self, decisions: Mapping[str, SymbolDecision], intent_order: Sequence[OrderIntent]) -> None:
+        super().__init__(decisions)
+        self.intent_order: tuple[OrderIntent, ...] = tuple(intent_order)
+
+
+class PortfolioStrategySource:
+    """E-44's source: a :class:`~cts.strategies.portfolio.PortfolioStrategy` through the weights allocator.
+
+    At a decision (weights returned) the allocator plans the intents against the view's positions and the
+    plan is recorded (``allocations.jsonl``); at every other close the book is held. Every symbol with a bar
+    at the close gets the direction of its held target weight as its per-bar label.
+    """
+
+    def __init__(self, strategy: PortfolioStrategy, allocator: WeightsAllocator) -> None:
+        self.strategy = strategy
+        self.allocator = allocator
+        self.plans: list[AllocationPlan] = []
+        self.held_weights: dict[str, Decimal] = {}
+
+    @property
+    def strategy_id(self) -> str:
+        return self.strategy.strategy_id
+
+    def on_close(self, view: CloseView) -> OrderedDecisions:
+        weights = self.strategy.on_close(view)
+        order: tuple[OrderIntent, ...] = ()
+        by_symbol: dict[str, list[OrderIntent]] = {}
+        if weights is not None:
+            record_fn = getattr(self.strategy, "decision_record", None)
+            record = record_fn() if callable(record_fn) else {}
+            plan = self.allocator.plan(weights, view, self.strategy_id, strategy_record=record)
+            self.plans.append(plan)
+            self.held_weights = {s: w for s, w in weights.items() if w != ZERO}
+            if view.in_window:
+                order = plan.intents
+                for it in order:
+                    by_symbol.setdefault(it.symbol, []).append(it)
+        out: dict[str, SymbolDecision] = {}
+        for symbol in set(view.bars) | set(by_symbol):
+            w = self.held_weights.get(symbol, ZERO)
+            label = "long" if w > ZERO else "short" if w < ZERO else "flat"
+            out[symbol] = SymbolDecision(label, tuple(by_symbol.get(symbol, ())))
+        return OrderedDecisions(out, order)
+
+    def state_dict(self) -> dict[str, object]:
+        return {
+            "kind": "portfolio",
+            "strategy": self.strategy.state_dict(),
+            "allocator": self.allocator.state_dict(),
+            "held_weights": {s: str(w) for s, w in sorted(self.held_weights.items())},
+        }
 
 
 class PerSymbolStrategies:
@@ -221,6 +290,9 @@ class PortfolioRunSpec:
     universe_source: str = ""
     screen_rule_id: str | None = None
     forced_close_slippage_multiplier: Decimal = FORCED_CLOSE_SLIPPAGE_MULTIPLIER
+    #: per-symbol exchange minimum notional (``config/symbol_universe.csv`` ``min_notional``) for the weights
+    #: allocator of a portfolio strategy (E-44); symbols absent here take the strategy's default (5 USDT)
+    min_notional_usd: Mapping[str, Decimal] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         symbols = tuple(sorted(set(self.symbols)))
@@ -276,6 +348,8 @@ class PortfolioRunSpec:
                 "its last traded bar, queued orders cancelled, no new exposure afterwards",
                 "slippage_multiplier": str(self.forced_close_slippage_multiplier),
             },
+            "portfolio_strategy": is_portfolio_strategy(self.strategy_config.strategy),
+            "min_notional_usd": {s: str(v) for s, v in sorted(self.min_notional_usd.items())},
             "purpose": self.purpose,
             "hypothesis_id": self.hypothesis_id,
             "notes": _plain(self.notes),
@@ -347,6 +421,7 @@ class PortfolioResult:
     config: dict[str, object] = field(default_factory=dict)
     symbol_totals: dict[str, SymbolTotals] = field(default_factory=dict)
     data_quality: dict[str, object] = field(default_factory=dict)
+    allocations: list[dict[str, object]] = field(default_factory=list)
 
     def compute_metrics(self) -> dict[str, object]:
         return compute_portfolio_metrics(self)
@@ -365,6 +440,7 @@ class PortfolioResult:
             liquidations=self.liquidations,
         )
         write_jsonl(out_dir / "forced_closes.jsonl", (forced_close_to_dict(e) for e in self.forced_closes))
+        write_jsonl(out_dir / "allocations.jsonl", self.allocations)
         metrics = self.compute_metrics()
         (out_dir / "metrics.json").write_text(_json(metrics) + "\n", encoding="utf-8")
         (out_dir / "config.json").write_text(_json(self.config) + "\n", encoding="utf-8")
@@ -416,6 +492,7 @@ def compute_portfolio_metrics(result: PortfolioResult) -> dict[str, object]:
     market_fills = [f for f in result.fills if not f.fill.is_liquidation and f.strategy_id != "forced_close"]
     traded_notional = sum((f.filled_notional_usd for f in result.fills), ZERO)
     closes = len(equity)
+    portfolio = _portfolio_exposure_metrics(result)
     per_symbol: dict[str, dict[str, object]] = {}
     for symbol in result.symbols:
         rows = [r for r in result.per_bar if r.symbol == symbol]
@@ -471,6 +548,8 @@ def compute_portfolio_metrics(result: PortfolioResult) -> dict[str, object]:
         "unrealized_pnl_usd": dec_text(unrealized),
         "fees_usd": dec_text(fees),
         "funding_usd": dec_text(funding),
+        "funding_paid_usd": dec_text(sum((f.payment_usd for f in result.funding if f.payment_usd > ZERO), ZERO)),
+        "funding_received_usd": dec_text(-sum((f.payment_usd for f in result.funding if f.payment_usd < ZERO), ZERO)),
         "fees_share_of_gross": dec_text(fees / abs(gross)) if gross != ZERO else None,
         "funding_share_of_gross": dec_text(funding / abs(gross)) if gross != ZERO else None,
         "max_drawdown_usd": dec_text(max_dd),
@@ -481,6 +560,7 @@ def compute_portfolio_metrics(result: PortfolioResult) -> dict[str, object]:
         "closed_trades": result.extra.get("closed_trades", 0),
         "traded_notional_usd": dec_text(traded_notional),
         "turnover": dec_text(traded_notional / initial) if initial > ZERO else None,
+        **portfolio,
         "decisions": len(result.decisions),
         "approved_decisions": len(approved),
         "submitted_decisions": sum(1 for d in approved if d.submitted),
@@ -508,7 +588,70 @@ def compute_portfolio_metrics(result: PortfolioResult) -> dict[str, object]:
         "invalid_bars_skipped": int(str(result.extra.get("invalid_bars_skipped", 0))),
         "status": result.status,
         "error": result.error,
+        "allocation": _allocation_metrics(result.allocations),
         "per_symbol": per_symbol,
+    }
+
+
+def _portfolio_exposure_metrics(result: PortfolioResult) -> dict[str, object]:
+    """Turnover per day and the mean gross exposure (Σ |quantity × close| / equity over the closes), E-44."""
+    initial = result.initial_equity_usd
+    days = len({day_of(p.close_time_ms) for p in result.equity})
+    traded = sum((f.filled_notional_usd for f in result.fills), ZERO)
+    gross_by_close: dict[int, Decimal] = {}
+    equity_by_close = {p.close_time_ms: p.equity_usd for p in result.equity}
+    for row in result.per_bar:
+        gross_by_close[row.close_time_ms] = gross_by_close.get(row.close_time_ms, ZERO) + abs(
+            row.position_quantity * row.close_usd
+        )
+    fractions = [g / equity_by_close[t] for t, g in gross_by_close.items() if equity_by_close.get(t, ZERO) > ZERO]
+    mean_fraction = sum(fractions, ZERO) / len(fractions) if fractions else None
+    return {
+        "window_days": days,
+        "traded_notional_per_day_usd": dec_text(traded / days) if days else None,
+        "turnover_per_day": dec_text(traded / initial / days) if days and initial > ZERO else None,
+        "gross_exposure_fraction_mean": dec_text(mean_fraction),
+        "gross_exposure_fraction_max": dec_text(max(fractions)) if fractions else None,
+    }
+
+
+def _allocation_metrics(allocations: Sequence[Mapping[str, object]]) -> dict[str, object]:
+    """Decision-level summary of a portfolio strategy's plans inside the window (``allocations.jsonl``)."""
+    plans = [a for a in allocations if a.get("in_window")]
+    if not plans:
+        return {"decision_days": 0}
+
+    def mean_of(key: str) -> str | None:
+        values = [Decimal(str(a[key])) for a in plans if a.get(key) is not None]
+        return dec_text(sum(values, ZERO) / len(values)) if values else None
+
+    skipped: list[Mapping[str, object]] = []
+    for a in plans:
+        raw = a.get("skipped", ())
+        if isinstance(raw, Sequence):
+            skipped.extend(s for s in raw if isinstance(s, Mapping))
+    return {
+        "decision_days": len(plans),
+        "names_long_mean": mean_of("names_long"),
+        "names_short_mean": mean_of("names_short"),
+        "scale_mean": mean_of("scale"),
+        "gross_target_fraction_mean": dec_text(
+            sum(
+                (
+                    Decimal(str(a["gross_target_usd"])) / Decimal(str(a["equity_usd"]))
+                    for a in plans
+                    if Decimal(str(a["equity_usd"])) > ZERO
+                ),
+                ZERO,
+            )
+            / len(plans)
+        ),
+        "sigma_hat_annual_mean": mean_of("sigma_hat_annual"),
+        "vol_warm_decisions": sum(1 for a in plans if a.get("vol_warm")),
+        "reduce_intents": sum(int(str(a.get("reduce_intents", 0))) for a in plans),
+        "open_intents": sum(int(str(a.get("open_intents", 0))) for a in plans),
+        "skipped_orders": len(skipped),
+        "skipped_below_min_notional": sum(1 for s in skipped if s.get("reason") == "below_min_notional"),
     }
 
 
@@ -661,6 +804,12 @@ class PortfolioBacktest:
     def _build_source(self, allocator: Allocator) -> DecisionSource:
         if self._given_source is not None:
             return self._given_source
+        cfg = self.spec.strategy_config
+        if self._given_strategies is None and is_portfolio_strategy(cfg.strategy):
+            weights_allocator = WeightsAllocator(
+                SizingConfig.from_params(cfg.params, cfg.source), min_notional_usd=self.spec.min_notional_usd
+            )
+            return PortfolioStrategySource(build_portfolio_strategy(cfg), weights_allocator)
         strategies = self._given_strategies
         if strategies is None:
             strategies = {s: build_strategy(self.spec.strategy_config, s) for s in self.data.symbols_with_bars}
@@ -688,8 +837,16 @@ class PortfolioBacktest:
         oms = OrderManagementSystem(ledger, store)
         sim = SimulatedExchange(spec.sim_config, book, oms)
         oms.attach_adapter(sim)
+        # the Phase-1 allocator sizes PerSymbolStrategies and builds the risk engine's flatten / reduce intents
+        # (reduce-only, size-independent); a portfolio strategy has no unit notional, its sizing is the weights
+        # allocator's, so the unit here is a placeholder that no opening intent ever uses
+        portfolio_run = (
+            self._given_source is None
+            and self._given_strategies is None
+            and is_portfolio_strategy(spec.strategy_config.strategy)
+        )
         allocator = Allocator(
-            unit_notional_from_config(spec.strategy_config),
+            Decimal(1) if portfolio_run else unit_notional_from_config(spec.strategy_config),
             compounding=spec.sim_config.compounding,
             initial_equity_usd=spec.sim_config.initial_equity_usd,
         )
@@ -698,6 +855,11 @@ class PortfolioBacktest:
         symbols = data.symbols_with_bars
         series: dict[str, StructureSeries] = {s: compute_structure(data.data[s].bars, engine_config) for s in symbols}
         regimes: dict[str, RegimeDetector] = {s: RegimeDetector() for s in symbols}
+        # E-44: the two causal series of the view, built once per symbol and bound to each close below
+        funding_histories = {
+            s: FundingHistory(s, data.data[s].funding, data.data[s].funding_interval_hours) for s in symbols
+        }
+        daily_volume_histories = {s: DailyVolumeHistory.from_bars(s, data.data[s].bars) for s in symbols}
         result = self.result
         result.structure_events = tuple(
             sorted(
@@ -819,14 +981,32 @@ class PortfolioBacktest:
                     equity_usd=book.equity_usd,
                     latest_bars=dict(latest),
                     ended=frozenset(ended),
+                    funding=FundingAtClose(funding_histories, close),
+                    daily_quote_volume=DailyVolumeAtClose(daily_volume_histories, close),
                 )
                 decisions = source.on_close(view)
                 if in_window:
+                    intent_order = getattr(decisions, "intent_order", None)
+                    if intent_order is not None:
+                        # a portfolio source fixes the order itself (every reduce-only intent before every open)
+                        for it in intent_order:
+                            if it.symbol in latest and it.symbol not in ended and not flattened:
+                                self._decide(engine, oms, book, market_for(it.symbol, close), it, "strategy")
+                    else:
+                        for symbol in bars_at:
+                            decision = decisions.get(symbol)
+                            if decision is not None and not flattened and symbol not in ended:
+                                for it in decision.intents:
+                                    self._decide(engine, oms, book, market_for(symbol, close), it, "strategy")
+                        # a per-symbol source may want out of a symbol that has no bar at this close (a gap):
+                        # its intents are decided against the symbol's latest bar, where the stale-bar rule
+                        # lets only reduce-only exits pass; there is no per-bar row because there is no bar
+                        for symbol in sorted(set(decisions) - set(bars_at)):
+                            if symbol in latest and symbol not in ended and not flattened:
+                                for it in decisions[symbol].intents:
+                                    self._decide(engine, oms, book, market_for(symbol, close), it, "strategy")
                     for symbol, bar in bars_at.items():
                         decision = decisions.get(symbol)
-                        if decision is not None and not flattened and symbol not in ended:
-                            for it in decision.intents:
-                                self._decide(engine, oms, book, market_for(symbol, close), it, "strategy")
                         # 6. the per-bar row of the symbol
                         result.per_bar.append(
                             PerBarRow(
@@ -862,6 +1042,8 @@ class PortfolioBacktest:
             result.rejected_excess = list(sim.stats.excess_log)
             result.liquidations = list(sim.stats.liquidation_log)
             result.forced_closes = list(sim.stats.forced_close_log)
+            if isinstance(source, PortfolioStrategySource):
+                result.allocations = [p.record() for p in source.plans]
             result.symbol_totals = {s: book.symbol_totals(s) for s in spec.symbols}
             result.status = status
             result.error = error
@@ -1003,8 +1185,10 @@ __all__ = [
     "RUN_KIND",
     "SET_RESULT_FILES",
     "DecisionSource",
+    "OrderedDecisions",
     "PerSymbolStrategies",
     "PortfolioBacktest",
+    "PortfolioStrategySource",
     "PortfolioResult",
     "PortfolioRunSpec",
     "SymbolDecision",

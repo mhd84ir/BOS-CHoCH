@@ -40,7 +40,7 @@ from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Final
 
-from cts.backtest.harness import HarnessError, MarketData, data_set_manifest_hash
+from cts.backtest.harness import HarnessError, MarketData, data_set_manifest_hash, funding_from_frame
 from cts.core.time import MS_PER_HOUR, format_utc, interval_to_ms, month_of, month_range
 from cts.core.types import ZERO, Bar
 from cts.data.binance_vision import Dataset, Manifest
@@ -383,7 +383,9 @@ def load_market_data_set(
     if universe_source is None:
         universe_source = str(store.registry.source_path) if store.registry.source_path is not None else ""
 
-    loaded: dict[str, tuple[tuple[Bar, ...], dict[int, Bar], tuple[tuple[int, Decimal], ...]]] = {}
+    loaded: dict[
+        str, tuple[tuple[Bar, ...], dict[int, Bar], tuple[tuple[int, Decimal], ...], tuple[int | None, ...]]
+    ] = {}
     quality: dict[str, SymbolQuality] = {}
     for symbol in wanted:
         record = store.registry.get(symbol)
@@ -439,13 +441,9 @@ def load_market_data_set(
             marks = []
         mark_by_open = {b.open_time_ms: b for b in marks}
         try:
-            funding_df = store.funding(symbol, lo, hi)
-            funding = tuple(
-                (int(row["funding_time_ms"]), Decimal(str(row["funding_rate"])))
-                for row in funding_df.iter_rows(named=True)
-            )
+            funding, intervals = funding_from_frame(store.funding(symbol, lo, hi))
         except DataIntegrityError:
-            funding = ()
+            funding, intervals = (), ()
         note = ""
         if not bars:
             note = "no bars in the listed window" if not dropped else "only placeholder bars in the listed window"
@@ -456,7 +454,7 @@ def load_market_data_set(
         )
         if note:
             continue
-        loaded[symbol] = (bars, mark_by_open, funding)
+        loaded[symbol] = (bars, mark_by_open, funding, intervals)
     set_hash, per_hash = data_set_manifest_hash(store, wanted, interval, warm_start, end_ms)
     quality = {s: replace(q, data_manifest_hash=per_hash[s]) for s, q in quality.items()}
     data = {
@@ -468,8 +466,9 @@ def load_market_data_set(
             funding=funding,
             data_manifest_hash=per_hash[symbol],
             source=source,
+            funding_interval_hours=intervals,
         )
-        for symbol, (bars, mark_by_open, funding) in loaded.items()
+        for symbol, (bars, mark_by_open, funding, intervals) in loaded.items()
     }
     return MarketDataSet(
         symbols=wanted,

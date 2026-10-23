@@ -7,8 +7,13 @@
 One ``--symbol`` (the default ``BTCUSDT``) runs the single-symbol harness exactly as before. Several
 ``--symbol`` values, or ``--symbols-file`` (a universe CSV, a ``universe_screen.json`` or a text list),
 run the symbol-set harness of :mod:`cts.backtest.portfolio`: one portfolio book, one equity curve, the
-same strategy on every symbol. Symbols missing from ``config/symbol_registry.csv`` get their listed
-window derived from the universe file (``--universe``, default ``config/symbol_universe.csv``).
+same strategy on every symbol. A **portfolio strategy** (family H3 and its baselines, E-44:
+``rank_carry``, ``rank_carry_buffered``, ``market_ew``, ``market_vol_targeted``, ``naive_carry``,
+``btc_buy_hold``, ``flat``) always runs the set harness through the weights allocator, with the
+per-symbol minimum notionals of the universe file; the research scale is the execution config's
+``initial_equity_usd`` (``config/execution/h3_research.yaml``: 10,000 USD). Symbols missing from
+``config/symbol_registry.csv`` get their listed window derived from the universe file (``--universe``,
+default ``config/symbol_universe.csv``).
 
 Every run is registered in the trial registry (``--registry``, default ``state/trials.db``;
 plan E-18, docs/HYPOTHESIS.md §9) before it starts and writes ``artifacts/runs/<trial_id>/``
@@ -41,7 +46,7 @@ from cts.data.universe_screen import read_screen
 from cts.execution.sim import DEFAULT_EXECUTION_CONFIG_PATH, SimConfig
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.base import StrategyError
-from cts.strategies.catalog import CONFIG_DIR, load_strategy, strategy_ids
+from cts.strategies.catalog import CONFIG_DIR, is_portfolio_strategy, load_strategy, strategy_ids
 from cts.validation.registry import DEFAULT_REGISTRY_PATH, RegistryError, bootstrap_registry
 
 
@@ -153,16 +158,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             SymbolRegistry.load(args.symbol_registry) if args.symbol_registry is not None else SymbolRegistry.load()
         )
         universe_source = ""
-        if any(sym not in symbol_registry for sym in symbols):
-            universe_path = args.universe or (DEFAULT_UNIVERSE_PATH if DEFAULT_UNIVERSE_PATH.is_file() else None)
+        min_notional: dict[str, Decimal] = {}
+        universe_path = args.universe or (DEFAULT_UNIVERSE_PATH if DEFAULT_UNIVERSE_PATH.is_file() else None)
+        portfolio_run = is_portfolio_strategy(strategy_config.strategy)
+        if any(sym not in symbol_registry for sym in symbols) or (portfolio_run and universe_path is not None):
             if universe_path is None:
                 raise HarnessError(
                     f"symbols outside the registry need a universe file: {sorted(set(symbols) - set(symbol_registry))}"
                 )
             universe = read_universe_csv(universe_path)
-            symbol_registry = registry_from_universe(universe, symbols, base=symbol_registry)
-            universe_source = str(universe_path)
-        set_run = len(symbols) > 1 or args.symbols_file is not None
+            if any(sym not in symbol_registry for sym in symbols):
+                symbol_registry = registry_from_universe(universe, symbols, base=symbol_registry)
+                universe_source = str(universe_path)
+            # the weights allocator's per-symbol exchange minimum (E-44); symbols without one take the default
+            for sym in symbols:
+                row = universe.rows.get(sym)
+                if row is not None and row.min_notional is not None:
+                    min_notional[sym] = row.min_notional
+        set_run = len(symbols) > 1 or args.symbols_file is not None or portfolio_run
         store = SilverStore(args.data_dir, registry=symbol_registry, splits=splits, unlock_test=args.unlock_test)
         if set_run:
             set_spec = PortfolioRunSpec(
@@ -182,6 +195,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 universe_source=universe_source,
                 screen_rule_id=screen_rule_id,
                 forced_close_slippage_multiplier=args.forced_close_slippage,
+                min_notional_usd=min_notional,
             )
             with bootstrap_registry(args.registry) as registry:
                 set_bt, set_result = run_set_from_store(

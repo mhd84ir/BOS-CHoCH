@@ -1,0 +1,18 @@
+# Baseline market_ew (proposal §3 "Baselines"): equal-weight long of the day's causal universe, rebalanced daily,
+# the same decision close, costs and universe as rank_carry; gross = equity (no volatility target).
+# PLACEHOLDER VALUES, NOT PRE-REGISTERED: E-47 fixes them. config_hash = canonical-JSON SHA-256 of this document.
+strategy: market_ew
+variant: default
+params:
+  interval: 1h
+  decision_hour_utc: 0
+  universe:
+    top_n: 30
+    trailing_days: 30
+    min_history_days: 60
+    min_window_obs: 20
+  sizing:
+    gross_fraction: 1.0           # fully invested at 1 × equity (the Phase-1 leverage rule)
+    vol_target:
+      enabled: false
+    min_notional_default_usd: 5

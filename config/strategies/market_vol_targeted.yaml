@@ -1,0 +1,22 @@
+# Baseline market_vol_targeted (proposal §3 "Baselines"): market_ew through the volatility target of rank_carry
+# (σ̂ = trailing realised volatility of the equal-weight long basket's daily returns).
+# PLACEHOLDER VALUES, NOT PRE-REGISTERED: E-47 fixes them. config_hash = canonical-JSON SHA-256 of this document.
+strategy: market_vol_targeted
+variant: default
+params:
+  interval: 1h
+  decision_hour_utc: 0
+  universe:
+    top_n: 30
+    trailing_days: 30
+    min_history_days: 60
+    min_window_obs: 20
+  sizing:
+    gross_fraction: 1.0
+    vol_target:
+      enabled: true
+      sigma_target_annual: 0.05
+      lookback_days: 30
+      warmup_gross_fraction: 0
+      annualisation_days: 365
+    min_notional_default_usd: 5
