@@ -422,7 +422,7 @@ def test_runner_dry_run(offline_root: Path, capsys: pytest.CaptureFixture[str]) 
         and "plan: 29 base runs (29 new trials)" in out
         and "s4-e0-buy_hold: buy_hold/default 1x purpose=sanity" in out
     )
-    assert "registry count 37 / ceiling 150" in out, "the probes and the restored Stage 4 trials are already counted"
+    assert "registry count 38 / ceiling 150" in out, "probes, Stage 4 trials and the audit benchmark are counted"
     assert not (offline_root / "dry" / "experiments").exists()
 
 

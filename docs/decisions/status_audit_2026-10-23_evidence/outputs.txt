@@ -1,0 +1,43 @@
+# PYTHONPATH=. .venv/bin/python docs/decisions/status_audit_2026-10-23_evidence/attribution.py
+reconstruction: price 1288.22 (metrics 1288.22), funding 365.21 (metrics 365.21), fees 72.65 (metrics 72.65)
+(a) by leg:
+  long : price  +1621.98  funding  +118.06  fees   29.38  net  +1710.66
+  short: price   -333.76  funding  +247.15  fees   43.27  net   -129.88
+(a) by symbol, net = price + funding - fees (top 8, bottom 5):
+  CRVUSDT      net  +449.53  price  +427.55  funding  +23.26
+  THETAUSDT    net  +384.74  price  +338.98  funding  +47.11
+  LINKUSDT     net  +196.00  price  +191.85  funding   +6.16
+  SUSHIUSDT    net  +177.00  price  +177.11  funding   +0.94
+  ZILUSDT      net  +139.45  price  +134.26  funding   +6.02
+  WAVESUSDT    net  +119.71  price  +108.37  funding  +12.88
+  BANDUSDT     net  +118.39  price  +115.56  funding   +4.35
+  KAVAUSDT     net  +104.73  price  +105.22  funding   +0.48
+  SNXUSDT      net   -68.36  price   -73.05  funding   +5.39
+  BATUSDT      net   -72.43  price   -81.42  funding  +10.24
+  ADAUSDT      net   -76.61  price   -82.27  funding   +9.31
+  ONTUSDT      net  -114.02  price  -127.16  funding  +14.47
+  ETHUSDT      net  -207.19  price  -217.58  funding  +12.20
+(c) top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT']: +1030.27 = 65% of +1580.78; without them +550.52
+    symbols 82: 31 positive, 51 negative
+(b) daily returns between decision closes, n=183
+  portfolio vs universe EW : beta -0.002 alpha +0.0810%/day R² 0.001 beta-explained PnL -27 USD
+     long leg beta -0.010 (R² 0.01), short leg beta +0.007 (R² 0.01)
+  portfolio vs BTC         : beta -0.006 alpha +0.0841%/day R² 0.006 beta-explained PnL -89 USD
+     long leg beta -0.001 (R² 0.00), short leg beta -0.005 (R² 0.00)
+(4) universe size min/mean/max 25/29.5/30; candidates first/last 25/75; distinct members 53; first-day exclusions {'history_below_minimum': 12, 'no_observation_on_d_minus_1': 45}; last-day {'ended': 1, 'history_below_minimum': 6}
+(5) fills 1738; below the exchange minimum 0; allocator skips 656 (total 2857.50 USD, median 2.97 USD)
+
+# PYTHONPATH=. .venv/bin/python docs/decisions/status_audit_2026-10-23_evidence/benchmark_dsr.py
+(2) buy_hold validation, halt and daily-loss disabled: final 3236.38 net +61.82% Sharpe 1.214 Lo 1.391 max DD 24.39%
+    price-only exposure 50% funding=no : net +73.11% Sharpe 1.408 max DD 22.25%
+    price-only exposure 50% funding=yes: net +61.83% Sharpe 1.212 max DD 24.50%
+    price-only exposure 100% funding=no : net +146.22% Sharpe 1.556 max DD 32.39%
+    price-only exposure 100% funding=yes: net +123.66% Sharpe 1.355 max DD 37.23%
+(6) h1a-1x: mean of ratios 0.1142%; ratio of sums ~ 0.1140% (27 trades, mean entry ~ 1006 USD)
+(6) h1b-1x: mean of ratios 0.2828%; ratio of sums ~ 0.2810% (26 trades, mean entry ~ 1007 USD)
+(7) H1a moments skew 0.40 kurtosis 31.5; registered Sharpes 37, full-window 30
+    R1: all registered trials    sd 3.14, N=37: E[max SR] 6.77 -> required net Sharpe 8.22
+    R1: all registered trials    sd 3.14, N=38: E[max SR] 6.81 -> required net Sharpe 8.25
+    R2: full-window trials       sd 0.46, N=37: E[max SR] 0.99 -> required net Sharpe 2.42
+    R2: full-window trials       sd 0.46, N=38: E[max SR] 1.00 -> required net Sharpe 2.42
+    no deflation (PSR vs 0): required 1.42

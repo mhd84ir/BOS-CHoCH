@@ -236,26 +236,29 @@ class TestPreregistrationAndHistory:
 
     def test_bootstrap_registry(self, tmp_path: Path) -> None:
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.preregistration("H1") is not None and reg.count("H1") == 37 == reg.count_all()
+            assert reg.preregistration("H1") is not None and reg.count("H1") == 38 == reg.count_all()
             reg.register(_record("new"))
-            assert reg.count("H1") == 38
+            assert reg.count("H1") == 39
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count("H1") == 38, "bootstrapping again adds nothing"
+            assert reg.count("H1") == 39, "bootstrapping again adds nothing"
             out = reg.export_json(tmp_path / "export.json")
             payload = json.loads(out.read_text())
-            assert len(payload["trials"]) == 38 and payload["preregistration"][0]["hypothesis_id"] == "H1"
+            assert len(payload["trials"]) == 39 and payload["preregistration"][0]["hypothesis_id"] == "H1"
         with bootstrap_registry(tmp_path / "probes-only.db", registered_trials_paths=[]) as reg:
             assert reg.count("H1") == 8, "without the restored campaign rows only the probes are imported"
 
 
 class TestRestoredH1Trials:
-    """Task E-36 (docs/decisions/bos_choch_closure.md §5): the 37 validation-reading H1 trials, back from the export."""
+    """Task E-36 (docs/decisions/bos_choch_closure.md §5): the 37 validation-reading H1 trials, back from the export,
+    plus the one benchmark trial of the 2026-10-23 status audit (`config/registered_trials_h1_audit.json`)."""
+
+    AUDIT = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_h1_audit.json")
 
     EXPORT = Path(__file__).resolve().parent.parent / "docs" / "decisions" / "gate_c_evidence" / "registry_export.json"
     VALIDATION_WINDOW = {"start": "2024-02-01T00:00:00.000Z", "end": "2025-05-31T23:59:59.999Z"}
 
     def test_file_holds_the_37_exported_trials_with_their_hashes(self) -> None:
-        assert registered_trial_files() == [DEFAULT_REGISTERED_TRIALS_H1_PATH]
+        assert registered_trial_files() == [DEFAULT_REGISTERED_TRIALS_H1_PATH, self.AUDIT]
         records = load_historical_trials(DEFAULT_REGISTERED_TRIALS_H1_PATH)
         export = json.loads(self.EXPORT.read_text(encoding="utf-8"))
         assert len(records) == 37 == len(export["trials"])
@@ -291,9 +294,22 @@ class TestRestoredH1Trials:
             sharpes = reg.metric_values("H1", "sharpe_naive")
             assert len(sharpes) == 37 and all(abs(s) < 10 for s in sharpes)
 
-    def test_fresh_bootstrap_counts_37_and_refuses_a_tampered_record(self, tmp_path: Path) -> None:
+    def test_audit_file_holds_the_38th_trial_the_unhalted_benchmark(self) -> None:
+        """status_audit_2026-10-23.md item 2: buy-and-hold on the validation split without the envelope."""
+        records = load_historical_trials(self.AUDIT)
+        assert len(records) == 1
+        r = records[0]
+        assert r.trial_id == "audit-buy_hold-validation-nohalt" and r.hypothesis_id == "H1" and r.reads_validation
+        assert r.strategy == "buy_hold" and r.purpose == "benchmark_no_halt" and r.status == "completed"
+        phase1 = {x.risk_config_hash for x in load_historical_trials(DEFAULT_REGISTERED_TRIALS_H1_PATH)}
+        assert r.risk_config_hash not in phase1, "the envelope was changed (halt and daily-loss limit disabled)"
+        assert r.window_start_ms is not None and r.window_end_ms is not None
+        assert Splits.load().overlapping(r.window_start_ms, r.window_end_ms) == ("validation",)
+        assert r.metrics is not None and r.metrics["halted"] is False and float(r.metrics["net_return"]) > 0.6
+
+    def test_fresh_bootstrap_counts_38_and_refuses_a_tampered_record(self, tmp_path: Path) -> None:
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all() == 37 and reg.count("H1") == 37 and reg.count("H2") == 0
+            assert reg.count_all() == 38 and reg.count("H1") == 38 and reg.count("H2") == 0
             assert [t.trial_id for t in reg.trials("H1")][:3] == [
                 "historical-probe-buy-hold",
                 "historical-probe-leg_following",
