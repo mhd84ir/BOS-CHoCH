@@ -23,7 +23,7 @@ from typing import Final
 
 import yaml
 
-from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH
+from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, STATUS_WITHDRAWN, document_status
 from cts.validation.families import family_of, hypothesis_document_for
 
 _SECTION_RE: Final[re.Pattern[str]] = re.compile(r"^###\s+8\.1\b.*$", re.MULTILINE)
@@ -187,6 +187,8 @@ def trial_ceiling_for(hypothesis_id: str, path: str | Path | None = None) -> int
     still carries its ceiling: the budget binds from the first run made under the family id.
     """
     doc = Path(path) if path is not None else hypothesis_document_for(hypothesis_id)
+    if document_status(doc) == STATUS_WITHDRAWN:
+        return None  # a withdrawn family's document governs nothing (its trials are refused before registration)
     try:
         pre = load_preregistered(doc)
     except HypothesisDocumentError:

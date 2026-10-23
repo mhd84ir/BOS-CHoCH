@@ -97,10 +97,18 @@ pre-registration: the family of its `hypothesis_id` — the part before the firs
 store (the test-split lock of the reads) and to the harness (the lock of the run window, and the ceiling:
 `trial_ceiling_for` reads `trial_budget.ceiling` from the document whose `hypothesis_family` is the id's
 family; a missing or foreign document means no ceiling). A development id is ceilinged by the family's
-document, but the registry counts per id (`H3-dev`'s validation-reading count is its own); the H3
-pre-registration keeps `H3-dev` train-only by policy and its freeze checklist asserts it. A document whose
-§8.1 `registered_utc` is unset or `DRAFT` governs the ceiling but **cannot unlock the test split**
-(`check_test_unlock` refuses a draft: `docs/HYPOTHESIS_H3.md` is one until its freeze). The parser
+document, but the registry counts per id (`H3-dev`'s validation-reading count is its own). **Document
+status** (`cts/backtest/splits.py::document_status`, read from the text): *frozen* when the §8.1
+`registered_utc` carries a date (H1); *draft* when it is unset or `DRAFT` (`docs/HYPOTHESIS_H3.md` until its
+freeze); *withdrawn* when the header's status line says `WITHDRAWN` or §8.1 carries `status: WITHDRAWN`
+(`docs/HYPOTHESIS_H2.md`); *unknown* without a §8.1 block (test doubles). Both harnesses call
+`guard_family_may_register` before the test-split guard and before registration: a **withdrawn** family's
+document governs nothing (no ceiling, `trial_ceiling_for` returns `None`) and **no trial at all** may be
+registered under the family (`WithdrawnFamilyError`); a **draft** family admits train-only trials and refuses
+any trial whose window intersects the validation split (`UnfrozenPreregistrationError`, naming the document
+and the freeze) — the pre-freeze lock is code, not policy; a frozen or unknown document and a family without
+one are not restricted here. A draft also **cannot unlock the test split** (`check_test_unlock`). The CLI
+reports both refusals as `refused:` with exit code 3, like the lock. The parser
 (`cts/validation/hypothesis_doc.py`) accepts a family without a fixed `unit_notional_usd` (a portfolio sized
 by a volatility target) and a grid with any axes; what it returns for H1 is unchanged. The gate
 (`cts/validation/gate.py::load_thresholds`) requires the H1 document to equal its constants and any other

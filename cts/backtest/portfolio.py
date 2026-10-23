@@ -75,6 +75,7 @@ from cts.backtest.splits import (
     check_test_unlock,
     declare_test_split_opening,
     git_sha,
+    guard_family_may_register,
 )
 from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig
 from cts.core.time import day_of, format_utc, interval_to_ms, nominal_settlement_ms
@@ -728,6 +729,15 @@ class PortfolioBacktest:
                 opening_token=self.trial_id,
             )
 
+    def _guard_family(self) -> None:
+        """A withdrawn family registers nothing; a draft family registers no validation-reading trial (E-47)."""
+        guard_family_may_register(
+            self.spec.hypothesis_id,
+            self.hypothesis_path,
+            reads_validation=self.reads_validation(),
+            trial_id=self.trial_id,
+        )
+
     def reads_validation(self) -> bool:
         return "validation" in self._splits().overlapping(self.spec.start_ms, self.spec.end_ms)
 
@@ -793,6 +803,7 @@ class PortfolioBacktest:
     # ---- run -------------------------------------------------------------------------
 
     def run(self) -> PortfolioResult:
+        self._guard_family()
         self._guard_test_split()
         owns_registry = self.registry is None
         trials = self.registry if self.registry is not None else TrialRegistry(self.registry_path)

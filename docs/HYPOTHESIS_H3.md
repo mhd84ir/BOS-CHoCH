@@ -111,8 +111,8 @@ history and 20 observations are the screen's own candidacy rule so that the harn
 screen's causal lists exactly (tested on real data, `tests/test_daily_universe.py`). When fewer than `N`
 candidates exist the universe is all of them (25 names on 2020-08-01 in the burn-in; never inside the decision
 window). **Burn-in check (E-44 deviation 11, proposal §3):** on 2021-01-31, the last decision day of the burn-in,
-the rule has **75 candidates** for the 30 places, and 30 from the first day candidates exceed 30 (section 12,
-`analyze_run.py` (5)); the decision window never starts thin. A symbol without funding data (the first life of
+the rule has **75 candidates** for the 30 places, and 30 from the first day candidates exceed 30 (`analyze_run.py`
+output (5), section 12); the decision window never starts thin. A symbol without funding data (the first life of
 relisted contracts, `docs/DATA_NOTES.md` §6) can be a candidate by volume but has no signal and is not ranked
 (section 1.2), so it is never in a leg.
 
@@ -145,7 +145,7 @@ holds 3 on 8 h.
 
 A universe symbol **without a settlement in the window** has no signal, is not ranked, and is recorded per
 decision (`no_signal` in `allocations.jsonl`); the legs are drawn from the ranked names only (section 1.3). On
-the burn-in this happened on no decision day (section 12, (5): 0 names over 184 days); inside the decision
+the burn-in this happened on no decision day (`analyze_run.py` output (5): 0 names over 184 days); inside the decision
 window it can happen in the two exchange-wide kline holes of 2022 (`docs/DATA_NOTES.md` §8) only if the funding
 files have the same holes, and for a relisted contract's first life.
 
@@ -202,7 +202,7 @@ criterion. E-46 implements the ratio of sums from the per-trade list; until then
 net PnL ÷ (traded notional / 2).
 
 A **decision day with a full book** is a decision at which both legs hold their full size: exactly `k` names
-per leg for H3a, at least `k` per leg for H3b (`analyze_run.py` (10)).
+per leg for H3a, at least `k` per leg for H3b (`analyze_run.py` output (10)).
 
 ---
 
@@ -271,14 +271,15 @@ annual volatility σ, the expected maximum drawdown over `T` is `√(π/2) σ �
 20,000 simulated daily-step paths give 1.223), its 95th percentile is **2.214 σ √T** and its 99th 2.768 σ √T
 (`power_dsr_h3.py` (A), seed 20261017). Two bounds follow:
 
-* **halt bound:** `1.2533 σ √T ≤ 0.15` → σ ≤ **5.75 %**;
+* **expected-drawdown bound at the halt level:** `1.2533 σ √T ≤ 0.15` → σ ≤ **5.75 %** (the expected maximum
+  drawdown over the window stays under the 15 % halt level; the halt itself is the 1.44 σ√T event stated below);
 * **budget bound (T9, 25 % of capital at the 95th percentile):** `2.214 σ √T ≤ 0.25` → σ ≤ **5.43 %**.
 
 The smaller, floored to the 0.5 % step (the H2 convention of a fixed step so that the derivation cannot land on
 a tuned decimal), gives **σ_target = 5.0 %**. At 5 %: expected maximum drawdown 13.0 %, p95 23.0 %, p99 28.8 %
 over the window; the 15 % halt is a 1.44 σ√T event, i.e. the halt is expected to trigger with a probability of
 the order of one in three over 4.3 years under the null — which is why the halt is resumable (section 7.1).
-The T9 budget binds, not the halt. Nothing in the derivation uses burn-in data; the burn-in checks it:
+The T9 budget bound binds, not the expected-drawdown bound. Nothing in the derivation uses burn-in data; the burn-in checks it:
 
 | burn-in run (section 12) | σ_target | realised annualised volatility of hourly returns | observed max drawdown | T9 p95 (USD / returns) |
 |---|---:|---:|---:|---|
@@ -327,7 +328,7 @@ alt minimum, the same ratio as phase1's 100 = 2 × BTC's 50; `config/risk/h3.yam
 target) is pre-registered, because it would be a new parameter tuned to nothing. Consequence: the book drifts
 from its targets by at most 10 USD per name per day — 6.3 % of a 158 USD position at the typical factor, 1.2 %
 of an 833 USD one at the full factor — and the drift is carried in the records. On the burn-in H3a skipped 656
-intents (2,857 USD in total, median 2.97 USD) and the engine refused 172 (section 12, (6)); nothing below a
+intents (2,857 USD in total, median 2.97 USD) and the engine refused 172 (`analyze_run.py` output (6)); nothing below a
 minimum was ever filled (audit item 5). The daily turnover of 9.9 % of equity (H3a) and 7.3 % (H3b) is what the
 decision window's E2 test measures.
 
@@ -432,9 +433,14 @@ T13 applies (section 8). Mechanics: the loader and the harness refuse any window
 unlock, `cts/backtest/splits.py::document_is_draft`) and, at Stage 5, its hash equals
 `config/preregistration_h3.json`.
 
-**The split lock of every H3 run before the freeze:** no window end later than 2024-01-31T23:59:59.999Z (the
-train split), and for calibration no later than 2021-01-31T23:59:59.999Z; the freeze checklist asserts that
-every `H3-dev` row has `reads_validation = 0`.
+**The split lock of every H3 run before the freeze — enforced in code, not only by policy.** While this
+document is a draft (`registered_utc` unset), both harnesses refuse, before registration, any trial under `H3`
+or `H3-dev` whose window intersects the validation split (`cts/backtest/splits.py::guard_family_may_register`,
+`UnfrozenPreregistrationError`, named after the document and the freeze); train-only windows are admitted. So
+no window end later than 2024-01-31T23:59:59.999Z is possible before the freeze, and for calibration none later
+than 2021-01-31T23:59:59.999Z by this document's rule; the freeze checklist still asserts that every `H3-dev`
+row has `reads_validation = 0`. A withdrawn family's document (`docs/HYPOTHESIS_H2.md`) governs nothing and the
+harnesses refuse every trial under it (`WithdrawnFamilyError`).
 
 ---
 
@@ -643,8 +649,8 @@ level than the acceptance threshold, both are recorded and both hold.
 | E5 regimes | positive in only one market regime and below −0.5 in another (H1); or positive in only one funding regime and below −0.5 in the other; or **net PnL positive in only one of the five calendar years** (section 4.3) | `e5_min_positive_calendar_years 2` |
 | E6 plateau | plateau score < 0.6 or any cliff, on the burn-in grid (kill only) and on the decision-window grid | `e6_plateau_score_min 0.6` |
 | E7 | T1, T2, T10, T11 | — |
-| **E8 concentration** (new, audit item 3) | with the net PnL positive: the **top three symbols' share of net PnL > 50 %**, or the **net PnL with the top three removed ≤ 0** (per-symbol net = price + funding − fees of section 8's decomposition) | `e8_top3_share_of_net_pnl_max 0.5`; `e8_net_pnl_without_top3_min 0.0` |
-| **E9 delisting dependence** (new, audit item 4) | the net PnL with the forced-closed names removed (their whole per-symbol net, not only the forced fill) ≤ 0, or those names' contribution exceeds 25 % of \|net\| | `e9_net_pnl_without_forced_closed_min 0.0`; `e9_forced_closed_share_of_net_max 0.25` |
+| **E8 concentration** (new, audit item 3) | precondition: net PnL > 0 (otherwise E2 has already killed). Rank the per-symbol nets (price + funding − fees, section 8's decomposition) in **descending algebraic order**; the "top three" are the three largest; `top3 = Σ` of those three. Kill if **`top3 / net > 0.5`**, or if **`net − top3 ≤ 0`**. `analyze_run.py` output (3) is the reference computation | `e8_top3_share_of_net_pnl_max 0.5`; `e8_net_pnl_without_top3_min 0.0` |
+| **E9 delisting dependence** (new, audit item 4) | `contribution = Σ` of the forced-closed names' per-symbol nets, **signed** (their whole net, not only the forced fill); `share = contribution / \|net\|`. Kill if **`share > 0.25`** (a positive dependence: the result leans on names whose exit price is ex post), or if **`net − contribution ≤ 0`**. A negative contribution never fires the share rule (losing on a delisted name is not a dependence). `analyze_run.py` output (8) is the reference computation | `e9_net_pnl_without_forced_closed_min 0.0`; `e9_forced_closed_share_of_net_max 0.25` |
 
 **Registered diagnostics (computed outputs of E-46, in the gate inputs' notes; interpretation pre-stated, never
 post hoc).**
@@ -665,7 +671,7 @@ Burn-in (section 12, H3a): (a1) **3.78 %**, (a2) **3.43 %**, (b) **2.23 %** with
 
 *Per-leg and funding-versus-price decomposition (audit item 3).* Defined exactly as the reference
 reconstruction `docs/decisions/status_audit_2026-10-23_evidence/attribution.py`, generalised in
-`docs/HYPOTHESIS_H3_calibration/analyze_run.py` (1)–(2): per symbol and bar, **price PnL**
+`docs/HYPOTHESIS_H3_calibration/analyze_run.py` outputs (1)–(2): per symbol and bar, **price PnL**
 `= q_prev × (c_t − c_prev) + Σ_fills s_f × qty_f × (c_t − p_f)` (position carried into the bar times the close
 change, plus each of the bar's fills from its price to the close; `s_f = +1` buy, `−1` sell); the **leg of a
 bar** is the sign of the position after its fills (a bar that ends flat belongs to the side it held before);
@@ -681,7 +687,9 @@ is positive); beta of the daily portfolio return to the equal-weight universe **
 below 25 % *and* whose long leg's price PnL is more than half of net is "long-leg price, not carry" and is
 reported as such alongside a PASS — it does not change the gate, it changes what the result is called.
 
-*Concentration (audit item 3).* E8 is the kill; the diagnostics are: the per-symbol net table (top 8, bottom 5);
+*Concentration (audit item 3).* E8 is the kill (the per-symbol nets ranked in descending algebraic order, the
+three largest summed, evaluated only when net > 0; `analyze_run.py` output (3) is the reference); the diagnostics
+are: the per-symbol net table (top 8, bottom 5);
 the Herfindahl index of |net| by symbol and its inverse (effective names; burn-in 21.8 for H3a, 25.7 for H3b;
 pre-stated interpretation: below 10 is "concentrated"); and the **one-sided names**: a symbol held on one side
 for ≥ 90 % of its held bars and contributing ≥ 10 % of |net| is a "single-name directional bet" (burn-in H3a:
@@ -690,9 +698,10 @@ names on the long side is reported as "the long leg is a reversal of sold-off na
 label; a diagnostic, not a kill.
 
 *Delisting sensitivity (audit item 4).* The count of forced closes with symbol, reason and instant, their fills'
-PnL, the per-symbol net of the forced-closed names, and the net without them (E9's inputs). Pre-stated
-interpretation: the result is "delisting-dependent" above the E9 level and the interpretation of a PASS carries
-the label.
+PnL, the per-symbol net of the forced-closed names, their signed sum (E9's `contribution`), its share of |net|
+and the net without them (`analyze_run.py` output (8) is the reference). Pre-stated interpretation: a positive
+share above the E9 level is "delisting-dependent" and fires the kill; a negative contribution is reported and
+fires nothing; a PASS carries the share in its label.
 
 *Other registered outputs.* The funding-regime labels per decision day and the per-year table (section 4);
 `capacity_limited`, the clipped notional and its share (section 3.5); the net-drift and BTC-equivalent exposure

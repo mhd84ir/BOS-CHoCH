@@ -147,3 +147,31 @@ def test_single_symbol_path_is_unchanged(offline_set: Path, tmp_path: Path) -> N
     assert "run_kind" not in metrics and metrics["bars"] == 742
     trial = json.loads((tmp_path / "runs" / "single-eth" / "trial.json").read_text())
     assert trial["symbol"] == "ETHUSDT" and "run_kind" not in trial["notes"]
+
+
+def test_a_withdrawn_or_draft_family_is_refused_by_the_cli(
+    offline_set: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """E-47: H2 (withdrawn) registers nothing; H3 (draft) registers no validation-reading trial; exit code 3."""
+    for hid, marker in (("H2", "WITHDRAWN"), ("H3", "DRAFT"), ("H3-dev", "DRAFT")):
+        rc = cli.main(
+            [
+                "--strategy",
+                "flat",
+                "--symbol",
+                "BTCUSDT",
+                "--symbol",
+                "ETHUSDT",
+                "--trial-id",
+                f"{hid}-set",
+                *_args(offline_set, tmp_path),
+                "--hypothesis-id",
+                hid,
+            ]
+        )
+        assert rc == 3, hid
+        assert marker in capsys.readouterr().err
+        assert not (tmp_path / "runs" / f"{hid}-set").exists()
+    with TrialRegistry(tmp_path / "trials.db") as registry:
+        assert registry.count("H2", all_splits=True) == 0 and registry.count("H3", all_splits=True) == 0
+        assert registry.count("H3-dev", all_splits=True) == 0 and registry.count_all() == 38
