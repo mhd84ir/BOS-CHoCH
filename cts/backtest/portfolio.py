@@ -8,9 +8,12 @@ close *t*, in this order:
    of this symbol) applied to the position carried into the bar, **before** the bar's fills; then
    the simulated exchange fills that symbol's orders decided at earlier closes at this bar's open
    (within its range, participation cap of this bar); then settlements later inside the bar; then
-   the book is marked at the kline close and the liquidation check runs for that symbol at its mark
-   (funding and liquidation prices exactly as in the single-symbol harness and
-   ``docs/HYPOTHESIS_ERRATA.md`` E1);
+   the book is marked at the kline close; once every symbol of the close is marked, the
+   **cross-margin liquidation check** runs once for the whole account (E-45: Σ maintenance margin
+   over every open position at its mark — the mark close of the symbols that closed, the latest
+   known mark of the others — against the equity at those marks; funding and liquidation prices
+   exactly as in the single-symbol harness and ``docs/HYPOTHESIS_ERRATA.md`` E1; one position is
+   the single-symbol rule to the digit);
 2. the PnL identity across symbols and the venue/book reconciliation are asserted once;
 3. **forced closes**: a symbol whose last loaded bar closes at *t* while the set goes on is closed
    by the venue at this close with twice the modelled slippage (``forced_close_slippage_multiplier``),
@@ -302,6 +305,10 @@ class PortfolioRunSpec:
     #: per-symbol exchange minimum notional (``config/symbol_universe.csv`` ``min_notional``) for the weights
     #: allocator of a portfolio strategy (E-44); symbols absent here take the strategy's default (5 USDT)
     min_notional_usd: Mapping[str, Decimal] = field(default_factory=dict)
+    #: per-symbol exchange step size (``config/symbol_universe.csv`` ``step_size``, ``LOT_SIZE.stepSize``) the
+    #: simulator rounds quantities down to (E-45); symbols absent here take the execution config's ``quantity_step``
+    #: (the 32 ended symbols without an exchangeInfo row). The CLI fills it with ``--exchange-step-sizes``.
+    quantity_step: Mapping[str, Decimal] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         symbols = tuple(sorted(set(self.symbols)))
@@ -312,6 +319,11 @@ class PortfolioRunSpec:
             raise HarnessError("end_ms must be after start_ms")
         if self.forced_close_slippage_multiplier < ZERO:
             raise HarnessError("forced_close_slippage_multiplier must be non-negative")
+        for symbol, step in self.quantity_step.items():
+            if not isinstance(step, Decimal) or not step.is_finite() or step <= ZERO:
+                raise HarnessError(f"quantity step of {symbol} must be a positive Decimal, got {step!r}")
+            if symbol not in symbols:
+                raise HarnessError(f"quantity step for {symbol}, which is not in the set")
 
     @property
     def cost_multiplier(self) -> Decimal:
@@ -359,6 +371,9 @@ class PortfolioRunSpec:
             },
             "portfolio_strategy": is_portfolio_strategy(self.strategy_config.strategy),
             "min_notional_usd": {s: str(v) for s, v in sorted(self.min_notional_usd.items())},
+            "quantity_step": {s: format(v, "f") for s, v in sorted(self.quantity_step.items())},
+            "quantity_step_default": format(self.sim_config.quantity_step, "f"),
+            "liquidation_check": "cross_margin_once_per_close",
             "purpose": self.purpose,
             "hypothesis_id": self.hypothesis_id,
             "notes": _plain(self.notes),
@@ -940,7 +955,7 @@ class PortfolioBacktest:
         book = PortfolioState(spec.sim_config.initial_equity_usd)
         store = OmsStore(state_dir / "oms.db")
         oms = OrderManagementSystem(ledger, store)
-        sim = SimulatedExchange(spec.sim_config, book, oms)
+        sim = SimulatedExchange(spec.sim_config, book, oms, quantity_steps=spec.quantity_step)
         oms.attach_adapter(sim)
         # the Phase-1 allocator sizes PerSymbolStrategies and builds the risk engine's flatten / reduce intents
         # (reduce-only, size-independent); a portfolio strategy has no unit notional, its sizing is the weights
@@ -1022,8 +1037,11 @@ class PortfolioBacktest:
 
         try:
             for close, bars_at in data.iter_closes():
-                in_window = next(iter(bars_at.values())).open_time_ms >= spec.start_ms
-                # 1. per symbol: settlements due, fills at this bar's open, later settlements, mark + liquidation
+                first_bar = next(iter(bars_at.values()))
+                in_window = first_bar.open_time_ms >= spec.start_ms
+                marks_at_close: dict[str, tuple[Decimal, str]] = {}
+                # 1. per symbol: settlements due, fills at this bar's open, later settlements, mark; then the
+                #    cross-margin liquidation check once over the whole account (E-45)
                 for symbol, bar in bars_at.items():
                     md = data.data[symbol]
                     mark_bar = md.mark_for(bar)
@@ -1042,14 +1060,18 @@ class PortfolioBacktest:
                         sim.on_bar_open(bar)
                         if later:
                             sim.on_settlements(bar, later, mark_known_at=md.mark_known_at, prev_bar=p)
-                        sim.on_bar_close(bar, mark_bar)
-                        if mark_bar is None and not book.position(symbol).is_flat:
-                            mark_missing_checks += 1
+                        sim.on_bar_close(bar, mark_bar, check_liquidation=False)
+                        if not book.position(symbol).is_flat:
+                            marks_at_close[symbol] = sim.mark_close_for(bar, mark_bar)
+                            if mark_bar is None:
+                                mark_missing_checks += 1
                     else:
-                        sim.on_bar_close(bar, mark_bar)
+                        sim.on_bar_close(bar, mark_bar, check_liquidation=False)
                     prev[symbol] = bar
                     latest[symbol] = bar
                     zero_runs[symbol] = zero_runs.get(symbol, 0) + 1 if bar.quote_volume <= ZERO else 0
+                if in_window:
+                    sim.check_liquidation(close, marks_at_close, bar_open_time_ms=first_bar.open_time_ms)
                 # 2. the identities, once per close
                 if in_window:
                     book.assert_identity()
