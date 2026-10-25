@@ -1,0 +1,21 @@
+=== e47-calibration-rank_carry_buffered-burnin-2020H2-1x (2026-10-23T19:35:01Z)
+        770835945919  instructions retired
+        228252010769  cycles elapsed
+          1074680320  peak memory footprint
+=== e47-calibration-rank_carry_buffered-burnin-2020H2-2x (2026-10-23T19:36:25Z)
+        777341642423  instructions retired
+        248142680785  cycles elapsed
+          1074876928  peak memory footprint
+=== e47-calibration-naive_carry-burnin-2020H2-1x (2026-10-23T19:38:04Z)
+        651572253742  instructions retired
+        202544990775  cycles elapsed
+          1081692672  peak memory footprint
+=== e47-calibration-market_vol_targeted-burnin-2020H2-1x (2026-10-23T19:39:22Z)
+        513001949919  instructions retired
+        167576150682  cycles elapsed
+          1078743552  peak memory footprint
+=== e47-calibration-btc_buy_hold-burnin-2020H2-1x (2026-10-23T19:40:40Z)
+        400171861336  instructions retired
+        180027915346  cycles elapsed
+          1051939328  peak memory footprint
+done lane 2

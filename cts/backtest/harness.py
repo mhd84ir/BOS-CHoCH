@@ -46,12 +46,11 @@ import polars as pl
 
 from cts.backtest.result import BacktestResult, DecisionRecord, EquityPoint, PerBarRow
 from cts.backtest.splits import (
-    DEFAULT_HYPOTHESIS_PATH,
-    DEFAULT_PREREGISTRATION_PATH,
     Splits,
     check_test_unlock,
     declare_test_split_opening,
     git_sha,
+    guard_family_may_register,
 )
 from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig, load_risk_limits
 from cts.core.time import format_utc, interval_to_ms, nominal_settlement_ms
@@ -71,6 +70,7 @@ from cts.risk.ledger import ApprovalLedger
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH, RiskPolicy
 from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import build_strategy
+from cts.validation.families import governing_paths
 from cts.validation.hypothesis_doc import trial_ceiling_for
 from cts.validation.registry import DEFAULT_REGISTRY_PATH, TrialRecord, TrialRegistry
 
@@ -372,8 +372,8 @@ class Backtest:
         *,
         artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
         strategy: BaseStrategy | None = None,
-        hypothesis_path: Path = DEFAULT_HYPOTHESIS_PATH,
-        preregistration_path: Path = DEFAULT_PREREGISTRATION_PATH,
+        hypothesis_path: Path | None = None,
+        preregistration_path: Path | None = None,
         splits: Splits | None = None,
         registry: TrialRegistry | None = None,
         registry_path: Path = DEFAULT_REGISTRY_PATH,
@@ -385,8 +385,11 @@ class Backtest:
         self.trial_id = spec.trial_id or new_trial_id(spec)
         self.out_dir = artifacts_dir / "runs" / self.trial_id
         self.strategy = strategy if strategy is not None else build_strategy(spec.strategy_config, spec.symbol)
-        self.hypothesis_path = hypothesis_path
-        self.preregistration_path = preregistration_path
+        # the governing document and record of the run's family (E-47): H1 → docs/HYPOTHESIS.md, H3 and H3-dev →
+        # docs/HYPOTHESIS_H3.md; an explicit path (tests, a frozen copy) wins
+        governing = governing_paths(spec.hypothesis_id)
+        self.hypothesis_path = hypothesis_path if hypothesis_path is not None else governing.document
+        self.preregistration_path = preregistration_path if preregistration_path is not None else governing.record
         self.splits = splits
         self.registry = registry  # None: the default registry is opened (and closed) by run()
         self.registry_path = registry_path
@@ -415,6 +418,15 @@ class Backtest:
                 record_path=self.preregistration_path,
                 opening_token=self.trial_id,
             )
+
+    def _guard_family(self) -> None:
+        """A withdrawn family registers nothing; a draft family registers no validation-reading trial (E-47)."""
+        guard_family_may_register(
+            self.spec.hypothesis_id,
+            self.hypothesis_path,
+            reads_validation=self.reads_validation(),
+            trial_id=self.trial_id,
+        )
 
     def reads_validation(self) -> bool:
         """Whether the run window intersects the validation split (the counting rule of HYPOTHESIS.md §9)."""
@@ -476,6 +488,7 @@ class Backtest:
     # ---- run -------------------------------------------------------------------------
 
     def run(self) -> BacktestResult:
+        self._guard_family()
         self._guard_test_split()
         owns_registry = self.registry is None
         trials = self.registry if self.registry is not None else TrialRegistry(self.registry_path)
@@ -702,8 +715,8 @@ def run_from_store(
     spec: RunSpec,
     *,
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
-    hypothesis_path: Path = DEFAULT_HYPOTHESIS_PATH,
-    preregistration_path: Path = DEFAULT_PREREGISTRATION_PATH,
+    hypothesis_path: Path | None = None,
+    preregistration_path: Path | None = None,
     registry: TrialRegistry | None = None,
     registry_path: Path = DEFAULT_REGISTRY_PATH,
     data: MarketData | None = None,
@@ -727,8 +740,8 @@ def _run_from_store(
     store: SilverStore,
     spec: RunSpec,
     artifacts_dir: Path,
-    hypothesis_path: Path,
-    preregistration_path: Path,
+    hypothesis_path: Path | None,
+    preregistration_path: Path | None,
     registry: TrialRegistry | None,
     registry_path: Path,
     data: MarketData | None,

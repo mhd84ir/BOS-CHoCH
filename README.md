@@ -168,7 +168,9 @@ uv run python -m cts.backtest --strategy buy_hold --symbol ADAUSDT --symbol ATOM
 A **portfolio strategy** of family H3 (`rank_carry`, `rank_carry_buffered`) or one of its baselines
 (`market_ew`, `market_vol_targeted`, `naive_carry`, `btc_buy_hold`, `flat`) decides daily over the
 causal universe of the set and is sized by the weights allocator (`docs/BACKTEST_PROTOCOL.md` §10;
-every parameter is a placeholder until the E-47 pre-registration):
+every parameter is fixed by the H3 pre-registration draft `docs/HYPOTHESIS_H3.md`, E-47 — a DRAFT, not frozen:
+no decision-window run until E-45, E-46 and its freeze checklist are done; its burn-in calibration is
+`docs/HYPOTHESIS_H3_calibration/`):
 
 ```bash
 uv run python -m cts.backtest --strategy rank_carry --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H3-dev --purpose integration

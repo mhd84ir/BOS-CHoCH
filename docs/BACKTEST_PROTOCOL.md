@@ -83,11 +83,37 @@ and notes. `artifacts/runs/<trial_id>/trial.json` mirrors the row; the registry 
 
 Counting rule: a trial whose window intersects the validation split increments the count of its
 hypothesis family **whatever its purpose or status** (a crashed run read the data too), with no
-exclusions. When the family's pre-registered ceiling (150 for H1, read from HYPOTHESIS.md §8.1) is
-reached, the registry refuses the next validation-reading trial; continuing requires a new
-pre-registration. The deflated Sharpe ratio does **not** use the family's own count: its `N` is
-`count_all()`, the number of validation-reading trials of **every** family (rule R1, §6), so that
-opening a new family never lowers the multiple-testing penalty.
+exclusions. When the family's pre-registered ceiling (150 for H1, read from HYPOTHESIS.md §8.1; **80 for
+H3**, read from `docs/HYPOTHESIS_H3.md` §8.1) is reached, the registry refuses the next validation-reading
+trial; continuing requires a new pre-registration. The deflated Sharpe ratio does **not** use the family's
+own count: its `N` is `count_all()`, the number of validation-reading trials of **every** family (rule R1,
+§6), so that opening a new family never lowers the multiple-testing penalty.
+
+**The governing document of a family (task E-47; `cts/validation/families.py`).** A run never names its own
+pre-registration: the family of its `hypothesis_id` — the part before the first `-`, so `H3-dev` belongs to
+`H3` — fixes the document and the record by a map: `H1` → `docs/HYPOTHESIS.md` and
+`config/preregistration.json`; any other family `<F>` → `docs/HYPOTHESIS_<F>.md` and
+`config/preregistration_<f>.json`. The CLI resolves both from `--hypothesis-id` and hands them to the data
+store (the test-split lock of the reads) and to the harness (the lock of the run window, and the ceiling:
+`trial_ceiling_for` reads `trial_budget.ceiling` from the document whose `hypothesis_family` is the id's
+family; a missing or foreign document means no ceiling). A development id is ceilinged by the family's
+document, but the registry counts per id (`H3-dev`'s validation-reading count is its own). **Document
+status** (`cts/backtest/splits.py::document_status`, read from the text): *frozen* when the §8.1
+`registered_utc` carries a date (H1); *draft* when it is unset or `DRAFT` (`docs/HYPOTHESIS_H3.md` until its
+freeze); *withdrawn* when the header's status line says `WITHDRAWN` or §8.1 carries `status: WITHDRAWN`
+(`docs/HYPOTHESIS_H2.md`); *unknown* without a §8.1 block (test doubles). Both harnesses call
+`guard_family_may_register` before the test-split guard and before registration: a **withdrawn** family's
+document governs nothing (no ceiling, `trial_ceiling_for` returns `None`) and **no trial at all** may be
+registered under the family (`WithdrawnFamilyError`); a **draft** family admits train-only trials and refuses
+any trial whose window intersects the validation split (`UnfrozenPreregistrationError`, naming the document
+and the freeze) — the pre-freeze lock is code, not policy; a frozen or unknown document and a family without
+one are not restricted here. A draft also **cannot unlock the test split** (`check_test_unlock`). The CLI
+reports both refusals as `refused:` with exit code 3, like the lock. The parser
+(`cts/validation/hypothesis_doc.py`) accepts a family without a fixed `unit_notional_usd` (a portfolio sized
+by a volatility target) and a grid with any axes; what it returns for H1 is unchanged. The gate
+(`cts/validation/gate.py::load_thresholds`) requires the H1 document to equal its constants and any other
+family's document to be **at least as demanding** on every H1 criterion and kill level (`looser_than_h1`);
+extra criteria and kills are allowed.
 
 The registry is bootstrapped with `config/preregistration.json` (the SHA-256 of the frozen
 hypothesis document, verified against the file on every import), with
@@ -111,11 +137,12 @@ Trial ids of the Stage 4 campaign are deterministic (`s4-<label>`), so re-runnin
 reuses completed trials instead of spending new ones; a crashed trial keeps its row and the
 retry gets a new id (`-r2`, …).
 
-**Test-split lock (plan E-10; E-38).** The loader and the harness refuse any window that
+**Test-split lock (plan E-10; E-38; E-47).** The loader and the harness refuse any window that
 intersects the test split unless `unlock_test` is set and the governing family's hypothesis
-document exists; `check_test_unlock(unlock_test, hypothesis_path, record_path=…)` takes that
-family's document and pre-registration record (defaults: H1's), and with `require_hash=True`
-(Stage 5) the document's SHA-256 must equal the recorded one. The test split is opened **once,
+document exists **and is frozen** (its §8.1 `registered_utc` set; a draft is refused);
+`check_test_unlock(unlock_test, hypothesis_path, record_path=…)` takes that family's document and
+pre-registration record (resolved from the hypothesis id by the map above; defaults: H1's), and with
+`require_hash=True` (Stage 5) the document's SHA-256 must equal the recorded one. The test split is opened **once,
 program-wide** (HYPOTHESIS.md §6): the first unlock that passes writes
 `config/test_split_opened.json` with the family, the document and record hashes, the commit, the
 UTC time and the opening token (the trial id, declared by the harness for every read of the
@@ -560,17 +587,28 @@ carries a volume-weighted entry price with the full 28 digits of the Decimal con
 of rounded realized-PnL terms in different orders differ in the last digit (10⁻²⁶ USD observed);
 the single-symbol harness, which never adds to a position, is unaffected.
 
-### 10.6 Configuration and what E-47 must fix
+### 10.6 Configuration: fixed by the H3 pre-registration draft (E-47)
 
 `config/strategies/rank_carry.yaml`, `rank_carry_buffered.yaml`, `market_ew.yaml`,
-`market_vol_targeted.yaml`, `naive_carry.yaml`, `btc_buy_hold.yaml` carry the proposal's
-placeholders with a comment that E-47 fixes them; their canonical-JSON hash is the trial's
-`config_hash`. Open for the pre-registration (`docs/HYPOTHESIS_H3.md`): the signal definition
-(per-day rate as implemented, or another treatment of 1 h / 2 h episodes, DATA_NOTES §9), the
-lookback, `N`, the quantiles and the buffer, `σ_target` (derived from the drawdown bound and the
-burn-in), the warm-up rule (no exposure, as implemented, or a floor fraction), the decision hour,
-the source of the minimum notionals (the `exchangeInfo` snapshot has none for 32 ended symbols,
-DATA_NOTES §10 item 7), the forced-close slippage of §9.3, and the baselines' sizing.
+`market_vol_targeted.yaml`, `naive_carry.yaml`, `btc_buy_hold.yaml` carry the values **fixed by
+`docs/HYPOTHESIS_H3.md`** (a DRAFT until its freeze; the values are the proposal's a-priori design, checked
+and not fitted on the burn-in); their canonical-JSON hash is the trial's `config_hash` and
+`tests/test_h3_preregistration.py` asserts they equal the document's §8.1 `primary_params`. What E-47
+decided, with the section of the document that holds the reasoning: the signal is the per-day rate of 10.3
+with the interval convention of 10.1 (§1.2); lookback 3 days, `N` 30, quantile 20 %, the buffer 20 % / 40 %
+(§1.1–§1.3); `σ_target` **5 %** derived from the 15 % halt and the 25 % T9 budget over the 4.33-year window
+(§3.2); the warm-up rule stays *no exposure* (§3.1); the decision hour stays the 00:00–01:00 close (§1.4);
+the minimum-notional source is `config/symbol_universe.csv` with a 5 USDT default for the 32 ended symbols
+without a snapshot value (§3.3); the rebalance threshold is `max(exchange minimum, 10 USD)` with no relative
+band (§3.4); the forced close of 9.3 stays the backtest's delisting rule, its non-causal component is stated,
+E-45's causal delisting window limits new exposure and a registered sensitivity (E9) quantifies the forced
+closes (§7.6); the baselines' sizing: `market_ew` at full gross, `market_vol_targeted` and `naive_carry`
+through the same volatility target, `btc_buy_hold` at a fixed 10 % of equity (§5). The research scale of
+10,000 USD and what an INCONCLUSIVE outcome unlocks are **decisions pending the user** (§3.3, §11). The
+envelope is `config/risk/h3.yaml` for the keys the loader accepts (§7.1–§7.2) and a specification for E-45
+otherwise (§7.3–§7.6); `h3_dev.yaml` is for development only. The twelve burn-in calibration runs behind
+every number are in `docs/HYPOTHESIS_H3_calibration/` (§12). What remains before the first decision-window
+run: E-45, E-46 and the freeze checklist of §13.
 
 ### 10.7 Deferred
 
@@ -579,7 +617,8 @@ DATA_NOTES §10 item 7), the forced-close slippage of §9.3, and the baselines' 
   aggregation; the halt-with-resume semantics on the portfolio.
 * **E-46** — per-leg attribution and turnover in the analytics beyond the metrics above, funding
   received versus paid per symbol, the rename history, stable data hashes across re-ingestion.
-* **E-47** — the pre-registration (10.6) and only then the first decision-window run.
+* **E-47** — done as a draft (10.6, `docs/HYPOTHESIS_H3.md`); the freeze (E-48: the user's written decisions,
+  `config/preregistration_h3.json`, the tag) after E-45 and E-46, and only then the first decision-window run.
 
 ### 10.8 Measured (2026-10-23, this Mac, Python 3.13, real train data; `purpose = integration`, `hypothesis_id = H3-dev`)
 

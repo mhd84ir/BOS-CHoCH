@@ -35,6 +35,7 @@ import contextvars
 import datetime as dt
 import hashlib
 import json
+import re
 import subprocess
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -165,6 +166,93 @@ def recorded_hypothesis_sha256(record_path: str | Path = DEFAULT_PREREGISTRATION
     if not isinstance(digest, str) or len(digest) != 64:
         raise LockedTestSplitError(f"pre-registration record {record_path} has no valid sha256")
     return digest.lower()
+
+
+_REGISTERED_UTC_RE = re.compile(r"^###\s+8\.1\b.*?```yaml\s*\n(?P<block>.*?)\n```", re.MULTILINE | re.DOTALL)
+_REGISTERED_LINE_RE = re.compile(r"^registered_utc:\s*(?P<value>.*?)\s*$", re.MULTILINE)
+#: ``registered_utc`` values of a draft (kept in step with ``cts.validation.hypothesis_doc.DRAFT_MARKERS``).
+_DRAFT_VALUES = frozenset({"", "DRAFT", "draft", "UNSET", "unset", "null", "~"})
+
+
+_STATUS_LINE_RE = re.compile(r"^\*\*Status:(?P<text>[^\n]*)", re.MULTILINE)
+_STATUS_KEY_RE = re.compile(r"^status:\s*(?P<value>.*?)\s*$", re.MULTILINE)
+STATUS_FROZEN: Final[str] = "frozen"
+STATUS_DRAFT: Final[str] = "draft"
+STATUS_WITHDRAWN: Final[str] = "withdrawn"
+STATUS_UNKNOWN: Final[str] = "unknown"
+STATUS_MISSING: Final[str] = "missing"
+
+
+class WithdrawnFamilyError(PermissionError):
+    """The family's document is withdrawn: it governs nothing and no trial may be registered under the family."""
+
+
+class UnfrozenPreregistrationError(PermissionError):
+    """A validation-reading trial was attempted under a family whose document is still a draft."""
+
+
+def document_status(path: str | Path) -> str:
+    """``frozen`` / ``draft`` / ``withdrawn`` / ``unknown`` / ``missing`` from the document's text alone.
+
+    *withdrawn*: the status line of the header (``**Status: WITHDRAWN …``, docs/HYPOTHESIS_H2.md) or a
+    ``status: WITHDRAWN`` key in the §8.1 block; *frozen*: the §8.1 ``registered_utc`` carries a value that is not a
+    draft marker; *draft*: the block exists and ``registered_utc`` is unset or a draft marker; *unknown*: no §8.1
+    block (test doubles); *missing*: no such file. Text only, no YAML parser (the parser lives above this module).
+    """
+    p = Path(path)
+    if not p.is_file():
+        return STATUS_MISSING
+    text = p.read_text(encoding="utf-8")
+    head = _STATUS_LINE_RE.search(text[:4000])
+    if head is not None and "WITHDRAWN" in head.group("text").upper():
+        return STATUS_WITHDRAWN
+    block = _REGISTERED_UTC_RE.search(text)
+    if block is None:
+        return STATUS_UNKNOWN
+    key = _STATUS_KEY_RE.search(block.group("block"))
+    if key is not None and key.group("value").strip().strip("'\"").upper() == "WITHDRAWN":
+        return STATUS_WITHDRAWN
+    line = _REGISTERED_LINE_RE.search(block.group("block"))
+    if line is None:
+        return STATUS_DRAFT
+    value = line.group("value").strip().strip("'\"").strip()
+    return STATUS_DRAFT if value in _DRAFT_VALUES else STATUS_FROZEN
+
+
+def document_is_draft(path: str | Path) -> bool:
+    """True when the document's §8.1 block exists and its ``registered_utc`` is unset or a draft marker.
+
+    A document without a §8.1 block (test doubles) is not called a draft here; the parser refuses it elsewhere.
+    A withdrawn document is a draft too for the unlock rule (it never unlocks); :func:`document_status` tells them
+    apart.
+    """
+    return document_status(path) in (STATUS_DRAFT, STATUS_WITHDRAWN)
+
+
+def guard_family_may_register(
+    hypothesis_id: str, hypothesis_path: str | Path, *, reads_validation: bool, trial_id: str = ""
+) -> None:
+    """The two family-level refusals before a trial is registered (task E-47, docs/BACKTEST_PROTOCOL.md §5).
+
+    A **withdrawn** document governs nothing: no trial at all may be registered under its family. A **draft**
+    document (not frozen) admits train-only trials and refuses any trial whose window reads the validation split,
+    because a validation read under an unfrozen pre-registration would be an unregistered selection. A frozen
+    document, a document without a §8.1 block (test doubles) and a family without a document are not restricted here.
+    """
+    status = document_status(hypothesis_path)
+    label = f"trial {trial_id!r} " if trial_id else ""
+    if status == STATUS_WITHDRAWN:
+        raise WithdrawnFamilyError(
+            f"{label}under family {hypothesis_id!r} is refused: {hypothesis_path} is WITHDRAWN and governs nothing; "
+            "no trial may be registered under a withdrawn family (a new family needs its own document)"
+        )
+    if status == STATUS_DRAFT and reads_validation:
+        raise UnfrozenPreregistrationError(
+            f"{label}under family {hypothesis_id!r} reads the validation split but {hypothesis_path} is a DRAFT "
+            "(its §8.1 registered_utc is not set): no validation-reading trial before the freeze (the freeze sets "
+            "registered_utc, records the hash in the family's preregistration record and tags the commit); "
+            "train-only windows are allowed"
+        )
 
 
 def git_sha(cwd: Path = ROOT) -> str:
@@ -323,6 +411,11 @@ def check_test_unlock(
     hp = Path(hypothesis_path)
     if not hp.is_file():
         raise LockedTestSplitError(f"the test split cannot be unlocked without the pre-registration document {hp}")
+    if document_is_draft(hp):
+        raise LockedTestSplitError(
+            f"{hp} is a draft (its §8.1 registered_utc is not set): an unfrozen pre-registration cannot unlock "
+            "the test split (E-47; the freeze sets registered_utc and records the hash)"
+        )
     actual = hypothesis_sha256(hp)
     if require_hash:
         expected = recorded_hypothesis_sha256(record_path)
@@ -358,8 +451,18 @@ __all__ = [
     "SplitsError",
     "LockedTestSplitError",
     "OpeningRecord",
+    "STATUS_DRAFT",
+    "STATUS_FROZEN",
+    "STATUS_MISSING",
+    "STATUS_UNKNOWN",
+    "STATUS_WITHDRAWN",
+    "UnfrozenPreregistrationError",
+    "WithdrawnFamilyError",
     "check_test_unlock",
     "current_opening_token",
+    "document_is_draft",
+    "document_status",
+    "guard_family_may_register",
     "git_sha",
     "hypothesis_sha256",
     "read_test_split_opening",

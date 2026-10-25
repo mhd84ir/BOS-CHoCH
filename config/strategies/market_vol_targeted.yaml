@@ -1,6 +1,7 @@
-# Baseline market_vol_targeted (proposal §3 "Baselines"): market_ew through the volatility target of rank_carry
-# (σ̂ = trailing realised volatility of the equal-weight long basket's daily returns).
-# PLACEHOLDER VALUES, NOT PRE-REGISTERED: E-47 fixes them. config_hash = canonical-JSON SHA-256 of this document.
+# Baseline market_vol_targeted (docs/HYPOTHESIS_H3.md §5): market_ew's weights through the volatility target of §3
+# (σ̂ = trailing realised volatility of the equal-weight long basket's daily returns, σ_target 5 %, lookback 30,
+# no exposure while not warm): the comparable-risk passive exposure. Values fixed by the document (DRAFT until the
+# freeze); config_hash = canonical-JSON SHA-256 of this mapping.
 strategy: market_vol_targeted
 variant: default
 params:

@@ -1,0 +1,27 @@
+# Calibration-only variant of config/strategies/rank_carry.yaml: sigma_target_annual 8 % instead of the pre-registered
+# 5 % (docs/HYPOTHESIS_H3.md §12: sensitivity of the volatility target on the burn-in). NOT a pre-registered
+# configuration; never run on the decision window. Every other value equals the primary configuration.
+strategy: rank_carry
+variant: default
+params:
+  interval: 1h
+  decision_hour_utc: 0            # decide at the close of the 00:00–01:00 UTC bar (the 00:00 settlement is known); fills at 01:00
+  signal:
+    lookback_days: 3              # trailing window of settlements, time-based: Σ rate / Σ interval (per day) → 4 h and 8 h comparable
+  universe:
+    top_n: 30                     # proposal §3: the 30 candidates with the highest trailing-30-day median daily quote volume as of d−1
+    trailing_days: 30
+    min_history_days: 60          # a candidate from its 60th day of data
+    min_window_obs: 20            # the E-42 screen's minimum observations inside the window
+  legs:
+    entry_quantile: 0.2           # short the top 20 %, long the bottom 20 % (6 of 30); equal dollar weight within a leg
+    exit_quantile: 0.2            # = entry: no rank buffer (H3a)
+  sizing:
+    gross_fraction: 1.0           # gross at full scale = equity × 1 (the Phase-1 leverage rule; the risk engine enforces it anyway)
+    vol_target:
+      enabled: true
+      sigma_target_annual: 0.08   # calibration sensitivity only (8 %)
+      lookback_days: 30           # trailing realised volatility of the unit-gross long-short basket's daily returns
+      warmup_gross_fraction: 0    # while σ̂ is not warm: no exposure (fail closed; the warm-up bars make it warm before the window)
+      annualisation_days: 365
+    min_notional_default_usd: 5   # exchange minimum when config/symbol_universe.csv has none for the symbol

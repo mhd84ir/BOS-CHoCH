@@ -1,7 +1,8 @@
-# Baseline naive_carry (proposal §3 "Baselines"): the sign of the last settlement rate known at the decision close
-# (positive → short, negative → long) on every name of the day's universe, equal weights, no ranking, not
-# dollar-neutral; sized through the same volatility target as rank_carry so that the comparison isolates the ranking.
-# PLACEHOLDER VALUES, NOT PRE-REGISTERED: E-47 fixes them. config_hash = canonical-JSON SHA-256 of this document.
+# Baseline naive_carry (docs/HYPOTHESIS_H3.md §5): the sign of the last settlement rate known at the decision close
+# (positive → short, negative → long) on every name of the day's universe, equal weights, no ranking, not dollar-neutral;
+# sized through the same volatility target as rank_carry (§3) so that the comparison with H3a isolates the ranking.
+# T6's difference CI is against this baseline (§8). Values fixed by the document (DRAFT until the freeze);
+# config_hash = canonical-JSON SHA-256 of this mapping.
 strategy: naive_carry
 variant: default
 params:

@@ -71,12 +71,11 @@ from cts.backtest.result import (
     write_jsonl,
 )
 from cts.backtest.splits import (
-    DEFAULT_HYPOTHESIS_PATH,
-    DEFAULT_PREREGISTRATION_PATH,
     Splits,
     check_test_unlock,
     declare_test_split_opening,
     git_sha,
+    guard_family_may_register,
 )
 from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig
 from cts.core.time import day_of, format_utc, interval_to_ms, nominal_settlement_ms
@@ -112,6 +111,7 @@ from cts.strategies.portfolio import (
     FundingHistory,
     PortfolioStrategy,
 )
+from cts.validation.families import governing_paths
 from cts.validation.hypothesis_doc import trial_ceiling_for
 from cts.validation.registry import DEFAULT_REGISTRY_PATH, TrialRecord, TrialRegistry
 
@@ -669,8 +669,8 @@ class PortfolioBacktest:
         artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
         decision_source: DecisionSource | None = None,
         strategies: Mapping[str, BaseStrategy] | None = None,
-        hypothesis_path: Path = DEFAULT_HYPOTHESIS_PATH,
-        preregistration_path: Path = DEFAULT_PREREGISTRATION_PATH,
+        hypothesis_path: Path | None = None,
+        preregistration_path: Path | None = None,
         splits: Splits | None = None,
         registry: TrialRegistry | None = None,
         registry_path: Path = DEFAULT_REGISTRY_PATH,
@@ -685,8 +685,11 @@ class PortfolioBacktest:
         self.data = data
         self.trial_id = spec.trial_id or new_set_trial_id(spec)
         self.out_dir = artifacts_dir / "runs" / self.trial_id
-        self.hypothesis_path = hypothesis_path
-        self.preregistration_path = preregistration_path
+        # the governing document and record of the run's family (E-47): H1 → docs/HYPOTHESIS.md, H3 and H3-dev →
+        # docs/HYPOTHESIS_H3.md; an explicit path (tests, a frozen copy) wins
+        governing = governing_paths(spec.hypothesis_id)
+        self.hypothesis_path = hypothesis_path if hypothesis_path is not None else governing.document
+        self.preregistration_path = preregistration_path if preregistration_path is not None else governing.record
         self.splits = splits
         self.registry = registry
         self.registry_path = registry_path
@@ -725,6 +728,15 @@ class PortfolioBacktest:
                 record_path=self.preregistration_path,
                 opening_token=self.trial_id,
             )
+
+    def _guard_family(self) -> None:
+        """A withdrawn family registers nothing; a draft family registers no validation-reading trial (E-47)."""
+        guard_family_may_register(
+            self.spec.hypothesis_id,
+            self.hypothesis_path,
+            reads_validation=self.reads_validation(),
+            trial_id=self.trial_id,
+        )
 
     def reads_validation(self) -> bool:
         return "validation" in self._splits().overlapping(self.spec.start_ms, self.spec.end_ms)
@@ -791,6 +803,7 @@ class PortfolioBacktest:
     # ---- run -------------------------------------------------------------------------
 
     def run(self) -> PortfolioResult:
+        self._guard_family()
         self._guard_test_split()
         owns_registry = self.registry is None
         trials = self.registry if self.registry is not None else TrialRegistry(self.registry_path)
@@ -1105,8 +1118,8 @@ def run_set_from_store(
     spec: PortfolioRunSpec,
     *,
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
-    hypothesis_path: Path = DEFAULT_HYPOTHESIS_PATH,
-    preregistration_path: Path = DEFAULT_PREREGISTRATION_PATH,
+    hypothesis_path: Path | None = None,
+    preregistration_path: Path | None = None,
     registry: TrialRegistry | None = None,
     registry_path: Path = DEFAULT_REGISTRY_PATH,
     data: MarketDataSet | None = None,
@@ -1149,8 +1162,8 @@ def _run_set_from_store(
     store: SilverStore,
     spec: PortfolioRunSpec,
     artifacts_dir: Path,
-    hypothesis_path: Path,
-    preregistration_path: Path,
+    hypothesis_path: Path | None,
+    preregistration_path: Path | None,
     registry: TrialRegistry | None,
     registry_path: Path,
     data: MarketDataSet | None,
