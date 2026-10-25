@@ -176,6 +176,10 @@ no decision-window run until E-45, E-46 and its freeze checklist are done; its b
 uv run python -m cts.backtest --strategy rank_carry --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H3-dev --purpose integration
 ```
 
+`--exchange-step-sizes` (E-45) rounds fill quantities down to each symbol's exchange step size
+(`config/symbol_universe.csv` `step_size`; symbols without one keep the execution config's `quantity_step`);
+it is off by default so that earlier runs reproduce, and `config.json` records the steps used.
+
 ## The kill experiments and the gate
 
 ```bash

@@ -486,7 +486,7 @@ the H3 file's resume changes.
 
 | Limit | Rule | Value | Derivation (H.4) |
 |---|---|---|---|
-| per-asset cap | position notional of one symbol ≤ **15 % of equity** | `max_position_notional_usd 1500` (the value at the research scale; E-45 restates it as a fraction of current equity) | a-priori: a full-factor leg name is 1/12 of equity for `N = 30` (8.3 %), 1/8 for the grid's `N = 20` (12.5 %); 15 % covers both with 1.2× over the latter; burn-in maximum 4.06 % of equity (H3a), 4.31 % (H3b), 6.45 % at σ 8 % — 3.7× below the cap. Until E-45 the USD value binds only if equity grows past 1.8× (30 names) or 1.2× (20 names) at the full factor; an opening intent above it is **reduced** to the cap (`reduced:position_limit`), recorded |
+| per-asset cap | position notional of one symbol ≤ **15 % of equity** | `max_position_notional_usd 1500` and `per_asset_fraction_of_equity 0.15` (E-45: the cap in force is the smaller of the fixed value at the research scale and the fraction of current equity) | a-priori: a full-factor leg name is 1/12 of equity for `N = 30` (8.3 %), 1/8 for the grid's `N = 20` (12.5 %); 15 % covers both with 1.2× over the latter; burn-in maximum 4.06 % of equity (H3a), 4.31 % (H3b), 6.45 % at σ 8 % — 3.7× below the cap. Until E-45 the USD value binds only if equity grows past 1.8× (30 names) or 1.2× (20 names) at the full factor; an opening intent above it is **reduced** to the cap (`reduced:position_limit`), recorded |
 | order cap | one order ≤ the per-asset cap | `max_order_notional_usd 1500` | a leg name enters in one fill; `btc_buy_hold`'s 1,000 USD entry passes |
 | gross cap | Σ \|position notional\| ≤ **1 × equity** | `max_leverage 1.0` | Phase-1 rule, unchanged; an opening intent past it is reduced (`reduced:leverage_limit`) |
 | minimum order | order ≥ **10 USD** | `min_order_notional_usd 10` | section 3.4 |
@@ -506,6 +506,7 @@ the book can carry through a day. H.4: burn-in maximum |net| / equity **3.0 %** 
 6.2 % at σ 8 %; the a-priori worst case is a 20 % relative move between the legs at the full gross (10 %); 10 %
 is the a-priori value, 3.3× the burn-in maximum. For the passive long baselines the drift is zero by definition
 (their target net is their gross) and the rule never acts; `naive_carry`'s target net is its own signed sum.
+Key in `h3.yaml`: `net_drift_fraction_of_equity_max 0.10` (E-45; `docs/RISK_POLICY.md` §8).
 
 ### 7.4 Correlated-exposure factor (E-45)
 
@@ -519,7 +520,8 @@ to beat, and the book may not quietly become it. H.4: the burn-in's ex-post regr
 return on BTC's gives β = −0.006 (R² 0.006) for H3a and −0.007 for H3b, and per leg |β| ≤ 0.010; the
 per-decision series of `Σ w_i β_i` is an E-46 output (section 13) and the limit is expected never to bind on a
 book that measures like this. The rule applies to the hedged books (H3a, H3b, `naive_carry`); for the passive
-long baselines the BTC-equivalent exposure *is* the baseline (section 5).
+long baselines the BTC-equivalent exposure *is* the baseline (section 5). Keys in `h3.yaml`:
+`btc_equivalent_exposure_fraction_max 0.10`, `beta_lookback_decisions 30`, `beta_min_pairs 20` (E-45).
 
 ### 7.5 Liquidity cap per order (E-45)
 
@@ -528,7 +530,8 @@ universe measure of section 1.1, known at the close); an intent above it is redu
 Why: the participation cap (0.1 % of one bar) is the fill model's; this is the risk layer's rule that an order
 may not be a visible share of a day's trading. H.4: burn-in maximum order / median daily volume
 **3.7 × 10⁻⁵** (median 1.4 × 10⁻⁶; `capacity.py`), 135× below the cap; the cap binds at a scale of the order of
-10⁶ USD on the thinnest universe names of 2020 and is the liquidity statement of section 3.5 as a limit.
+10⁶ USD on the thinnest universe names of 2020 and is the liquidity statement of section 3.5 as a limit. Key in
+`h3.yaml`: `liquidity_cap_fraction_of_median_daily_volume 0.005` (E-45; applied by the risk engine to opening intents).
 
 ### 7.6 The delisting rule (audit item 4; E-43's forced close; the E-45 delisting window; renames)
 
@@ -566,7 +569,9 @@ name leaves its leg. The window ends when a settlement and a traded bar reappear
 rule after 60 days of its own history; no position is carried through a gap once E-45 exists — E-43 carries it,
 which E-45 changes and `docs/HYPOTHESIS_H3_ERRATA.md` records if a run ever hits it). In a backtest on this data
 the window can fire before the forced close only through (b) or (c), since the loader has cut the placeholder
-tail; the forced close stays the operative rule for the last bar.
+tail; the forced close stays the operative rule for the last bar. Keys in `h3.yaml`:
+`delisting_missing_settlement_intervals 2`, `delisting_zero_volume_bars 24` and the existing `stale_bar_intervals 2`
+(E-45; `cts/risk/delisting.py`, `delisting_windows.jsonl`).
 
 **Renames** (`docs/DATA_NOTES.md` §6: `EOSUSDT` → `AUSDT` 2025-05, `MATICUSDT` → `POLUSDT` 2024-09, `FRONTUSDT`
 2024-09): the old name's klines stop while its funding continues, so the old name is closed as `data_ends` at
@@ -1100,7 +1105,7 @@ passing unchanged. Task numbers continue the plan's E-series.
 
 | Task | Change | Done when |
 |---|---|---|
-| **E-45 Phase-2 limits** | `cts/risk/*`, `cts/portfolio/weights.py`, `cts/config/loader.py`: the per-asset cap as a fraction of current equity (7.2); the net-drift cap (7.3); the correlated-exposure factor with causal per-symbol betas (7.4); the liquidity cap per order (7.5); the delisting window (7.6) including the relist-gap close; the halt-with-resume and the stop on the portfolio equity (7.1, E-33's engine on the set loop); cross-margin maintenance aggregation in the liquidation check; the exchange step sizes per symbol; every new key explicit in `config/risk/h3.yaml` | tests: each limit acts on a fixture exactly as 7.1–7.6 say (the drift trim closes the larger leg's smallest positions; the beta scale-down keeps the weights; the liquidity cap reduces, never refuses, a within-cap intent; the delisting window fires on a missing settlement, a zero-volume day and a stale bar, and closes reduce-only); the passive long baselines are exempt from 7.3–7.4 and nothing else; `phase1.yaml` behaviour identical; the burn-in pre-flight under the complete file reproduces 12.1's primary runs except where a 7.3–7.6 limit acted, each such action listed in `docs/HYPOTHESIS_H3_ERRATA.md` with its count |
+| **E-45 Phase-2 limits** — **implemented 2026-10-25** (branch `claude/e45-phase2-limits-d33f2f`; the pre-flight is the paragraph after 12.3; `docs/RISK_POLICY.md` §8; `docs/BACKTEST_PROTOCOL.md` §10.7 lists the interpretations the freeze confirms or amends) | `cts/risk/*`, `cts/portfolio/weights.py`, `cts/config/loader.py`: the per-asset cap as a fraction of current equity (7.2); the net-drift cap (7.3); the correlated-exposure factor with causal per-symbol betas (7.4); the liquidity cap per order (7.5); the delisting window (7.6) including the relist-gap close; the halt-with-resume and the stop on the portfolio equity (7.1, E-33's engine on the set loop); cross-margin maintenance aggregation in the liquidation check; the exchange step sizes per symbol; every new key explicit in `config/risk/h3.yaml` | tests: each limit acts on a fixture exactly as 7.1–7.6 say (the drift trim closes the larger leg's smallest positions; the beta scale-down keeps the weights; the liquidity cap reduces, never refuses, a within-cap intent; the delisting window fires on a missing settlement, a zero-volume day and a stale bar, and closes reduce-only); the passive long baselines are exempt from 7.3–7.4 and nothing else; `phase1.yaml` behaviour identical; the burn-in pre-flight under the complete file reproduces 12.1's primary runs except where a 7.3–7.6 limit acted, each such action listed in `docs/HYPOTHESIS_H3_ERRATA.md` with its count |
 | **E-46 analytics** | `cts/analytics/*`, `cts/research/experiments.py`: the per-leg and per-symbol decomposition of section 8 as computed outputs tying to `metrics.json`; funding received and paid per symbol; expectancy as a ratio of sums (`cts/analytics/metrics.py:343` stays reported as the mean of ratios, labelled); the concentration statistics and E8; the delisting sensitivity and E9; the funding regime of 4.2 from `allocations.jsonl` and the calendar-year slices of 4.3 with E5's three rules; **the E-12b BTC regime classifier (plan E-39; `cts/features/regime.py` is the E-12a stub)**; T9 under both readings with the halt counts; the T6 difference CI versus `naive_carry` and the diagnostic one versus `market_ew`; the gate inputs for H3 (`n_trials_scope`, `variance_scope`, the trial ids behind `V`, the diagnostic labels); the campaign runner for section 9's order with the H3 grid (18 points, `exit = min(2 × entry, 0.5)` for H3b) on the burn-in and the decision window; the rename history of the registry | tests on fixtures for every output; the decomposition of the twelve calibration runs reproduces `outputs.txt` to the cent; `scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3` evaluates a fixture campaign with the restated T4, T6, T8, T9 and the new kills, refusing a looser document |
 | **E-47 (this document; done in this draft)** | `docs/HYPOTHESIS_H3.md`; the family map `cts/validation/families.py` (H3 and H3-dev → this document; the ceiling 80 binds; a draft cannot unlock the test split); the parser accepts a family without a fixed unit and a generic grid; the gate's not-looser check; the strategy YAMLs carry the values of section 2 and 5; `config/risk/h3.yaml` for the accepted keys; the calibration evidence | the tests of `tests/test_families.py` and `tests/test_h3_preregistration.py` |
 | **E-48 freeze** | the user's written decisions (section 3.3, section 11, the T9 reading if contested) in `docs/decisions/h3_freeze.md`; `registered_utc` set; `config/preregistration_h3.json` with the SHA-256 and the commit; the registry imports it; `docs/HYPOTHESIS_H3_ERRATA.md` created empty; tag `h3-frozen` | the checklist below is green |
