@@ -1075,6 +1075,38 @@ stop never engaged). This is the pre-flight H2 §7.4 asked for, passed with zero
 tolerance. The Phase-2 limits of 7.3–7.6 are specified from the burn-in maxima measured above and will be
 pre-flighted again, under the complete file, at the freeze (section 13).
 
+**The E-45 pre-flight under the complete file (2026-10-25; `run_preflight_e45.sh`, `preflight_e45.py`,
+`preflight_e45.txt`, `registry_rows_e45_preflight.json`; freeze checklist item 4).** Five train-only `H3-dev` trials
+of purpose `preflight` on the burn-in (2020-08-01 → 2021-01-31T23:59:59.999Z, warm-up 2,400 bars,
+`h3_research.yaml` `27776295…`, data set hash `ed341e95…`, `reads_validation = 0` for every row, `count_all()` still
+38). The references `e45-preflight-rank_carry-burnin-2020H2-h3dev` and `e45-preflight-rank_carry_buffered-burnin-2020H2-h3dev`
+under `h3_dev.yaml` (`63ac4d0b…`) reproduce 12.1's primary runs on every headline metric — final equity
+11,580.78362100866976920399993 (H3a) and 11,361.75894256008449059199989 (H3b) to the digit, 1,738 / 2,202 fills,
+477 / 344 closed symbol-trades, 235 / 268 refusals by the same reasons, 0 / 1 forced closes — so the E-45 code
+changed nothing for a file without the Phase-2 keys. The pre-flights `e45-preflight-rank_carry-burnin-2020H2-h3`
+and `e45-preflight-rank_carry_buffered-burnin-2020H2-h3` under the complete `h3.yaml` (every key of 7.1–7.6, hash
+`50a66f00…`) are **byte-identical** to their references in `equity.csv`, `fills.jsonl`, `per_bar.csv`,
+`funding.jsonl`, `decisions.jsonl` and `forced_closes.jsonl`. Every action of a 7.1–7.6 limit is counted and every
+count is **zero** in both runs: per-asset reductions 0, liquidity reductions 0 and refusals 0, net-drift breaches 0
+and trims 0, BTC-equivalent breaches 0 and scale-downs 0, delisting-window entries 0 (asks 0, closes 0), halts 0,
+resumes 0, stops 0, daily-loss flattens 0, liquidations 0. The maxima the limits measured, under the readings
+`docs/BACKTEST_PROTOCOL.md` §10.7 records: the post-exit net drift of 7.3 reached **9.17 %** of equity (H3a) and
+6.41 % (H3b) against the 10 % cap — the 3.0 % / 3.2 % quoted in 7.3 are the current-net maxima, a different
+quantity; the per-decision |Σ wᵢ βᵢ| of 7.4 reached 0.374 (H3a) and 0.393 (H3b) and the BTC-equivalent exposure
+**9.91 %** of equity (H3a) and 8.71 % (H3b) against the 10 % cap — the per-decision 30-pair betas are not the
+ex-post β ≈ 0 of 7.4. Both limits therefore came within 1.1× of acting on the burn-in and will act on some
+decision-window days; every such action is recorded (`allocations.jsonl`, `metrics.json`). `LENDUSDT` (H3b): the
+window did **not** open before the forced close — at its last traded bar's close (2020-10-09 23:59:59.999) the last
+known settlement is 16:00, 8 h old (trigger (a) needs more than 16 h), none of its bars before the end has zero
+volume (trigger (b)) and the bar is fresh (trigger (c)); the next settlement (2020-10-10 00:00:00.005) lies after the
+last bar, so the forced close at the last traded bar was the operative rule, as 7.6 says, and the H3b result is
+unchanged. A fifth run, `e45-preflight-rank_carry-burnin-2020H2-h3-steps` (the H3a pre-flight with
+`--exchange-step-sizes`: `LOT_SIZE.stepSize` for 219 of the 237 union symbols, the default for the 18 without an
+exchangeInfo row), shows what the exchange step sizes cost at the research scale: final equity 11,558.07 (−22.71 USD,
+−0.2 % of capital), 1,732 fills (410 with an integer quantity), 177 refusals below the 10 USD minimum (172), no
+other change of any count. Whether decision-window runs pass the flag is a freeze decision (section 13; the flag is
+off by default so that these references reproduce).
+
 ### 12.4 The a-priori numbers (`power_dsr_h3.py`)
 
 Section 3.2 (σ_target), 3.3 (scale arithmetic) and the power statement of section 8 are the script's (A), (B),

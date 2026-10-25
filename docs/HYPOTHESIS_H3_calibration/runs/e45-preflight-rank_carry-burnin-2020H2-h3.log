@@ -1,0 +1,21 @@
+trial e45-preflight-rank_carry-burnin-2020H2-h3: rank_carry/default on 237 symbols 1h train
+artifacts: artifacts/runs/e45-preflight-rank_carry-burnin-2020H2-h3
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 283224,
+  "fills": 1738,
+  "closed_trades": 477,
+  "forced_closes": 0,
+  "final_equity_usd": "11580.78362100866976920399993",
+  "net_pnl_usd": "1580.78362100866976920399993",
+  "net_return": "0.158078362100866976920399993",
+  "fees_usd": "72.64944676",
+  "funding_usd": "-365.20942757",
+  "max_drawdown_fraction": "0.02230658822951630756500149469",
+  "rejected_decisions": 235,
+  "capacity_limited": true,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}

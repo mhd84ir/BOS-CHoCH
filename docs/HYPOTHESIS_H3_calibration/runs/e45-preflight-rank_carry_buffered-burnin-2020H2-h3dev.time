@@ -1,19 +1,18 @@
-refused by the trial registry: trial 's4-h1a-2x' is already registered
-        3.49 real         2.68 user         0.26 sys
-           146243584  maximum resident set size
+      252.25 real       169.63 user        26.33 sys
+           949583872  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-               11248  page reclaims
-                1948  page faults
+             1770637  page reclaims
+               12306  page faults
                    0  swaps
                    0  block input operations
                    0  block output operations
                    0  messages sent
                    0  messages received
                    0  signals received
-                 798  voluntary context switches
-                5831  involuntary context switches
-         12456573952  instructions retired
-          4340800214  cycles elapsed
-           101189824  peak memory footprint
+               68939  voluntary context switches
+              754424  involuntary context switches
+        773707142749  instructions retired
+        243367354170  cycles elapsed
+          1076843072  peak memory footprint

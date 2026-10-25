@@ -1,0 +1,90 @@
+## rank_carry
+reference e45-preflight-rank_carry-burnin-2020H2-h3dev: risk 63ac4d0baa75 git c5d7b7de3ff8 data ed341e9509b8 execution 27776295623c
+pre-flight e45-preflight-rank_carry-burnin-2020H2-h3: risk 50a66f0098b7 git 5d79875f692b
+window end 2021-01-31T23:59:59.999Z reads_validation False / False
+(1) reference reproduces E-47 e47-calibration-rank_carry-burnin-2020H2-1x on 15/15 metrics: all equal
+    final equity reference 11580.78362100866976920399993 | E-47 11580.78362100866976920399993
+    equity.csv rows 4416, last 11580.78362100866976920399993
+(2) pre-flight vs reference, byte comparison:
+    equity.csv: identical (4417 lines)
+    fills.jsonl: identical (1738 lines)
+    per_bar.csv: identical (283225 lines)
+    funding.jsonl: identical (6321 lines)
+    decisions.jsonl: identical (1973 lines)
+    forced_closes.jsonl: identical (0 lines)
+    final equity pre-flight 11580.78362100866976920399993 (Δ 0E-23)
+(3) limit actions (reference → pre-flight):
+    approved_reductions: {} → {}
+    rejection_reasons: {'abnormal_volatility': 24, 'bar_flagged': 39, 'below_min_order_notional': 172} → {'abnormal_volatility': 24, 'bar_flagged': 39, 'below_min_order_notional': 172}
+    net_drift_breaches: 0 → 0
+    net_drift_trims: 0 → 0
+    net_drift_fraction_max: None → 0.09170995660764546541803081398   <-- changed
+    beta_breaches: 0 → 0
+    beta_scale_downs: 0 → 0
+    sum_w_beta_abs_max: None → 0.3736907923247736673129754255   <-- changed
+    btc_equivalent_fraction_max: None → 0.09906295337446291858444103314   <-- changed
+    beta_fail_closed_names: 0 → 0
+    skipped_delisting_window: 0 → 0
+    delisting_window_entries: 0 → 0
+    delisting_window_in_window_entries: 0 → 0
+    delisting_window_exits: 0 → 0
+    delisting_window_triggers: {} → {}
+    delisting_window_symbols: [] → []
+    delisting_window_decisions: 0 → 0
+    delisting_window_closes: 0 → 0
+    halts: 0 → 0
+    resumes: 0 → 0
+    stopped: False → False
+    risk_flatten_decisions: 0 → 0
+    risk_reduce_decisions: 0 → 0
+    liquidations: 0 → 0
+    forced_closes: 0 → 0
+(4) step-size run e45-preflight-rank_carry-burnin-2020H2-h3-steps: 219 symbols with a step, default 0.00000001
+    final equity 11558.07093649142313500000003 (Δ vs pre-flight -22.71268451724663420399990), fills 1732 vs 1738, traded 180794.931518760021867000000 vs 181623.616866383519056148000
+    fills with an integer quantity: 410 of 1732 (pre-flight: 0 of 1738)
+    rejection reasons {'abnormal_volatility': 24, 'bar_flagged': 39, 'below_min_order_notional': 177}
+    approved reductions {}
+
+## rank_carry_buffered
+reference e45-preflight-rank_carry_buffered-burnin-2020H2-h3dev: risk 63ac4d0baa75 git 5d79875f692b data ed341e9509b8 execution 27776295623c
+pre-flight e45-preflight-rank_carry_buffered-burnin-2020H2-h3: risk 50a66f0098b7 git c5d7b7de3ff8
+window end 2021-01-31T23:59:59.999Z reads_validation False / False
+(1) reference reproduces E-47 e47-calibration-rank_carry_buffered-burnin-2020H2-1x on 15/15 metrics: all equal
+    final equity reference 11361.75894256008449059199989 | E-47 11361.75894256008449059199989
+    equity.csv rows 4416, last 11361.75894256008449059199989
+(2) pre-flight vs reference, byte comparison:
+    equity.csv: identical (4417 lines)
+    fills.jsonl: identical (2202 lines)
+    per_bar.csv: identical (283225 lines)
+    funding.jsonl: identical (8727 lines)
+    decisions.jsonl: identical (2469 lines)
+    forced_closes.jsonl: identical (1 lines)
+    final equity pre-flight 11361.75894256008449059199989 (Δ 0E-23)
+(3) limit actions (reference → pre-flight):
+    approved_reductions: {} → {}
+    rejection_reasons: {'abnormal_volatility': 22, 'bar_flagged': 36, 'below_min_order_notional': 210} → {'abnormal_volatility': 22, 'bar_flagged': 36, 'below_min_order_notional': 210}
+    net_drift_breaches: 0 → 0
+    net_drift_trims: 0 → 0
+    net_drift_fraction_max: None → 0.06414974792943361586935253891   <-- changed
+    beta_breaches: 0 → 0
+    beta_scale_downs: 0 → 0
+    sum_w_beta_abs_max: None → 0.3926233409887233151866202542   <-- changed
+    btc_equivalent_fraction_max: None → 0.08710788496305337570025136170   <-- changed
+    beta_fail_closed_names: 0 → 0
+    skipped_delisting_window: 0 → 0
+    delisting_window_entries: 0 → 0
+    delisting_window_in_window_entries: 0 → 0
+    delisting_window_exits: 0 → 0
+    delisting_window_triggers: {} → {}
+    delisting_window_symbols: [] → []
+    delisting_window_decisions: 0 → 0
+    delisting_window_closes: 0 → 0
+    halts: 0 → 0
+    resumes: 0 → 0
+    stopped: False → False
+    risk_flatten_decisions: 0 → 0
+    risk_reduce_decisions: 0 → 0
+    liquidations: 0 → 0
+    forced_closes: 1 → 1
+
+registry state/trials.db: 5 H3-dev pre-flight rows exported to docs/HYPOTHESIS_H3_calibration/registry_rows_e45_preflight.json; count_all() = 38
