@@ -28,6 +28,25 @@ equity at full scale, absolute sum at most 1). This allocator turns them into in
 Every parameter is configuration with the proposal's placeholders (``params.sizing`` of the strategy
 YAML); E-47 fixes them. Like the Phase-1 :class:`~cts.portfolio.allocator.Allocator`, this module never
 imports the risk engine or the execution layer; its intents are desired changes, not orders (plan H.1).
+
+**Phase-2 limits of the allocator (task E-45; docs/HYPOTHESIS_H3.md §7.3–§7.4, docs/RISK_POLICY.md §8).** Two
+limits of the H3 envelope are measured against the targets only the allocator knows, so they are applied here,
+from the risk YAML's optional keys (:class:`AllocatorLimits`), and only to a **hedged book** (the strategy's
+``hedged_book`` declaration; a passive long baseline is exempt by its definition, §5):
+
+* **Net-drift cap (§7.3).** With the target net ``Σ targets`` (0 for a dollar-neutral book) and the *post-exit
+  net* — the net the book carries once the plan's reduce-only intents have filled and before any opening
+  intent, which the risk engine may refuse (fail closed) — the plan must satisfy
+  ``|post-exit net − target net| ≤ fraction × equity``. On a breach the allocator replaces, on the heavier
+  leg, the intents of its smallest post-exit positions by full reduce-only closes, smallest first, until the
+  bound holds; nothing is opened. Every trim is recorded (:class:`DriftTrim`).
+* **Correlated-exposure factor (§7.4).** ``βᵢ`` is the OLS slope of symbol *i*'s return between consecutive
+  decision closes on the reference symbol's (BTCUSDT) over the trailing ``beta_lookback_decisions`` pairs, from
+  the closes the view knows (:class:`BetaEstimator`; a pair exists only when both symbols closed at both
+  decisions); ``βᵢ = 1`` with fewer than ``beta_min_pairs`` pairs or a flat reference (fail closed). The
+  BTC-equivalent exposure ``|Σ wᵢ βᵢ| × gross`` may not exceed ``fraction × equity``: on a breach the gross
+  target is scaled down to meet it and the weights are unchanged. The per-decision ``Σ wᵢ βᵢ`` is recorded
+  for every strategy (E-46 reads it); the scale-down acts on hedged books only.
 """
 
 from __future__ import annotations
@@ -38,7 +57,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, Decimal
 from typing import Final
 
-from cts.config.loader import ConfigError
+from cts.config.loader import ConfigError, RiskLimits
 from cts.core.types import ZERO, OrderIntent, Position
 from cts.portfolio.allocator import AllocatorError
 from cts.strategies.portfolio import CloseView, weights_gross
@@ -49,6 +68,9 @@ WEIGHT_TOLERANCE: Final[Decimal] = Decimal("1e-9")
 REASON_BELOW_MIN_NOTIONAL: Final[str] = "below_min_notional"
 REASON_NO_PRICE: Final[str] = "no_price"
 REASON_ENDED: Final[str] = "ended"
+REASON_DELISTING_WINDOW: Final[str] = "delisting_window"
+#: The reference symbol of the correlated-exposure factor (docs/HYPOTHESIS_H3.md §7.4; §8.1 ``market_regime_symbol``).
+BETA_REFERENCE_SYMBOL: Final[str] = "BTCUSDT"
 
 
 def _dec(value: object, key: str, source: str) -> Decimal:
@@ -247,6 +269,192 @@ class BasketVolEstimator:
 
 
 # --------------------------------------------------------------------------------------
+# the allocator's Phase-2 limits (E-45): the net-drift cap and the correlated-exposure factor
+# --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class AllocatorLimits:
+    """The optional risk-YAML keys the allocator enforces (docs/HYPOTHESIS_H3.md §7.3–§7.4); ``None`` = absent."""
+
+    net_drift_fraction: Decimal | None = None
+    btc_equivalent_fraction: Decimal | None = None
+    beta_lookback: int | None = None
+    beta_min_pairs: int | None = None
+    reference_symbol: str = BETA_REFERENCE_SYMBOL
+
+    def __post_init__(self) -> None:
+        if self.net_drift_fraction is not None and self.net_drift_fraction <= ZERO:
+            raise AllocatorError("net_drift_fraction must be positive when given")
+        beta = (self.btc_equivalent_fraction, self.beta_lookback, self.beta_min_pairs)
+        if any(v is None for v in beta) != all(v is None for v in beta):
+            raise AllocatorError("the correlated-exposure factor needs its fraction, lookback and min pairs together")
+        if self.btc_equivalent_fraction is not None:
+            assert self.beta_lookback is not None and self.beta_min_pairs is not None
+            if self.btc_equivalent_fraction <= ZERO or self.beta_lookback < 2 or self.beta_min_pairs < 2:
+                raise AllocatorError("the correlated-exposure factor needs a positive fraction and windows >= 2")
+            if self.beta_min_pairs > self.beta_lookback:
+                raise AllocatorError("beta_min_pairs cannot exceed beta_lookback")
+        if not self.reference_symbol:
+            raise AllocatorError("the reference symbol must be named")
+
+    @classmethod
+    def from_risk_limits(
+        cls, limits: RiskLimits | None, *, reference_symbol: str = BETA_REFERENCE_SYMBOL
+    ) -> AllocatorLimits:
+        if limits is None:
+            return cls(reference_symbol=reference_symbol)
+        return cls(
+            net_drift_fraction=limits.net_drift_fraction_of_equity_max,
+            btc_equivalent_fraction=limits.btc_equivalent_exposure_fraction_max,
+            beta_lookback=limits.beta_lookback_decisions,
+            beta_min_pairs=limits.beta_min_pairs,
+            reference_symbol=reference_symbol,
+        )
+
+    @property
+    def beta_enabled(self) -> bool:
+        return self.btc_equivalent_fraction is not None
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "net_drift_fraction": None if self.net_drift_fraction is None else str(self.net_drift_fraction),
+            "btc_equivalent_fraction": None
+            if self.btc_equivalent_fraction is None
+            else str(self.btc_equivalent_fraction),
+            "beta_lookback": self.beta_lookback,
+            "beta_min_pairs": self.beta_min_pairs,
+            "reference_symbol": self.reference_symbol,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Beta:
+    """``βᵢ`` of one symbol at one decision: the slope, the pairs behind it, and whether the fail-closed rule set it."""
+
+    value: Decimal
+    pairs: int
+    fail_closed: bool
+
+
+class BetaEstimator:
+    """Per-symbol OLS betas on the reference symbol over the trailing ``lookback`` returns between decision closes.
+
+    At every decision the estimator takes the closes of the symbols that have a bar *at this close*
+    (``view.bars``: nothing later than the decision is reachable), forms for each of them the return since the
+    previous decision when it also had a bar at that close, pairs it with the reference symbol's return over the
+    same two closes, and appends the pair to the symbol's window. A symbol without a bar at a decision loses its
+    stored price, so no pair ever spans a gap. ``β = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)²`` with ``x`` the reference's
+    returns; **1** when fewer than ``min_pairs`` pairs exist or the reference did not move (fail closed:
+    docs/HYPOTHESIS_H3.md §7.4). Decimal arithmetic throughout.
+    """
+
+    def __init__(self, lookback: int, min_pairs: int, reference_symbol: str = BETA_REFERENCE_SYMBOL) -> None:
+        if lookback < 2 or min_pairs < 2 or min_pairs > lookback:
+            raise AllocatorError("beta windows need 2 <= min_pairs <= lookback")
+        self.lookback = lookback
+        self.min_pairs = min_pairs
+        self.reference_symbol = reference_symbol
+        self._prev_prices: dict[str, Decimal] = {}
+        self._pairs: dict[str, deque[tuple[Decimal, Decimal]]] = {}
+        self._decisions = 0
+
+    @property
+    def decisions(self) -> int:
+        return self._decisions
+
+    def pairs(self, symbol: str) -> int:
+        return len(self._pairs.get(symbol, ()))
+
+    def update(self, prices: Mapping[str, Decimal]) -> None:
+        """Record the returns from the previous decision's closes to ``prices`` (the closes *at* this decision)."""
+        ref_prev = self._prev_prices.get(self.reference_symbol)
+        ref_now = prices.get(self.reference_symbol)
+        if ref_prev is not None and ref_now is not None and ref_prev > ZERO:
+            r_ref = ref_now / ref_prev - ONE
+            for symbol in sorted(prices):
+                p0 = self._prev_prices.get(symbol)
+                p1 = prices[symbol]
+                if p0 is None or p0 <= ZERO or p1 <= ZERO:
+                    continue
+                window = self._pairs.setdefault(symbol, deque(maxlen=self.lookback))
+                window.append((p1 / p0 - ONE, r_ref))
+        self._prev_prices = {s: p for s, p in prices.items() if p > ZERO}
+        self._decisions += 1
+
+    def beta(self, symbol: str) -> Beta:
+        window = self._pairs.get(symbol)
+        n = 0 if window is None else len(window)
+        if window is None or n < self.min_pairs:
+            return Beta(ONE, n, True)
+        xs = [x for _, x in window]
+        ys = [y for y, _ in window]
+        x_mean = sum(xs, ZERO) / n
+        y_mean = sum(ys, ZERO) / n
+        sxx = sum(((x - x_mean) * (x - x_mean) for x in xs), ZERO)
+        if sxx == ZERO:
+            return Beta(ONE, n, True)
+        sxy = sum(((x - x_mean) * (y - y_mean) for x, y in zip(xs, ys, strict=True)), ZERO)
+        return Beta(sxy / sxx, n, False)
+
+    def state_dict(self) -> dict[str, object]:
+        return {
+            "lookback": self.lookback,
+            "min_pairs": self.min_pairs,
+            "reference_symbol": self.reference_symbol,
+            "decisions": self._decisions,
+            "prev_prices": {s: str(p) for s, p in sorted(self._prev_prices.items())},
+            "pairs": {s: [[str(y), str(x)] for y, x in w] for s, w in sorted(self._pairs.items())},
+        }
+
+    def load_state(self, state: Mapping[str, object]) -> None:
+        if state.get("lookback") != self.lookback or state.get("min_pairs") != self.min_pairs:
+            raise AllocatorError("beta state was saved under different windows")
+        if state.get("reference_symbol") != self.reference_symbol:
+            raise AllocatorError("beta state was saved under a different reference symbol")
+        prices = state.get("prev_prices", {})
+        pairs = state.get("pairs", {})
+        if not isinstance(prices, Mapping) or not isinstance(pairs, Mapping):
+            raise AllocatorError("bad beta state")
+        self._prev_prices = {str(s): Decimal(str(p)) for s, p in prices.items()}
+        self._pairs = {}
+        for symbol, rows in pairs.items():
+            if not isinstance(rows, list):
+                raise AllocatorError("bad beta state")
+            window: deque[tuple[Decimal, Decimal]] = deque(maxlen=self.lookback)
+            for row in rows:
+                if not isinstance(row, list | tuple) or len(row) != 2:
+                    raise AllocatorError("bad beta state")
+                window.append((Decimal(str(row[0])), Decimal(str(row[1]))))
+            self._pairs[str(symbol)] = window
+        self._decisions = int(str(state.get("decisions", 0)))
+
+
+@dataclass(frozen=True, slots=True)
+class DriftTrim:
+    """One reduce-only close the net-drift cap added (docs/HYPOTHESIS_H3.md §7.3), with the drift before and after."""
+
+    symbol: str
+    side: str
+    notional_usd: Decimal
+    residual_usd: Decimal
+    drift_before_usd: Decimal
+    drift_after_usd: Decimal
+    replaced_intents: int
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "symbol": self.symbol,
+            "side": self.side,
+            "notional_usd": _text(self.notional_usd),
+            "residual_usd": _text(self.residual_usd),
+            "drift_before_usd": _text(self.drift_before_usd),
+            "drift_after_usd": _text(self.drift_after_usd),
+            "replaced_intents": self.replaced_intents,
+        }
+
+
+# --------------------------------------------------------------------------------------
 # the plan of one decision
 # --------------------------------------------------------------------------------------
 
@@ -290,10 +498,19 @@ class AllocationPlan:
     open_intents: tuple[OrderIntent, ...]
     skipped: tuple[SkippedOrder, ...]
     strategy_record: Mapping[str, object] = field(default_factory=dict)
+    #: E-45: the strategy's declaration and the two allocator-side limits' records (``None`` when the key is unset)
+    hedged_book: bool = True
+    net_drift: Mapping[str, object] | None = None
+    beta_exposure: Mapping[str, object] | None = None
+    drift_trims: tuple[DriftTrim, ...] = ()
 
     @property
     def intents(self) -> tuple[OrderIntent, ...]:
         return self.reduce_intents + self.open_intents
+
+    @property
+    def beta_scaled(self) -> bool:
+        return bool(self.beta_exposure is not None and self.beta_exposure.get("scaled"))
 
     @property
     def names_long(self) -> int:
@@ -331,6 +548,9 @@ class AllocationPlan:
                 for it in self.intents
             ],
             "skipped": [s.to_dict() for s in self.skipped],
+            "hedged_book": self.hedged_book,
+            "net_drift": None if self.net_drift is None else dict(self.net_drift),
+            "beta_exposure": None if self.beta_exposure is None else dict(self.beta_exposure),
             **{str(k): v for k, v in self.strategy_record.items()},
         }
 
@@ -346,6 +566,8 @@ class WeightsAllocator:
         config: SizingConfig | None = None,
         *,
         min_notional_usd: Mapping[str, Decimal] | None = None,
+        limits: AllocatorLimits | None = None,
+        hedged_book: bool = True,
     ) -> None:
         self.config = config if config is not None else SizingConfig()
         self.min_notional_usd: dict[str, Decimal] = dict(min_notional_usd or {})
@@ -353,7 +575,17 @@ class WeightsAllocator:
             if not isinstance(value, Decimal) or value < ZERO:
                 raise AllocatorError(f"min notional of {symbol} must be a non-negative Decimal")
         self.estimator = BasketVolEstimator(self.config.vol_lookback_days, self.config.annualisation_days)
+        self.limits = limits if limits is not None else AllocatorLimits()
+        self.hedged_book = hedged_book
+        self.beta: BetaEstimator | None = None
+        if self.limits.beta_enabled:
+            assert self.limits.beta_lookback is not None and self.limits.beta_min_pairs is not None
+            self.beta = BetaEstimator(
+                self.limits.beta_lookback, self.limits.beta_min_pairs, self.limits.reference_symbol
+            )
         self.plans = 0
+        self.drift_trims = 0
+        self.beta_scale_downs = 0
 
     def min_notional(self, symbol: str) -> Decimal:
         return self.min_notional_usd.get(symbol, self.config.min_notional_default_usd)
@@ -392,6 +624,9 @@ class WeightsAllocator:
         scale = self.scale_factor(sigma)
         equity = max(view.equity_usd, ZERO)
         gross_target = (equity * scale).quantize(MONEY, rounding=ROUND_DOWN)
+        beta_record: dict[str, object] | None = None
+        if self.beta is not None:
+            gross_target, beta_record = self._beta_scale(weights, view, equity, gross_target)
         targets = {s: (w * gross_target).quantize(MONEY, rounding=ROUND_DOWN) for s, w in weights.items() if w != ZERO}
 
         reduce: list[OrderIntent] = []
@@ -406,6 +641,11 @@ class WeightsAllocator:
             if symbol in view.ended:
                 if target != ZERO:
                     skipped.append(SkippedOrder(symbol, _side(target), abs(target), False, REASON_ENDED))
+                continue
+            if symbol in view.delisting_window:
+                # §7.6: no intent of the allocator's: the harness closes the position reduce-only, the name has left
+                if target != ZERO:
+                    skipped.append(SkippedOrder(symbol, _side(target), abs(target), False, REASON_DELISTING_WINDOW))
                 continue
             if price is None:
                 if target != ZERO:
@@ -429,6 +669,10 @@ class WeightsAllocator:
                     reduce.append(_intent(now, symbol, strategy_id, _side(-current), cut, True))
                 else:
                     skipped.append(SkippedOrder(symbol, _side(-current), cut, True, REASON_BELOW_MIN_NOTIONAL, floor))
+        drift_record: dict[str, object] | None = None
+        trims: tuple[DriftTrim, ...] = ()
+        if self.limits.net_drift_fraction is not None:
+            drift_record, trims = self._net_drift_trim(view, prices, targets, reduce, opens, equity, strategy_id)
         self.plans += 1
         return AllocationPlan(
             decision_time_ms=now,
@@ -444,7 +688,109 @@ class WeightsAllocator:
             open_intents=tuple(opens),
             skipped=tuple(skipped),
             strategy_record=dict(strategy_record or {}),
+            hedged_book=self.hedged_book,
+            net_drift=drift_record,
+            beta_exposure=beta_record,
+            drift_trims=trims,
         )
+
+    # ---- the Phase-2 limits (E-45) ----------------------------------------------------
+
+    def _beta_scale(
+        self, weights: Mapping[str, Decimal], view: CloseView, equity: Decimal, gross_target: Decimal
+    ) -> tuple[Decimal, dict[str, object]]:
+        """§7.4: update the betas with this decision's closes; scale a hedged book's gross down on a breach."""
+        assert self.beta is not None and self.limits.btc_equivalent_fraction is not None
+        self.beta.update({s: b.close for s, b in view.bars.items()})
+        betas = {s: self.beta.beta(s) for s, w in sorted(weights.items()) if w != ZERO}
+        sum_w_beta = sum((weights[s] * b.value for s, b in betas.items()), ZERO)
+        exposure = abs(sum_w_beta) * gross_target
+        cap = self.limits.btc_equivalent_fraction * equity
+        before = gross_target
+        scaled = False
+        if self.hedged_book and exposure > cap and abs(sum_w_beta) > ZERO:
+            gross_target = (cap / abs(sum_w_beta)).quantize(MONEY, rounding=ROUND_DOWN)
+            scaled = True
+            self.beta_scale_downs += 1
+        record: dict[str, object] = {
+            "applies": self.hedged_book,
+            "reference_symbol": self.beta.reference_symbol,
+            "sum_w_beta": _text(sum_w_beta),
+            "btc_equivalent_usd": _text(exposure),
+            "cap_usd": _text(cap),
+            "breached": exposure > cap,
+            "scaled": scaled,
+            "gross_target_before_usd": _text(before),
+            "gross_target_after_usd": _text(gross_target),
+            "betas": {s: _text(b.value) for s, b in betas.items()},
+            "pairs": {s: b.pairs for s, b in betas.items()},
+            "fail_closed": [s for s, b in betas.items() if b.fail_closed],
+        }
+        return gross_target, record
+
+    def _net_drift_trim(
+        self,
+        view: CloseView,
+        prices: Mapping[str, Decimal],
+        targets: Mapping[str, Decimal],
+        reduce: list[OrderIntent],
+        opens: list[OrderIntent],
+        equity: Decimal,
+        strategy_id: str,
+    ) -> tuple[dict[str, object], tuple[DriftTrim, ...]]:
+        """§7.3: bound |post-exit net − target net|; on a breach close the heavier leg's smallest residuals first."""
+        assert self.limits.net_drift_fraction is not None
+        current: dict[str, Decimal] = {}
+        for symbol, position in view.positions.items():
+            price = prices.get(symbol)
+            if position.is_flat or price is None or symbol in view.ended:
+                continue
+            current[symbol] = position.quantity * price
+        residual = dict(current)  # the signed exposure of every name once the plan's exits have filled
+        for it in reduce:
+            signed = it.notional_usd if it.side == "buy" else -it.notional_usd
+            residual[it.symbol] = residual.get(it.symbol, ZERO) + signed
+        target_net = sum(targets.values(), ZERO)
+        current_net = sum(current.values(), ZERO)
+        post_exit_net = sum(residual.values(), ZERO)
+        cap = self.limits.net_drift_fraction * equity
+        drift = post_exit_net - target_net
+        trims: list[DriftTrim] = []
+        if self.hedged_book and abs(drift) > cap:
+            heavy = ONE if drift > ZERO else -ONE
+            candidates = sorted(
+                (s for s, r in residual.items() if r != ZERO and (r > ZERO) == (heavy > ZERO)),
+                key=lambda s: (abs(residual[s]), s),
+            )
+            for symbol in candidates:
+                if abs(drift) <= cap:
+                    break
+                before = drift
+                replaced = [it for it in reduce if it.symbol == symbol] + [it for it in opens if it.symbol == symbol]
+                reduce[:] = [it for it in reduce if it.symbol != symbol]
+                opens[:] = [it for it in opens if it.symbol != symbol]
+                exposure = current[symbol]
+                close = _intent(view.close_time_ms, symbol, strategy_id, _side(-exposure), abs(exposure), True)
+                reduce.append(close)
+                drift = before - residual[symbol]
+                trims.append(
+                    DriftTrim(symbol, close.side, close.notional_usd, residual[symbol], before, drift, len(replaced))
+                )
+                residual[symbol] = ZERO
+            reduce.sort(key=lambda it: it.symbol)  # every reduce-only intent first, in symbol order (10.4)
+            self.drift_trims += len(trims)
+        record: dict[str, object] = {
+            "applies": self.hedged_book,
+            "target_net_usd": _text(target_net),
+            "current_net_usd": _text(current_net),
+            "post_exit_net_usd": _text(post_exit_net),
+            "cap_usd": _text(cap),
+            "drift_before_usd": _text(post_exit_net - target_net),
+            "drift_after_usd": _text(drift),
+            "breached": abs(post_exit_net - target_net) > cap,
+            "trims": [t.to_dict() for t in trims],
+        }
+        return record, tuple(trims)
 
     @staticmethod
     def _open(
@@ -476,7 +822,16 @@ class WeightsAllocator:
     # ---- checkpointing ----------------------------------------------------------------
 
     def state_dict(self) -> dict[str, object]:
-        return {"kind": "weights", "plans": self.plans, "estimator": self.estimator.state_dict()}
+        return {
+            "kind": "weights",
+            "plans": self.plans,
+            "estimator": self.estimator.state_dict(),
+            "hedged_book": self.hedged_book,
+            "limits": self.limits.as_dict(),
+            "beta": None if self.beta is None else self.beta.state_dict(),
+            "drift_trims": self.drift_trims,
+            "beta_scale_downs": self.beta_scale_downs,
+        }
 
     def load_state(self, state: Mapping[str, object]) -> None:
         est = state.get("estimator", {})
@@ -484,10 +839,24 @@ class WeightsAllocator:
             raise AllocatorError("bad allocator state")
         self.estimator.load_state(est)
         self.plans = int(str(state.get("plans", 0)))
+        beta_state = state.get("beta")
+        if beta_state is not None:
+            if self.beta is None or not isinstance(beta_state, Mapping):
+                raise AllocatorError("beta state without a beta estimator (different limits)")
+            self.beta.load_state(beta_state)
+        elif self.beta is not None and "beta" in state:
+            raise AllocatorError("the saved allocator had no beta estimator (different limits)")
+        self.drift_trims = int(str(state.get("drift_trims", 0)))
+        self.beta_scale_downs = int(str(state.get("beta_scale_downs", 0)))
 
 
 def _side(signed: Decimal) -> str:
     return "buy" if signed > ZERO else "sell"
+
+
+def _text(value: Decimal) -> str:
+    """Plain decimal text without an exponent (``0E-8`` → ``0``, ``1E+3`` → ``1000``) for the E-45 records."""
+    return format(value.normalize(), "f") if value != ZERO else "0"
 
 
 def _intent(now: int, symbol: str, strategy_id: str, side: str, notional: Decimal, reduce_only: bool) -> OrderIntent:
@@ -511,12 +880,18 @@ def intents_in_order(plans: Sequence[AllocationPlan]) -> tuple[OrderIntent, ...]
 
 
 __all__ = [
+    "BETA_REFERENCE_SYMBOL",
     "MONEY",
     "REASON_BELOW_MIN_NOTIONAL",
+    "REASON_DELISTING_WINDOW",
     "REASON_ENDED",
     "REASON_NO_PRICE",
     "AllocationPlan",
+    "AllocatorLimits",
     "BasketVolEstimator",
+    "Beta",
+    "BetaEstimator",
+    "DriftTrim",
     "SizingConfig",
     "SkippedOrder",
     "WeightsAllocator",

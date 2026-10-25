@@ -96,7 +96,7 @@ from cts.execution.sim import (
 from cts.features.regime import RegimeDetector
 from cts.features.structure import StructureSeries, compute_structure, engine_config_from_params
 from cts.portfolio.allocator import Allocator, unit_notional_from_config
-from cts.portfolio.weights import AllocationPlan, SizingConfig, WeightsAllocator
+from cts.portfolio.weights import AllocationPlan, AllocatorLimits, SizingConfig, WeightsAllocator
 from cts.risk.audit import AuditLog
 from cts.risk.engine import MarketState, RiskEngine
 from cts.risk.ledger import ApprovalLedger
@@ -110,6 +110,7 @@ from cts.strategies.portfolio import (
     FundingAtClose,
     FundingHistory,
     PortfolioStrategy,
+    is_hedged_book,
 )
 from cts.validation.families import governing_paths
 from cts.validation.hypothesis_doc import trial_ceiling_for
@@ -819,10 +820,14 @@ class PortfolioBacktest:
             return self._given_source
         cfg = self.spec.strategy_config
         if self._given_strategies is None and is_portfolio_strategy(cfg.strategy):
+            strategy = build_portfolio_strategy(cfg)
             weights_allocator = WeightsAllocator(
-                SizingConfig.from_params(cfg.params, cfg.source), min_notional_usd=self.spec.min_notional_usd
+                SizingConfig.from_params(cfg.params, cfg.source),
+                min_notional_usd=self.spec.min_notional_usd,
+                limits=AllocatorLimits.from_risk_limits(self.spec.risk_limits),
+                hedged_book=is_hedged_book(strategy),
             )
-            return PortfolioStrategySource(build_portfolio_strategy(cfg), weights_allocator)
+            return PortfolioStrategySource(strategy, weights_allocator)
         strategies = self._given_strategies
         if strategies is None:
             strategies = {s: build_strategy(self.spec.strategy_config, s) for s in self.data.symbols_with_bars}
