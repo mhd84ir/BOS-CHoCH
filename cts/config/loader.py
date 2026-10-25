@@ -167,6 +167,23 @@ RISK_LIMIT_KEYS: Sequence[str] = (
 #: ``config/risk/phase1.yaml`` and its hash are untouched by their existence.
 OPTIONAL_RISK_LIMIT_KEYS: Sequence[str] = ("drawdown_halt_cooldown_hours", "drawdown_stop_pct")
 
+#: Optional keys of the Phase-2 envelope (docs/HYPOTHESIS_H3.md §7, task E-45; docs/RISK_POLICY.md §8). Each limit
+#: exists only when its key is set; absent keys mean exactly the Phase-1 behaviour, so ``config/risk/phase1.yaml``
+#: and its hash are untouched. Two groups must be set together: the three ``beta_*`` / BTC-equivalent keys (§7.4) and
+#: the two ``delisting_*`` keys (§7.6, whose third trigger is the existing ``stale_bar_intervals``).
+PHASE2_RISK_LIMIT_KEYS: Sequence[str] = (
+    "per_asset_fraction_of_equity",
+    "net_drift_fraction_of_equity_max",
+    "btc_equivalent_exposure_fraction_max",
+    "beta_lookback_decisions",
+    "beta_min_pairs",
+    "liquidity_cap_fraction_of_median_daily_volume",
+    "delisting_missing_settlement_intervals",
+    "delisting_zero_volume_bars",
+)
+BETA_LIMIT_KEYS: Sequence[str] = ("btc_equivalent_exposure_fraction_max", "beta_lookback_decisions", "beta_min_pairs")
+DELISTING_WINDOW_KEYS: Sequence[str] = ("delisting_missing_settlement_intervals", "delisting_zero_volume_bars")
+
 
 @dataclass(frozen=True, slots=True)
 class RiskLimits:
@@ -176,6 +193,13 @@ class RiskLimits:
     pause for that many hours and then resume automatically in a backtest, with the reference
     peak reset; ``drawdown_stop_pct`` (> ``drawdown_halt_pct``) adds a permanent stop measured from
     the all-time peak. Both are ``None`` when the YAML does not set them.
+
+    The Phase-2 keys (:data:`PHASE2_RISK_LIMIT_KEYS`, docs/HYPOTHESIS_H3.md §7) are optional too and ``None``
+    when unset: ``per_asset_fraction_of_equity`` (§7.2: the position cap becomes
+    ``min(max_position_notional_usd, fraction × current equity)``), ``net_drift_fraction_of_equity_max``
+    (§7.3), ``btc_equivalent_exposure_fraction_max`` with ``beta_lookback_decisions`` and ``beta_min_pairs``
+    (§7.4), ``liquidity_cap_fraction_of_median_daily_volume`` (§7.5), and the delisting window's
+    ``delisting_missing_settlement_intervals`` / ``delisting_zero_volume_bars`` (§7.6).
     """
 
     max_position_notional_usd: Decimal
@@ -191,11 +215,34 @@ class RiskLimits:
     source: str = "<memory>"
     drawdown_halt_cooldown_hours: int | None = None
     drawdown_stop_pct: Decimal | None = None
+    per_asset_fraction_of_equity: Decimal | None = None
+    net_drift_fraction_of_equity_max: Decimal | None = None
+    btc_equivalent_exposure_fraction_max: Decimal | None = None
+    beta_lookback_decisions: int | None = None
+    beta_min_pairs: int | None = None
+    liquidity_cap_fraction_of_median_daily_volume: Decimal | None = None
+    delisting_missing_settlement_intervals: int | None = None
+    delisting_zero_volume_bars: int | None = None
 
     @property
     def halt_is_resumable(self) -> bool:
         """True when a drawdown halt pauses (cooldown set) instead of ending the run (H1 semantics)."""
         return self.drawdown_halt_cooldown_hours is not None
+
+    @property
+    def beta_limit_enabled(self) -> bool:
+        """The correlated-exposure factor of §7.4 exists (its three keys are set together or not at all)."""
+        return self.btc_equivalent_exposure_fraction_max is not None
+
+    @property
+    def delisting_window_enabled(self) -> bool:
+        """The causal delisting window of §7.6 exists (its two keys are set together or not at all)."""
+        return self.delisting_missing_settlement_intervals is not None
+
+    @property
+    def phase2_keys_set(self) -> tuple[str, ...]:
+        """The Phase-2 keys the YAML sets, in :data:`PHASE2_RISK_LIMIT_KEYS` order (empty for phase1.yaml)."""
+        return tuple(k for k in PHASE2_RISK_LIMIT_KEYS if getattr(self, k) is not None)
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, object], source: str = "<memory>") -> RiskLimits:
@@ -205,7 +252,8 @@ class RiskLimits:
         missing = [k for k in RISK_LIMIT_KEYS if k not in limits_raw]
         if missing:
             raise ConfigError(f"{source}: undefined risk limits {missing}; every limit must be set explicitly")
-        unknown = sorted(set(map(str, limits_raw)) - set(RISK_LIMIT_KEYS) - set(OPTIONAL_RISK_LIMIT_KEYS))
+        known = set(RISK_LIMIT_KEYS) | set(OPTIONAL_RISK_LIMIT_KEYS) | set(PHASE2_RISK_LIMIT_KEYS)
+        unknown = sorted(set(map(str, limits_raw)) - known)
         if unknown:
             raise ConfigError(f"{source}: unknown risk limits {unknown}")
         dec = {k: _as_decimal(limits_raw[k], k, source) for k in RISK_LIMIT_KEYS if k != "stale_bar_intervals"}
@@ -231,6 +279,7 @@ class RiskLimits:
                 raise ConfigError(
                     f"{source}: 'drawdown_stop_pct' ({stop}) must exceed drawdown_halt_pct ({dec['drawdown_halt_pct']})"
                 )
+        phase2 = _phase2_limits(limits_raw, source)
         return cls(
             max_position_notional_usd=dec["max_position_notional_usd"],
             max_order_notional_usd=dec["max_order_notional_usd"],
@@ -245,7 +294,49 @@ class RiskLimits:
             source=source,
             drawdown_halt_cooldown_hours=cooldown,
             drawdown_stop_pct=stop,
+            **phase2,
         )
+
+
+def _phase2_limits(limits_raw: Mapping[str, object], source: str) -> dict[str, Decimal | int | None]:
+    """Parse and validate the optional Phase-2 keys (docs/HYPOTHESIS_H3.md §7); absent keys stay ``None``."""
+    out: dict[str, Decimal | int | None] = {k: None for k in PHASE2_RISK_LIMIT_KEYS}
+
+    def fraction(key: str) -> Decimal | None:
+        if key not in limits_raw:
+            return None
+        value = _as_decimal(limits_raw[key], key, source)
+        if not (0 < value <= 1):
+            raise ConfigError(f"{source}: {key!r} must lie in (0, 1], got {value}")
+        return value
+
+    def count(key: str, minimum: int) -> int | None:
+        if key not in limits_raw:
+            return None
+        value = _as_int(limits_raw[key], key, source)
+        if value < minimum:
+            raise ConfigError(f"{source}: {key!r} must be >= {minimum}, got {value}")
+        return value
+
+    out["per_asset_fraction_of_equity"] = fraction("per_asset_fraction_of_equity")
+    out["net_drift_fraction_of_equity_max"] = fraction("net_drift_fraction_of_equity_max")
+    out["liquidity_cap_fraction_of_median_daily_volume"] = fraction("liquidity_cap_fraction_of_median_daily_volume")
+    beta_set = [k for k in BETA_LIMIT_KEYS if k in limits_raw]
+    if beta_set and len(beta_set) != len(BETA_LIMIT_KEYS):
+        raise ConfigError(f"{source}: the correlated-exposure keys {list(BETA_LIMIT_KEYS)} must be set together")
+    out["btc_equivalent_exposure_fraction_max"] = fraction("btc_equivalent_exposure_fraction_max")
+    lookback = count("beta_lookback_decisions", 2)
+    pairs = count("beta_min_pairs", 2)
+    if lookback is not None and pairs is not None and pairs > lookback:
+        raise ConfigError(f"{source}: 'beta_min_pairs' ({pairs}) must not exceed beta_lookback_decisions ({lookback})")
+    out["beta_lookback_decisions"] = lookback
+    out["beta_min_pairs"] = pairs
+    delisting_set = [k for k in DELISTING_WINDOW_KEYS if k in limits_raw]
+    if delisting_set and len(delisting_set) != len(DELISTING_WINDOW_KEYS):
+        raise ConfigError(f"{source}: the delisting-window keys {list(DELISTING_WINDOW_KEYS)} must be set together")
+    out["delisting_missing_settlement_intervals"] = count("delisting_missing_settlement_intervals", 1)
+    out["delisting_zero_volume_bars"] = count("delisting_zero_volume_bars", 1)
+    return out
 
 
 def load_risk_limits(path: str | Path) -> RiskLimits:
@@ -253,7 +344,10 @@ def load_risk_limits(path: str | Path) -> RiskLimits:
 
 
 __all__ = [
+    "BETA_LIMIT_KEYS",
+    "DELISTING_WINDOW_KEYS",
     "OPTIONAL_RISK_LIMIT_KEYS",
+    "PHASE2_RISK_LIMIT_KEYS",
     "RISK_LIMIT_KEYS",
     "ConfigError",
     "RiskLimits",

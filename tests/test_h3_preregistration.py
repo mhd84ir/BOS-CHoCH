@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, ROOT, document_is_draft
-from cts.config.loader import load_risk_limits
+from cts.config.loader import PHASE2_RISK_LIMIT_KEYS, load_risk_limits
 from cts.data.symbol_universe import read_universe_csv
 from cts.execution.sim import SimConfig
 from cts.strategies.catalog import load_strategy
@@ -174,6 +174,27 @@ class TestConfigurationFilesMatchTheDocument:
         ):
             assert Decimal(str(getattr(limits, key))) == Decimal(str(envelope[key])), key
         assert limits.stale_bar_intervals == envelope["stale_bar_intervals"] == 2
+        # E-45: every Phase-2 key of §7.2–§7.6 is explicit in the file and equals the block (and envelope_e45)
+        e45 = h3["envelope_e45"]
+        assert isinstance(e45, dict)
+        for key in (
+            "per_asset_fraction_of_equity",
+            "net_drift_fraction_of_equity_max",
+            "btc_equivalent_exposure_fraction_max",
+            "liquidity_cap_fraction_of_median_daily_volume",
+        ):
+            assert Decimal(str(getattr(limits, key))) == Decimal(str(envelope[key])) == Decimal(str(e45[key])), key
+        for key in ("beta_lookback_decisions", "beta_min_pairs"):
+            assert getattr(limits, key) == envelope[key] == e45[key], key
+        window = e45["delisting_window"]
+        assert isinstance(window, dict)
+        assert limits.delisting_missing_settlement_intervals == envelope["delisting_missing_settlement_intervals"]
+        assert limits.delisting_missing_settlement_intervals == window["missing_settlement_intervals"] == 2
+        assert limits.delisting_zero_volume_bars == envelope["delisting_zero_volume_bars"] == window["zero_volume_bars"]
+        assert limits.delisting_zero_volume_bars == 24 and window["stale_bar_intervals"] == limits.stale_bar_intervals
+        assert set(PHASE2_RISK_LIMIT_KEYS) <= set(envelope) and set(envelope) <= set(limits.__slots__)
+        assert limits.phase2_keys_set == tuple(PHASE2_RISK_LIMIT_KEYS), "every Phase-2 key is explicit in h3.yaml"
+        assert e45["hedged_book_only_limits"] == ["net_drift", "btc_equivalent_exposure"]
         # never looser than phase1 on the limits phase1 has, except the two order bounds the document resizes (§3.4,
         # §7.2)
         # (the per-asset cap is a fraction of equity there, not a multiple of a unit)
@@ -182,6 +203,7 @@ class TestConfigurationFilesMatchTheDocument:
         assert limits.drawdown_halt_pct == phase1.drawdown_halt_pct
         assert limits.max_funding_rate_abs == phase1.max_funding_rate_abs
         assert limits.max_realized_vol_multiple == phase1.max_realized_vol_multiple
+        assert phase1.phase2_keys_set == (), "phase1.yaml sets no Phase-2 key (H1 behaviour unchanged)"
 
     def test_execution_config_is_phase1_at_the_research_scale(self, pre: Preregistered) -> None:
         research = SimConfig.from_yaml(ROOT / "config" / "execution" / "h3_research.yaml")

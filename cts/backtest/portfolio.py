@@ -77,7 +77,7 @@ from cts.backtest.splits import (
     git_sha,
     guard_family_may_register,
 )
-from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig
+from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, PHASE2_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig
 from cts.core.time import day_of, format_utc, interval_to_ms, nominal_settlement_ms
 from cts.core.types import ZERO, Bar, OrderIntent, Regime, RiskDecision, StructureSignal
 from cts.data.loader import SilverStore
@@ -326,7 +326,7 @@ class PortfolioRunSpec:
             "risk": {
                 "limits": {
                     k: _plain(getattr(self.risk_limits, k))
-                    for k in (*_RISK_KEYS, *OPTIONAL_RISK_LIMIT_KEYS)
+                    for k in (*_RISK_KEYS, *OPTIONAL_RISK_LIMIT_KEYS, *PHASE2_RISK_LIMIT_KEYS)
                     if k in _RISK_KEYS or getattr(self.risk_limits, k) is not None
                 },
                 "config_hash": self.risk_limits.config_hash,

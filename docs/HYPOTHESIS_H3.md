@@ -878,6 +878,14 @@ h3:
     max_funding_rate_abs: 0.003
     max_realized_vol_multiple: 3.0
     stale_bar_intervals: 2
+    per_asset_fraction_of_equity: 0.15
+    net_drift_fraction_of_equity_max: 0.10
+    btc_equivalent_exposure_fraction_max: 0.10
+    beta_lookback_decisions: 30
+    beta_min_pairs: 20
+    liquidity_cap_fraction_of_median_daily_volume: 0.005
+    delisting_missing_settlement_intervals: 2
+    delisting_zero_volume_bars: 24
   envelope_e45:
     per_asset_fraction_of_equity: 0.15
     net_drift_fraction_of_equity_max: 0.10
