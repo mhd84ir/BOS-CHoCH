@@ -279,7 +279,7 @@ class RiskLimits:
                 raise ConfigError(
                     f"{source}: 'drawdown_stop_pct' ({stop}) must exceed drawdown_halt_pct ({dec['drawdown_halt_pct']})"
                 )
-        phase2 = _phase2_limits(limits_raw, source)
+        phase2 = _Phase2Limits.parse(limits_raw, source)
         return cls(
             max_position_notional_usd=dec["max_position_notional_usd"],
             max_order_notional_usd=dec["max_order_notional_usd"],
@@ -294,49 +294,70 @@ class RiskLimits:
             source=source,
             drawdown_halt_cooldown_hours=cooldown,
             drawdown_stop_pct=stop,
-            **phase2,
+            per_asset_fraction_of_equity=phase2.per_asset_fraction_of_equity,
+            net_drift_fraction_of_equity_max=phase2.net_drift_fraction_of_equity_max,
+            btc_equivalent_exposure_fraction_max=phase2.btc_equivalent_exposure_fraction_max,
+            beta_lookback_decisions=phase2.beta_lookback_decisions,
+            beta_min_pairs=phase2.beta_min_pairs,
+            liquidity_cap_fraction_of_median_daily_volume=phase2.liquidity_cap_fraction_of_median_daily_volume,
+            delisting_missing_settlement_intervals=phase2.delisting_missing_settlement_intervals,
+            delisting_zero_volume_bars=phase2.delisting_zero_volume_bars,
         )
 
 
-def _phase2_limits(limits_raw: Mapping[str, object], source: str) -> dict[str, Decimal | int | None]:
-    """Parse and validate the optional Phase-2 keys (docs/HYPOTHESIS_H3.md §7); absent keys stay ``None``."""
-    out: dict[str, Decimal | int | None] = {k: None for k in PHASE2_RISK_LIMIT_KEYS}
+@dataclass(frozen=True, slots=True)
+class _Phase2Limits:
+    """The parsed optional Phase-2 keys (docs/HYPOTHESIS_H3.md §7); an absent key stays ``None``."""
 
-    def fraction(key: str) -> Decimal | None:
-        if key not in limits_raw:
-            return None
-        value = _as_decimal(limits_raw[key], key, source)
-        if not (0 < value <= 1):
-            raise ConfigError(f"{source}: {key!r} must lie in (0, 1], got {value}")
-        return value
+    per_asset_fraction_of_equity: Decimal | None
+    net_drift_fraction_of_equity_max: Decimal | None
+    btc_equivalent_exposure_fraction_max: Decimal | None
+    beta_lookback_decisions: int | None
+    beta_min_pairs: int | None
+    liquidity_cap_fraction_of_median_daily_volume: Decimal | None
+    delisting_missing_settlement_intervals: int | None
+    delisting_zero_volume_bars: int | None
 
-    def count(key: str, minimum: int) -> int | None:
-        if key not in limits_raw:
-            return None
-        value = _as_int(limits_raw[key], key, source)
-        if value < minimum:
-            raise ConfigError(f"{source}: {key!r} must be >= {minimum}, got {value}")
-        return value
+    @classmethod
+    def parse(cls, limits_raw: Mapping[str, object], source: str) -> _Phase2Limits:
+        def fraction(key: str) -> Decimal | None:
+            if key not in limits_raw:
+                return None
+            value = _as_decimal(limits_raw[key], key, source)
+            if not (0 < value <= 1):
+                raise ConfigError(f"{source}: {key!r} must lie in (0, 1], got {value}")
+            return value
 
-    out["per_asset_fraction_of_equity"] = fraction("per_asset_fraction_of_equity")
-    out["net_drift_fraction_of_equity_max"] = fraction("net_drift_fraction_of_equity_max")
-    out["liquidity_cap_fraction_of_median_daily_volume"] = fraction("liquidity_cap_fraction_of_median_daily_volume")
-    beta_set = [k for k in BETA_LIMIT_KEYS if k in limits_raw]
-    if beta_set and len(beta_set) != len(BETA_LIMIT_KEYS):
-        raise ConfigError(f"{source}: the correlated-exposure keys {list(BETA_LIMIT_KEYS)} must be set together")
-    out["btc_equivalent_exposure_fraction_max"] = fraction("btc_equivalent_exposure_fraction_max")
-    lookback = count("beta_lookback_decisions", 2)
-    pairs = count("beta_min_pairs", 2)
-    if lookback is not None and pairs is not None and pairs > lookback:
-        raise ConfigError(f"{source}: 'beta_min_pairs' ({pairs}) must not exceed beta_lookback_decisions ({lookback})")
-    out["beta_lookback_decisions"] = lookback
-    out["beta_min_pairs"] = pairs
-    delisting_set = [k for k in DELISTING_WINDOW_KEYS if k in limits_raw]
-    if delisting_set and len(delisting_set) != len(DELISTING_WINDOW_KEYS):
-        raise ConfigError(f"{source}: the delisting-window keys {list(DELISTING_WINDOW_KEYS)} must be set together")
-    out["delisting_missing_settlement_intervals"] = count("delisting_missing_settlement_intervals", 1)
-    out["delisting_zero_volume_bars"] = count("delisting_zero_volume_bars", 1)
-    return out
+        def count(key: str, minimum: int) -> int | None:
+            if key not in limits_raw:
+                return None
+            value = _as_int(limits_raw[key], key, source)
+            if value < minimum:
+                raise ConfigError(f"{source}: {key!r} must be >= {minimum}, got {value}")
+            return value
+
+        beta_set = [k for k in BETA_LIMIT_KEYS if k in limits_raw]
+        if beta_set and len(beta_set) != len(BETA_LIMIT_KEYS):
+            raise ConfigError(f"{source}: the correlated-exposure keys {list(BETA_LIMIT_KEYS)} must be set together")
+        lookback = count("beta_lookback_decisions", 2)
+        pairs = count("beta_min_pairs", 2)
+        if lookback is not None and pairs is not None and pairs > lookback:
+            raise ConfigError(
+                f"{source}: 'beta_min_pairs' ({pairs}) must not exceed beta_lookback_decisions ({lookback})"
+            )
+        delisting_set = [k for k in DELISTING_WINDOW_KEYS if k in limits_raw]
+        if delisting_set and len(delisting_set) != len(DELISTING_WINDOW_KEYS):
+            raise ConfigError(f"{source}: the delisting-window keys {list(DELISTING_WINDOW_KEYS)} must be set together")
+        return cls(
+            per_asset_fraction_of_equity=fraction("per_asset_fraction_of_equity"),
+            net_drift_fraction_of_equity_max=fraction("net_drift_fraction_of_equity_max"),
+            btc_equivalent_exposure_fraction_max=fraction("btc_equivalent_exposure_fraction_max"),
+            beta_lookback_decisions=lookback,
+            beta_min_pairs=pairs,
+            liquidity_cap_fraction_of_median_daily_volume=fraction("liquidity_cap_fraction_of_median_daily_volume"),
+            delisting_missing_settlement_intervals=count("delisting_missing_settlement_intervals", 1),
+            delisting_zero_volume_bars=count("delisting_zero_volume_bars", 1),
+        )
 
 
 def load_risk_limits(path: str | Path) -> RiskLimits:
