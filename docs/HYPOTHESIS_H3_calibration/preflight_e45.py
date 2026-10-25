@@ -2,7 +2,7 @@
 
 Run from the repository root with ``PYTHONPATH=.``::
 
-    .venv/bin/python docs/HYPOTHESIS_H3_calibration/preflight_e45.py [--runs artifacts/runs] [--registry state/trials.db]
+    .venv/bin/python docs/HYPOTHESIS_H3_calibration/preflight_e45.py [--runs artifacts/runs] [--registry <trials.db>]
 
 For each primary configuration (H3a ``rank_carry``, H3b ``rank_carry_buffered``) it compares the reference run under
 ``config/risk/h3_dev.yaml`` with the pre-flight run under the complete ``config/risk/h3.yaml``: (1) the reference
@@ -122,7 +122,7 @@ for strategy in ("rank_carry", "rank_carry_buffered"):
     )
     print(f"pre-flight {pre}: risk {str(t_pre['risk_config_hash'])[:12]} git {str(t_pre['git_sha'])[:12]}")
     print(
-        f"window end {t_ref['notes']['window_utc']['end']} reads_validation {t_ref['reads_validation']} / {t_pre['reads_validation']}"
+        f"window end {t_ref['notes']['window_utc']['end']} reads_validation {t_ref['reads_validation']} / {t_pre['reads_validation']}"  # noqa: E501
     )  # noqa: E501
     # (1) the reference reproduces E-47
     e47 = e47_rows[E47[strategy]]["metrics"]
@@ -143,7 +143,7 @@ for strategy in ("rank_carry", "rank_carry_buffered"):
         else:
             print(f"    {name}: DIFFER — {first_difference(a, b)}")
     print(
-        f"    final equity pre-flight {m_pre['final_equity_usd']} (Δ {Decimal(str(m_pre['final_equity_usd'])) - Decimal(str(m_ref['final_equity_usd']))})"
+        f"    final equity pre-flight {m_pre['final_equity_usd']} (Δ {Decimal(str(m_pre['final_equity_usd'])) - Decimal(str(m_ref['final_equity_usd']))})"  # noqa: E501
     )  # noqa: E501
     # (3) the limits' actions
     print("(3) limit actions (reference → pre-flight):")
@@ -164,18 +164,18 @@ for strategy in ("rank_carry", "rank_carry_buffered"):
         m_steps = load(steps, "metrics.json")
         cfg = load(steps, "config.json")
         print(
-            f"(4) step-size run {steps}: {len(cfg['quantity_step'])} symbols with a step, default {cfg['quantity_step_default']}"
+            f"(4) step-size run {steps}: {len(cfg['quantity_step'])} symbols with a step, default {cfg['quantity_step_default']}"  # noqa: E501
         )  # noqa: E501
         print(
             f"    final equity {m_steps['final_equity_usd']} (Δ vs pre-flight {Decimal(str(m_steps['final_equity_usd'])) - Decimal(str(m_pre['final_equity_usd']))}), "  # noqa: E501
-            f"fills {m_steps['fills']} vs {m_pre['fills']}, traded {m_steps['traded_notional_usd']} vs {m_pre['traded_notional_usd']}"
+            f"fills {m_steps['fills']} vs {m_pre['fills']}, traded {m_steps['traded_notional_usd']} vs {m_pre['traded_notional_usd']}"  # noqa: E501
         )  # noqa: E501
         fills_pre = [json.loads(ln) for ln in (args.runs / pre / "fills.jsonl").open(encoding="utf-8")]
         fills_steps = [json.loads(ln) for ln in (args.runs / steps / "fills.jsonl").open(encoding="utf-8")]
         rounded = sum(1 for f in fills_steps if Decimal(f["quantity"]) == Decimal(f["quantity"]).to_integral_value())
         print(
             f"    fills with an integer quantity: {rounded} of {len(fills_steps)} (pre-flight: "
-            f"{sum(1 for f in fills_pre if Decimal(f['quantity']) == Decimal(f['quantity']).to_integral_value())} of {len(fills_pre)})"
+            f"{sum(1 for f in fills_pre if Decimal(f['quantity']) == Decimal(f['quantity']).to_integral_value())} of {len(fills_pre)})"  # noqa: E501
         )  # noqa: E501
         print(f"    rejection reasons {m_steps['rejection_reasons']}")
         print(f"    approved reductions {m_steps['approved_reductions']}")
