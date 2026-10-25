@@ -196,8 +196,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 row = universe.rows.get(sym)
                 if row is not None and row.min_notional is not None:
                     min_notional[sym] = row.min_notional
-                # the simulator's per-symbol step size (E-45), only when asked: the 32 ended symbols without an
-                # exchangeInfo row keep the execution config's quantity_step
+                # the simulator's per-symbol step size (E-45), only when asked: symbols without an exchangeInfo row
+                # (18 of the 237 union symbols) keep the execution config's quantity_step
                 if args.exchange_step_sizes and row is not None and row.step_size is not None:
                     step_sizes[sym] = row.step_size
         elif args.exchange_step_sizes:

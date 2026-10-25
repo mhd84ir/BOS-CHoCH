@@ -178,6 +178,78 @@ class TestNetDriftTrim:
         assert plan.drift_trims[2].replaced_intents == 1 and plan.drift_trims[0].replaced_intents == 1
         assert plan.drift_trims[1].replaced_intents == 0, "B was at its target: nothing to replace"
 
+    def test_an_overshooting_close_becomes_a_partial_cut_and_the_trim_never_cascades(self) -> None:
+        """The orchestrator's scenario: longs +2,100 / +2,200, shorts −1,600 / −1,650, target net 0, cap 1,000.
+
+        A full close of the smallest long (2,100 > drift 1,050 + cap 1,000) would overshoot to −1,050 and the old loop
+        went on to close the whole leg; the trim must instead cut exactly the excess (50) and stop.
+        """
+        prices = {"A": D(10), "B": D(10), "C": D(10), "D": D(10)}
+        positions = {
+            "A": _pos("A", D(210), D(10)),  # +2,100
+            "B": _pos("B", D(220), D(10)),  # +2,200
+            "C": _pos("C", D(-160), D(10)),  # −1,600
+            "D": _pos("D", D(-165), D(10)),  # −1,650
+        }
+        alloc = WeightsAllocator(SizingConfig(gross_fraction=D("0.9")), limits=self.LIMITS)
+        w = {"A": D("0.25"), "B": D("0.25"), "C": D("-0.25"), "D": D("-0.25")}  # targets ±2,250: increases only
+        plan = _plan(alloc, w, _view(prices, positions))
+        assert plan.net_drift is not None and plan.net_drift["breached"] is True
+        assert plan.net_drift["post_exit_net_usd"] == "1050" and plan.net_drift["drift_after_usd"] == "1000"
+        (trim,) = plan.drift_trims
+        assert trim.symbol == "A" and trim.partial is True and trim.cut_usd == D(50) and trim.notional_usd == D(50)
+        assert trim.residual_usd == D(2100) and trim.drift_before_usd == D(1050) and trim.drift_after_usd == D(1000)
+        assert trim.replaced_intents == 1, "A's planned increase (150) is dropped"
+        assert [(it.symbol, it.side, it.notional_usd, it.reduce_only) for it in plan.reduce_intents] == [
+            ("A", "sell", D(50), True)
+        ]
+        assert [(it.symbol, it.notional_usd) for it in plan.open_intents] == [
+            ("B", D(50)),
+            ("C", D(650)),
+            ("D", D(600)),
+        ]
+        rec = plan.net_drift["trims"][0]  # type: ignore[index]
+        assert rec["partial"] is True and rec["cut_usd"] == "50" and rec["notional_usd"] == "50"
+        # the book after the plan's exits: A 2,050 and B 2,200 long against C and D short — never one-sided
+        post_exit = D(2100) - D(50) + D(2200) - D(1600) - D(1650)
+        assert abs(post_exit) <= D(1000) and post_exit == D(1000)
+        # an excess below the exchange minimum is cut at the minimum (no dust order), still inside the bound
+        alloc = WeightsAllocator(
+            SizingConfig(gross_fraction=D("0.9"), min_notional_default_usd=D(5)), limits=self.LIMITS
+        )
+        positions["A"] = _pos("A", D("205.3"), D(10))  # +2,053: post-exit net 1,003, excess 3 < minimum 5
+        plan = _plan(alloc, w, _view(prices, positions))
+        (trim,) = plan.drift_trims
+        assert trim.partial and trim.cut_usd == D(5) and trim.drift_after_usd == D(998) and trim.symbol == "A"
+        assert plan.net_drift is not None and plan.net_drift["drift_after_usd"] == "998"
+        # a planned partial cut on the trimmed name is kept and the trim's cut is added to it
+        positions = {
+            "A": _pos("A", D(230), D(10)),  # +2,300; target +2,250 → the plan cuts 50; residual 2,250
+            "B": _pos("B", D(240), D(10)),  # +2,400; the plan cuts 150; residual 2,250 (tie with A: name order)
+            "C": _pos("C", D(-165), D(10)),  # −1,650
+            "D": _pos("D", D(-170), D(10)),  # −1,700
+        }
+        plan = _plan(alloc, w, _view(prices, positions))
+        # post-exit net = 2,250 + 2,250 − 1,650 − 1,700 = 1,150 → excess 150; A's residual 2,250 > 1,150 + 1,000
+        (trim,) = plan.drift_trims
+        assert trim.symbol == "A" and trim.partial and trim.cut_usd == D(150) and trim.replaced_intents == 1
+        assert trim.notional_usd == D(200), "the plan's cut of 50 plus the trim's 150, one reduce-only intent"
+        assert [(it.symbol, it.notional_usd) for it in plan.reduce_intents] == [("A", D(200)), ("B", D(150))]
+        assert plan.net_drift is not None and plan.net_drift["drift_after_usd"] == "1000"
+        # a full close that lands exactly on the bound is still a full close (the smallest position first)
+        positions = {
+            "A": _pos("A", D(210), D(10)),  # +2,100 → increase; the smallest long, residual 2,100
+            "B": _pos("B", D(230), D(10)),  # +2,300 → the plan cuts 50; residual 2,250
+            "C": _pos("C", D(-160), D(10)),  # −1,600
+            "D": _pos("D", D(-165), D(10)),  # −1,650
+        }
+        # post-exit net = 2,100 + 2,250 − 1,600 − 1,650 = 1,100; A's residual 2,100 equals 1,100 + 1,000: closing it
+        # fully lands on −1,000, inside the bound
+        plan = _plan(alloc, w, _view(prices, positions))
+        (trim,) = plan.drift_trims
+        assert trim.symbol == "A" and not trim.partial and trim.cut_usd == D(2100) and trim.drift_after_usd == D(-1000)
+        assert [(it.symbol, it.notional_usd) for it in plan.reduce_intents] == [("A", D(2100)), ("B", D(50))]
+
     def test_within_the_cap_nothing_is_trimmed_and_the_record_says_so(self) -> None:
         prices = {"A": D(10), "B": D(10)}
         positions = {"A": _pos("A", D(100), D(10)), "B": _pos("B", D(-95), D(10))}  # net +50 of 10,000

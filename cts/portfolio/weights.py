@@ -39,7 +39,11 @@ from the risk YAML's optional keys (:class:`AllocatorLimits`), and only to a **h
   intent, which the risk engine may refuse (fail closed) — the plan must satisfy
   ``|post-exit net − target net| ≤ fraction × equity``. On a breach the allocator replaces, on the heavier
   leg, the intents of its smallest post-exit positions by full reduce-only closes, smallest first, until the
-  bound holds; nothing is opened. Every trim is recorded (:class:`DriftTrim`).
+  bound holds; a position whose full close would overshoot past the bound on the other side (its post-exit
+  exposure exceeds ``|drift| + cap``) is cut by exactly the excess ``|drift| − cap`` instead (floored at the
+  symbol's exchange minimum so that no dust order is asked), which restores the bound and ends the trim — a
+  trim is applied only when it reduces ``|drift|``, so the loop never cascades through the leg and never
+  leaves the book one-sided. Nothing is opened. Every trim is recorded (:class:`DriftTrim`).
 * **Correlated-exposure factor (§7.4).** ``βᵢ`` is the OLS slope of symbol *i*'s return between consecutive
   decision closes on the reference symbol's (BTCUSDT) over the trailing ``beta_lookback_decisions`` pairs, from
   the closes the view knows (:class:`BetaEstimator`; a pair exists only when both symbols closed at both
@@ -432,7 +436,13 @@ class BetaEstimator:
 
 @dataclass(frozen=True, slots=True)
 class DriftTrim:
-    """One reduce-only close the net-drift cap added (docs/HYPOTHESIS_H3.md §7.3), with the drift before and after."""
+    """One reduce-only intent the net-drift cap added (docs/HYPOTHESIS_H3.md §7.3), with the drift before and after.
+
+    ``notional_usd`` is the whole reduce-only intent emitted for the name (the plan's own exits on it plus the trim's
+    ``cut_usd``); ``residual_usd`` the name's signed post-exit exposure before the trim; ``partial`` is true when a
+    full close would have overshot the bound and only the excess ``|drift| − cap`` (floored at the exchange minimum)
+    was cut.
+    """
 
     symbol: str
     side: str
@@ -441,6 +451,8 @@ class DriftTrim:
     drift_before_usd: Decimal
     drift_after_usd: Decimal
     replaced_intents: int
+    cut_usd: Decimal = ZERO
+    partial: bool = False
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -451,6 +463,8 @@ class DriftTrim:
             "drift_before_usd": _text(self.drift_before_usd),
             "drift_after_usd": _text(self.drift_after_usd),
             "replaced_intents": self.replaced_intents,
+            "cut_usd": _text(self.cut_usd),
+            "partial": self.partial,
         }
 
 
@@ -748,8 +762,11 @@ class WeightsAllocator:
             current[symbol] = position.quantity * price
         residual = dict(current)  # the signed exposure of every name once the plan's exits have filled
         for it in reduce:
+            # the plan emits a reduce-only intent only for a priced, open, not-ended position (the loop above
+            # skips ended names and names without a price before any intent), so every exit has a current exposure
+            assert it.symbol in residual, f"reduce-only intent for {it.symbol} without a current exposure"
             signed = it.notional_usd if it.side == "buy" else -it.notional_usd
-            residual[it.symbol] = residual.get(it.symbol, ZERO) + signed
+            residual[it.symbol] = residual[it.symbol] + signed
         target_net = sum(targets.values(), ZERO)
         current_net = sum(current.values(), ZERO)
         post_exit_net = sum(residual.values(), ZERO)
@@ -766,17 +783,33 @@ class WeightsAllocator:
                 if abs(drift) <= cap:
                     break
                 before = drift
+                r = residual[symbol]  # signed, with the sign of the drift (the heavier leg)
+                exposure = current[symbol]
+                planned_exits = abs(exposure) - abs(r)  # the plan's own reduce-only notional on this name
+                excess = abs(drift) - cap
+                if abs(r) > abs(drift) + cap:
+                    # a full close would overshoot past the bound on the other side: cut exactly the excess (at least
+                    # the exchange minimum, so that no dust order is asked; the remainder stays above 2 × cap)
+                    cut = min(max(excess, self.min_notional(symbol)), abs(r))
+                    partial = True
+                else:
+                    cut = abs(r)
+                    partial = False
                 replaced = [it for it in reduce if it.symbol == symbol] + [it for it in opens if it.symbol == symbol]
                 reduce[:] = [it for it in reduce if it.symbol != symbol]
                 opens[:] = [it for it in opens if it.symbol != symbol]
-                exposure = current[symbol]
-                close = _intent(view.close_time_ms, symbol, strategy_id, _side(-exposure), abs(exposure), True)
+                notional = min(planned_exits + cut, abs(exposure))
+                close = _intent(view.close_time_ms, symbol, strategy_id, _side(-exposure), notional, True)
                 reduce.append(close)
-                drift = before - residual[symbol]
+                drift = before - heavy * cut
                 trims.append(
-                    DriftTrim(symbol, close.side, close.notional_usd, residual[symbol], before, drift, len(replaced))
+                    DriftTrim(
+                        symbol, close.side, notional, r, before, drift, len(replaced), cut_usd=cut, partial=partial
+                    )
                 )
-                residual[symbol] = ZERO
+                residual[symbol] = r - heavy * cut
+                if partial:
+                    break  # the bound holds (|drift| ≤ cap): a trim is applied only while it reduces |drift|
             reduce.sort(key=lambda it: it.symbol)  # every reduce-only intent first, in symbol order (10.4)
             self.drift_trims += len(trims)
         record: dict[str, object] = {

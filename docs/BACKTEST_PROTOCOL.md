@@ -645,14 +645,22 @@ run: E-45, E-46 and the freeze checklist of §13.
      carries once the plan's reduce-only intents have filled and before any opening intent, which the
      risk engine may refuse (fail closed) — measured against the target net `Σ targets`. The trim
      replaces, on the heavier leg, the plan's intents for its smallest post-exit positions by full
-     reduce-only closes (smallest first) until the bound holds; a planned increase of a trimmed name is
-     dropped; nothing is opened. Exemption: the strategy's `hedged_book` declaration (`False` for
+     reduce-only closes (smallest first) until the bound holds; a position whose full close would
+     overshoot past the bound on the other side (post-exit exposure > |drift| + cap) is cut by exactly
+     the excess |drift| − cap instead (floored at the symbol's exchange minimum so that no dust order is
+     asked; the remainder stays above 2 × cap), which restores the bound and ends the trim — a trim is
+     applied only while it reduces |drift|, so the loop never cascades through the leg and never leaves
+     the book one-sided (the orchestrator's verification found the cascade; fixed before the PR, with no
+     effect on the pre-flight artifacts since both runs recorded 0 breaches); a planned increase of a
+     trimmed name is dropped; nothing is opened. Exemption: the strategy's `hedged_book` declaration (`False` for
      `market_ew`, `market_vol_targeted`, `btc_buy_hold`, `flat`; a strategy that declares nothing is
      hedged), never a name list; the record still carries the measurement for an exempt strategy.
   3. *§7.4 betas:* a return pair exists only when the symbol and `BTCUSDT` both closed at two
      consecutive decisions (no pair spans a gap); `β = 1` below `beta_min_pairs` pairs **and** when the
-     reference did not move over the window; the scale-down is `gross = cap / |Σ wβ|` with the weights
-     unchanged. With no pairs at all every β is 1, so a dollar-neutral book's `Σ wβ` is 0 and the limit
+     reference did not move over the window; the gross the rule bounds and scales is the **σ-targeted
+     gross target of §3** (equity × gross fraction × the volatility factor, i.e. the exposure the book
+     actually carries after the volatility sizing, not equity × gross fraction), and the scale-down is
+     `gross = cap / |Σ wβ|` of that gross with the weights unchanged. With no pairs at all every β is 1, so a dollar-neutral book's `Σ wβ` is 0 and the limit
      cannot bind — the fail-closed value protects a one-sided book, not a hedged one (stated, not
      changed). The per-decision `Σ wβ`, the betas, the pair counts and the fail-closed names are in
      `allocations.jsonl` for every strategy (E-46 reads them).

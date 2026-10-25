@@ -307,7 +307,8 @@ class PortfolioRunSpec:
     min_notional_usd: Mapping[str, Decimal] = field(default_factory=dict)
     #: per-symbol exchange step size (``config/symbol_universe.csv`` ``step_size``, ``LOT_SIZE.stepSize``) the
     #: simulator rounds quantities down to (E-45); symbols absent here take the execution config's ``quantity_step``
-    #: (the 32 ended symbols without an exchangeInfo row). The CLI fills it with ``--exchange-step-sizes``.
+    #: (the symbols without an exchangeInfo row: 18 of the 237 union symbols). The CLI fills it with
+    #: ``--exchange-step-sizes``.
     quantity_step: Mapping[str, Decimal] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
