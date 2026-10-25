@@ -549,6 +549,10 @@ class SimulatedExchange:
 
     # ---- a symbol's data ends (E-43) -----------------------------------------------------
 
+    def has_queued(self, symbol: str) -> bool:
+        """True while an order of ``symbol`` waits for its next bar (E-45: the delisting window asks once)."""
+        return any(q.order.intent.symbol == symbol for q in self._queue)
+
     def cancel_symbol_orders(self, symbol: str, ts_ms: int, reason: str) -> tuple[str, ...]:
         """Cancel every queued order of ``symbol`` (there is no later bar of it to fill them)."""
         ids = tuple(q.order.client_order_id for q in self._queue if q.order.intent.symbol == symbol)
