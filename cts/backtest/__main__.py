@@ -110,6 +110,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--screen-rule-id", default=None, help="screen rule recorded with a set run (default: the screen file's)"
     )
     p.add_argument(
+        "--exchange-step-sizes",
+        action="store_true",
+        help="round fill quantities down to each symbol's exchange step size (universe file step_size; symbols "
+        "without one keep the execution config's quantity_step); off by default so that earlier runs reproduce",
+    )
+    p.add_argument(
         "--forced-close-slippage",
         default=FORCED_CLOSE_SLIPPAGE_MULTIPLIER,
         type=_decimal,
@@ -173,6 +179,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         universe_source = ""
         min_notional: dict[str, Decimal] = {}
+        step_sizes: dict[str, Decimal] = {}
         universe_path = args.universe or (DEFAULT_UNIVERSE_PATH if DEFAULT_UNIVERSE_PATH.is_file() else None)
         portfolio_run = is_portfolio_strategy(strategy_config.strategy)
         if any(sym not in symbol_registry for sym in symbols) or (portfolio_run and universe_path is not None):
@@ -189,6 +196,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 row = universe.rows.get(sym)
                 if row is not None and row.min_notional is not None:
                     min_notional[sym] = row.min_notional
+                # the simulator's per-symbol step size (E-45), only when asked: symbols without an exchangeInfo row
+                # (18 of the 237 union symbols) keep the execution config's quantity_step
+                if args.exchange_step_sizes and row is not None and row.step_size is not None:
+                    step_sizes[sym] = row.step_size
+        elif args.exchange_step_sizes:
+            raise HarnessError("--exchange-step-sizes needs a universe file (step_size column)")
         set_run = len(symbols) > 1 or args.symbols_file is not None or portfolio_run
         governing = governing_paths(args.hypothesis_id)
         store = SilverStore(
@@ -218,6 +231,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 screen_rule_id=screen_rule_id,
                 forced_close_slippage_multiplier=args.forced_close_slippage,
                 min_notional_usd=min_notional,
+                quantity_step=step_sizes,
+                notes={"exchange_step_sizes": bool(args.exchange_step_sizes)},
             )
             with bootstrap_registry(args.registry) as registry:
                 set_bt, set_result = run_set_from_store(

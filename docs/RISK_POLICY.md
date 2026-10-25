@@ -6,7 +6,9 @@ values frozen for family H1 in `docs/HYPOTHESIS.md` §7 and loaded from `config/
 (hashed into every trial as `risk_config_hash`). Calibration (plan H.4), paper/live fail-safe
 behaviour, the kill switch and audit retention are Stage 5 work (E-27, E-29, E-30) and are only
 pointed to here (§7). Section 3 (added 2026-10-18, task E-33) describes the optional halt-with-resume
-keys; they are unset for H1 and leave `config/risk/phase1.yaml` and its hash untouched.
+keys; they are unset for H1 and leave `config/risk/phase1.yaml` and its hash untouched. Section 8 (added
+2026-10-25, task E-45) describes the eight optional Phase-2 keys of family H3's envelope
+(`config/risk/h3.yaml`, `docs/HYPOTHESIS_H3.md` §7); they too are unset for H1.
 
 ## 1. Position in the architecture
 
@@ -130,3 +132,66 @@ validation split (2024-02-01 → 2025-05-31):
 Plan H.4 (calibration from the accepted strategy's unconstrained equity curve, registered as
 `purpose = calibration`) is unlocked only by a Gate C PASS; Gate C failed for H1, so no limit has
 been recalibrated and `config/risk/phase1.yaml` is unchanged.
+
+## 8. Phase 2 — the H3 envelope (task E-45; `config/risk/h3.yaml`; `docs/HYPOTHESIS_H3.md` §7)
+
+Eight optional keys of the risk YAML (`cts/config/loader.py` `PHASE2_RISK_LIMIT_KEYS`) add the limits of
+`docs/HYPOTHESIS_H3.md` §7.2–§7.6. A limit exists only while its key is set; `config/risk/phase1.yaml` sets
+none, so family H1's engine, allocator, loop, hash and audit lines behave exactly as before (the audit
+snapshot lists the keys as `null`). The values below are the pre-registered ones of the draft (hashed into
+every H3 trial through `h3.yaml`, which a test holds equal to the document's §8.1 block); the three `beta_*`
+keys and the two `delisting_*` keys must be set together. Every action of a limit is recorded, never silent.
+
+| Limit (key, value in `h3.yaml`) | Applied by | Behaviour | Recorded |
+|---|---|---|---|
+| per-asset cap as a fraction of current equity — `per_asset_fraction_of_equity 0.15` (§7.2) | risk engine (`position_cap_usd`) | the cap in force is `min(max_position_notional_usd, fraction × equity)`, halved while the symbol's volatility limit is active; an opening intent above the headroom is **reduced** (`reduced:position_limit`), one with no headroom rejected (`position_limit`) | the decision's reasons; `metrics.approved_reductions.position_limit`; the audit snapshot's `position_cap_usd` |
+| net-drift cap — `net_drift_fraction_of_equity_max 0.10` (§7.3) | weights allocator (`WeightsAllocator._net_drift_trim`), hedged books only | after the plan: `\|post-exit net − target net\| ≤ fraction × equity`, the post-exit net being the net the book carries once the plan's reduce-only intents have filled and before any opening intent (which the engine may refuse); on a breach the heavier leg's smallest post-exit positions are closed in full, smallest first, replacing their planned intents, until the bound holds; a position whose full close would overshoot past the bound on the other side (post-exit exposure > \|drift\| + cap) is cut by exactly the excess \|drift\| − cap instead (floored at the symbol's exchange minimum), which restores the bound and ends the trim — a trim is applied only while it reduces \|drift\|, never cascading through the leg; nothing is opened | `allocations.jsonl` `net_drift` (target, current and post-exit net, cap, drift before/after, `trims`), `metrics.allocation.net_drift_trims` / `net_drift_breaches` / `net_drift_fraction_max` |
+| correlated-exposure factor — `btc_equivalent_exposure_fraction_max 0.10`, `beta_lookback_decisions 30`, `beta_min_pairs 20` (§7.4) | weights allocator (`BetaEstimator`, `_beta_scale`), hedged books only | `βᵢ` = OLS slope of symbol *i*'s return between consecutive decision closes on `BTCUSDT`'s over the trailing 30 pairs (a pair only when both closed at both decisions; `β = 1` below 20 pairs or on a flat reference: fail closed); `\|Σ wᵢ βᵢ\| × gross ≤ fraction × equity` with `gross` the **σ-targeted gross target of §3** (equity × gross fraction × the volatility factor — the exposure the book carries after the volatility sizing, not equity × gross fraction), else that gross target is scaled down to `cap / \|Σ wᵢ βᵢ\|` and the weights are unchanged | `allocations.jsonl` `beta_exposure` (`sum_w_beta`, BTC-equivalent, cap, `scaled`, betas, pairs, fail-closed names; present for every strategy), `metrics.allocation.beta_scale_downs` / `beta_breaches` / `sum_w_beta_abs_max` / `btc_equivalent_fraction_max` |
+| liquidity cap per order — `liquidity_cap_fraction_of_median_daily_volume 0.005` (§7.5) | risk engine, from `MarketState.median_daily_quote_volume_usd` (the harness computes the universe measure of §1.1 as of `d − 1`) | an opening or increasing intent above `fraction × measure` is **reduced** (`reduced:liquidity_cap`), never refused while within the cap; no measure → `liquidity_measure_unknown`, a zero measure → `liquidity_cap_zero` (fail closed); reduce-only exits are exempt (§4) | the decision's reasons; `metrics.approved_reductions.liquidity_cap`; the audit line's `market.median_daily_quote_volume_usd` |
+| delisting window — `delisting_missing_settlement_intervals 2`, `delisting_zero_volume_bars 24`, with `stale_bar_intervals 2` (§7.6) | harness (`cts/risk/delisting.py` `DelistingWindowMonitor`, loop step 4b) and risk engine (`MarketState.delisting_window`) | a symbol enters at the first close at which its last known settlement is older than 2 × its declared interval, or its last 24 bars have zero quote volume, or its last bar is older than 2 intervals; inside: opening intents rejected `delisting_window:<trigger>`, the strategy's universe excludes the name, the allocator plans nothing for it, its queued orders are cancelled at the entry and a held position is closed by a reduce-only market intent at the next available open at the normal slippage (source `delisting_window`); the window ends when all three clear | `delisting_windows.jsonl` (every entry and exit with its triggers, the position, the cancelled orders), audit lines `kind: delisting_window`, `metrics.delisting_window_*` (entries, exits, triggers, asks, filled closes, symbols) |
+
+**Why these places.** The engine is the only minter of orders, so a per-order rule that needs only the intent,
+the book and the symbol's market state (the per-asset fraction, the liquidity cap, the window gate) is its;
+the two limits measured against the *targets* of a decision (the net-drift cap, the BTC-equivalent exposure)
+live in the weights allocator, which alone knows them, and the allocator never sees the engine or the venue
+(`tests/test_import_boundaries.py`); the window's observations (settlements, bars, volumes known at a close)
+are the data layer's, so the harness feeds a pure monitor and hands the engine the trigger. Nothing here
+bypasses the engine: every reduce-only trim or window close is an intent that goes through `evaluate`.
+
+**The exemption of the passive long baselines** (`docs/HYPOTHESIS_H3.md` §5) is a declaration of the strategy
+class — `PortfolioStrategy.hedged_book`, `True` for `rank_carry`, `rank_carry_buffered` and `naive_carry`,
+`False` for `market_ew`, `market_vol_targeted`, `btc_buy_hold` and `flat` — never a name list; a strategy
+that declares nothing is treated as hedged (fail closed: the limits apply). It exempts a book from §7.3 and
+§7.4 only; every other limit applies to every run. The exempt strategies' records still carry the
+measurements (`applies: false`).
+
+**Halt, resume, stop and the daily-loss rule on the portfolio** (§7.1) are E-33's semantics of §3 on the
+set loop's single `on_close` per close: a halt flattens every position through `risk_flatten` intents at
+the next opens, the cooldown rejects every opening intent (`halted:`) and passes reduce-only ones, the
+resume resets the reference peak to the equity at that close and the strategy's next daily decision
+re-enters through the allocator, the stop is permanent, and the daily-loss flatten blocks new exposure
+until the next UTC day (`tests/test_phase2_halt_portfolio.py`).
+
+**Cross-margin maintenance aggregation** (`cts/execution/sim.py` `check_liquidation`): the set harness
+marks every symbol of a close first and then runs one check over the whole USDT account — the maintenance
+margin is `Σ maintenance_margin_rate × |quantity| × mark` over every open position (the mark close of the
+symbols that closed, the latest known mark of the others) and is compared with the equity at those marks;
+a breach liquidates every position at its mark with the penalty fee. With one position the rule is the
+Phase-1 per-symbol check to the digit; the single-symbol harness still runs that check inside
+`on_bar_close`. The event keeps every symbol's inputs (`legs`).
+
+**Exchange step sizes.** The simulator rounds fill quantities down to the symbol's `LOT_SIZE.stepSize`
+(`config/symbol_universe.csv` `step_size`) when the CLI is run with `--exchange-step-sizes`; symbols without an
+exchangeInfo row (49 rows of the universe file, 18 of the 237-symbol union) keep the execution config's
+`quantity_step`. `config.json` records the per-symbol steps and the default. The flag is off by default so that earlier runs reproduce; whether the
+H3 decision-window runs pass it is a freeze decision (`docs/BACKTEST_PROTOCOL.md` §10.7).
+
+**State.** The allocator's `state_dict` carries the beta estimator (previous closes, the pair windows), the
+trim and scale-down counts and the declaration; the monitor's carries the open windows with their triggers
+and entry instants; both refuse a state saved under other parameters. `RiskPolicy.snapshot()` and the
+policy hash carry the eight keys; the trial's `risk_config_hash` is the YAML's.
+
+**Measured on the burn-in** (the E-45 pre-flight, `docs/HYPOTHESIS_H3.md` §12.3's successor paragraph,
+`docs/HYPOTHESIS_H3_calibration/preflight_e45.txt`): the complete `h3.yaml` reproduces the `h3_dev.yaml`
+reference runs of the two primary configurations except where a §7.3–§7.6 limit acted, and every such
+action is counted there.

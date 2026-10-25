@@ -379,6 +379,16 @@ def liquidation_to_dict(e: LiquidationEvent) -> dict[str, object]:
         "maintenance_margin_usd": dec_text(e.maintenance_margin_usd),
         "equity_after_usd": dec_text(e.equity_after_usd),
         "fills": [f.client_order_id for f in e.fills],
+        "legs": [
+            {
+                "symbol": leg.symbol,
+                "mark_price": dec_text(leg.mark_price),
+                "price_source": leg.price_source,
+                "quantity": dec_text(leg.quantity),
+                "maintenance_margin_usd": dec_text(leg.maintenance_margin_usd),
+            }
+            for leg in e.legs
+        ],
     }
 
 

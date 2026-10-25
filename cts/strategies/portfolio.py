@@ -314,6 +314,9 @@ class CloseView:
     ended: frozenset[str]
     funding: FundingAtClose = field(default_factory=lambda: EMPTY_FUNDING)
     daily_quote_volume: DailyVolumeAtClose = field(default_factory=lambda: EMPTY_DAILY_VOLUME)
+    #: E-45 (docs/HYPOTHESIS_H3.md §7.6): the symbols the harness holds in the causal delisting window at this close;
+    #: a strategy drops them from its universe and the allocator emits no intent for them (the harness closes them)
+    delisting_window: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         for symbol, bar in self.bars.items():
@@ -351,11 +354,25 @@ class PortfolioStrategy(Protocol):
     @property
     def strategy_id(self) -> str: ...
 
+    @property
+    def hedged_book(self) -> bool:
+        """E-45: ``True`` for a book whose target is hedged (H3a, H3b, ``naive_carry``), to which the net-drift cap
+        and the correlated-exposure factor of docs/HYPOTHESIS_H3.md §7.3–§7.4 apply; ``False`` for a passive long
+        baseline, whose market exposure is its definition (§5). A declaration, never a name list."""
+        ...
+
     def on_close(self, view: CloseView) -> Mapping[str, Decimal] | None: ...
 
     def state_dict(self) -> dict[str, object]: ...
 
     def load_state(self, state: dict[str, object]) -> None: ...
+
+
+def is_hedged_book(strategy: object) -> bool:
+    """The strategy's :attr:`PortfolioStrategy.hedged_book` declaration; a strategy without one is hedged (fail closed:
+    the limits apply)."""
+    declared = getattr(strategy, "hedged_book", True)
+    return bool(declared)
 
 
 def weights_gross(weights: Mapping[str, Decimal]) -> Decimal:
@@ -377,5 +394,6 @@ __all__ = [
     "PortfolioStrategy",
     "Settlement",
     "day_start_ms",
+    "is_hedged_book",
     "weights_gross",
 ]

@@ -8,9 +8,12 @@ close *t*, in this order:
    of this symbol) applied to the position carried into the bar, **before** the bar's fills; then
    the simulated exchange fills that symbol's orders decided at earlier closes at this bar's open
    (within its range, participation cap of this bar); then settlements later inside the bar; then
-   the book is marked at the kline close and the liquidation check runs for that symbol at its mark
-   (funding and liquidation prices exactly as in the single-symbol harness and
-   ``docs/HYPOTHESIS_ERRATA.md`` E1);
+   the book is marked at the kline close; once every symbol of the close is marked, the
+   **cross-margin liquidation check** runs once for the whole account (E-45: Σ maintenance margin
+   over every open position at its mark — the mark close of the symbols that closed, the latest
+   known mark of the others — against the equity at those marks; funding and liquidation prices
+   exactly as in the single-symbol harness and ``docs/HYPOTHESIS_ERRATA.md`` E1; one position is
+   the single-symbol rule to the digit);
 2. the PnL identity across symbols and the venue/book reconciliation are asserted once;
 3. **forced closes**: a symbol whose last loaded bar closes at *t* while the set goes on is closed
    by the venue at this close with twice the modelled slippage (``forced_close_slippage_multiplier``),
@@ -19,7 +22,11 @@ close *t*, in this order:
    tail, so this is its last *traded* bar;
 4. the risk engine's per-close update **once** on the portfolio equity (day roll, peaks, daily
    loss, drawdown halt; the volatility state of every symbol that closed), then the halts' flatten
-   and the caps' reduce intents per symbol;
+   and the caps' reduce intents per symbol; then (E-45, when the risk YAML sets the delisting-window
+   keys) the causal delisting window of every symbol seen so far is updated from what is known at
+   this close — a missing settlement, a zero-volume day, a stale bar (``docs/HYPOTHESIS_H3.md`` §7.6)
+   — and a position held inside the window is closed by a reduce-only intent at the next available
+   open (source ``delisting_window``), its queued orders cancelled at the entry;
 5. the decision source (this stage: one single-symbol strategy per symbol through the Phase-1
    allocator; E-44: a :class:`~cts.strategies.portfolio.PortfolioStrategy` and its allocator) sees
    the :class:`~cts.strategies.portfolio.CloseView` and answers per symbol; one risk decision per
@@ -77,8 +84,8 @@ from cts.backtest.splits import (
     git_sha,
     guard_family_may_register,
 )
-from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig
-from cts.core.time import day_of, format_utc, interval_to_ms, nominal_settlement_ms
+from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, PHASE2_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig
+from cts.core.time import MS_PER_HOUR, day_of, format_utc, interval_to_ms, nominal_settlement_ms
 from cts.core.types import ZERO, Bar, OrderIntent, Regime, RiskDecision, StructureSignal
 from cts.data.loader import SilverStore
 from cts.data.symbol_registry import SymbolRegistry
@@ -96,8 +103,10 @@ from cts.execution.sim import (
 from cts.features.regime import RegimeDetector
 from cts.features.structure import StructureSeries, compute_structure, engine_config_from_params
 from cts.portfolio.allocator import Allocator, unit_notional_from_config
-from cts.portfolio.weights import AllocationPlan, SizingConfig, WeightsAllocator
+from cts.portfolio.universe import DailyUniverse, UniverseParams
+from cts.portfolio.weights import AllocationPlan, AllocatorLimits, SizingConfig, WeightsAllocator
 from cts.risk.audit import AuditLog
+from cts.risk.delisting import DelistingWindowMonitor, SymbolObservation
 from cts.risk.engine import MarketState, RiskEngine
 from cts.risk.ledger import ApprovalLedger
 from cts.risk.policy import RiskPolicy
@@ -110,6 +119,8 @@ from cts.strategies.portfolio import (
     FundingAtClose,
     FundingHistory,
     PortfolioStrategy,
+    day_start_ms,
+    is_hedged_book,
 )
 from cts.validation.families import governing_paths
 from cts.validation.hypothesis_doc import trial_ceiling_for
@@ -129,6 +140,7 @@ SET_RESULT_FILES: Final[tuple[str, ...]] = (
     "liquidations.jsonl",
     "forced_closes.jsonl",
     "allocations.jsonl",
+    "delisting_windows.jsonl",
     "metrics.json",
     "config.json",
     "data_quality.json",
@@ -293,6 +305,11 @@ class PortfolioRunSpec:
     #: per-symbol exchange minimum notional (``config/symbol_universe.csv`` ``min_notional``) for the weights
     #: allocator of a portfolio strategy (E-44); symbols absent here take the strategy's default (5 USDT)
     min_notional_usd: Mapping[str, Decimal] = field(default_factory=dict)
+    #: per-symbol exchange step size (``config/symbol_universe.csv`` ``step_size``, ``LOT_SIZE.stepSize``) the
+    #: simulator rounds quantities down to (E-45); symbols absent here take the execution config's ``quantity_step``
+    #: (the symbols without an exchangeInfo row: 18 of the 237 union symbols). The CLI fills it with
+    #: ``--exchange-step-sizes``.
+    quantity_step: Mapping[str, Decimal] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         symbols = tuple(sorted(set(self.symbols)))
@@ -303,6 +320,11 @@ class PortfolioRunSpec:
             raise HarnessError("end_ms must be after start_ms")
         if self.forced_close_slippage_multiplier < ZERO:
             raise HarnessError("forced_close_slippage_multiplier must be non-negative")
+        for symbol, step in self.quantity_step.items():
+            if not isinstance(step, Decimal) or not step.is_finite() or step <= ZERO:
+                raise HarnessError(f"quantity step of {symbol} must be a positive Decimal, got {step!r}")
+            if symbol not in symbols:
+                raise HarnessError(f"quantity step for {symbol}, which is not in the set")
 
     @property
     def cost_multiplier(self) -> Decimal:
@@ -326,7 +348,7 @@ class PortfolioRunSpec:
             "risk": {
                 "limits": {
                     k: _plain(getattr(self.risk_limits, k))
-                    for k in (*_RISK_KEYS, *OPTIONAL_RISK_LIMIT_KEYS)
+                    for k in (*_RISK_KEYS, *OPTIONAL_RISK_LIMIT_KEYS, *PHASE2_RISK_LIMIT_KEYS)
                     if k in _RISK_KEYS or getattr(self.risk_limits, k) is not None
                 },
                 "config_hash": self.risk_limits.config_hash,
@@ -350,6 +372,9 @@ class PortfolioRunSpec:
             },
             "portfolio_strategy": is_portfolio_strategy(self.strategy_config.strategy),
             "min_notional_usd": {s: str(v) for s, v in sorted(self.min_notional_usd.items())},
+            "quantity_step": {s: format(v, "f") for s, v in sorted(self.quantity_step.items())},
+            "quantity_step_default": format(self.sim_config.quantity_step, "f"),
+            "liquidation_check": "cross_margin_once_per_close",
             "purpose": self.purpose,
             "hypothesis_id": self.hypothesis_id,
             "notes": _plain(self.notes),
@@ -422,6 +447,8 @@ class PortfolioResult:
     symbol_totals: dict[str, SymbolTotals] = field(default_factory=dict)
     data_quality: dict[str, object] = field(default_factory=dict)
     allocations: list[dict[str, object]] = field(default_factory=list)
+    #: E-45: every entry into and exit from the causal delisting window (docs/HYPOTHESIS_H3.md §7.6), with its trigger
+    delisting_windows: list[dict[str, object]] = field(default_factory=list)
 
     def compute_metrics(self) -> dict[str, object]:
         return compute_portfolio_metrics(self)
@@ -441,6 +468,7 @@ class PortfolioResult:
         )
         write_jsonl(out_dir / "forced_closes.jsonl", (forced_close_to_dict(e) for e in self.forced_closes))
         write_jsonl(out_dir / "allocations.jsonl", self.allocations)
+        write_jsonl(out_dir / "delisting_windows.jsonl", self.delisting_windows)
         metrics = self.compute_metrics()
         (out_dir / "metrics.json").write_text(_json(metrics) + "\n", encoding="utf-8")
         (out_dir / "config.json").write_text(_json(self.config) + "\n", encoding="utf-8")
@@ -489,6 +517,18 @@ def compute_portfolio_metrics(result: PortfolioResult) -> dict[str, object]:
     for d in rejected:
         key = d.reasons[0].split(":")[0] if d.reasons else "unspecified"
         reasons[key] = reasons.get(key, 0) + 1
+    # E-45: approved intents the engine cut down, by limit (``reduced:<limit>``: position_limit, leverage_limit,
+    # liquidity_cap, position_notional)
+    reductions: dict[str, int] = {}
+    for d in approved:
+        for reason in d.reasons:
+            if reason.startswith("reduced:"):
+                limit = reason.split(":", 1)[1]
+                reductions[limit] = reductions.get(limit, 0) + 1
+    window_entries = [w for w in result.delisting_windows if w.get("event") == "enter"]
+    window_exits = [w for w in result.delisting_windows if w.get("event") == "exit"]
+    # the closes the window asked for that the venue filled (an ask at a zero-volume open is rejected and repeated)
+    window_order_ids = {d.client_order_id for d in approved if d.source == "delisting_window" and d.client_order_id}
     market_fills = [f for f in result.fills if not f.fill.is_liquidation and f.strategy_id != "forced_close"]
     traded_notional = sum((f.filled_notional_usd for f in result.fills), ZERO)
     closes = len(equity)
@@ -566,8 +606,16 @@ def compute_portfolio_metrics(result: PortfolioResult) -> dict[str, object]:
         "submitted_decisions": sum(1 for d in approved if d.submitted),
         "rejected_decisions": len(rejected),
         "rejection_reasons": dict(sorted(reasons.items())),
+        "approved_reductions": dict(sorted(reductions.items())),
         "risk_flatten_decisions": sum(1 for d in result.decisions if d.source == "risk_flatten"),
         "risk_reduce_decisions": sum(1 for d in result.decisions if d.source == "risk_reduce"),
+        "delisting_window_decisions": sum(1 for d in result.decisions if d.source == "delisting_window"),
+        "delisting_window_closes": sum(1 for f in result.fills if f.fill.client_order_id in window_order_ids),
+        "delisting_window_entries": len(window_entries),
+        "delisting_window_exits": len(window_exits),
+        "delisting_window_in_window_entries": sum(1 for w in window_entries if w.get("in_window")),
+        "delisting_window_symbols": sorted({str(w["symbol"]) for w in window_entries}),
+        "delisting_window_triggers": _trigger_counts(window_entries),
         "cancelled_at_end": len(result.cancelled_at_end),
         "structure_events": sum(1 for s in result.structure_events if s.event != "ZONE_VIOLATED"),
         "zone_violations": sum(1 for s in result.structure_events if s.event == "ZONE_VIOLATED"),
@@ -591,6 +639,30 @@ def compute_portfolio_metrics(result: PortfolioResult) -> dict[str, object]:
         "allocation": _allocation_metrics(result.allocations),
         "per_symbol": per_symbol,
     }
+
+
+def _sub_records(plans: Sequence[Mapping[str, object]], key: str) -> list[tuple[Decimal, Mapping[str, object]]]:
+    """``(equity, plan[key])`` for every plan whose ``key`` holds a record (the E-45 limit records)."""
+    out: list[tuple[Decimal, Mapping[str, object]]] = []
+    for a in plans:
+        sub = a.get(key)
+        if isinstance(sub, Mapping):
+            out.append((Decimal(str(a["equity_usd"])), sub))
+    return out
+
+
+def _length(value: object) -> int:
+    return len(value) if isinstance(value, Sequence) else 0
+
+
+def _trigger_counts(entries: Sequence[Mapping[str, object]]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for w in entries:
+        raw = w.get("triggers", ())
+        if isinstance(raw, Sequence):
+            for t in raw:
+                counts[str(t)] = counts.get(str(t), 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def _portfolio_exposure_metrics(result: PortfolioResult) -> dict[str, object]:
@@ -630,8 +702,23 @@ def _allocation_metrics(allocations: Sequence[Mapping[str, object]]) -> dict[str
         raw = a.get("skipped", ())
         if isinstance(raw, Sequence):
             skipped.extend(s for s in raw if isinstance(s, Mapping))
+    # E-45: the allocator-side limits' actions (docs/HYPOTHESIS_H3.md §7.3–§7.4) and the series E-46 reads
+    drifts = _sub_records(plans, "net_drift")
+    betas = _sub_records(plans, "beta_exposure")
+    drift_fractions = [abs(Decimal(str(d["drift_before_usd"]))) / equity for equity, d in drifts if equity > ZERO]
+    btc_fractions = [Decimal(str(b["btc_equivalent_usd"])) / equity for equity, b in betas if equity > ZERO]
     return {
         "decision_days": len(plans),
+        "hedged_book": all(bool(a.get("hedged_book", True)) for a in plans),
+        "net_drift_breaches": sum(1 for _, d in drifts if bool(d.get("breached"))),
+        "net_drift_trims": sum(_length(d.get("trims")) for _, d in drifts),
+        "net_drift_fraction_max": dec_text(max(drift_fractions)) if drift_fractions else None,
+        "beta_breaches": sum(1 for _, b in betas if bool(b.get("breached"))),
+        "beta_scale_downs": sum(1 for _, b in betas if bool(b.get("scaled"))),
+        "beta_fail_closed_names": sum(_length(b.get("fail_closed")) for _, b in betas),
+        "sum_w_beta_abs_max": dec_text(max(abs(Decimal(str(b["sum_w_beta"]))) for _, b in betas)) if betas else None,
+        "btc_equivalent_fraction_max": dec_text(max(btc_fractions)) if btc_fractions else None,
+        "skipped_delisting_window": sum(1 for s in skipped if s.get("reason") == "delisting_window"),
         "names_long_mean": mean_of("names_long"),
         "names_short_mean": mean_of("names_short"),
         "scale_mean": mean_of("scale"),
@@ -819,10 +906,14 @@ class PortfolioBacktest:
             return self._given_source
         cfg = self.spec.strategy_config
         if self._given_strategies is None and is_portfolio_strategy(cfg.strategy):
+            strategy = build_portfolio_strategy(cfg)
             weights_allocator = WeightsAllocator(
-                SizingConfig.from_params(cfg.params, cfg.source), min_notional_usd=self.spec.min_notional_usd
+                SizingConfig.from_params(cfg.params, cfg.source),
+                min_notional_usd=self.spec.min_notional_usd,
+                limits=AllocatorLimits.from_risk_limits(self.spec.risk_limits),
+                hedged_book=is_hedged_book(strategy),
             )
-            return PortfolioStrategySource(build_portfolio_strategy(cfg), weights_allocator)
+            return PortfolioStrategySource(strategy, weights_allocator)
         strategies = self._given_strategies
         if strategies is None:
             strategies = {s: build_strategy(self.spec.strategy_config, s) for s in self.data.symbols_with_bars}
@@ -845,10 +936,27 @@ class PortfolioBacktest:
             realized_vol_baseline=spec.realized_vol_baseline,
         )
         engine = RiskEngine(policy, ledger, audit, session_id=self.trial_id, git_sha=self.git_sha)
+        # E-45: the causal delisting window (§7.6) and the liquidity measure (§7.5) exist only when the risk YAML sets
+        # their keys; phase1.yaml sets neither, so an H1 run's market states and audit lines are unchanged
+        monitor: DelistingWindowMonitor | None = None
+        if policy.delisting_window_enabled:
+            assert policy.delisting_missing_settlement_intervals is not None
+            assert policy.delisting_zero_volume_bars is not None
+            monitor = DelistingWindowMonitor(
+                missing_settlement_intervals=policy.delisting_missing_settlement_intervals,
+                zero_volume_bars=policy.delisting_zero_volume_bars,
+                stale_bar_intervals=policy.stale_bar_intervals,
+                interval_ms=policy.interval_ms,
+            )
+        liquidity_rule: DailyUniverse | None = None
+        if policy.liquidity_cap_fraction is not None:
+            liquidity_rule = DailyUniverse(
+                UniverseParams.from_params(spec.strategy_config.params, spec.strategy_config.source)
+            )
         book = PortfolioState(spec.sim_config.initial_equity_usd)
         store = OmsStore(state_dir / "oms.db")
         oms = OrderManagementSystem(ledger, store)
-        sim = SimulatedExchange(spec.sim_config, book, oms)
+        sim = SimulatedExchange(spec.sim_config, book, oms, quantity_steps=spec.quantity_step)
         oms.attach_adapter(sim)
         # the Phase-1 allocator sizes PerSymbolStrategies and builds the risk engine's flatten / reduce intents
         # (reduce-only, size-independent); a portfolio strategy has no unit notional, its sizing is the weights
@@ -887,6 +995,7 @@ class PortfolioBacktest:
         prev: dict[str, Bar] = {}
         latest: dict[str, Bar] = {}
         ended: set[str] = set()
+        zero_runs: dict[str, int] = {}  # consecutive zero-quote-volume bars at the end of each symbol's stream
         mark_missing_checks = 0
         status, error = "completed", None
 
@@ -895,18 +1004,45 @@ class PortfolioBacktest:
             md = data.data[symbol]
             mark_bar = md.mark_for(bar)
             known = md.last_funding_at(now_ms)
+            measure: Decimal | None = None
+            if liquidity_rule is not None:
+                measure, _why = liquidity_rule.measure(
+                    daily_volume_histories[symbol].known_at(now_ms), day_start_ms(now_ms)
+                )
             return MarketState(
                 bar=bar,
                 now_ms=now_ms,
                 mark_price=None if mark_bar is None else mark_bar.close,
                 last_funding_rate=None if known is None else known[0],
                 last_funding_time_ms=None if known is None else known[1],
+                median_daily_quote_volume_usd=measure,
+                delisting_window=None if monitor is None else monitor.trigger(symbol),
+            )
+
+        def observe(symbol: str, close_ms: int) -> SymbolObservation:
+            md = data.data[symbol]
+            known = funding_histories[symbol].known_at(close_ms)
+            last = known.last()
+            declared: int | None = None
+            if last is not None:
+                hours = md.funding_interval_hours[known.count - 1] if md.funding_interval_hours else None
+                declared = hours * MS_PER_HOUR if hours is not None and hours > 0 else last.interval_ms
+            return SymbolObservation(
+                symbol=symbol,
+                close_ms=close_ms,
+                last_bar_close_ms=latest[symbol].close_time_ms,
+                zero_volume_run=zero_runs.get(symbol, 0),
+                last_settlement_ms=None if last is None else last.time_ms,
+                declared_interval_ms=declared,
             )
 
         try:
             for close, bars_at in data.iter_closes():
-                in_window = next(iter(bars_at.values())).open_time_ms >= spec.start_ms
-                # 1. per symbol: settlements due, fills at this bar's open, later settlements, mark + liquidation
+                first_bar = next(iter(bars_at.values()))
+                in_window = first_bar.open_time_ms >= spec.start_ms
+                marks_at_close: dict[str, tuple[Decimal, str]] = {}
+                # 1. per symbol: settlements due, fills at this bar's open, later settlements, mark; then the
+                #    cross-margin liquidation check once over the whole account (E-45)
                 for symbol, bar in bars_at.items():
                     md = data.data[symbol]
                     mark_bar = md.mark_for(bar)
@@ -925,19 +1061,24 @@ class PortfolioBacktest:
                         sim.on_bar_open(bar)
                         if later:
                             sim.on_settlements(bar, later, mark_known_at=md.mark_known_at, prev_bar=p)
-                        sim.on_bar_close(bar, mark_bar)
-                        if mark_bar is None and not book.position(symbol).is_flat:
-                            mark_missing_checks += 1
+                        sim.on_bar_close(bar, mark_bar, check_liquidation=False)
+                        if not book.position(symbol).is_flat:
+                            marks_at_close[symbol] = sim.mark_close_for(bar, mark_bar)
+                            if mark_bar is None:
+                                mark_missing_checks += 1
                     else:
-                        sim.on_bar_close(bar, mark_bar)
+                        sim.on_bar_close(bar, mark_bar, check_liquidation=False)
                     prev[symbol] = bar
                     latest[symbol] = bar
+                    zero_runs[symbol] = zero_runs.get(symbol, 0) + 1 if bar.quote_volume <= ZERO else 0
+                if in_window:
+                    sim.check_liquidation(close, marks_at_close, bar_open_time_ms=first_bar.open_time_ms)
                 # 2. the identities, once per close
                 if in_window:
                     book.assert_identity()
                     recon = oms.reconcile(sim.snapshot(), book)
                     if not recon.consistent:
-                        self._dump_state(book, engine, source)
+                        self._dump_state(book, engine, source, monitor)
                         raise StateCorruptionError("; ".join(recon.differences))
                 # 3. forced closes: a symbol's last loaded bar while the set goes on
                 for symbol, bar in bars_at.items():
@@ -982,6 +1123,49 @@ class PortfolioBacktest:
                                     close, strategy_id, book.position(symbol), price, exposure - cap
                                 ):
                                     self._decide(engine, oms, book, market_for(symbol, close), it, "risk_reduce")
+                # 4b. the causal delisting window (E-45, §7.6): entries and exits from what is known at this close,
+                #     the queued orders of an entering symbol cancelled, a position held inside the window closed
+                #     reduce-only at the next available open (re-asked while it stays open with nothing queued, e.g.
+                #     after a zero-volume fill bar rejected the close)
+                if monitor is not None:
+                    for symbol in sorted(latest):
+                        if symbol in ended:
+                            continue
+                        transition = monitor.observe(observe(symbol, close))
+                        if transition is None:
+                            continue
+                        cancelled: tuple[str, ...] = ()
+                        if transition.event == "enter":
+                            cancelled = sim.cancel_symbol_orders(
+                                symbol, close, f"delisting_window:{transition.triggers[0]}"
+                            )
+                        record = {
+                            **transition.to_dict(),
+                            "in_window": in_window,
+                            "position_quantity": dec_text(book.position(symbol).quantity),
+                            "cancelled_orders": list(cancelled),
+                        }
+                        result.delisting_windows.append(record)
+                        audit.append(
+                            {
+                                "kind": "delisting_window",
+                                "ts_ms": close,
+                                "session_id": self.trial_id,
+                                "git_sha": self.git_sha,
+                                "rule": "docs/HYPOTHESIS_H3.md §7.6: no new exposure inside the window, the position "
+                                "closed reduce-only at the next available open; the window ends when a settlement "
+                                "and a traded bar reappear",
+                                **record,
+                            }
+                        )
+                    if in_window and not flattened:
+                        for symbol in sorted(monitor.active()):
+                            pos = book.position(symbol)
+                            if pos.is_flat or sim.has_queued(symbol):
+                                continue
+                            price = book.mark_price(symbol) or latest[symbol].close
+                            for it in allocator.flatten(close, strategy_id, pos, price):
+                                self._decide(engine, oms, book, market_for(symbol, close), it, "delisting_window")
                 # 5. the decision source, then one risk decision per intent in symbol order
                 regime_at: dict[str, Regime] = {s: regimes[s].update(b) for s, b in bars_at.items()}
                 view = CloseView(
@@ -996,6 +1180,7 @@ class PortfolioBacktest:
                     ended=frozenset(ended),
                     funding=FundingAtClose(funding_histories, close),
                     daily_quote_volume=DailyVolumeAtClose(daily_volume_histories, close),
+                    delisting_window=frozenset() if monitor is None else monitor.active(),
                 )
                 decisions = source.on_close(view)
                 if in_window:
@@ -1047,7 +1232,7 @@ class PortfolioBacktest:
             result.cancelled_at_end = sim.end_of_data(last_close)
         except Exception as exc:
             status, error = "failed", f"{type(exc).__name__}: {exc}"
-            self._dump_state(book, engine, source)
+            self._dump_state(book, engine, source, monitor)
             raise
         finally:
             result.fills = list(sim.stats.fills_log)
@@ -1080,6 +1265,9 @@ class PortfolioBacktest:
                 ),
                 "symbols_ended": sorted(ended),
                 "symbols_without_bars": [s for s in spec.symbols if s not in data.data],
+                "delisting_window_entries": 0 if monitor is None else monitor.entries,
+                "delisting_window_exits": 0 if monitor is None else monitor.exits,
+                "delisting_window_open_at_end": [] if monitor is None else sorted(monitor.active()),
             }
             metrics = result.write(self.out_dir)
             audit.close()
@@ -1102,9 +1290,20 @@ class PortfolioBacktest:
         self.result.decisions.append(record)
         return decision
 
-    def _dump_state(self, book: PortfolioState, engine: RiskEngine, source: DecisionSource) -> None:
+    def _dump_state(
+        self,
+        book: PortfolioState,
+        engine: RiskEngine,
+        source: DecisionSource,
+        monitor: DelistingWindowMonitor | None = None,
+    ) -> None:
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        dump = {"book": book.state_dict(), "risk": engine.state_dict(), "strategy": source.state_dict()}
+        dump = {
+            "book": book.state_dict(),
+            "risk": engine.state_dict(),
+            "strategy": source.state_dict(),
+            "delisting_window": None if monitor is None else monitor.state_dict(),
+        }
         (self.out_dir / "state_dump.json").write_text(json.dumps(dump, sort_keys=True, indent=2, default=str))
 
 

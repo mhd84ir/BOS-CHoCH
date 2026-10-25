@@ -46,6 +46,7 @@ REASON_NO_BAR_ON_RANKING_DAY: Final[str] = "no_observation_on_d_minus_1"
 REASON_HISTORY: Final[str] = "history_below_minimum"
 REASON_WINDOW_OBS: Final[str] = "window_observations_below_minimum"
 REASON_ZERO_MEASURE: Final[str] = "measure_not_positive"
+REASON_DELISTING_WINDOW: Final[str] = "delisting_window"
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,11 +154,17 @@ class DailyUniverse:
         volumes: Mapping[str, DailyVolumeKnown],
         *,
         excluded: Iterable[str] = (),
+        in_delisting_window: Iterable[str] = (),
     ) -> UniverseSelection:
-        """The universe of day ``day_start_ms`` from the causal daily series of every symbol of the set."""
+        """The universe of day ``day_start_ms`` from the causal daily series of every symbol of the set.
+
+        ``excluded`` are the ended symbols (a forced close happened); ``in_delisting_window`` the symbols the
+        harness holds in the E-45 delisting window (docs/HYPOTHESIS_H3.md §7.6: the name leaves its leg).
+        """
         if day_start_ms % MS_PER_DAY:
             raise ValueError(f"{day_start_ms} is not a UTC day start")
         ended = frozenset(excluded)
+        window = frozenset(in_delisting_window)
         measures: dict[str, Decimal] = {}
         why: dict[str, str] = {}
         for symbol in sorted(volumes):
@@ -166,6 +173,9 @@ class DailyUniverse:
                 continue
             if symbol in ended:
                 why[symbol] = REASON_ENDED
+                continue
+            if symbol in window:
+                why[symbol] = REASON_DELISTING_WINDOW
                 continue
             known = volumes[symbol]
             if known.until_ms < day_start_ms - 1:
@@ -180,6 +190,7 @@ class DailyUniverse:
 
 
 __all__ = [
+    "REASON_DELISTING_WINDOW",
     "REASON_ENDED",
     "REASON_HISTORY",
     "REASON_NOT_PERPETUAL",

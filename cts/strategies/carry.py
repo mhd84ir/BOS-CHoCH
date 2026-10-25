@@ -171,6 +171,10 @@ class PortfolioStrategyBase(ABC):
     strategy: ClassVar[str]
     variants: ClassVar[tuple[str, ...]] = ("default",)
     uses_universe: ClassVar[bool] = True
+    #: E-45 (docs/HYPOTHESIS_H3.md §5, §7.3–§7.4): a hedged book is subject to the net-drift cap and the
+    #: correlated-exposure factor; a passive long baseline declares ``False`` (its market exposure is its definition).
+    #: The default is the fail-closed one: a strategy that says nothing is treated as hedged and the limits apply.
+    hedged_book: ClassVar[bool] = True
 
     def __init__(self, variant: str, params: Mapping[str, object] | None = None, *, source: str = "<memory>") -> None:
         if variant not in self.variants:
@@ -237,7 +241,9 @@ class PortfolioStrategyBase(ABC):
 
     def _select_universe(self, view: CloseView) -> UniverseSelection:
         assert self.universe is not None
-        return self.universe.select(view.day_start_ms, view.daily_quote_volume, excluded=view.ended)
+        return self.universe.select(
+            view.day_start_ms, view.daily_quote_volume, excluded=view.ended, in_delisting_window=view.delisting_window
+        )
 
     # ---- checkpointing ------------------------------------------------------------------
 
@@ -369,6 +375,7 @@ class MarketEqualWeightStrategy(PortfolioStrategyBase):
     """``market_ew``: long every name of the day's universe with equal weight (gross one), rebalanced daily."""
 
     strategy = "market_ew"
+    hedged_book = False  # §5: a passive long baseline; its target net is its gross
 
     def _decide(self, view: CloseView) -> dict[str, Decimal]:
         universe = self._select_universe(view)
@@ -426,6 +433,7 @@ class SingleSymbolPortfolioStrategy(PortfolioStrategyBase):
 
     inner_class: ClassVar[type[BaseStrategy]]
     uses_universe = False
+    hedged_book = False  # §5: the single-symbol baselines (btc_buy_hold, flat) are passive
 
     def __init__(self, variant: str, params: Mapping[str, object] | None = None, *, source: str = "<memory>") -> None:
         super().__init__(variant, params, source=source)

@@ -33,6 +33,19 @@ backtest has no operator, and every resume's audit line says so. With
 ``drawdown_stop_pct`` set, a drawdown of that size from the **all-time peak**
 (never reset) flattens and puts the engine in ``STOPPED``, from which there is no
 resume in a backtest. Reduce-only exits pass in every state.
+
+Phase-2 envelope (docs/HYPOTHESIS_H3.md §7, task E-45; docs/RISK_POLICY.md §8). Three
+of its limits are the engine's, each inert while its key is unset (``phase1.yaml``):
+the per-asset cap as a fraction of current equity (§7.2: ``position_cap_usd`` is
+``min(max_position_notional_usd, fraction × equity)``), the liquidity cap per order
+(§7.5: an opening intent above ``fraction × the symbol's trailing median daily quote
+volume``, handed in through :attr:`MarketState.median_daily_quote_volume_usd`, is
+reduced, ``reduced:liquidity_cap``; an unknown measure rejects, fail closed) and the
+delisting window (§7.6: :attr:`MarketState.delisting_window` names the trigger while
+the harness's monitor holds the symbol in the window; opening intents are rejected
+``delisting_window:<trigger>``, reduce-only exits pass). The net-drift cap and the
+correlated-exposure factor (§7.3–§7.4) live in the weights allocator, which holds the
+targets they are measured against.
 """
 
 from __future__ import annotations
@@ -81,10 +94,18 @@ class MarketState:
     mark_price: Decimal | None = None
     last_funding_rate: Decimal | None = None
     last_funding_time_ms: int | None = None
+    #: §7.5 (E-45): the symbol's trailing-30-day median daily quote volume as of d − 1 (the universe measure),
+    #: ``None`` when the harness has none or the liquidity cap is not in force
+    median_daily_quote_volume_usd: Decimal | None = None
+    #: §7.6 (E-45): the trigger that holds the symbol in the delisting window (``missing_settlement``,
+    #: ``zero_volume`` or ``stale_bar``), ``None`` outside the window or when the window is not in force
+    delisting_window: str | None = None
 
     def __post_init__(self) -> None:
         if self.now_ms < self.bar.close_time_ms:
             raise ValueError("now_ms cannot precede the close of the decision bar")
+        if self.median_daily_quote_volume_usd is not None and self.median_daily_quote_volume_usd < ZERO:
+            raise ValueError("median_daily_quote_volume_usd cannot be negative")
 
 
 @dataclass(frozen=True, slots=True)
@@ -221,8 +242,10 @@ class RiskEngine:
         hist = self._rv_history.get(symbol)
         return hist is not None and len(hist) >= self.policy.vol_baseline_window_bars
 
-    def position_cap_usd(self, symbol: str) -> Decimal:
-        cap = self.policy.max_position_notional_usd
+    def position_cap_usd(self, symbol: str, equity_usd: Decimal | None = None) -> Decimal:
+        """The per-asset cap in force for ``symbol``: the policy's cap (§7.2 fraction of ``equity_usd`` when set),
+        halved while the symbol's abnormal-volatility limit is active."""
+        cap = self.policy.position_cap_usd(equity_usd)
         return cap / TWO if self._vol_active.get(symbol, False) else cap
 
     # ---- per-bar state update ---------------------------------------------------------
@@ -332,7 +355,7 @@ class RiskEngine:
         for bar in bars:
             self._update_volatility(bar)
             if self._vol_active.get(bar.symbol, False):
-                caps[bar.symbol] = self.position_cap_usd(bar.symbol)
+                caps[bar.symbol] = self.position_cap_usd(bar.symbol, equity)
                 reasons.append(f"abnormal_volatility:{self._vol_multiple.get(bar.symbol) or 0:.3f}")
 
         self._last_equity = equity
@@ -485,20 +508,34 @@ class RiskEngine:
             return _rejected(intent, ("below_min_order_notional",))
         if intent.notional_usd > p.max_order_notional_usd:
             return _rejected(intent, ("above_max_order_notional",))
+        if market.delisting_window is not None:  # §7.6: no opening or increasing intent inside the window
+            return _rejected(intent, (f"delisting_window:{market.delisting_window}",))
 
         approved = intent.notional_usd
+        liquidity_fraction = p.liquidity_cap_fraction
+        if liquidity_fraction is not None:  # §7.5: an order may not be a visible share of a day's trading
+            measure = market.median_daily_quote_volume_usd
+            if measure is None:
+                return _rejected(intent, ("liquidity_measure_unknown",))
+            liquidity_cap = liquidity_fraction * measure
+            if liquidity_cap <= ZERO:
+                return _rejected(intent, ("liquidity_cap_zero",))
+            if approved > liquidity_cap:
+                approved = liquidity_cap
+                reasons.append("reduced:liquidity_cap")
+
+        equity = book.equity_usd
         same_direction = (intent.side == "buy" and position.quantity > ZERO) or (
             intent.side == "sell" and position.quantity < ZERO
         )
         current_same = abs(position.quantity) * price if same_direction else ZERO
-        headroom = self.position_cap_usd(intent.symbol) - current_same
+        headroom = self.position_cap_usd(intent.symbol, equity) - current_same
         if headroom <= ZERO:
             return _rejected(intent, ("position_limit",))
         if approved > headroom:
             approved = headroom
             reasons.append("reduced:position_limit")
 
-        equity = book.equity_usd
         if equity <= ZERO:
             return _rejected(intent, ("non_positive_equity",))
         leverage_headroom = p.max_leverage * equity - book.gross_notional_usd()
@@ -562,7 +599,7 @@ class RiskEngine:
             "vol_multiple": self._vol_multiple.get(symbol),
             "vol_limit_active": self._vol_active.get(symbol, False),
             "vol_limit_warm": self.vol_limit_warm(symbol),
-            "position_cap_usd": str(self.position_cap_usd(symbol)),
+            "position_cap_usd": str(self.position_cap_usd(symbol, equity)),
         }
 
     def _set_snapshot(self, book: PortfolioView, symbols: Sequence[str]) -> dict[str, object]:
@@ -591,7 +628,7 @@ class RiskEngine:
                     "vol_multiple": self._vol_multiple.get(s),
                     "vol_limit_active": self._vol_active.get(s, False),
                     "vol_limit_warm": self.vol_limit_warm(s),
-                    "position_cap_usd": str(self.position_cap_usd(s)),
+                    "position_cap_usd": str(self.position_cap_usd(s, equity)),
                 }
                 for s in symbols
             },
@@ -639,6 +676,10 @@ class RiskEngine:
                     "quality_flag": market.bar.quality_flag,
                     "mark_price": None if market.mark_price is None else str(market.mark_price),
                     "last_funding_rate": None if market.last_funding_rate is None else str(market.last_funding_rate),
+                    "median_daily_quote_volume_usd": None
+                    if market.median_daily_quote_volume_usd is None
+                    else str(market.median_daily_quote_volume_usd),
+                    "delisting_window": market.delisting_window,
                 },
                 "state": state,
             }

@@ -25,6 +25,17 @@ Per decision bar *t* (close) the harness drives the venue in this order on bar *
    next orders) and runs the liquidation check against the mark close (same fallback):
    equity at the mark at or below the maintenance margin liquidates every position at
    the mark with a penalty fee; equity at or below zero is :class:`BankruptError`.
+   For a symbol set (E-45) the harness marks every symbol first
+   (``on_bar_close(..., check_liquidation=False)``) and then runs
+   :meth:`SimulatedExchange.check_liquidation` **once per close on the whole cross-margined
+   account**: the maintenance margin is the sum over every open position at its mark (the
+   mark close of the symbols that closed, the latest known mark of the others) and is
+   compared with the account's equity at those marks; a breach liquidates every position.
+   With one position the two checks coincide to the digit (the single-symbol goldens).
+
+Quantities are rounded down to the symbol's exchange step size (``LOT_SIZE.stepSize``,
+E-45) when the harness hands one in (``quantity_steps``), else to the execution config's
+``quantity_step``.
 
 Fill-within-range invariant (plan G.2): the fill price must lie within the fill bar's
 ``[low, high]`` or :class:`SimulationError` is raised. On BTCUSDT 1h validation data the
@@ -221,7 +232,20 @@ class FundingEvent:
 
 
 @dataclass(frozen=True, slots=True)
+class LiquidationLeg:
+    """One position's inputs to a liquidation check (E-45: the cross-margin check keeps every symbol's)."""
+
+    symbol: str
+    mark_price: Decimal
+    price_source: str
+    quantity: Decimal
+    maintenance_margin_usd: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class LiquidationEvent:
+    """``mark_price`` / ``price_source`` are the first leg's (symbol order); ``maintenance_margin_usd`` is the sum."""
+
     ts_ms: int
     mark_price: Decimal
     price_source: str
@@ -229,6 +253,7 @@ class LiquidationEvent:
     maintenance_margin_usd: Decimal
     fills: tuple[Fill, ...]
     equity_after_usd: Decimal
+    legs: tuple[LiquidationLeg, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -279,15 +304,30 @@ class SimStats:
 class SimulatedExchange:
     """``ExecutionAdapter`` for backtests; owns the order queue and its own position ledger for reconciliation."""
 
-    def __init__(self, config: SimConfig, book: PortfolioState, oms: OrderManagementSystem) -> None:
+    def __init__(
+        self,
+        config: SimConfig,
+        book: PortfolioState,
+        oms: OrderManagementSystem,
+        *,
+        quantity_steps: Mapping[str, Decimal] | None = None,
+    ) -> None:
         self.config = config
         self.book = book
         self.oms = oms
+        self.quantity_steps: dict[str, Decimal] = dict(quantity_steps or {})
+        for symbol, step in self.quantity_steps.items():
+            if not isinstance(step, Decimal) or not step.is_finite() or step <= ZERO:
+                raise SimulationError(f"quantity step of {symbol} must be a positive Decimal, got {step!r}")
         self._queue: deque[_Queued] = deque()
         self._positions: dict[str, Decimal] = {}
         self._last_close: dict[str, Decimal] = {}
         self._last_ts: int = 0
         self.stats = SimStats()
+
+    def quantity_step_for(self, symbol: str) -> Decimal:
+        """The symbol's exchange step size when known (E-45), else the execution config's ``quantity_step``."""
+        return self.quantity_steps.get(symbol, self.config.quantity_step)
 
     # ---- ExecutionAdapter ----------------------------------------------------------------
 
@@ -349,7 +389,7 @@ class SimulatedExchange:
 
             requested = order.notional_usd
             allowed = min(requested, cap)
-            quantity = (allowed / price).quantize(self.config.quantity_step, rounding=ROUND_DOWN)
+            quantity = (allowed / price).quantize(self.quantity_step_for(intent.symbol), rounding=ROUND_DOWN)
             if intent.reduce_only:
                 quantity = self._reduce_only_quantity(intent.symbol, order, item.decision_close, quantity, price)
             if quantity <= ZERO:
@@ -428,7 +468,7 @@ class SimulatedExchange:
             requested = order.notional_usd / decision_close
             if requested >= held * (ONE - REDUCE_ONLY_TOLERANCE):
                 return held
-            return min(requested.quantize(self.config.quantity_step, rounding=ROUND_DOWN), held)
+            return min(requested.quantize(self.quantity_step_for(symbol), rounding=ROUND_DOWN), held)
         return min(quantity, held)
 
     def _book_fill(self, fill: Fill) -> None:
@@ -497,57 +537,118 @@ class SimulatedExchange:
 
     # ---- bar close: mark, liquidation --------------------------------------------------
 
-    def on_bar_close(self, bar: Bar, mark_bar: Bar | None) -> LiquidationEvent | None:
+    def on_bar_close(
+        self, bar: Bar, mark_bar: Bar | None, *, check_liquidation: bool = True
+    ) -> LiquidationEvent | None:
+        """Record the close, mark the book and (by default) run the per-symbol liquidation check at the mark close.
+
+        The symbol-set harness passes ``check_liquidation=False`` and runs :meth:`check_liquidation` once per close
+        for the whole account after every symbol of the close is marked (E-45).
+        """
         self._last_close[bar.symbol] = bar.close
         self._last_ts = max(self._last_ts, bar.close_time_ms)
         self.book.mark(bar.symbol, bar.close, bar.close_time_ms)
+        if not check_liquidation:
+            return None
         quantity = self._positions.get(bar.symbol, ZERO)
         if quantity == ZERO:
             return None
         mark, source, _flag = self._mark_at_close(bar, mark_bar)
-        position = self.book.position(bar.symbol)
-        equity_at_mark = self.book.cash_usd + quantity * (mark - position.entry_price)
-        other_unrealized = self.book.unrealized_pnl_usd - position.unrealized_pnl_usd
-        equity_at_mark += other_unrealized
-        maintenance = self.config.maintenance_margin_rate * abs(quantity) * mark
-        if equity_at_mark > maintenance:
+        return self.check_liquidation(
+            bar.close_time_ms, {bar.symbol: (mark, source)}, bar_open_time_ms=bar.open_time_ms, only=bar.symbol
+        )
+
+    def mark_close_for(self, bar: Bar, mark_bar: Bar | None) -> tuple[Decimal, str]:
+        """``(mark, source)`` of a symbol that closed, for :meth:`check_liquidation` (counts a missing mark once)."""
+        mark, source, _flag = self._mark_at_close(bar, mark_bar)
+        return mark, source
+
+    def check_liquidation(
+        self,
+        ts_ms: int,
+        marks: Mapping[str, tuple[Decimal, str]],
+        *,
+        bar_open_time_ms: int,
+        only: str | None = None,
+    ) -> LiquidationEvent | None:
+        """The cross-margin liquidation check of a USDT account (E-45; plan G.1 rule 3 for one position).
+
+        Every open position (or only ``only``'s, the single-symbol rule) is valued at its mark — ``marks`` for the
+        symbols that closed at ``ts_ms``, the book's latest mark for the others — and the maintenance margin is the
+        sum of ``maintenance_margin_rate × |quantity| × mark`` over them. When the account's equity at those marks is
+        at or below that sum, every one of them is liquidated at its mark with the penalty fee, one fill per symbol
+        in symbol order. With a single position this is exactly the per-symbol rule.
+        """
+        symbols = sorted(s for s, q in self._positions.items() if q != ZERO and (only is None or s == only))
+        if not symbols:
+            return None
+        legs: list[LiquidationLeg] = []
+        # equity at the marks = cash + Σ qᵢ (markᵢ − entryᵢ) over the checked positions + the book's unrealized PnL of
+        # the others (the single-symbol rule's "other positions at the book's marks"; zero when every position is
+        # checked) — the same operations in the same order as the Phase-1 check, so one position is byte-identical
+        equity_at_marks = self.book.cash_usd
+        checked_unrealized = ZERO
+        maintenance = ZERO
+        for symbol in symbols:
+            quantity = self._positions[symbol]
+            position = self.book.position(symbol)
+            if symbol in marks:
+                mark, source = marks[symbol]
+            else:
+                latest = self.book.mark_price(symbol)
+                if latest is None or latest <= ZERO:
+                    raise SimulationError(f"{symbol}: an open position without a mark cannot be checked")
+                mark, source = latest, "latest_close"
+            equity_at_marks += quantity * (mark - position.entry_price)
+            checked_unrealized += position.unrealized_pnl_usd
+            leg_maintenance = self.config.maintenance_margin_rate * abs(quantity) * mark
+            maintenance += leg_maintenance
+            legs.append(LiquidationLeg(symbol, mark, source, quantity, leg_maintenance))
+        equity_at_marks += self.book.unrealized_pnl_usd - checked_unrealized
+        if equity_at_marks > maintenance:
             return None
         fills: list[Fill] = []
-        side = "sell" if quantity > ZERO else "buy"
-        notional = abs(quantity) * mark
-        fill = Fill(
-            client_order_id=f"liq-{bar.close_time_ms}-{bar.symbol}",
-            fill_time_ms=bar.close_time_ms,
-            symbol=bar.symbol,
-            side=side,
-            price=mark,
-            quantity=abs(quantity),
-            fee_usd=quantize_money(notional * self.config.liquidation_fee_rate),
-            is_maker=False,
-            is_liquidation=True,
-        )
-        self._book_fill(fill)
-        fills.append(fill)
+        for leg in legs:
+            quantity = leg.quantity
+            notional = abs(quantity) * leg.mark_price
+            fill = Fill(
+                client_order_id=f"liq-{ts_ms}-{leg.symbol}",
+                fill_time_ms=ts_ms,
+                symbol=leg.symbol,
+                side="sell" if quantity > ZERO else "buy",
+                price=leg.mark_price,
+                quantity=abs(quantity),
+                fee_usd=quantize_money(notional * self.config.liquidation_fee_rate),
+                is_maker=False,
+                is_liquidation=True,
+            )
+            self._book_fill(fill)
+            fills.append(fill)
+            self.stats.fills += 1
+            self.stats.fills_log.append(
+                FillEvent(fill, ts_ms, bar_open_time_ms, notional, notional, False, True, "liquidation")
+            )
         self.stats.liquidations += 1
-        self.stats.fills += 1
-        self.stats.fills_log.append(
-            FillEvent(fill, bar.close_time_ms, bar.open_time_ms, notional, notional, False, True, "liquidation")
-        )
         event = LiquidationEvent(
-            ts_ms=bar.close_time_ms,
-            mark_price=mark,
-            price_source=source,
-            equity_before_usd=equity_at_mark,
+            ts_ms=ts_ms,
+            mark_price=legs[0].mark_price,
+            price_source=legs[0].price_source,
+            equity_before_usd=equity_at_marks,
             maintenance_margin_usd=maintenance,
             fills=tuple(fills),
             equity_after_usd=self.book.equity_usd,
+            legs=tuple(legs),
         )
         self.stats.liquidation_log.append(event)
         if self.book.equity_usd <= ZERO:
-            raise BankruptError(f"account bankrupt at {bar.close_time_ms}: equity {self.book.equity_usd}")
+            raise BankruptError(f"account bankrupt at {ts_ms}: equity {self.book.equity_usd}")
         return event
 
     # ---- a symbol's data ends (E-43) -----------------------------------------------------
+
+    def has_queued(self, symbol: str) -> bool:
+        """True while an order of ``symbol`` waits for its next bar (E-45: the delisting window asks once)."""
+        return any(q.order.intent.symbol == symbol for q in self._queue)
 
     def cancel_symbol_orders(self, symbol: str, ts_ms: int, reason: str) -> tuple[str, ...]:
         """Cancel every queued order of ``symbol`` (there is no later bar of it to fill them)."""
@@ -667,6 +768,7 @@ __all__ = [
     "ForcedCloseEvent",
     "FundingEvent",
     "LiquidationEvent",
+    "LiquidationLeg",
     "MarkLookup",
     "RejectedExcess",
     "SimConfig",

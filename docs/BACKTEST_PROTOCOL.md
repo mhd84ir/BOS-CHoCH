@@ -311,15 +311,31 @@ One loop over the **union of the bar close times** of the set, aligned on `close
    older than one interval after the last mark bar falls back to the last kline close flagged
    `mark_missing`); then the fills of that symbol's orders decided at earlier closes, at this bar's
    open, within its range and its own participation cap; then settlements later inside the bar;
-   then the book is marked at the kline close and the liquidation check runs for that symbol at its
-   mark close against the account's equity (the maintenance margin of that symbol's position only,
-   as in §2; cross-margin aggregation is E-45).
+   then the book is marked at the kline close. Once every symbol of the close is marked, the
+   **cross-margin liquidation check** runs once for the whole account (E-45,
+   `SimulatedExchange.check_liquidation`): the maintenance margin is the sum over every open position
+   at its mark — the mark close of the symbols that closed at *t*, the latest known mark of the others
+   — and is compared with the account's equity at those marks; a breach liquidates every position at
+   its mark with the penalty fee, one fill per symbol, and the event keeps every symbol's inputs
+   (`legs` in `liquidations.jsonl`). With one position this is the per-symbol rule of §2 to the digit
+   (the single-symbol harness still runs that rule inside `on_bar_close`; the goldens of
+   `tests/test_portfolio_harness.py::TestGoldenSingleSymbol` pin the equality).
 2. The PnL identity across symbols and the venue/book reconciliation are asserted once.
 3. **Forced closes** (§9.3).
 4. The risk engine's per-close update **once** on the portfolio equity (`RiskEngine.on_close`:
    UTC-day roll, reference and all-time peaks, daily-loss and drawdown checks, then the realized-
    volatility state of every symbol that closed; a halved cap per symbol whose limit is active), then
    its flatten (every open position, each through its own symbol's market state) or reduce intents.
+   Then, when the risk YAML sets the delisting-window keys (E-45, `docs/HYPOTHESIS_H3.md` §7.6,
+   `docs/RISK_POLICY.md` §8), the **causal delisting window** of every symbol seen so far is updated
+   from what is known at *t* — its last settlement older than `delisting_missing_settlement_intervals`
+   × its declared funding interval, its last `delisting_zero_volume_bars` bars all without quote
+   volume, or its last bar older than `stale_bar_intervals` intervals — every entry and exit is
+   recorded with its trigger (`delisting_windows.jsonl`, an audit line), an entering symbol's queued
+   orders are cancelled, and a position held inside the window is closed by a reduce-only market
+   intent at the next available open at the normal slippage (source `delisting_window`; asked again
+   while it stays open with nothing queued, e.g. after a zero-volume fill bar rejected the fill). The
+   window ends when none of the three triggers holds (a settlement and a traded bar reappeared).
 5. The decision source sees the `CloseView` (the bars that closed, each symbol's structure signal and
    regime label, every position, the equity, the latest bar of every symbol, the ended symbols) and
    answers per symbol; one risk decision per intent in sorted symbol order (the per-symbol limits,
@@ -359,9 +375,12 @@ exchange settles the positions of a contract it delists, the delisting is announ
 the doubled slippage stands for the thin last session. `tests/test_portfolio_harness.py::TestForcedClose`
 pins the price, the fee, the cancellation, the audit line and the absence of later decisions.
 
-Not covered here: a delist-and-relist gap (`BNXUSDT`, `ICPUSDT`, `TLMUSDT`, DATA_NOTES §8) is a gap
-whose bars resume, so a position is carried through it under the rule above; the delisting window
-of E-45 is where that becomes a rule.
+A delist-and-relist gap (`BNXUSDT`, `ICPUSDT`, `TLMUSDT`, DATA_NOTES §8) is a gap whose bars resume,
+so the rule above never fires for it. Under the E-45 delisting window (§9.2 step 4; only when the risk
+YAML sets its keys, as `config/risk/h3.yaml` does) the position is closed by a reduce-only intent
+queued two intervals into the gap and filled at the first open after it; without the keys (H1,
+`h3_dev.yaml`) a per-symbol source carries the position through the gap as before, and a portfolio
+strategy closes the name at its next daily decision because the universe rule has excluded it (E-44).
 
 ### 9.4 Trial record and artifacts
 
@@ -392,9 +411,9 @@ bars after an instant changes nothing before it (`TestDeterminismAndLookAhead`).
 * **E-44** — `PortfolioStrategy` implementations, the weight allocator (reduce-only first),
   volatility targeting, the rank buffer, minimum-notional handling, the causal daily universe from
   `cts.data.universe_screen.causal_daily_top`.
-* **E-45** — per-asset, gross and net notional limits, the correlated-exposure factor, the liquidity
-  cap, the delisting window (including relist gaps), cross-margin maintenance aggregation in the
-  liquidation check, the halt-with-resume semantics on the portfolio.
+* **E-45** — done (2026-10-25): the Phase-2 limits of `docs/HYPOTHESIS_H3.md` §7 (§10.7 below;
+  `docs/RISK_POLICY.md` §8), the cross-margin check of §9.2 step 1, the delisting window of §9.2
+  step 4 and §9.3, the exchange step sizes (`--exchange-step-sizes`).
 * **E-46** — portfolio turnover, per-leg and per-symbol attribution in the analytics, funding
   received versus paid, the rename history of the registry.
 
@@ -612,9 +631,56 @@ run: E-45, E-46 and the freeze checklist of §13.
 
 ### 10.7 Deferred
 
-* **E-45** — the Phase-2 limits (per-asset, gross/net, correlated exposure, liquidity cap,
-  delisting window), calibrated on the burn-in, replacing `h3_dev.yaml`; cross-margin maintenance
-  aggregation; the halt-with-resume semantics on the portfolio.
+* **E-45 — done (2026-10-25).** The Phase-2 limits of `docs/HYPOTHESIS_H3.md` §7.2–§7.6 as eight
+  optional keys of the risk YAML (`cts/config/loader.py` `PHASE2_RISK_LIMIT_KEYS`; every one explicit in
+  `config/risk/h3.yaml`, which equals the document's §8.1 `h3.envelope`; none in `phase1.yaml`, whose
+  hash and behaviour are unchanged), the halt with resume and the stop verified on the portfolio loop,
+  the cross-margin liquidation check (§9.2 step 1) and the exchange step sizes. Where each limit is
+  applied and what it records: `docs/RISK_POLICY.md` §8. The interpretations E-45 fixed where §7 left
+  room, for the freeze (E-48) to confirm or amend — none bends a pre-registered value:
+  1. *§7.2 per-asset cap:* the cap in force is `min(max_position_notional_usd, per_asset_fraction_of_equity ×
+     current equity)` (the fixed USD value stays a ceiling at any scale; the fraction binds when equity
+     falls), halved as before while the symbol's abnormal-volatility limit is active.
+  2. *§7.3 "actual net, after the intents are planned":* the **post-exit net** — the net the book
+     carries once the plan's reduce-only intents have filled and before any opening intent, which the
+     risk engine may refuse (fail closed) — measured against the target net `Σ targets`. The trim
+     replaces, on the heavier leg, the plan's intents for its smallest post-exit positions by full
+     reduce-only closes (smallest first) until the bound holds; a position whose full close would
+     overshoot past the bound on the other side (post-exit exposure > |drift| + cap) is cut by exactly
+     the excess |drift| − cap instead (floored at the symbol's exchange minimum so that no dust order is
+     asked; the remainder stays above 2 × cap), which restores the bound and ends the trim — a trim is
+     applied only while it reduces |drift|, so the loop never cascades through the leg and never leaves
+     the book one-sided (the orchestrator's verification found the cascade; fixed before the PR, with no
+     effect on the pre-flight artifacts since both runs recorded 0 breaches); a planned increase of a
+     trimmed name is dropped; nothing is opened. Exemption: the strategy's `hedged_book` declaration (`False` for
+     `market_ew`, `market_vol_targeted`, `btc_buy_hold`, `flat`; a strategy that declares nothing is
+     hedged), never a name list; the record still carries the measurement for an exempt strategy.
+  3. *§7.4 betas:* a return pair exists only when the symbol and `BTCUSDT` both closed at two
+     consecutive decisions (no pair spans a gap); `β = 1` below `beta_min_pairs` pairs **and** when the
+     reference did not move over the window; the gross the rule bounds and scales is the **σ-targeted
+     gross target of §3** (equity × gross fraction × the volatility factor, i.e. the exposure the book
+     actually carries after the volatility sizing, not equity × gross fraction), and the scale-down is
+     `gross = cap / |Σ wβ|` of that gross with the weights unchanged. With no pairs at all every β is 1, so a dollar-neutral book's `Σ wβ` is 0 and the limit
+     cannot bind — the fail-closed value protects a one-sided book, not a hedged one (stated, not
+     changed). The per-decision `Σ wβ`, the betas, the pair counts and the fail-closed names are in
+     `allocations.jsonl` for every strategy (E-46 reads them).
+  4. *§7.5 liquidity cap:* applied by the risk engine to opening or increasing intents only (reduce-only
+     exits bypass every limit, `docs/RISK_POLICY.md` §4); the measure is the universe measure of §1.1 as
+     of `d − 1` computed by the harness with the strategy's `params.universe` (defaults for a strategy
+     without one); an intent with **no measure** (history below the minimum, no observation on `d − 1`)
+     is refused `liquidity_measure_unknown` (fail closed), one above the cap is reduced
+     `reduced:liquidity_cap`.
+  5. *§7.6 window:* trigger (a) needs a known settlement (a new listing without one is not in the
+     window; the universe rule excludes it anyway) and uses the interval the data declares for the last
+     settlement (the observed-capped one when the data declares none); the window is evaluated at
+     every close of the set from the warm-up on; a held position's close is asked again at each close
+     while it stays open with nothing queued (a zero-volume fill bar rejects a fill); the window exits
+     when all three triggers clear. The forced close of §9.3 stays the rule at the last traded bar.
+  6. *Step sizes* are **opt-in** (`--exchange-step-sizes`), not the default: the universe file gives
+     `LOT_SIZE.stepSize` 1 for 132 of the 237 union symbols, so rounding changes nearly every fill
+     quantity, and the reference runs could not otherwise reproduce E-47's final equity to the digit.
+     The freeze decides whether decision-window H3 runs pass the flag (recommended: yes, recorded in
+     §8.1) — a decision for `docs/decisions/h3_freeze.md`, not a value of §7.
 * **E-46** — per-leg attribution and turnover in the analytics beyond the metrics above, funding
   received versus paid per symbol, the rename history, stable data hashes across re-ingestion.
 * **E-47** — done as a draft (10.6, `docs/HYPOTHESIS_H3.md`); the freeze (E-48: the user's written decisions,

@@ -21,6 +21,12 @@ as :attr:`RiskPolicy.drawdown_halt_cooldown_ms` and
 :attr:`RiskPolicy.drawdown_stop_fraction`; when the YAML leaves them out
 (``config/risk/phase1.yaml``, family H1) both are ``None`` and the engine
 behaves exactly as before.
+
+Phase-2 envelope (docs/HYPOTHESIS_H3.md §7, task E-45; docs/RISK_POLICY.md §8): the
+optional keys of :data:`~cts.config.loader.PHASE2_RISK_LIMIT_KEYS` are exposed as
+fractions and counts below; every one is ``None`` for ``phase1.yaml``, and a limit
+whose key is ``None`` does not exist (the engine, the allocator and the harness
+skip it entirely, so H1 behaviour is byte-identical).
 """
 
 from __future__ import annotations
@@ -30,7 +36,13 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Final
 
-from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, RiskLimits, config_hash, load_risk_limits
+from cts.config.loader import (
+    OPTIONAL_RISK_LIMIT_KEYS,
+    PHASE2_RISK_LIMIT_KEYS,
+    RiskLimits,
+    config_hash,
+    load_risk_limits,
+)
 from cts.core.time import MS_PER_HOUR, interval_to_ms
 from cts.data.symbol_registry import DEFAULT_REGISTRY_PATH, SymbolRegistry
 
@@ -59,7 +71,7 @@ class RiskPolicy:
 
     def __post_init__(self) -> None:
         for name in RiskLimits.__slots__:
-            if name in ("config_hash", "source") or name in OPTIONAL_RISK_LIMIT_KEYS:
+            if name in ("config_hash", "source") or name in OPTIONAL_RISK_LIMIT_KEYS or name in PHASE2_RISK_LIMIT_KEYS:
                 continue
             if getattr(self.limits, name) is None:
                 raise PolicyError(f"risk limit {name!r} is undefined; the engine refuses to operate")
@@ -150,6 +162,61 @@ class RiskPolicy:
     def stale_after_ms(self) -> int:
         return self.stale_bar_intervals * self.interval_ms
 
+    # ---- Phase-2 envelope (docs/HYPOTHESIS_H3.md §7; every value ``None`` for phase1.yaml) ------------
+
+    @property
+    def per_asset_fraction_of_equity(self) -> Decimal | None:
+        """§7.2: the position cap is ``min(max_position_notional_usd, fraction × current equity)`` when set."""
+        return self.limits.per_asset_fraction_of_equity
+
+    @property
+    def net_drift_fraction_max(self) -> Decimal | None:
+        """§7.3: |net after the plan's exits − target net| ≤ fraction × equity (allocator; hedged books only)."""
+        return self.limits.net_drift_fraction_of_equity_max
+
+    @property
+    def btc_equivalent_fraction_max(self) -> Decimal | None:
+        """§7.4: |Σ wᵢ βᵢ| × gross ≤ fraction × equity (allocator scales the gross down; hedged books only)."""
+        return self.limits.btc_equivalent_exposure_fraction_max
+
+    @property
+    def beta_lookback_decisions(self) -> int | None:
+        return self.limits.beta_lookback_decisions
+
+    @property
+    def beta_min_pairs(self) -> int | None:
+        return self.limits.beta_min_pairs
+
+    @property
+    def liquidity_cap_fraction(self) -> Decimal | None:
+        """§7.5: an opening order ≤ fraction × the symbol's trailing-30-day median daily quote volume (engine)."""
+        return self.limits.liquidity_cap_fraction_of_median_daily_volume
+
+    @property
+    def delisting_missing_settlement_intervals(self) -> int | None:
+        return self.limits.delisting_missing_settlement_intervals
+
+    @property
+    def delisting_zero_volume_bars(self) -> int | None:
+        return self.limits.delisting_zero_volume_bars
+
+    @property
+    def delisting_window_enabled(self) -> bool:
+        return self.limits.delisting_window_enabled
+
+    def position_cap_usd(self, equity_usd: Decimal | None) -> Decimal:
+        """The per-asset cap in force: the fixed USD cap, lowered to ``fraction × equity`` when §7.2's key is set.
+
+        Without the key (phase1.yaml) this is exactly ``max_position_notional_usd``. With it and a known equity the
+        cap is the smaller of the two (a fixed cap stays a ceiling at any scale); with it and no equity given the
+        fixed cap is returned, which callers use only for display.
+        """
+        cap = self.limits.max_position_notional_usd
+        fraction = self.limits.per_asset_fraction_of_equity
+        if fraction is None or equity_usd is None:
+            return cap
+        return min(cap, fraction * max(equity_usd, Decimal(0)))
+
     def snapshot(self) -> dict[str, object]:
         """Every limit in force, for the audit line of each ``evaluate`` call (plan H.6)."""
         return {
@@ -164,6 +231,10 @@ class RiskPolicy:
             "max_funding_rate_abs": str(self.limits.max_funding_rate_abs),
             "max_realized_vol_multiple": str(self.limits.max_realized_vol_multiple),
             "stale_bar_intervals": self.limits.stale_bar_intervals,
+            **{
+                k: (None if getattr(self.limits, k) is None else _plain_limit(getattr(self.limits, k)))
+                for k in PHASE2_RISK_LIMIT_KEYS
+            },
             "interval_ms": self.interval_ms,
             "realized_vol_baseline": None if self.realized_vol_baseline is None else str(self.realized_vol_baseline),
             "vol_window_bars": self.vol_window_bars,
@@ -173,6 +244,10 @@ class RiskPolicy:
             "limits_config_hash": self.limits.config_hash,
             "symbol_registry": sorted(self.registry),
         }
+
+
+def _plain_limit(value: Decimal | int) -> str | int:
+    return value if isinstance(value, int) else str(value)
 
 
 __all__ = [
