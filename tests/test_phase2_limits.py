@@ -7,6 +7,7 @@ sets none, so family H1 keeps its behaviour and its hash (``tests/test_risk_resu
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
@@ -154,6 +155,19 @@ class TestPolicy:
         assert pol.delisting_window_enabled and pol.beta_lookback_decisions == 30 and pol.beta_min_pairs == 20
         with pytest.raises(PolicyError):
             RiskPolicy(limits(), SymbolRegistry.load(), 0)
+
+    def test_config_records_list_the_keys_only_when_set(self) -> None:
+        from tests.harness_helpers import make_spec
+        from tests.synthetic import random_walk_bars
+
+        bars = random_walk_bars(30, seed=3)
+        spec = make_spec(bars, strategy="buy_hold", variant="default", start_index=5, trial_id="x")
+        record = spec.config_record()["risk"]
+        assert isinstance(record, dict)
+        assert not set(PHASE2_RISK_LIMIT_KEYS) & set(record["limits"]), "a phase1 run's config.json is unchanged"
+        h3 = dataclasses.replace(spec, risk_limits=load_risk_limits(H3_YAML)).config_record()["risk"]
+        assert isinstance(h3, dict) and set(PHASE2_RISK_LIMIT_KEYS) <= set(h3["limits"])
+        assert h3["limits"]["per_asset_fraction_of_equity"] == "0.15" and h3["limits"]["beta_min_pairs"] == 20
 
 
 class TestEnginePerAssetFraction:
