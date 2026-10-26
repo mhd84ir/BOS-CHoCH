@@ -197,6 +197,22 @@ class TestExecution:
         summary = written["summary"].read_text()
         assert "H3 campaign" in summary and "rank_carry" in summary
 
+    def test_an_existing_run_can_be_adopted_for_a_label(
+        self, executed: tuple[Path, H3Campaign, dict[str, Path]]
+    ) -> None:
+        root, c, _written = executed
+        second = _campaign(root, c.registry, run_grid="never", trial_prefix="u")
+        adopted = second.adopt("h3a-1x", c.runs["h3a-1x"].trial_id)
+        assert adopted.trial_id == "t-h3a-1x" and second.run(second.planned_requests()[0]) is adopted
+        assert next(r for r in second.plan() if r.trial_id == "t-h3a-1x").status == "adopted"
+        assert second.budget_check(second.planned_requests()) == len(second.planned_requests()) - 1
+        with pytest.raises(ExperimentError, match="at 1x"):
+            second.adopt("h3a-2x", c.runs["h3a-1x"].trial_id)
+        with pytest.raises(ExperimentError, match="not a label"):
+            second.adopt("nope", c.runs["h3a-1x"].trial_id)
+        with pytest.raises(ExperimentError, match="not a completed"):
+            second.adopt("h3b-1x", "missing")
+
     def test_the_gate_script_evaluates_the_fixture_campaign(
         self, executed: tuple[Path, H3Campaign, dict[str, Path]], capsys: pytest.CaptureFixture[str]
     ) -> None:

@@ -20,6 +20,9 @@ the kills and the registered diagnostics (§8) in their notes, for ``scripts/acc
 
 Trial ids are deterministic (``<prefix>-<label>``); a completed trial with artifacts is reused and a crashed one keeps
 its row (the retry gets ``-r2`` …), as the H1 campaign does. ``plan()`` lists the trials without running anything.
+:meth:`H3Campaign.adopt` lets a label of the plan stand on an existing registered run made under another id (the
+calibration runs of §12, made by the CLI) when its strategy, cost multiplier and window are the plan's, so that no
+trial is spent twice; the adopted run is analysed and evaluated exactly like one the campaign made.
 """
 
 from __future__ import annotations
@@ -270,6 +273,33 @@ class H3Campaign:
             source=f"{base.source}#overrides={json.dumps(_jsonable(dict(req.param_overrides)), sort_keys=True)}",
         )
 
+    def adopt(self, label: str, trial_id: str) -> RunArtifacts:
+        """Stand the plan's ``label`` on the completed, registered run ``trial_id`` (same strategy, costs, window)."""
+        req = next((r for r in self.planned_requests() if r.label == label), None)
+        if req is None:
+            raise ExperimentError(f"{label!r} is not a label of the base plan")
+        row = self.registry.get(trial_id)
+        if row is None or row.status != "completed":
+            raise ExperimentError(f"trial {trial_id!r} is not a completed registered trial")
+        run = RunArtifacts.load(self.config.artifacts_dir / "runs" / trial_id)
+        strategy = str(run.config.get("strategy", ""))
+        cfg = self.config
+        if strategy != req.strategy or run.cost_multiplier != req.cost_multiplier:
+            raise ExperimentError(
+                f"{trial_id!r} is {strategy} at {run.cost_multiplier:g}x, the plan's {label!r} is {req.strategy} at "
+                f"{req.cost_multiplier:g}x"
+            )
+        if (row.window_start_ms, row.window_end_ms) != (
+            cfg.start_ms,
+            cfg.end_ms,
+        ) or row.hypothesis_id != cfg.hypothesis_id:
+            raise ExperimentError(f"{trial_id!r} was made on another window or family than this campaign's")
+        if req.param_overrides:
+            raise ExperimentError("only primary-configuration runs can be adopted")
+        self.runs[label] = run
+        self.reused.append(trial_id)
+        return run
+
     def _free_trial_id(self, req: H3RunRequest) -> tuple[str, RunArtifacts | None, str]:
         """``(trial id, reused artifacts or None, status)``: a completed trial is reused, a crashed one keeps its row
         and the retry gets a new id."""
@@ -291,6 +321,8 @@ class H3Campaign:
         rows: list[PlannedTrial] = []
         for req in self.planned_requests():
             trial_id, _existing, status = self._free_trial_id(req)
+            if req.label in self.runs:
+                trial_id, status = self.runs[req.label].trial_id, "adopted"
             stage = "decision" if req.purpose == "research" else ("baseline" if req.purpose == "baseline" else "cost")
             rows.append(
                 PlannedTrial(trial_id, req.strategy, req.cost_multiplier, req.purpose, _params_text(req), status, stage)
@@ -324,7 +356,7 @@ class H3Campaign:
 
     def budget_check(self, requests: Sequence[H3RunRequest]) -> int:
         """Refuse a plan that would push the family past its ceiling; the registry enforces it again per trial."""
-        new = sum(1 for r in requests if self._free_trial_id(r)[1] is None)
+        new = sum(1 for r in requests if r.label not in self.runs and self._free_trial_id(r)[1] is None)
         if self.reads_validation:
             count = self.registry.count(self.config.hypothesis_id)
             if count + new > self.pre.trial_ceiling:
@@ -337,6 +369,8 @@ class H3Campaign:
     # ---- running ----------------------------------------------------------------------------
 
     def run(self, req: H3RunRequest) -> RunArtifacts:
+        if req.label in self.runs:  # adopted (or already run in this campaign)
+            return self.runs[req.label]
         trial_id, existing, _status = self._free_trial_id(req)
         if existing is not None:
             self.reused.append(trial_id)
@@ -641,6 +675,7 @@ class H3Campaign:
             "calendar_years": h.calendar.to_dict(),
             "t9": None if h.t9 is None else h.t9.to_dict(),
             "beta": h.beta.to_dict(),
+            "envelope": dict(h.envelope),
             "halts": h.run.metrics.get("halts"),
             "resumes": h.run.metrics.get("resumes"),
             "stopped": h.run.metrics.get("stopped"),

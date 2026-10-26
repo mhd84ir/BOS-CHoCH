@@ -298,6 +298,18 @@ class TestBeta:
         assert market_beta(run, reference_symbol="NOPEUSDT").versus_reference is None
 
 
+def test_envelope_summary_reports_the_other_registered_outputs(runs: dict[str, RunArtifacts]) -> None:
+    from cts.analytics.h3 import analyze_h3_run, envelope_summary
+
+    run = runs["rank_carry"]
+    env = envelope_summary(run)
+    assert set(env) >= {"capacity_limited", "clipped_notional_usd", "dust_skips", "halts", "net_drift_breaches"}
+    assert env["dust_skips"] == sum(len(a["skipped"]) for a in run.allocations if a["in_window"])
+    assert env["halts"] == 0.0 and env["stopped"] is False
+    h = analyze_h3_run(run, bootstrap=False)
+    assert h.envelope == env and h.to_dict()["envelope"]["dust_skips"] == env["dust_skips"]
+
+
 def test_concentration_of_an_empty_decomposition() -> None:
     d = Decomposition("empty", LegTotals(0, 0, 0, 0), LegTotals(0, 0, 0, 0), LegTotals(0, 0, 0, 0), {}, (), ())
     c: Concentration = concentration(d)

@@ -85,6 +85,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-baseline-cost-reruns", action="store_true", help="skip the baselines' 0.5×/2×/3× re-runs")
     p.add_argument("--exchange-step-sizes", action="store_true", help="round quantities to the exchange step sizes")
     p.add_argument("--out-dir", type=Path, default=None, help="default: <artifacts-dir>/experiments_h3")
+    p.add_argument(
+        "--adopt",
+        action="append",
+        default=[],
+        metavar="LABEL=TRIAL_ID",
+        help="stand a label of the plan (h3a-1x, base-market_ew-1x, h3b-2x, …) on an existing registered run of the "
+        "same strategy, costs and window instead of spending a trial (repeatable)",
+    )
     p.add_argument("--dry-run", action="store_true", help="print every planned trial and its id, run nothing")
     return p
 
@@ -182,6 +190,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 splits=splits,
                 preregistered=pre,
             )
+            for item in args.adopt:
+                label, sep, trial_id = str(item).partition("=")
+                if not sep or not label or not trial_id:
+                    raise ExperimentError(f"--adopt wants LABEL=TRIAL_ID, got {item!r}")
+                campaign.adopt(label, trial_id)
             plan = campaign.plan()
             base = [r for r in plan if r.status != "conditional"]
             window_utc = campaign.window_utc()
@@ -189,7 +202,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"family {args.hypothesis_id} ({'draft' if campaign.document_is_draft else 'frozen'} document) on "
                 f"{len(config.symbols)} symbols, window {window_utc['start']} → {window_utc['end']} "
                 f"({split}; reads_validation={campaign.reads_validation}), warm-up {warmup_bars} bars; "
-                f"{len(base)} base trials ({sum(1 for r in base if r.status != 'reused')} new), "
+                f"{len(base)} base trials ({sum(1 for r in base if r.status not in ('reused', 'adopted'))} new, "
+                f"{sum(1 for r in base if r.status == 'adopted')} adopted), "
                 f"{sum(1 for r in plan if r.stage == 'grid')} grid and {sum(1 for r in plan if r.stage == 'inverted')} "
                 f"inverted trials conditional on survival; registry count_all {registry.count_all()} (rule R1), "
                 f"{args.hypothesis_id} {registry.count(args.hypothesis_id)} / ceiling {campaign.pre.trial_ceiling}"

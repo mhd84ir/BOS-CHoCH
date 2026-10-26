@@ -17,6 +17,8 @@ burn-in percentages of §8 reproduce only on that series. Recorded for the freez
 
 from __future__ import annotations
 
+import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -52,6 +54,7 @@ from cts.analytics.regimes import (
 )
 from cts.analytics.run_analysis import RunAnalysis, analyze_run
 from cts.analytics.stratified import Stratification
+from cts.backtest.result import read_jsonl
 from cts.data.symbol_registry import SymbolRegistry
 from cts.validation.bootstrap import (
     DEFAULT_REPS,
@@ -61,6 +64,73 @@ from cts.validation.bootstrap import (
     DrawdownReadings,
     max_drawdown_readings,
 )
+
+
+def envelope_summary(run: RunArtifacts) -> dict[str, object]:
+    """§8 "Other registered outputs": `capacity_limited` with the clipped notional and its share of the traded notional
+    (§3.5), the net-drift and BTC-equivalent exposure maxima of §7.3–§7.4 with the number of decisions at which each
+    limit acted, the dust skips and their total (§3.4), the halts, resumes and stops (§7.1) — from ``metrics.json``,
+    ``allocations.jsonl`` and ``rejected_excess.jsonl`` (the per-decision series themselves stay in the records)."""
+    m = run.metrics
+    excess_path = run.path / "rejected_excess.jsonl"
+    excess = read_jsonl(excess_path) if excess_path.is_file() else []
+    clipped = math.fsum(float(str(e.get("rejected_notional_usd", 0) or 0)) for e in excess)
+    traded = float(str(m.get("traded_notional_usd", 0) or 0))
+    skips = [
+        sk for a in run.allocations if a.get("in_window") for sk in (a.get("skipped") or []) if isinstance(sk, Mapping)
+    ]
+    dust = math.fsum(float(str(sk.get("notional_usd", 0) or 0)) for sk in skips)
+    allocation = m.get("allocation") if isinstance(m.get("allocation"), Mapping) else {}
+    assert isinstance(allocation, Mapping)
+    series = {
+        "net_drift": [a.get("net_drift") for a in run.allocations if a.get("in_window")],
+        "beta_exposure": [a.get("beta_exposure") for a in run.allocations if a.get("in_window")],
+    }
+    drift_fractions = [
+        float(str(x["drift_after_usd"])) / float(str(a["equity_usd"]))
+        for a, x in zip([a for a in run.allocations if a.get("in_window")], series["net_drift"], strict=True)
+        if isinstance(x, Mapping) and x.get("drift_after_usd") is not None and float(str(a.get("equity_usd", 0) or 0))
+    ]
+    btc_fractions = [
+        float(str(x["btc_equivalent_usd"])) / float(str(a["equity_usd"]))
+        for a, x in zip([a for a in run.allocations if a.get("in_window")], series["beta_exposure"], strict=True)
+        if isinstance(x, Mapping)
+        and x.get("btc_equivalent_usd") is not None
+        and float(str(a.get("equity_usd", 0) or 0))
+    ]
+    return {
+        "capacity_limited": bool(m.get("capacity_limited", False)),
+        "participation_cap_clips": len(excess),
+        "clipped_notional_usd": clipped,
+        "clipped_share_of_traded": clipped / traded if traded else None,
+        "net_drift_fraction_max": _number(m.get("net_drift_fraction_max"))
+        or (max(map(abs, drift_fractions)) if drift_fractions else None),
+        "net_drift_breaches": _number(m.get("net_drift_breaches")),
+        "net_drift_trims": _number(m.get("net_drift_trims")),
+        "btc_equivalent_fraction_max": _number(m.get("btc_equivalent_fraction_max"))
+        or (max(map(abs, btc_fractions)) if btc_fractions else None),
+        "beta_breaches": _number(m.get("beta_breaches")),
+        "beta_scale_downs": _number(m.get("beta_scale_downs")),
+        "decisions_with_net_drift_record": sum(1 for x in series["net_drift"] if isinstance(x, Mapping)),
+        "decisions_with_beta_record": sum(1 for x in series["beta_exposure"] if isinstance(x, Mapping)),
+        "dust_skips": len(skips),
+        "dust_skipped_notional_usd": dust,
+        "skipped_below_min_notional": _number(allocation.get("skipped_below_min_notional")),
+        "halts": _number(m.get("halts")),
+        "resumes": _number(m.get("resumes")),
+        "stopped": bool(m.get("stopped", False)),
+        "delisting_window_entries": _number(m.get("delisting_window_entries")),
+        "delisting_window_closes": _number(m.get("delisting_window_closes")),
+    }
+
+
+def _number(value: object) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return float(str(value))
+    except ValueError:
+        return None
 
 
 def t9_series(run: RunArtifacts) -> tuple[FloatArray, FloatArray]:
@@ -88,6 +158,7 @@ class H3RunAnalysis:
     t9: DrawdownReadings | None
     beta: MarketBeta
     reference_symbol: str
+    envelope: dict[str, object] = field(default_factory=dict)
     notes: dict[str, object] = field(default_factory=dict)
 
     @property
@@ -121,6 +192,7 @@ class H3RunAnalysis:
             "t9": None if self.t9 is None else self.t9.to_dict(),
             "beta": self.beta.to_dict(),
             "reference_symbol": self.reference_symbol,
+            "envelope": dict(self.envelope),
             "labels": list(self.labels),
             "notes": dict(self.notes),
         }
@@ -182,6 +254,7 @@ def analyze_h3_run(
         t9=t9,
         beta=market_beta(run, reference_symbol=reference_symbol),
         reference_symbol=reference_symbol,
+        envelope=envelope_summary(run),
         notes=notes,
     )
 
@@ -190,4 +263,4 @@ def analyze_h3_path(path: str | Path, **kw: object) -> H3RunAnalysis:
     return analyze_h3_run(RunArtifacts.load(path), **kw)  # type: ignore[arg-type]
 
 
-__all__ = ["H3RunAnalysis", "analyze_h3_path", "analyze_h3_run", "t9_series"]
+__all__ = ["H3RunAnalysis", "analyze_h3_path", "analyze_h3_run", "envelope_summary", "t9_series"]
