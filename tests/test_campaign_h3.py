@@ -197,6 +197,47 @@ class TestExecution:
         summary = written["summary"].read_text()
         assert "H3 campaign" in summary and "rank_carry" in summary
 
+    def test_spending_after_an_early_kill_is_a_train_only_development_setting(
+        self, executed: tuple[Path, H3Campaign, dict[str, Path]], tmp_path: Path
+    ) -> None:
+        root, c, _written = executed
+        killed_early = [
+            v
+            for v in H3_VARIANTS.values()
+            if any(r.killed for r in c.results if r.variant == v and r.id in ("E1", "E2", "E3", "E8", "E9"))
+        ]
+        assert killed_early, "the 40-day fixture cannot reach 500 closed symbol-trades"
+        if len(killed_early) == len(H3_VARIANTS):
+            assert "base-market_ew-1x" not in c.runs, "§9: nothing beyond the decision runs is spent without a survivor"
+        validation = Splits.load().get("validation")
+        ds, _ = h3_fixture_set(day0_ms=validation.start_ms)
+        reg = write_h3_registry(tmp_path / "registry.csv", ds)
+        config = H3CampaignConfig(
+            artifacts_dir=tmp_path / "artifacts",
+            registry_path=tmp_path / "trials.db",
+            symbols=ds.symbols,
+            start_ms=ds.start_ms,
+            end_ms=ds.end_ms,
+            split="validation",
+            hypothesis_id="H3-dev",
+            warmup_bars=ds.warmup_bars,
+            reps=REPS,
+            spend_after_early_kill=True,
+            log=lambda _msg: None,
+        )
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            campaign = H3Campaign(
+                config,
+                registry=registry,
+                risk_limits=h3_test_limits(),
+                sim_config=SimConfig(initial_equity_usd=Decimal(10_000)),
+                data=ds,
+                symbol_registry=reg,
+                splits=Splits.load(),
+            )
+            with pytest.raises(UnfrozenPreregistrationError):
+                campaign.execute()  # the harness refuses the first decision run before the setting is ever reached
+
     def test_an_existing_run_can_be_adopted_for_a_label(
         self, executed: tuple[Path, H3Campaign, dict[str, Path]]
     ) -> None:

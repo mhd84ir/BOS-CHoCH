@@ -84,6 +84,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--inverted", choices=["auto", "never", "always"], default="auto")
     p.add_argument("--no-baseline-cost-reruns", action="store_true", help="skip the baselines' 0.5×/2×/3× re-runs")
     p.add_argument("--exchange-step-sizes", action="store_true", help="round quantities to the exchange step sizes")
+    p.add_argument(
+        "--spend-after-early-kill",
+        action="store_true",
+        help="development only (train-only windows): run the baselines, the cost re-runs, E4, E5 and E7 although "
+        "every variant was killed at E1–E3, E8 or E9; refused on a validation-reading window",
+    )
     p.add_argument("--out-dir", type=Path, default=None, help="default: <artifacts-dir>/experiments_h3")
     p.add_argument(
         "--adopt",
@@ -177,6 +183,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             min_notional_usd=min_notional,
             quantity_step=step_sizes,
             exchange_step_sizes=bool(args.exchange_step_sizes),
+            spend_after_early_kill=bool(args.spend_after_early_kill),
             log=lambda msg: print(msg, flush=True),
         )
         with bootstrap_registry(args.registry) as registry:

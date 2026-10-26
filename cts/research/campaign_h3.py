@@ -145,6 +145,10 @@ class H3CampaignConfig:
     run_grid: str = "auto"  # auto (survivors of E1–E5, E8, E9) | never | always
     run_inverted: str = "auto"
     baseline_cost_reruns: bool = True  # §9 budgets the baselines' re-runs; tests switch them off
+    #: development only: go on to the baselines, the cost re-runs, E4, E5 and E7 although every variant was killed at
+    #: E1–E3, E8 or E9 (§9 spends them only for a survivor). Refused on a window that reads the validation split —
+    #: a decision-window campaign keeps §9's order.
+    spend_after_early_kill: bool = False
     min_notional_usd: Mapping[str, Decimal] = field(default_factory=dict)
     quantity_step: Mapping[str, Decimal] = field(default_factory=dict)
     exchange_step_sizes: bool = False
@@ -479,10 +483,17 @@ class H3Campaign:
             if all(r.passed for r in early[label]):
                 survivors.append(label)
         if not survivors:
-            cfg.log("no variant survived E2, E1, E3, E8, E9: the baselines and the cost re-runs are not spent")
-            for label, strategy in H3_VARIANTS.items():
-                self._gate_inputs_without_baselines(label, strategy, early[label])
-            return
+            if not cfg.spend_after_early_kill:
+                cfg.log("no variant survived E2, E1, E3, E8, E9: the baselines and the cost re-runs are not spent")
+                for label, strategy in H3_VARIANTS.items():
+                    self._gate_inputs_without_baselines(label, strategy, early[label])
+                return
+            if self.reads_validation:
+                raise ExperimentError(
+                    "spend_after_early_kill is a development setting for train-only windows: §9's order is binding "
+                    "on a window that reads the validation split"
+                )
+            cfg.log("no variant survived the early kills; spend_after_early_kill: the remaining stages run anyway")
         for req in base_plan[2:]:
             self.run(req)
         hand = self.runs[f"base-{E0_HAND_CHECK_BASELINE}-1x"]
