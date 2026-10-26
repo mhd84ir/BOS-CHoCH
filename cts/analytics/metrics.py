@@ -9,7 +9,12 @@ truncated at 168 lags (7 days) because the full 8,759-lag sum is noise. A consta
 
 Trade statistics follow the closed-trade definition of HYPOTHESIS.md §1.3: a trade opens when the
 position leaves zero and closes when it returns to zero; a reversal closes one trade and opens
-the next. Per-trade PnL is price PnL − fees − funding settled while the trade was open.
+the next. Per-trade PnL is price PnL − fees − funding settled while the trade was open. For a symbol
+set (E-46) the trades are reconstructed per symbol (:func:`trades_by_symbol`; the closed symbol-trades of
+docs/HYPOTHESIS_H3.md §1.5) and the statistics pool them. Two expectancies are reported: the **mean of
+per-trade ratios** (``expectancy_fraction_of_notional``, H1's quantity, audit item 6) and the **ratio of
+sums** (``expectancy_ratio_of_sums`` = Σ net PnL ÷ Σ entry notional of the closed trades), which is H3's E2
+criterion (§1.5); every print labels which one it shows.
 """
 
 from __future__ import annotations
@@ -27,6 +32,9 @@ from cts.core.time import day_of
 PERIODS_PER_YEAR: Final[int] = 8_760
 LO_MAX_LAG: Final[int] = 168
 ROUND_TRIP_COST_FRACTION: Final[float] = 2 * (0.0004 + 0.0002)  # HYPOTHESIS.md §8: 0.12 % of notional at 1×
+#: A position below half the fills' quantity resolution (8 decimals) is flat: float sums of a position built from
+#: several fills leave residues of about 1e-11 that must not open phantom trades (E-46; a fixed unit never did).
+QUANTITY_EPSILON: Final[float] = 5e-9
 
 
 # --------------------------------------------------------------------------------------
@@ -221,7 +229,7 @@ def trades_from_fills(fills: Sequence[FillRecord], funding: Sequence[FundingReco
     q = 0.0
     for f in sorted(fills, key=lambda x: x.fill_time_ms):  # stable: the log order of same-instant fills is kept
         signed = f.signed_quantity
-        if q == 0.0 or current is None:
+        if abs(q) <= QUANTITY_EPSILON or current is None:
             current = Trade(
                 direction="long" if signed > 0 else "short",
                 open_ms=f.fill_time_ms,
@@ -253,7 +261,7 @@ def trades_from_fills(fills: Sequence[FillRecord], funding: Sequence[FundingReco
         current.slippage_usd += f.slippage_usd
         current.fills += 1
         remaining = q + signed
-        if abs(remaining) <= 1e-12:
+        if abs(remaining) <= QUANTITY_EPSILON:
             current.close_ms = f.fill_time_ms
             current.exit_price = f.price
             trades.append(current)
@@ -292,6 +300,17 @@ def trades_from_fills(fills: Sequence[FillRecord], funding: Sequence[FundingReco
     return trades
 
 
+def trades_by_symbol(fills: Sequence[FillRecord], funding: Sequence[FundingRecord] = ()) -> dict[str, list[Trade]]:
+    """One :func:`trades_from_fills` reconstruction per symbol (the closed symbol-trades of HYPOTHESIS_H3.md §1.5)."""
+    by_symbol: dict[str, list[FillRecord]] = {}
+    for f in fills:
+        by_symbol.setdefault(f.symbol, []).append(f)
+    funding_by: dict[str, list[FundingRecord]] = {}
+    for ev in funding:
+        funding_by.setdefault(ev.symbol, []).append(ev)
+    return {s: trades_from_fills(fs, funding_by.get(s, ())) for s, fs in sorted(by_symbol.items())}
+
+
 @dataclass(frozen=True, slots=True)
 class TradeStats:
     closed_trades: int
@@ -301,7 +320,8 @@ class TradeStats:
     average_loss_usd: float | None
     profit_factor: float | None
     expectancy_usd: float | None
-    expectancy_fraction_of_notional: float | None
+    expectancy_fraction_of_notional: float | None  # the MEAN of per-trade ratios (H1; audit item 6)
+    expectancy_ratio_of_sums: float | None  # Σ net PnL ÷ Σ entry notional (H3 §1.5, E2's criterion)
     average_bars_held: float | None
     median_bars_held: float | None
     gross_pnl_usd: float
@@ -341,6 +361,7 @@ def trade_stats(trades: Sequence[Trade], *, interval_ms: int = 3_600_000) -> Tra
         profit_factor=profit_factor,
         expectancy_usd=float(pnls.mean()) if n else None,
         expectancy_fraction_of_notional=float(np.mean(pnls / notionals)) if n and np.all(notionals > 0) else None,
+        expectancy_ratio_of_sums=float(pnls.sum() / notionals.sum()) if n and float(notionals.sum()) > 0 else None,
         average_bars_held=float(held.mean()) if n else None,
         median_bars_held=float(np.median(held)) if n else None,
         gross_pnl_usd=float(sum(t.gross_pnl_usd for t in closed)),
@@ -518,7 +539,10 @@ def compute_run_metrics(run: RunArtifacts, *, periods: int = PERIODS_PER_YEAR) -
     dd = max_drawdown(equity, initial)
     total_return = (final - initial) / initial
     ann = annualized_return(total_return, n, periods)
-    trades = trades_from_fills(run.fills, run.funding)
+    if run.is_symbol_set:  # one reconstruction per symbol (§1.5), pooled
+        trades = [t for ts in trades_by_symbol(run.fills, run.funding).values() for t in ts]
+    else:
+        trades = trades_from_fills(run.fills, run.funding)
     stats = trade_stats(trades)
     traded = float(sum(f.notional_usd for f in run.fills))
     in_pos = [f for f in run.funding if f.position_quantity != 0.0]
@@ -567,6 +591,9 @@ def compute_run_metrics(run: RunArtifacts, *, periods: int = PERIODS_PER_YEAR) -
             "fills": len(run.fills),
             "cost_multiplier": run.cost_multiplier,
             "strategy_id": run.strategy_id,
+            "run_kind": "symbol_set" if run.is_symbol_set else "single_symbol",
+            # for a set, ``exposure`` is over symbol-bars (the portfolio's gross is in metrics.json)
+            "exposure_unit": "symbol_bars" if run.is_symbol_set else "bars",
         },
     )
 
@@ -574,6 +601,7 @@ def compute_run_metrics(run: RunArtifacts, *, periods: int = PERIODS_PER_YEAR) -
 __all__ = [
     "LO_MAX_LAG",
     "PERIODS_PER_YEAR",
+    "QUANTITY_EPSILON",
     "ROUND_TRIP_COST_FRACTION",
     "Drawdown",
     "Exposure",
@@ -597,5 +625,6 @@ __all__ = [
     "sortino_ratio",
     "tail_losses",
     "trade_stats",
+    "trades_by_symbol",
     "trades_from_fills",
 ]

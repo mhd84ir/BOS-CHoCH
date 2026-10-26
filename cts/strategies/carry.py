@@ -187,6 +187,10 @@ class PortfolioStrategyBase(ABC):
             raise ConfigError(f"{source}: params.decision_hour_utc must lie in 0 … 23")
         self.decision_hour_utc = hour
         self.universe = DailyUniverse(UniverseParams.from_params(self._params, source)) if self.uses_universe else None
+        invert = self._params.get("invert_direction", False)
+        if not isinstance(invert, bool):
+            raise ConfigError(f"{source}: params.invert_direction must be a boolean")
+        self.inverted = invert
         self._last_close_time_ms: int | None = None
         self._decisions = 0
         self._last_record: dict[str, object] = {}
@@ -195,7 +199,9 @@ class PortfolioStrategyBase(ABC):
 
     @property
     def strategy_id(self) -> str:
-        return f"{self.strategy}/{self._variant}"
+        """``<strategy>/<variant>``, plus ``+inverted`` under ``params.invert_direction`` (T10, as the H1 base)."""
+        base = f"{self.strategy}/{self._variant}"
+        return base + "+inverted" if self.inverted else base
 
     @property
     def variant(self) -> str:
@@ -224,6 +230,11 @@ class PortfolioStrategyBase(ABC):
         if not self.is_decision_close(view.close_time_ms):
             return None
         weights = self._decide(view)
+        if self.inverted:
+            # the inverted-signal sanity run of T10 (docs/HYPOTHESIS_H3.md §8: long the top quantile, short the
+            # bottom): every weight flips sign, the record keeps the ranking the sign was flipped on
+            weights = {s: -w for s, w in weights.items()}
+            self._last_record = {**self._last_record, "inverted": True}
         for symbol, w in weights.items():
             if not isinstance(w, Decimal) or not w.is_finite():
                 raise PortfolioStrategyError(f"{self.strategy_id}: weight of {symbol!r} is not a finite Decimal")

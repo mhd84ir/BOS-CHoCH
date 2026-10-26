@@ -11,6 +11,10 @@ exactly one stratum per dimension, so the stratum PnLs sum to the total PnL (ass
 * **symbol** and **strategy**: the per-bar row's own values (one of each in Phase 1).
 
 A stratum's Sharpe is the annualised Sharpe of the concatenated hourly returns of its bars.
+
+:func:`stratify_series` is the same arithmetic on an explicit label per equity close (E-46): the market regime of a
+symbol set (the reference symbol's label in force), the funding regime and the calendar years of
+:mod:`cts.analytics.regimes`, whose dimensions are not per-bar columns.
 """
 
 from __future__ import annotations
@@ -25,6 +29,8 @@ from cts.analytics.artifacts import PerBarRecord
 from cts.analytics.metrics import PERIODS_PER_YEAR, annualized_sharpe
 
 DIMENSIONS: Final[tuple[str, ...]] = ("direction", "regime", "symbol", "strategy")
+#: the market regime of a symbol set (the reference symbol's label in force; :mod:`cts.analytics.regimes`)
+MARKET_REGIME_DIMENSION: Final[str] = "market_regime"
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,15 +96,30 @@ def stratify(
 ) -> Stratification:
     if dimension not in DIMENSIONS:
         raise ValueError(f"unknown dimension {dimension!r}; one of {DIMENSIONS}")
-    n = len(per_bar)
-    equity = np.array([r.equity_usd for r in per_bar], dtype=np.float64)
-    prev = np.concatenate(([initial_equity], equity[:-1])) if n else np.zeros(0)
-    pnl = equity - prev
-    returns = equity / prev - 1.0 if n else np.zeros(0)
     key_of = _key_functions(per_bar)[dimension]
+    labels = [key_of(i) for i in range(len(per_bar))]
+    return stratify_series([r.equity_usd for r in per_bar], initial_equity, labels, dimension, periods=periods)
+
+
+def stratify_series(
+    equity: Sequence[float] | np.ndarray[tuple[int], np.dtype[np.float64]],
+    initial_equity: float,
+    labels: Sequence[str],
+    dimension: str,
+    *,
+    periods: int = PERIODS_PER_YEAR,
+) -> Stratification:
+    """Strata of the equity closes by an explicit label per close (the label in force during the bar)."""
+    eq = np.asarray(equity, dtype=np.float64)
+    n = int(eq.shape[0])
+    if len(labels) != n:
+        raise ValueError(f"{dimension}: {len(labels)} labels for {n} equity closes")
+    prev = np.concatenate(([initial_equity], eq[:-1])) if n else np.zeros(0)
+    pnl = eq - prev
+    returns = eq / prev - 1.0 if n else np.zeros(0)
     groups: dict[str, list[int]] = {}
-    for i in range(n):
-        groups.setdefault(key_of(i), []).append(i)
+    for i, label in enumerate(labels):
+        groups.setdefault(label, []).append(i)
     strata: list[Stratum] = []
     for key in sorted(groups):
         idx = np.array(groups[key], dtype=np.int64)
@@ -145,7 +166,7 @@ class RegimeSlices:
 def regime_slices(
     strat: Stratification, *, min_nonnegative: int = 3, floor: float = -0.5, unknown_label: str = "UNKNOWN"
 ) -> RegimeSlices:
-    if strat.dimension != "regime":
+    if strat.dimension not in ("regime", MARKET_REGIME_DIMENSION):
         raise ValueError("regime_slices needs the regime stratification")
     known = [s for s in strat.strata if s.key != unknown_label]
     unknown = strat.get(unknown_label)
@@ -184,6 +205,7 @@ def stratification_markdown(strat: Stratification) -> str:
 
 __all__ = [
     "DIMENSIONS",
+    "MARKET_REGIME_DIMENSION",
     "RegimeSlices",
     "Stratification",
     "Stratum",
@@ -191,4 +213,5 @@ __all__ = [
     "stratification_markdown",
     "stratify",
     "stratify_all",
+    "stratify_series",
 ]

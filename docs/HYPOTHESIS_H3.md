@@ -199,7 +199,9 @@ PnL as `docs/BACKTEST_PROTOCOL.md` §6. **Per-trade expectancy (E2) is the ratio
 closed symbol-trades ÷ Σ their entry notionals; the mean of per-trade ratios of `cts/analytics/metrics.py`
 (`expectancy_fraction_of_notional`, a mean of ratios, audit item 6) is reported alongside and is not the
 criterion. E-46 implements the ratio of sums from the per-trade list; until then section 12 approximates it as
-net PnL ÷ (traded notional / 2).
+net PnL ÷ (traded notional / 2). (E-46: `cts/analytics/metrics.py` `TradeStats.expectancy_ratio_of_sums` and
+`cts/analytics/decomposition.py::expectancy_ratio_of_sums`; the burn-in values next to the approximation in
+`docs/HYPOTHESIS_H3_calibration/outputs_e46.txt` (10).)
 
 A **decision day with a full book** is a decision at which both legs hold their full size: exactly `k` names
 per leg for H3a, at least `k` per leg for H3b (`analyze_run.py` output (10)).
@@ -374,7 +376,9 @@ one-year median"; the per-day signal is the quantity the rule ranks on, so the r
 was rich or thin relative to the past year without a fixed level that would be tuned; 250 observations (68 % of
 the year) let the first in-window day (2021-02-01, with ~335 universe days behind it from 2020-03) be labelled.
 The warm-up decisions of a run are in `allocations.jsonl` with `in_window = false`, which is where E-46 reads the
-trailing year from. T8 and E5 use both regime families (section 8).
+trailing year from. T8 and E5 use both regime families (section 8). (E-46: `cts/analytics/regimes.py::funding_regime`,
+output `funding_regime` of `cts/analytics/h3.py::analyze_h3_run` — the label per decision day and `labels_in_force`
+per close; `docs/BACKTEST_PROTOCOL.md` §10.7 records the one-day reading of the window's bounds.)
 
 ### 4.3 Calendar-year slices (E5)
 
@@ -518,7 +522,8 @@ basket of alts carries "alt beta" (proposal §5) when the long leg's betas excee
 in BTC-equivalent exposure is the size of the `btc_buy_hold` baseline, the passive exposure the rule is supposed
 to beat, and the book may not quietly become it. H.4: the burn-in's ex-post regression of the daily portfolio
 return on BTC's gives β = −0.006 (R² 0.006) for H3a and −0.007 for H3b, and per leg |β| ≤ 0.010; the
-per-decision series of `Σ w_i β_i` is an E-46 output (section 13) and the limit is expected never to bind on a
+per-decision series of `Σ w_i β_i` is an E-46 output (section 13; `allocations.jsonl` `beta_exposure.sum_w_beta`,
+summarised by `cts/analytics/h3.py::envelope_summary`) and the limit is expected never to bind on a
 book that measures like this. The rule applies to the hedged books (H3a, H3b, `naive_carry`); for the passive
 long baselines the BTC-equivalent exposure *is* the baseline (section 5). Keys in `h3.yaml`:
 `btc_equivalent_exposure_fraction_max 0.10`, `beta_lookback_decisions 30`, `beta_min_pairs 20` (E-45).
@@ -577,7 +582,9 @@ tail; the forced close stays the operative rule for the last bar. Keys in `h3.ya
 2024-09): the old name's klines stop while its funding continues, so the old name is closed as `data_ends` at
 its last traded bar and the new name enters the universe by the ordinary rule after 60 days of its own history;
 no position is carried across a rename. `MATICUSDT`'s rename falls inside the decision window. The rename
-history column of the registry stays empty (E-46).
+history column of the registry stays empty (E-46). (E-46 filled it: `config/symbol_registry.csv` rows `EOSUSDT`,
+`MATICUSDT`, `FRONTUSDT`; the delisting report of `cts/analytics/decomposition.py::delisting_sensitivity` links an
+old and a new name side by side.)
 
 **Burn-in count (section 12):** H3a had **0** forced closes; H3b, `naive_carry` and `market_vol_targeted` had
 **1** each — `LENDUSDT`, reason `delisted`, closed at its last traded bar 2020-10-09 23:59:59 UTC (the LEND → AAVE
@@ -658,7 +665,9 @@ level than the acceptance threshold, both are recorded and both hold.
 | **E9 delisting dependence** (new, audit item 4) | `contribution = Σ` of the forced-closed names' per-symbol nets, **signed** (their whole net, not only the forced fill); `share = contribution / \|net\|`. Kill if **`share > 0.25`** (a positive dependence: the result leans on names whose exit price is ex post), or if **`net − contribution ≤ 0`**. A negative contribution never fires the share rule (losing on a delisted name is not a dependence). `analyze_run.py` output (8) is the reference computation | `e9_net_pnl_without_forced_closed_min 0.0`; `e9_forced_closed_share_of_net_max 0.25` |
 
 **Registered diagnostics (computed outputs of E-46, in the gate inputs' notes; interpretation pre-stated, never
-post hoc).**
+post hoc).** (E-46: `cts/analytics/h3.py::analyze_h3_run` — `decomposition`, `concentration`, `delisting`, `t9`,
+`funding_regime`, `calendar`, `envelope` — carried into the gate inputs' `notes` by `cts/research/campaign_h3.py`;
+the burn-in outputs in `docs/HYPOTHESIS_H3_calibration/outputs_e46.txt`.)
 
 *T9 semantics (audit item 1).* T9 measures **reading (a): the bootstrap 95th percentile of the maximum drawdown
 of resampled paths of the rule's hourly outcome with no halt in the paths** — H1's reading and the conservative
@@ -1138,7 +1147,7 @@ passing unchanged. Task numbers continue the plan's E-series.
 | Task | Change | Done when |
 |---|---|---|
 | **E-45 Phase-2 limits** — **implemented 2026-10-25** (branch `claude/e45-phase2-limits-d33f2f`; the pre-flight is the paragraph after 12.3; `docs/RISK_POLICY.md` §8; `docs/BACKTEST_PROTOCOL.md` §10.7 lists the interpretations the freeze confirms or amends) | `cts/risk/*`, `cts/portfolio/weights.py`, `cts/config/loader.py`: the per-asset cap as a fraction of current equity (7.2); the net-drift cap (7.3); the correlated-exposure factor with causal per-symbol betas (7.4); the liquidity cap per order (7.5); the delisting window (7.6) including the relist-gap close; the halt-with-resume and the stop on the portfolio equity (7.1, E-33's engine on the set loop); cross-margin maintenance aggregation in the liquidation check; the exchange step sizes per symbol; every new key explicit in `config/risk/h3.yaml` | tests: each limit acts on a fixture exactly as 7.1–7.6 say (the drift trim closes the larger leg's smallest positions; the beta scale-down keeps the weights; the liquidity cap reduces, never refuses, a within-cap intent; the delisting window fires on a missing settlement, a zero-volume day and a stale bar, and closes reduce-only); the passive long baselines are exempt from 7.3–7.4 and nothing else; `phase1.yaml` behaviour identical; the burn-in pre-flight under the complete file reproduces 12.1's primary runs except where a 7.3–7.6 limit acted, each such action listed in `docs/HYPOTHESIS_H3_ERRATA.md` with its count |
-| **E-46 analytics** | `cts/analytics/*`, `cts/research/experiments.py`: the per-leg and per-symbol decomposition of section 8 as computed outputs tying to `metrics.json`; funding received and paid per symbol; expectancy as a ratio of sums (`cts/analytics/metrics.py:343` stays reported as the mean of ratios, labelled); the concentration statistics and E8; the delisting sensitivity and E9; the funding regime of 4.2 from `allocations.jsonl` and the calendar-year slices of 4.3 with E5's three rules; **the E-12b BTC regime classifier (plan E-39; `cts/features/regime.py` is the E-12a stub)**; T9 under both readings with the halt counts; the T6 difference CI versus `naive_carry` and the diagnostic one versus `market_ew`; the gate inputs for H3 (`n_trials_scope`, `variance_scope`, the trial ids behind `V`, the diagnostic labels); the campaign runner for section 9's order with the H3 grid (18 points, `exit = min(2 × entry, 0.5)` for H3b) on the burn-in and the decision window; the rename history of the registry | tests on fixtures for every output; the decomposition of the twelve calibration runs reproduces `outputs.txt` to the cent; `scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3` evaluates a fixture campaign with the restated T4, T6, T8, T9 and the new kills, refusing a looser document |
+| **E-46 analytics** — **implemented 2026-10-26** (branch `claude/e46-h3-analytics-4d1d78`; the evidence is `docs/HYPOTHESIS_H3_calibration/outputs_e46.txt`, `registry_rows_e46.json`, `campaign_e46.txt`; `docs/BACKTEST_PROTOCOL.md` §10.7 lists the interpretations the freeze confirms or amends) | `cts/analytics/*`, `cts/research/experiments.py`, `cts/research/campaign_h3.py`, `cts/features/regime.py`: the per-leg and per-symbol decomposition of section 8 as computed outputs tying to `metrics.json`; funding received and paid per symbol; expectancy as a ratio of sums (`cts/analytics/metrics.py:343` stays reported as the mean of ratios, labelled); the concentration statistics and E8; the delisting sensitivity and E9; the funding regime of 4.2 from `allocations.jsonl` and the calendar-year slices of 4.3 with E5's three rules; **the E-12b BTC regime classifier (plan E-39; `cts/features/regime.py` is the E-12a stub)**; T9 under both readings with the halt counts; the T6 difference CI versus `naive_carry` and the diagnostic one versus `market_ew`; the gate inputs for H3 (`n_trials_scope`, `variance_scope`, the trial ids behind `V`, the diagnostic labels); the campaign runner for section 9's order with the H3 grid (18 points, `exit = min(2 × entry, 0.5)` for H3b) on the burn-in and the decision window; the rename history of the registry | tests on fixtures for every output; the decomposition of the twelve calibration runs reproduces `outputs.txt` to the cent; `scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3` evaluates a fixture campaign with the restated T4, T6, T8, T9 and the new kills, refusing a looser document |
 | **E-47 (this document; done in this draft)** | `docs/HYPOTHESIS_H3.md`; the family map `cts/validation/families.py` (H3 and H3-dev → this document; the ceiling 80 binds; a draft cannot unlock the test split); the parser accepts a family without a fixed unit and a generic grid; the gate's not-looser check; the strategy YAMLs carry the values of section 2 and 5; `config/risk/h3.yaml` for the accepted keys; the calibration evidence | the tests of `tests/test_families.py` and `tests/test_h3_preregistration.py` |
 | **E-48 freeze** | the user's written decisions (section 3.3, section 11, the T9 reading if contested) in `docs/decisions/h3_freeze.md`; `registered_utc` set; `config/preregistration_h3.json` with the SHA-256 and the commit; the registry imports it; `docs/HYPOTHESIS_H3_ERRATA.md` created empty; tag `h3-frozen` | the checklist below is green |
 

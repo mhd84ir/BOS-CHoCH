@@ -1,0 +1,268 @@
+# E-46: the H3 campaign runner (cts/research/campaign_h3.py) on the burn-in, train-only, H3-dev, from a clean
+# checkout of the branch at 0d3ab09ceceb3323cb082d9110b72b442194b556; the eight §12 trials adopted, five new
+# train-only trials (flat at 1x, the variants at 0.5x and 3x); --spend-after-early-kill (development only) so that
+# every stage of §9 ran although both variants were killed at E1 and E8 on six months. Nothing here decides anything.
+
+## scripts/experiments/run_h3_campaign.py (stdout)
+family H3-dev (draft document) on 237 symbols, window 2020-08-01T00:00:00.000Z → 2021-01-31T23:59:59.999Z (train; reads_validation=False), warm-up 2400 bars; 13 base trials (5 new, 8 adopted), 36 grid and 2 inverted trials conditional on survival; registry count_all 38 (rule R1), H3-dev 0 / ceiling 80
+13 base runs planned, 5 new trials; window {'start': '2020-08-01T00:00:00.000Z', 'end': '2021-01-31T23:59:59.999Z'} reads_validation=False document_draft=True; registry count_all 38 (rule R1), H3-dev 0
+no variant survived the early kills; spend_after_early_kill: the remaining stages run anyway
+run e46-campaign-base-flat-1x: flat/default 1x purpose=baseline
+run e46-campaign-h3a-0.5x: rank_carry/default 0.5x purpose=cost_sensitivity
+run e46-campaign-h3b-0.5x: rank_carry_buffered/default 0.5x purpose=cost_sensitivity
+run e46-campaign-h3a-3x: rank_carry/default 3x purpose=cost_sensitivity
+run e46-campaign-h3b-3x: rank_carry_buffered/default 3x purpose=cost_sensitivity
+E0: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E0.json
+E2: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E2.json
+E1: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E1.json
+E3: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E3.json
+E8: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E8.json
+E9: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E9.json
+E4: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E4.json
+E5: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E5.json
+E6: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E6.json
+E7: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/E7.json
+gate_inputs_rank_carry: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/gate_inputs_rank_carry.json
+gate_inputs_rank_carry_buffered: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/gate_inputs_rank_carry_buffered.json
+h3_analysis_base-btc_buy_hold-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_base-btc_buy_hold-1x.json
+h3_analysis_base-flat-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_base-flat-1x.json
+h3_analysis_base-market_ew-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_base-market_ew-1x.json
+h3_analysis_base-market_vol_targeted-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_base-market_vol_targeted-1x.json
+h3_analysis_base-naive_carry-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_base-naive_carry-1x.json
+h3_analysis_h3a-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_h3a-0.5x.json
+h3_analysis_h3a-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_h3a-1x.json
+h3_analysis_h3a-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_h3a-2x.json
+h3_analysis_h3a-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_h3a-3x.json
+h3_analysis_h3b-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_h3b-0.5x.json
+h3_analysis_h3b-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_h3b-1x.json
+h3_analysis_h3b-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_h3b-2x.json
+h3_analysis_h3b-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/h3_analysis_h3b-3x.json
+runs: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/runs.json
+summary: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/summary.md
+registry_export: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/experiments_h3/registry_export.json
+registry count_all after the campaign: 38
+exit 0
+
+## artifacts/experiments_h3/summary.md
+# H3 campaign (docs/HYPOTHESIS_H3.md §9) — summary
+
+Family `H3-dev` on 237 symbols, window 2020-08-01T00:00:00.000Z → 2021-01-31T23:59:59.999Z (split `train`, reads_validation=False, document draft=True), warm-up 2400 bars, costs at 1× unless stated; bootstrap 2000 replications, seed 20261017.
+Registry: count_all 38 validation-reading trials of every family (rule R1); H3-dev: 0 validation-reading, 5 executed in this campaign, 8 reused.
+
+## Decision per variant
+
+| variant | first kill | E0 | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| H3a `rank_carry` | E1 | pass | **KILL** | pass | pass | pass | n/e | skipped | **KILL** | **KILL** | pass |
+| H3b `rank_carry_buffered` | E1 | pass | **KILL** | pass | pass | pass | n/e | skipped | **KILL** | **KILL** | pass |
+
+## Headline metrics of the 1× runs
+
+| run | trial | Sharpe | gross | net return | max DD | closed symbol-trades | full-book days | funding share of net | labels |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| base-btc_buy_hold-1x | `e46-calibration-btc_buy_hold-burnin-2020H2-1x` | 2.557 | 2.562 | 16.15% | 8.01% | 1 | 0 | -0.1518 | long-leg price, not carry, concentrated |
+| base-flat-1x | `e46-campaign-base-flat-1x` | 0.000 | 0.000 | 0.00% | 0.00% | 0 | 0 | None | — |
+| base-market_ew-1x | `e46-calibration-market_ew-burnin-2020H2-1x` | 0.209 | 0.328 | 0.77% | 15.08% | 416 | 0 | -6.0988 | long-leg price, not carry, the long leg is a reversal of sold-off names |
+| base-market_vol_targeted-1x | `e46-calibration-market_vol_targeted-burnin-2020H2-1x` | 1.777 | 1.788 | 5.29% | 3.17% | 58 | 0 | -0.1703 | long-leg price, not carry |
+| base-naive_carry-1x | `e46-calibration-naive_carry-burnin-2020H2-1x` | -1.058 | -1.000 | -3.35% | 4.76% | 469 | 0 | -0.4454 | — |
+| h3a-1x | `e46-calibration-rank_carry-burnin-2020H2-1x` | 4.820 | 5.150 | 15.81% | 2.23% | 477 | 156 | 0.2310 | long-leg price, not carry |
+| h3b-1x | `e46-calibration-rank_carry_buffered-burnin-2020H2-1x` | 4.215 | 4.461 | 13.62% | 2.62% | 344 | 179 | 0.2571 | — |
+
+## Experiments
+
+### E0 (H3a) — Harness sanity on the decision run (decomposition tie-out, funding identity): **PASS**
+
+Kill criterion: the reconstruction does not tie to metrics.json to the cent, or a payment ≠ position × mark × rate
+
+Trials: `e46-calibration-rank_carry-burnin-2020H2-1x`
+
+### E2 (H3a) — Cost domination (expectancy as a ratio of sums): **PASS**
+
+Kill criterion: net Sharpe ≤ 0, or gross − net Sharpe > 0.5, or Σ net PnL ÷ Σ entry notional of the closed symbol-trades < 0.12%
+
+Trials: `e46-calibration-rank_carry-burnin-2020H2-1x`
+
+### E1 (H3a) — Activity (T4 restated: full-book decision days and closed symbol-trades): **KILL**
+
+Kill criterion: < 100 full-book decision days or < 500 closed symbol-trades
+
+- KILL: 477 closed symbol-trades < 500
+
+Trials: `e46-calibration-rank_carry-burnin-2020H2-1x`
+
+### E3 (H3a) — Funding drag (restated: carry collected, price consumption, the paying side): **PASS**
+
+Kill criterion: net funding received ≤ 0; or max(0, −price PnL) / net funding > 0.5; or funding paid > 50% of gross PnL or paying at ≥ 50 % of the settlements
+
+Trials: `e46-calibration-rank_carry-burnin-2020H2-1x`
+
+### E8 (H3a) — Concentration: **KILL**
+
+Kill criterion: when net > 0: Σ of the three largest per-symbol nets / net > 0.5, or net − Σ ≤ 0
+
+- KILL: top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT'] = 65.2% of net > 50%
+
+Trials: `e46-calibration-rank_carry-burnin-2020H2-1x`
+
+### E9 (H3a) — Delisting dependence: **PASS**
+
+Kill criterion: contribution / |net| > 0.25 for a positive contribution, or net − contribution ≤ 0
+
+Trials: `e46-calibration-rank_carry-burnin-2020H2-1x`
+
+### E0 (H3b) — Harness sanity on the decision run (decomposition tie-out, funding identity): **PASS**
+
+Kill criterion: the reconstruction does not tie to metrics.json to the cent, or a payment ≠ position × mark × rate
+
+Trials: `e46-calibration-rank_carry_buffered-burnin-2020H2-1x`
+
+### E2 (H3b) — Cost domination (expectancy as a ratio of sums): **PASS**
+
+Kill criterion: net Sharpe ≤ 0, or gross − net Sharpe > 0.5, or Σ net PnL ÷ Σ entry notional of the closed symbol-trades < 0.12%
+
+Trials: `e46-calibration-rank_carry_buffered-burnin-2020H2-1x`
+
+### E1 (H3b) — Activity (T4 restated: full-book decision days and closed symbol-trades): **KILL**
+
+Kill criterion: < 100 full-book decision days or < 500 closed symbol-trades
+
+- KILL: 344 closed symbol-trades < 500
+
+Trials: `e46-calibration-rank_carry_buffered-burnin-2020H2-1x`
+
+### E3 (H3b) — Funding drag (restated: carry collected, price consumption, the paying side): **PASS**
+
+Kill criterion: net funding received ≤ 0; or max(0, −price PnL) / net funding > 0.5; or funding paid > 50% of gross PnL or paying at ≥ 50 % of the settlements
+
+Trials: `e46-calibration-rank_carry_buffered-burnin-2020H2-1x`
+
+### E8 (H3b) — Concentration: **KILL**
+
+Kill criterion: when net > 0: Σ of the three largest per-symbol nets / net > 0.5, or net − Σ ≤ 0
+
+- KILL: top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT'] = 61.0% of net > 50%
+
+Trials: `e46-calibration-rank_carry_buffered-burnin-2020H2-1x`
+
+### E9 (H3b) — Delisting dependence: **PASS**
+
+Kill criterion: contribution / |net| > 0.25 for a positive contribution, or net − contribution ≤ 0
+
+Trials: `e46-calibration-rank_carry_buffered-burnin-2020H2-1x`
+
+### E0 — Infrastructure sanity (buy-and-hold hand check): **PASS**
+
+Kill criterion: PnL mismatch > 0.01 % of capital, or funding ≠ Σ rate × notional, or look-ahead tests red
+
+Trials: `e46-calibration-btc_buy_hold-burnin-2020H2-1x`
+
+### E4 (H3a) — Baseline superiority: **PASS**
+
+Kill criterion: not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0
+
+Trials: `e46-calibration-rank_carry-burnin-2020H2-1x`, `e46-campaign-base-flat-1x`, `e46-calibration-market_ew-burnin-2020H2-1x`, `e46-calibration-market_vol_targeted-burnin-2020H2-1x`, `e46-calibration-naive_carry-burnin-2020H2-1x`, `e46-calibration-btc_buy_hold-burnin-2020H2-1x`
+
+### E5 (H3a) — Regime dependence (market regimes, funding regimes, calendar years): **NOT_EVALUABLE**
+
+Kill criterion: positive in only one market regime and below -0.5 in another; or positive in only one funding regime and below -0.5 in the other; or net PnL positive in fewer than 2 years
+
+- note: funding regimes: 0 labelled regime(s) (fewer than the two of §4.2)
+
+Trials: `e46-calibration-rank_carry-burnin-2020H2-1x`
+
+### E6 (H3a) — Parameter fragility (18-point grid): **SKIPPED**
+
+Kill criterion: plateau score < 0.6 or any cliff > 30 %
+
+Trials: 
+
+### E7 (H3a) — Statistical significance: **KILL**
+
+Kill criterion: T1 CI lower bound ≤ 0, or T2 DSR p ≥ threshold, or T10 inverted profitable, or T11 too short
+
+- KILL: T2: DSR p-value 0.9217 ≥ 0.05 with N = 38 validation-reading trials of every family (V from 37 trials, all_validation_reading_trials_all_families_fallback)
+- KILL: T10: inverted-signal run not available
+
+Trials: `e46-calibration-rank_carry-burnin-2020H2-1x`
+
+### E4 (H3b) — Baseline superiority: **PASS**
+
+Kill criterion: not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0
+
+Trials: `e46-calibration-rank_carry_buffered-burnin-2020H2-1x`, `e46-campaign-base-flat-1x`, `e46-calibration-market_ew-burnin-2020H2-1x`, `e46-calibration-market_vol_targeted-burnin-2020H2-1x`, `e46-calibration-naive_carry-burnin-2020H2-1x`, `e46-calibration-btc_buy_hold-burnin-2020H2-1x`
+
+### E5 (H3b) — Regime dependence (market regimes, funding regimes, calendar years): **NOT_EVALUABLE**
+
+Kill criterion: positive in only one market regime and below -0.5 in another; or positive in only one funding regime and below -0.5 in the other; or net PnL positive in fewer than 2 years
+
+- note: funding regimes: 0 labelled regime(s) (fewer than the two of §4.2)
+
+Trials: `e46-calibration-rank_carry_buffered-burnin-2020H2-1x`
+
+### E6 (H3b) — Parameter fragility (18-point grid): **SKIPPED**
+
+Kill criterion: plateau score < 0.6 or any cliff > 30 %
+
+Trials: 
+
+### E7 (H3b) — Statistical significance: **KILL**
+
+Kill criterion: T1 CI lower bound ≤ 0, or T2 DSR p ≥ threshold, or T10 inverted profitable, or T11 too short
+
+- KILL: T2: DSR p-value 0.9676 ≥ 0.05 with N = 38 validation-reading trials of every family (V from 37 trials, all_validation_reading_trials_all_families_fallback)
+- KILL: T10: inverted-signal run not available
+
+Trials: `e46-calibration-rank_carry_buffered-burnin-2020H2-1x`
+
+## scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3 on the burn-in gate inputs
+## (a mechanical evaluation of train-only inputs: the registry's count_all is 38, rule R2 falls back, nothing is decided)
+family H3: 2 variant(s); restatements {'min_full_book_decision_days': 100, 'funding_regime_nonnegative_min_count': 1, 'funding_regime_sharpe_floor': -0.5, 'max_drawdown_p95_readings': ['usd_pnl_additive', 'returns_on_equity_compounded']}
+rank_carry: FAIL (trial e46-calibration-rank_carry-burnin-2020H2-1x, registry count 38)
+  T1 pass  bootstrap 95 % CI for Sharpe, lower bound: [2.254, 7.593] (point 4.820) | threshold > 0
+  T5 pass  cost sensitivity: Sharpe 1× 4.820, 2× 4.489, 3× 4.152 | threshold Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0
+  T6 pass  baseline superiority: Sharpe 4.820 vs market_ew 0.209, naive_carry -1.058; diff CI vs naive_carry [2.654, 9.291]; diagnostic diff CI vs market_ew [0.850, 8.433] | threshold net Sharpe above market_ew and naive_carry; 95 % CI of the Sharpe difference vs naive_carry excludes 0
+  T9 pass  max-drawdown bootstrap 95th percentile: (a1) USD PnL 3.78%, (a2) returns compounded 3.43% of capital | threshold < 25% of capital under both readings (USD PnL additive; returns on equity compounded)
+  T11 pass  minimum backtest length: 1,774 h | threshold ≤ 4416 h (actual validation length)
+  E2 pass  Cost domination (expectancy as a ratio of sums): passed | threshold must not fire
+  E3 pass  Funding drag (restated: carry collected, price consumption, the paying side): passed | threshold must not fire
+  E4 pass  Baseline superiority: passed | threshold must not fire
+  E9 pass  Delisting dependence: passed | threshold must not fire
+  T2 FAIL  deflated Sharpe p-value: 0.9217 (variance from the fallback scope) | threshold < 0.05 (N = 38 validation-reading trials of every family; rule: ≤ 100 → 0.05, > 100 → 0.01)
+  T3 NOT_APPLICABLE  PBO (CSCV, S = 16): – | threshold < 0.3
+  T4 FAIL  activity: full-book decision days and closed symbol-trades: full-book days 156, closed symbol-trades 477 | threshold ≥ 100 full-book days and ≥ 500 closed symbol-trades (too few closed symbol-trades)
+  T7 NOT_EVALUATED  plateau score and cliffs over the 18-point grid: – | threshold > 0.8; no adjacent drop > 30% of the neighbourhood max
+  T8 NOT_EVALUATED  regime slices (UNKNOWN excluded), market and funding families: – | threshold Sharpe ≥ 0 in ≥ 3 of 5 regimes, none below -0.5; funding regimes: Sharpe ≥ -0.5 in both and ≥ 0 in at least 1
+  T10 NOT_EVALUATED  inverted-signal sanity: – | threshold inverted CI lower bound must not exceed 0
+  T12 DEFERRED  walk-forward (Gate D): – | threshold SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive
+  T13 DEFERRED  test split (opened once): – | threshold net Sharpe > 0 and above market_ew and flat
+  E1 FAIL  Activity (T4 restated: full-book decision days and closed symbol-trades): fired | threshold must not fire (477 closed symbol-trades < 500)
+  E5 NOT_EVALUATED  Regime dependence (market regimes, funding regimes, calendar years): not_evaluable | threshold must not fire
+  E6 NOT_EVALUATED  Parameter fragility (18-point grid): skipped | threshold must not fire
+  E7 FAIL  Statistical significance: fired | threshold must not fire (T2: DSR p-value 0.9217 ≥ 0.05 with N = 38 validation-reading trials of every family (V from 37 trials, all_validation_reading_trials_all_families_fallback); T10: inverted-signal run not available)
+  E8 FAIL  Concentration: fired | threshold must not fire (top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT'] = 65.2% of net > 50%)
+rank_carry_buffered: FAIL (trial e46-calibration-rank_carry_buffered-burnin-2020H2-1x, registry count 38)
+  T1 pass  bootstrap 95 % CI for Sharpe, lower bound: [1.683, 6.924] (point 4.215) | threshold > 0
+  T5 pass  cost sensitivity: Sharpe 1× 4.215, 2× 3.972, 3× 3.722 | threshold Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0
+  T6 pass  baseline superiority: Sharpe 4.215 vs market_ew 0.209, naive_carry -1.058; diff CI vs naive_carry [2.123, 8.676]; diagnostic diff CI vs market_ew [0.227, 7.934] | threshold net Sharpe above market_ew and naive_carry; 95 % CI of the Sharpe difference vs naive_carry excludes 0
+  T9 pass  max-drawdown bootstrap 95th percentile: (a1) USD PnL 4.09%, (a2) returns compounded 3.72% of capital | threshold < 25% of capital under both readings (USD PnL additive; returns on equity compounded)
+  T11 pass  minimum backtest length: 2,320 h | threshold ≤ 4416 h (actual validation length)
+  E2 pass  Cost domination (expectancy as a ratio of sums): passed | threshold must not fire
+  E3 pass  Funding drag (restated: carry collected, price consumption, the paying side): passed | threshold must not fire
+  E4 pass  Baseline superiority: passed | threshold must not fire
+  E9 pass  Delisting dependence: passed | threshold must not fire
+  T2 FAIL  deflated Sharpe p-value: 0.9676 (variance from the fallback scope) | threshold < 0.05 (N = 38 validation-reading trials of every family; rule: ≤ 100 → 0.05, > 100 → 0.01)
+  T3 NOT_APPLICABLE  PBO (CSCV, S = 16): – | threshold < 0.3
+  T4 FAIL  activity: full-book decision days and closed symbol-trades: full-book days 179, closed symbol-trades 344 | threshold ≥ 100 full-book days and ≥ 500 closed symbol-trades (too few closed symbol-trades)
+  T7 NOT_EVALUATED  plateau score and cliffs over the 18-point grid: – | threshold > 0.8; no adjacent drop > 30% of the neighbourhood max
+  T8 NOT_EVALUATED  regime slices (UNKNOWN excluded), market and funding families: – | threshold Sharpe ≥ 0 in ≥ 3 of 5 regimes, none below -0.5; funding regimes: Sharpe ≥ -0.5 in both and ≥ 0 in at least 1
+  T10 NOT_EVALUATED  inverted-signal sanity: – | threshold inverted CI lower bound must not exceed 0
+  T12 DEFERRED  walk-forward (Gate D): – | threshold SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive
+  T13 DEFERRED  test split (opened once): – | threshold net Sharpe > 0 and above market_ew and flat
+  E1 FAIL  Activity (T4 restated: full-book decision days and closed symbol-trades): fired | threshold must not fire (344 closed symbol-trades < 500)
+  E5 NOT_EVALUATED  Regime dependence (market regimes, funding regimes, calendar years): not_evaluable | threshold must not fire
+  E6 NOT_EVALUATED  Parameter fragility (18-point grid): skipped | threshold must not fire
+  E7 FAIL  Statistical significance: fired | threshold must not fire (T2: DSR p-value 0.9676 ≥ 0.05 with N = 38 validation-reading trials of every family (V from 37 trials, all_validation_reading_trials_all_families_fallback); T10: inverted-signal run not available)
+  E8 FAIL  Concentration: fired | threshold must not fire (top 3 ['CRVUSDT', 'THETAUSDT', 'LINKUSDT'] = 61.0% of net > 50%)
+GATE C: FAIL
+report: artifacts/experiments_h3/gate_report_h3_burnin.json
+gate exit code 1

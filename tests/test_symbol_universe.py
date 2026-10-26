@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 import scripts.build_symbol_registry as build_registry
+from cts.core.time import month_bounds_ms
 from cts.data.binance_vision import Dataset, VisionFile
 from cts.data.exchange_info import ExchangeInfoError, parse_exchange_info
 from cts.data.symbol_registry import SymbolRegistry
@@ -348,6 +349,12 @@ class TestCommittedUniverse:
             row = uni.get(symbol)
             rec = reg.get(symbol)
             assert row.status == STATUS_ACTIVE and rec.delisted_after_ms is None
+            if rec.rename_history:
+                # E-46: the renamed names (klines stopped, funding continues) are absent from exchangeInfo and the
+                # committed row carries the derived window (the first Vision file month), docs/DATA_NOTES.md §6
+                assert row.onboard_date_ms is None and row.exchange_status is None
+                assert rec.listed_from_ms == month_bounds_ms(row.first_month)[0], f"{symbol}: listed_from changed"
+                continue
             assert row.onboard_date_ms == rec.listed_from_ms, f"{symbol}: exchangeInfo onboardDate changed"
             assert row.klines_1h_first_month is not None and row.klines_1h_first_month <= "2020-02"
             assert row.funding_first_month is not None and row.funding_first_month <= "2020-02"

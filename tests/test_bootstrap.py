@@ -134,3 +134,46 @@ class TestAutocorrelationDiagnostic:
         a = autocorrelation_diagnostic(ar, max_lag=168)
         assert a.at(1)[0] == pytest.approx(0.7, abs=0.05) and a.ljung_box_q_24 > 1000
         assert a.to_dict()["observations"] == 5000
+
+
+class TestDrawdownReadings:
+    """T9 under both readings of docs/HYPOTHESIS_H3.md §8 (E-46)."""
+
+    def test_both_readings_cross_checks_and_the_drift_flag(self) -> None:
+        from cts.validation.bootstrap import T9_BLOCK_LENGTH, max_drawdown_readings
+
+        r = _iid(mean=0.0002, seed=21)
+        initial = 10_000.0
+        pnl = r * initial  # additive outcomes of a fixed-notional book
+        rd = max_drawdown_readings(
+            r, pnl, initial, observed_fraction=0.031, halts=1, resumes=1, stops=0, reps=REPS, seed=7
+        )
+        assert rd.block_length == T9_BLOCK_LENGTH == 16 and set(rd.usd_additive_p95_by_block) == {24, 168}
+        assert set(rd.returns_compounded_p95_by_block) == {24, 168}
+        assert 0.0 < rd.returns_compounded_p50 <= rd.returns_compounded_p95 <= rd.returns_compounded_p99 < 1.0
+        assert 0.0 < rd.usd_additive.p50_usd <= rd.usd_additive.p95_usd <= rd.usd_additive.p99_usd
+        assert rd.usd_additive_p95 == rd.usd_additive.p95_fraction_of_capital
+        assert rd.worst_reading_p95 == max(rd.usd_additive_p95, rd.returns_compounded_p95)
+        assert (rd.observed_fraction, rd.halts, rd.resumes, rd.stops) == (0.031, 1, 1, 0)
+        assert rd.drift_dependent == (abs(rd.usd_additive_p95 - rd.returns_compounded_p95) > 0.05)
+        d = rd.to_dict()
+        assert d["usd_additive_p95_by_block"]["24"] == rd.usd_additive_p95_by_block[24] and d["seed"] == 7
+
+    def test_a_drifting_book_is_flagged(self) -> None:
+        from cts.validation.bootstrap import max_drawdown_readings
+
+        r = _iid(mean=0.0, seed=3)
+        initial = 10_000.0
+        # the USD reading on a notional ten times the equity: additive drawdowns of ten times the compounded ones
+        rd = max_drawdown_readings(r, r * initial * 10.0, initial, observed_fraction=0.0, reps=REPS, seed=3)
+        assert rd.drift_dependent and rd.usd_additive_p95 > rd.returns_compounded_p95 + 0.05
+
+    def test_inputs_are_checked(self) -> None:
+        from cts.validation.bootstrap import BootstrapError, max_drawdown_readings
+
+        r = _iid(seed=2)
+        with pytest.raises(BootstrapError):
+            max_drawdown_readings(r, r[:-1], 10_000.0, observed_fraction=0.0, reps=REPS)
+        flat = np.zeros(100)
+        rd = max_drawdown_readings(flat, flat, 10_000.0, observed_fraction=0.0, reps=REPS)
+        assert rd.usd_additive_p95 == 0.0 and rd.returns_compounded_p95 == 0.0

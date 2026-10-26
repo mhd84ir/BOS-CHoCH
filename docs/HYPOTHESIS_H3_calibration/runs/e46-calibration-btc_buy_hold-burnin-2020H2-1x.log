@@ -1,0 +1,21 @@
+trial e46-calibration-btc_buy_hold-burnin-2020H2-1x: btc_buy_hold/default on 237 symbols 1h train
+artifacts: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/runs/e46-calibration-btc_buy_hold-burnin-2020H2-1x
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 283224,
+  "fills": 3,
+  "closed_trades": 1,
+  "forced_closes": 0,
+  "final_equity_usd": "11614.844343271893780000000",
+  "net_pnl_usd": "1614.844343271893780000000",
+  "net_return": "0.161484434327189378000",
+  "fees_usd": "2.03774625",
+  "funding_usd": "245.16194278",
+  "max_drawdown_fraction": "0.08012749163782373033686302742",
+  "rejected_decisions": 17,
+  "capacity_limited": false,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}

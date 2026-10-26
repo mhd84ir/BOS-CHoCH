@@ -312,6 +312,138 @@ def max_drawdown_distribution(
     return DrawdownDistribution(observed, p50, p95, p99, p95 / initial_equity, initial_equity, block_length, reps, seed)
 
 
+def _max_drawdown_of_compounded(returns: FloatArray, initial_equity: float) -> float:
+    """The maximum drawdown from the running peak of ``initial × Π (1 + r)``, as a fraction of that peak."""
+    path = np.concatenate(([initial_equity], initial_equity * np.cumprod(1.0 + returns)))
+    peaks = np.maximum.accumulate(path)
+    return float(np.max((peaks - path) / peaks))
+
+
+@dataclass(frozen=True, slots=True)
+class DrawdownReadings:
+    """Criterion T9 of docs/HYPOTHESIS_H3.md §8 under both readings of the paragraph "T9 semantics" (task E-46).
+
+    Reading (a), the bootstrap with **no halt in the paths**: (a1) hourly USD PnL resampled and summed from the initial
+    equity, the 95th percentile of the maximum drawdown as a fraction of the initial equity (H1's
+    :func:`max_drawdown_distribution`); (a2) hourly returns on equity resampled and compounded from the initial equity,
+    the 95th percentile of the maximum drawdown from the running peak. Both must be below the threshold. The block
+    length is the document's (16 = 2 × the settlement interval in bars), cross-checked at 24 and 168. Reading (b), the
+    observed maximum drawdown of the halted path with the halts, resumes and stops, is a diagnostic. A difference
+    between (a1) and (a2) beyond five points of capital is flagged ``drift_dependent``.
+    """
+
+    usd_additive: DrawdownDistribution  # (a1)
+    usd_additive_p95_by_block: dict[int, float]  # the cross-checks (p95 as a fraction of the initial equity)
+    returns_compounded_p50: float
+    returns_compounded_p95: float  # (a2)
+    returns_compounded_p99: float
+    returns_compounded_p95_by_block: dict[int, float]
+    observed_fraction: float  # (b): the halted path's observed maximum drawdown (fraction of the peak)
+    halts: int
+    resumes: int
+    stops: int
+    block_length: int
+    reps: int
+    seed: int
+    drift_dependent: bool
+    drift_threshold: float
+
+    @property
+    def usd_additive_p95(self) -> float:
+        return self.usd_additive.p95_fraction_of_capital
+
+    @property
+    def worst_reading_p95(self) -> float:
+        return max(self.usd_additive_p95, self.returns_compounded_p95)
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "usd_additive": self.usd_additive.to_dict(),
+            "usd_additive_p95": self.usd_additive_p95,
+            "usd_additive_p95_by_block": {str(k): v for k, v in self.usd_additive_p95_by_block.items()},
+            "returns_compounded_p50": self.returns_compounded_p50,
+            "returns_compounded_p95": self.returns_compounded_p95,
+            "returns_compounded_p99": self.returns_compounded_p99,
+            "returns_compounded_p95_by_block": {str(k): v for k, v in self.returns_compounded_p95_by_block.items()},
+            "observed_fraction": self.observed_fraction,
+            "halts": self.halts,
+            "resumes": self.resumes,
+            "stops": self.stops,
+            "block_length": self.block_length,
+            "reps": self.reps,
+            "seed": self.seed,
+            "drift_dependent": self.drift_dependent,
+            "drift_threshold": self.drift_threshold,
+            "worst_reading_p95": self.worst_reading_p95,
+        }
+
+
+T9_BLOCK_LENGTH: Final[int] = 2 * SETTLEMENT_INTERVAL_BARS_1H
+T9_CROSSCHECK_BLOCKS: Final[tuple[int, ...]] = FIXED_BLOCKS
+T9_DRIFT_THRESHOLD: Final[float] = 0.05
+
+
+def max_drawdown_readings(
+    returns: FloatArray,
+    pnl_usd: FloatArray,
+    initial_equity: float,
+    *,
+    observed_fraction: float,
+    halts: int = 0,
+    resumes: int = 0,
+    stops: int = 0,
+    block_length: int = T9_BLOCK_LENGTH,
+    crosscheck_blocks: tuple[int, ...] = T9_CROSSCHECK_BLOCKS,
+    reps: int = DEFAULT_REPS,
+    seed: int = DEFAULT_SEED,
+    drift_threshold: float = T9_DRIFT_THRESHOLD,
+) -> DrawdownReadings:
+    """T9 under both readings (:class:`DrawdownReadings`); the same seed and block for every bootstrap."""
+    r = _check(returns, "returns")
+    pnl = _check(pnl_usd, "pnl")
+    if r.size != pnl.size:
+        raise BootstrapError("returns and pnl must have the same length")
+    usd = max_drawdown_distribution(pnl, initial_equity, reps=reps, seed=seed, block_length=block_length)
+    usd_by_block = {
+        b: max_drawdown_distribution(pnl, initial_equity, reps=reps, seed=seed, block_length=b).p95_fraction_of_capital
+        for b in crosscheck_blocks
+    }
+
+    def compounded(block: int) -> tuple[float, float, float]:
+        if float(np.std(r)) == 0.0:
+            observed = _max_drawdown_of_compounded(r, initial_equity)
+            return observed, observed, observed
+        bs = StationaryBootstrap(block, r, seed=seed)
+        draws = np.array(
+            [
+                _max_drawdown_of_compounded(np.asarray(data[0][0], dtype=np.float64), initial_equity)
+                for data in bs.bootstrap(reps)
+            ],
+            dtype=np.float64,
+        )
+        return tuple(float(np.quantile(draws, q)) for q in (0.50, 0.95, 0.99))  # type: ignore[return-value]
+
+    p50, p95, p99 = compounded(block_length)
+    by_block = {b: compounded(b)[1] for b in crosscheck_blocks}
+    return DrawdownReadings(
+        usd_additive=usd,
+        usd_additive_p95_by_block=usd_by_block,
+        returns_compounded_p50=p50,
+        returns_compounded_p95=p95,
+        returns_compounded_p99=p99,
+        returns_compounded_p95_by_block=by_block,
+        observed_fraction=observed_fraction,
+        halts=halts,
+        resumes=resumes,
+        stops=stops,
+        block_length=block_length,
+        reps=reps,
+        seed=seed,
+        drift_dependent=abs(usd.p95_fraction_of_capital - p95) > drift_threshold,
+        drift_threshold=drift_threshold,
+    )
+
+
 # --------------------------------------------------------------------------------------
 # autocorrelation diagnostic (tear sheet)
 # --------------------------------------------------------------------------------------
@@ -363,16 +495,21 @@ __all__ = [
     "DEFAULT_SEED",
     "FIXED_BLOCKS",
     "SETTLEMENT_INTERVAL_BARS_1H",
+    "T9_BLOCK_LENGTH",
+    "T9_CROSSCHECK_BLOCKS",
+    "T9_DRIFT_THRESHOLD",
     "AutocorrelationDiagnostic",
     "BlockLength",
     "BootstrapCI",
     "BootstrapError",
     "DrawdownDistribution",
+    "DrawdownReadings",
     "Interval",
     "autocorrelation_diagnostic",
     "bootstrap_ci",
     "choose_block_length",
     "max_drawdown_distribution",
+    "max_drawdown_readings",
     "optimal_stationary_block",
     "sharpe_ci",
     "select_reported",

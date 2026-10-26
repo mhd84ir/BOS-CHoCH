@@ -31,6 +31,13 @@ acceptance threshold both are recorded and both hold):
   validation-reading trial of every family and ``V`` from the trials spanning the family's full
   decision window, rules R1 and R2 of docs/BACKTEST_PROTOCOL.md §6), T10 (inverted signal must not
   look profitable), T11 (minimum backtest length ≤ actual, with the same ``N``).
+
+**Family H3 (task E-46; docs/HYPOTHESIS_H3.md §8).** The kills restated or added for the portfolio family are the
+functions ``e1_activity_h3``, ``e2_costs_h3``, ``e3_funding_h3``, ``e5_regimes_h3``, ``e8_concentration`` and
+``e9_delisting`` below, every one a pure function of one run's :class:`~cts.analytics.h3.H3RunAnalysis` and the
+document's kill levels (``Thresholds.kill_levels`` of ``cts/validation/gate.py``, parsed from §8.1 and never looser
+than H1's); E4, E6 and E7 are the H1 functions on H3's baselines, grid and registry rules. The campaign that runs
+them in §9's order on symbol sets is :mod:`cts.research.campaign_h3`.
 """
 
 from __future__ import annotations
@@ -45,7 +52,10 @@ from typing import Final
 
 from cts.analytics.artifacts import RunArtifacts
 from cts.analytics.cost_sensitivity import CostPoint, CostSensitivity, evaluate_cost_sensitivity
+from cts.analytics.decomposition import e8_rule, e9_rule
+from cts.analytics.h3 import H3RunAnalysis
 from cts.analytics.metrics import ROUND_TRIP_COST_FRACTION
+from cts.analytics.regimes import UNKNOWN
 from cts.analytics.run_analysis import RunAnalysis, analyze_run
 from cts.analytics.stratified import regime_slices
 from cts.backtest.harness import DEFAULT_WARMUP_BARS, MarketData, RunSpec, load_market_data, run_from_store
@@ -613,6 +623,280 @@ def e7_significance(
 
 
 # --------------------------------------------------------------------------------------
+# the H3 kills (docs/HYPOTHESIS_H3.md §8; task E-46)
+# --------------------------------------------------------------------------------------
+
+
+def e1_activity_h3(variant: str, h: H3RunAnalysis, thresholds: Thresholds) -> ExperimentResult:
+    """E1 = T4 restated: fewer than the full-book decision days or the closed symbol-trades of §1.5 kills."""
+    days_min = thresholds.min_full_book_decision_days
+    trades_min = thresholds.min_closed_trades
+    fb = h.full_book
+    reasons: list[str] = []
+    if days_min is not None and fb.full_book_days < days_min:
+        reasons.append(f"{fb.full_book_days} full-book decision days < {days_min}")
+    if h.closed_symbol_trades < trades_min:
+        reasons.append(f"{h.closed_symbol_trades} closed symbol-trades < {trades_min}")
+    return ExperimentResult(
+        id="E1",
+        title="Activity (T4 restated: full-book decision days and closed symbol-trades)",
+        variant=variant,
+        status="kill" if reasons else "pass",
+        kill_criterion=f"< {days_min} full-book decision days or < {trades_min} closed symbol-trades",
+        values={
+            "full_book_decision_days": fb.full_book_days,
+            "full_book_decision_days_by_days_own_k": fb.full_book_days_by_days_own_k,
+            "decision_days": fb.decision_days,
+            "designed_leg_size": fb.k,
+            "full_book_rule": fb.rule,
+            "closed_symbol_trades": h.closed_symbol_trades,
+            "closed_trades_book": h.run.metrics.get("closed_trades"),
+            "fills": len(h.run.fills),
+            "halted": h.analysis.metrics.halted,
+        },
+        kill_reasons=reasons,
+        trial_ids=[h.trial_id],
+    )
+
+
+def e2_costs_h3(variant: str, h: H3RunAnalysis, kill_levels: Mapping[str, float]) -> ExperimentResult:
+    """E2 with the expectancy as a ratio of sums (§1.5): net Sharpe ≤ 0, gross − net > max, ratio of sums < min."""
+    m = h.analysis.metrics
+    gap = m.gross_sharpe_naive - m.sharpe_naive
+    ratio = h.expectancy_ratio_of_sums
+    gap_max = kill_levels["e2_gross_minus_net_sharpe_max"]
+    ratio_min = kill_levels["e2_expectancy_ratio_of_sums_min"]
+    reasons: list[str] = []
+    if m.sharpe_naive <= 0.0:
+        reasons.append(f"net Sharpe {m.sharpe_naive:.3f} ≤ 0")
+    if gap > gap_max:
+        reasons.append(f"gross − net Sharpe {gap:.3f} > {gap_max:g}")
+    if ratio is None:
+        reasons.append("no closed symbol-trade: the expectancy is undefined")
+    elif ratio < ratio_min:
+        reasons.append(f"expectancy as a ratio of sums {ratio:.4%} of entry notional < {ratio_min:.2%}")
+    return ExperimentResult(
+        id="E2",
+        title="Cost domination (expectancy as a ratio of sums)",
+        variant=variant,
+        status="kill" if reasons else "pass",
+        kill_criterion=(
+            f"net Sharpe ≤ 0, or gross − net Sharpe > {gap_max:g}, or Σ net PnL ÷ Σ entry notional of the closed "
+            f"symbol-trades < {ratio_min:.2%}"
+        ),
+        values={
+            "net_sharpe": m.sharpe_naive,
+            "gross_sharpe": m.gross_sharpe_naive,
+            "gross_minus_net": gap,
+            "expectancy_ratio_of_sums": ratio,
+            "expectancy_mean_of_ratios": m.trades.expectancy_fraction_of_notional,
+            "expectancy_usd": m.trades.expectancy_usd,
+            "round_trip_cost_fraction": ROUND_TRIP_COST_FRACTION,
+            "fees_usd": m.fees_usd,
+            "slippage_usd": m.slippage_usd,
+            "turnover_per_year": m.turnover_per_year,
+        },
+        kill_reasons=reasons,
+        trial_ids=[h.trial_id],
+    )
+
+
+def e3_funding_h3(variant: str, h: H3RunAnalysis, kill_levels: Mapping[str, float]) -> ExperimentResult:
+    """E3 restated: (i) net funding received ≤ min; (ii) price consumption of the net funding > max; (iii) H1's
+    reading (funding paid > max share of gross PnL, or paying at ≥ 50 % of the in-position settlements, net paid)."""
+    d = h.decomposition
+    m = h.analysis.metrics
+    received_min = kill_levels["e3_net_funding_received_min"]
+    consumption_max = kill_levels["e3_price_consumption_of_net_funding_max"]
+    share_max = kill_levels["e3_funding_share_of_gross_pnl_max"]
+    reasons: list[str] = []
+    net_funding = d.net_funding_received_usd
+    if net_funding <= received_min:
+        reasons.append(f"(i) net funding received {net_funding:+.2f} USD ≤ {received_min:g}: no carry collected")
+    if math.isfinite(d.e3_consumption) and d.e3_consumption > consumption_max:
+        reasons.append(
+            f"(ii) the price PnL consumes {d.e3_consumption:.2f} of the net funding received > {consumption_max:g}"
+        )
+    share = m.funding_share_of_gross
+    paying = m.funding_paying_share
+    if share is not None and m.funding_usd > 0 and share > share_max:
+        reasons.append(f"(iii) funding paid consumes {share:.1%} of the gross PnL > {share_max:.0%}")
+    if m.funding_usd > 0 and paying is not None and paying >= 0.5:
+        reasons.append(
+            f"(iii) structurally on the paying side: net funding paid {m.funding_usd:.2f} USD, "
+            f"paying at {paying:.0%} of the in-position settlements"
+        )
+    return ExperimentResult(
+        id="E3",
+        title="Funding drag (restated: carry collected, price consumption, the paying side)",
+        variant=variant,
+        status="kill" if reasons else "pass",
+        kill_criterion=(
+            f"net funding received ≤ {received_min:g}; or max(0, −price PnL) / net funding > {consumption_max:g}; "
+            f"or funding paid > {share_max:.0%} of gross PnL or paying at ≥ 50 % of the settlements"
+        ),
+        values={
+            "net_funding_received_usd": net_funding,
+            "funding_received_usd": d.total.funding_received_usd,
+            "funding_paid_usd": d.total.funding_paid_usd,
+            "price_pnl_usd": d.total.price_pnl_usd,
+            "e3_consumption": d.e3_consumption if math.isfinite(d.e3_consumption) else "inf",
+            "funding_share_of_net": d.funding_share_of_net,
+            "funding_share_of_gross": share,
+            "paying_share": paying,
+            "long_leg": d.long.to_dict(),
+            "short_leg": d.short.to_dict(),
+            "labels": list(d.labels),
+        },
+        kill_reasons=reasons,
+        trial_ids=[h.trial_id],
+    )
+
+
+def e5_regimes_h3(
+    variant: str, h: H3RunAnalysis, thresholds: Thresholds, kill_levels: Mapping[str, float]
+) -> ExperimentResult:
+    """E5's three rules: the market regimes (H1's), the funding regimes, the calendar years (§4.3)."""
+    floor = thresholds.regime_sharpe_floor
+    funding_floor = (
+        thresholds.funding_regime_sharpe_floor if thresholds.funding_regime_sharpe_floor is not None else floor
+    )
+    years_min = int(kill_levels["e5_min_positive_calendar_years"])
+    reasons: list[str] = []
+    not_evaluable: list[str] = []
+    market = regime_slices(
+        h.analysis.strata["regime"], min_nonnegative=thresholds.regime_sharpe_nonnegative_min_count, floor=floor
+    )
+    if not market.evaluable:
+        not_evaluable.append("market regimes: every bar UNKNOWN")
+    else:
+        positives = sum(1 for v in market.sharpe_by_regime.values() if v > 0)
+        worst = market.minimum_sharpe if market.minimum_sharpe is not None else 0.0
+        if positives <= 1 and worst < floor:
+            reasons.append(f"market regimes: positive in {positives} regime(s) and {worst:.2f} in another")
+    funding = {s.key: s.sharpe for s in h.funding_strata.strata if s.key != UNKNOWN}
+    if len(funding) < 2:
+        not_evaluable.append(f"funding regimes: {len(funding)} labelled regime(s) (fewer than the two of §4.2)")
+    else:
+        f_positives = sum(1 for v in funding.values() if v > 0)
+        f_worst = min(funding.values())
+        if f_positives <= 1 and f_worst < funding_floor:
+            reasons.append(f"funding regimes: positive in {f_positives} regime and {f_worst:.2f} in the other")
+    years = h.calendar
+    if years.years == 0:
+        not_evaluable.append("calendar years: none")
+    elif years.positive_years < years_min:
+        reasons.append(
+            f"calendar years: net PnL positive in {years.positive_years} of {years.years} year(s) < {years_min}"
+        )
+    status = "kill" if reasons else ("not_evaluable" if not_evaluable else "pass")
+    return ExperimentResult(
+        id="E5",
+        title="Regime dependence (market regimes, funding regimes, calendar years)",
+        variant=variant,
+        status=status,
+        kill_criterion=(
+            f"positive in only one market regime and below {floor:g} in another; or positive in only one funding "
+            f"regime and below {funding_floor:g} in the other; or net PnL positive in fewer than {years_min} years"
+        ),
+        values={
+            "market": market.to_dict(),
+            "funding_sharpe_by_regime": funding,
+            "funding_share_by_regime": {s.key: s.share_of_bars for s in h.funding_strata.strata},
+            "funding_regime_counts": h.funding_regime.counts(),
+            "calendar_years": years.to_dict(),
+            "t8_market_passed": market.passed,
+            "not_evaluable": not_evaluable,
+        },
+        kill_reasons=reasons,
+        trial_ids=[h.trial_id],
+        notes=not_evaluable,
+    )
+
+
+def e8_concentration(variant: str, h: H3RunAnalysis, kill_levels: Mapping[str, float]) -> ExperimentResult:
+    """E8: the three largest per-symbol nets (descending algebraic order) over 50 % of net, or net without them ≤ 0."""
+    r = e8_rule(
+        h.concentration,
+        share_max=kill_levels["e8_top3_share_of_net_pnl_max"],
+        without_min=kill_levels["e8_net_pnl_without_top3_min"],
+    )
+    reasons: list[str] = []
+    if r.fires_share_rule and r.top3_share_of_net is not None:
+        reasons.append(f"top 3 {list(r.top3_symbols)} = {r.top3_share_of_net:.1%} of net > {r.share_level:.0%}")
+    if r.fires_without_rule:
+        reasons.append(f"net without the top 3 {r.net_without_top3_usd:+.2f} USD ≤ {r.without_level:g}")
+    c = h.concentration
+    return ExperimentResult(
+        id="E8",
+        title="Concentration",
+        variant=variant,
+        status="kill" if reasons else ("pass" if r.evaluated else "not_evaluable"),
+        kill_criterion=(
+            f"when net > 0: Σ of the three largest per-symbol nets / net > {r.share_level:g}, "
+            f"or net − Σ ≤ {r.without_level:g}"
+        ),
+        values={
+            **r.to_dict(),
+            "hhi": c.hhi,
+            "effective_names": c.effective_names,
+            "symbols_positive": c.symbols_positive,
+            "symbols_negative": c.symbols_negative,
+            "one_sided": [o.to_dict() for o in c.one_sided],
+            "labels": list(c.labels),
+            "top": [t.to_dict() for t in c.top],
+            "bottom": [t.to_dict() for t in c.bottom],
+        },
+        kill_reasons=reasons,
+        trial_ids=[h.trial_id],
+        notes=[] if r.evaluated else ["net PnL ≤ 0: E8 is not evaluated (E2 has killed)"],
+    )
+
+
+def e9_delisting(variant: str, h: H3RunAnalysis, kill_levels: Mapping[str, float]) -> ExperimentResult:
+    """E9: the forced-closed names' signed contribution over 25 % of |net|, or net without them ≤ 0."""
+    r = e9_rule(
+        h.delisting,
+        share_max=kill_levels["e9_forced_closed_share_of_net_max"],
+        without_min=kill_levels["e9_net_pnl_without_forced_closed_min"],
+    )
+    reasons: list[str] = []
+    if r.fires_share_rule and r.share_of_abs_net is not None:
+        reasons.append(f"forced-closed names contribute {r.share_of_abs_net:.1%} of |net| > {r.share_level:.0%}")
+    if r.fires_without_rule:
+        reasons.append(f"net without the forced-closed names {r.net_without_usd:+.2f} USD ≤ {r.without_level:g}")
+    s = h.delisting
+    return ExperimentResult(
+        id="E9",
+        title="Delisting dependence",
+        variant=variant,
+        status="kill" if reasons else "pass",
+        kill_criterion=(
+            f"contribution / |net| > {r.share_level:g} for a positive contribution, or net − contribution ≤ "
+            f"{r.without_level:g}"
+        ),
+        values={
+            **r.to_dict(),
+            "forced_closes": [f.to_dict() for f in s.forced_closes],
+            "delisting_windows": [w.to_dict() for w in s.delisting_windows],
+            "renames_in_run": [list(x) for x in s.renames_in_run],
+            "labels": list(s.labels),
+        },
+        kill_reasons=reasons,
+        trial_ids=[h.trial_id],
+    )
+
+
+def kills_for_gate(results: Sequence[ExperimentResult]) -> dict[str, dict[str, object]]:
+    """The ``kills`` mapping of :class:`~cts.validation.gate.GateInputs` from a variant's experiment results."""
+    return {
+        r.id: {"status": r.status, "title": r.title, "reasons": list(r.kill_reasons), "trial_ids": list(r.trial_ids)}
+        for r in results
+        if r.id != "E0"
+    }
+
+
+# --------------------------------------------------------------------------------------
 # the campaign
 # --------------------------------------------------------------------------------------
 
@@ -1140,12 +1424,19 @@ __all__ = [
     "RunRequest",
     "deflation_inputs",
     "e0_sanity",
+    "e1_activity_h3",
     "e1_frequency",
     "e2_costs",
+    "e2_costs_h3",
     "e3_funding",
+    "e3_funding_h3",
     "e4_baselines",
     "e5_regimes",
+    "e5_regimes_h3",
     "e6_plateau",
     "e7_significance",
+    "e8_concentration",
+    "e9_delisting",
+    "kills_for_gate",
     "plateau",
 ]

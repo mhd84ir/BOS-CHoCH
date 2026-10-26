@@ -157,6 +157,55 @@ class Preregistered:
             raise HypothesisDocumentError("8.1 block: costs.multipliers must be a list of numbers")
         return tuple(float(m) for m in raw)
 
+    # ---- the H3 blocks (task E-46; docs/HYPOTHESIS_H3.md §4, §8, §8.1) --------------------------------------
+
+    @property
+    def family_block(self) -> Mapping[str, object]:
+        """The family's own block (``h3:`` for H3), empty for a document without one (H1)."""
+        key = self.hypothesis_family.lower()
+        value = self.raw.get(key)
+        return {str(k): v for k, v in value.items()} if isinstance(value, Mapping) else {}
+
+    @property
+    def market_regime_symbol(self) -> str:
+        """``regime.market_regime_symbol`` (``BTCUSDT`` for H3; the H1 document names no symbol: its instrument)."""
+        value = self.regime.get("market_regime_symbol")
+        return str(value) if isinstance(value, str) and value else "BTCUSDT"
+
+    @property
+    def funding_regime(self) -> Mapping[str, object] | None:
+        """``regime.funding_regime`` (statistic, trailing days, minimum observations, labels) or ``None`` (H1)."""
+        value = self.regime.get("funding_regime")
+        return {str(k): v for k, v in value.items()} if isinstance(value, Mapping) else None
+
+    @property
+    def calendar_years(self) -> tuple[int, ...]:
+        value = self.regime.get("calendar_years")
+        if not isinstance(value, list) or not all(isinstance(y, int) and not isinstance(y, bool) for y in value):
+            return ()
+        return tuple(value)
+
+    @property
+    def t9(self) -> Mapping[str, object]:
+        """The family's ``t9`` block (readings, block length, replications, seed); empty for H1."""
+        value = self.family_block.get("t9")
+        return {str(k): v for k, v in value.items()} if isinstance(value, Mapping) else {}
+
+    @property
+    def decision_window(self) -> Mapping[str, str] | None:
+        """``decision_window`` ``{start, end}`` as the harness writes ``notes.window_utc`` (rule R2); H1: ``None``."""
+        value = self.raw.get("decision_window")
+        if not isinstance(value, Mapping) or "start" not in value or "end" not in value:
+            return None
+        return {"start": str(value["start"]), "end": str(value["end"])}
+
+    @property
+    def burn_in_window(self) -> Mapping[str, str] | None:
+        value = self.raw.get("burn_in_window")
+        if not isinstance(value, Mapping) or "start" not in value or "end" not in value:
+            return None
+        return {"start": str(value["start"]), "end": str(value["end"])}
+
     def grid_points(self) -> tuple[tuple[int, ...], ...]:
         """The Cartesian product of the grid axes in document order.
 

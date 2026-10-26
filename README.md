@@ -169,7 +169,7 @@ A **portfolio strategy** of family H3 (`rank_carry`, `rank_carry_buffered`) or o
 (`market_ew`, `market_vol_targeted`, `naive_carry`, `btc_buy_hold`, `flat`) decides daily over the
 causal universe of the set and is sized by the weights allocator (`docs/BACKTEST_PROTOCOL.md` §10;
 every parameter is fixed by the H3 pre-registration draft `docs/HYPOTHESIS_H3.md`, E-47 — a DRAFT, not frozen:
-no decision-window run until E-45, E-46 and its freeze checklist are done; its burn-in calibration is
+no decision-window run until its freeze checklist is done — E-45 and E-46 are implemented; its burn-in calibration is
 `docs/HYPOTHESIS_H3_calibration/`):
 
 ```bash
@@ -185,6 +185,15 @@ it is off by default so that earlier runs reproduce, and `config.json` records t
 ```bash
 uv run python scripts/experiments/run_e1_to_e7.py --reps 2000   # E0–E7 on the validation split
 uv run python scripts/acceptance_gate.py                        # PASS / FAIL per variant against the frozen thresholds
+```
+
+Family H3 (E-46): the campaign of `docs/HYPOTHESIS_H3.md` §9 on a symbol set and its gate — every run goes through
+the symbol-set harness, so a validation-reading window under the draft document is refused before the freeze:
+
+```bash
+uv run python scripts/experiments/run_h3_campaign.py --dry-run                         # the plan and its trial ids
+uv run python scripts/experiments/run_h3_campaign.py --window burn_in --hypothesis-id H3-dev --risk-config config/risk/h3_dev.yaml
+uv run python scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3 --experiments-dir artifacts/experiments_h3
 ```
 
 The Stage 4 outcome is recorded in [`docs/decisions/gate_c.md`](docs/decisions/gate_c.md)

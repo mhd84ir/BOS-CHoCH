@@ -306,7 +306,8 @@ class TestPolicy:
         assert policy.max_funding_rate_abs == Decimal("0.003") and policy.max_realized_vol_multiple == 3
         assert policy.stale_bar_intervals == 2 and policy.stale_after_ms == 2 * MS_PER_HOUR
         assert len(policy.policy_hash) == 64 and policy.policy_hash == RiskPolicy.from_yaml().policy_hash
-        assert policy.snapshot()["symbol_registry"] == ["BTCUSDT", "ETHUSDT"]
+        # the committed rows: BTC, ETH and, since E-46, the three renamed names with their rename history
+        assert policy.snapshot()["symbol_registry"] == ["BTCUSDT", "EOSUSDT", "ETHUSDT", "FRONTUSDT", "MATICUSDT"]
 
     def test_policy_rejects_inconsistent_values(self, policy: RiskPolicy) -> None:
         with pytest.raises(PolicyError):

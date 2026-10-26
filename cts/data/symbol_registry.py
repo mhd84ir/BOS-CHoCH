@@ -9,6 +9,13 @@
 * ``contract_multiplier`` — quantity units per contract (1 for ordinary linear perpetuals;
   ``1000`` for ``1000XXXUSDT``-style contracts).
 * ``rename_history`` — ``OLD->NEW@<effective_ms>`` entries separated by ``;``, oldest first; empty when none.
+  ``effective_ms`` is the first instant of the new name (its ``onboardDate``); ``NEW`` is ``(none)`` when the old
+  name's klines stopped and no successor contract exists (``effective_ms`` is then the old name's last traded bar).
+  Filled by E-46 for the three renames the Vision listing shows (``docs/DATA_NOTES.md`` §6: ``EOSUSDT → AUSDT``,
+  ``MATICUSDT → POLUSDT``, ``FRONTUSDT`` without a successor); the rows carry the listed windows exactly as
+  :mod:`cts.data.universe_registry` derives them, so a symbol-set run reads the same windows as before and the
+  analytics (:mod:`cts.analytics.decomposition`) report an old and a new name side by side with their link,
+  never merged into one position history (``docs/HYPOTHESIS_H3.md`` §7.6).
 * ``source`` — where the values came from and when they were checked.
 
 Two consumers enforce it: the loader refuses to return bars outside the listed window
@@ -29,6 +36,8 @@ from typing import Final
 from cts.core.time import format_utc
 
 DEFAULT_REGISTRY_PATH: Final[Path] = Path(__file__).resolve().parents[2] / "config" / "symbol_registry.csv"
+#: The ``NEW`` of a rename entry whose old name has no successor contract (its klines simply stopped).
+NO_SUCCESSOR: Final[str] = "(none)"
 COLUMNS: Final[tuple[str, ...]] = (
     "symbol",
     "exchange",
@@ -55,8 +64,12 @@ class SymbolNotListedError(ValueError):
 @dataclass(frozen=True, slots=True)
 class Rename:
     old_symbol: str
-    new_symbol: str
+    new_symbol: str  # :data:`NO_SUCCESSOR` when the old name's klines stopped without a successor contract
     effective_ms: int
+
+    @property
+    def has_successor(self) -> bool:
+        return self.new_symbol != NO_SUCCESSOR
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,9 +119,13 @@ def _parse_renames(text: str, symbol: str) -> tuple[Rename, ...]:
         try:
             pair, at = chunk.rsplit("@", 1)
             old, new = pair.split("->", 1)
+            if not old.strip() or not new.strip():
+                raise ValueError("empty name")
             out.append(Rename(old.strip(), new.strip(), int(at)))
         except ValueError as exc:
-            raise SymbolRegistryError(f"{symbol}: bad rename_history entry {chunk!r} (want OLD->NEW@ms)") from exc
+            raise SymbolRegistryError(
+                f"{symbol}: bad rename_history entry {chunk!r} (want OLD->NEW@ms, NEW = {NO_SUCCESSOR!r} without one)"
+            ) from exc
     if any(b.effective_ms < a.effective_ms for a, b in zip(out, out[1:], strict=False)):
         raise SymbolRegistryError(f"{symbol}: rename_history must be oldest first")
     return tuple(out)
@@ -183,6 +200,26 @@ class SymbolRegistry:
         except KeyError:
             raise UnknownSymbolError(f"{symbol!r} is not in the symbol registry") from None
 
+    def renames(self) -> tuple[Rename, ...]:
+        """Every rename entry of the registry, oldest first (the committed rename history, E-46)."""
+        return tuple(
+            sorted((r for rec in self._records.values() for r in rec.rename_history), key=lambda r: r.effective_ms)
+        )
+
+    def successor_of(self, symbol: str) -> Rename | None:
+        """The rename that ends ``symbol``'s history under that name, if the registry records one."""
+        for r in self.renames():
+            if r.old_symbol == symbol:
+                return r
+        return None
+
+    def predecessor_of(self, symbol: str) -> Rename | None:
+        """The rename under which ``symbol`` continues an older name's history, if the registry records one."""
+        for r in self.renames():
+            if r.new_symbol == symbol:
+                return r
+        return None
+
     def require_listed_window(self, symbol: str, start_ms: int, end_ms: int) -> SymbolRecord:
         """Return the record, or raise when ``[start_ms, end_ms]`` is not entirely inside the listed window."""
         rec = self.get(symbol)
@@ -198,6 +235,7 @@ class SymbolRegistry:
 __all__ = [
     "COLUMNS",
     "DEFAULT_REGISTRY_PATH",
+    "NO_SUCCESSOR",
     "Rename",
     "SymbolNotListedError",
     "SymbolRecord",

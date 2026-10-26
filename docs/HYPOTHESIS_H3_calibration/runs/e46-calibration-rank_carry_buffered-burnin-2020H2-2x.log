@@ -1,0 +1,21 @@
+trial e46-calibration-rank_carry_buffered-burnin-2020H2-2x: rank_carry_buffered/default on 237 symbols 1h train
+artifacts: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/runs/e46-calibration-rank_carry_buffered-burnin-2020H2-2x
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 283224,
+  "fills": 2202,
+  "closed_trades": 344,
+  "forced_closes": 1,
+  "final_equity_usd": "11277.89417171423215146399991",
+  "net_pnl_usd": "1277.89417171423215146399991",
+  "net_return": "0.127789417171423215146399991",
+  "fees_usd": "106.83178290",
+  "funding_usd": "-348.55998736",
+  "max_drawdown_fraction": "0.02648417482947676497415540119",
+  "rejected_decisions": 267,
+  "capacity_limited": true,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}

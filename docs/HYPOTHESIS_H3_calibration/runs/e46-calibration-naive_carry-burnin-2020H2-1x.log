@@ -1,0 +1,21 @@
+trial e46-calibration-naive_carry-burnin-2020H2-1x: naive_carry/default on 237 symbols 1h train
+artifacts: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e46-h3-analytics-4d1d78/artifacts/runs/e46-calibration-naive_carry-burnin-2020H2-1x
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 283224,
+  "fills": 1283,
+  "closed_trades": 469,
+  "forced_closes": 1,
+  "final_equity_usd": "9665.283426726527977318000013",
+  "net_pnl_usd": "-334.716573273472022681999987",
+  "net_return": "-0.0334716573273472022681999987",
+  "fees_usd": "12.08225766",
+  "funding_usd": "-149.06858608",
+  "max_drawdown_fraction": "0.04758193907919286915507102468",
+  "rejected_decisions": 318,
+  "capacity_limited": false,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}
