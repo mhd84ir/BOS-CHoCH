@@ -18,8 +18,10 @@ lists the registry). So a run derives the rows it needs from ``config/symbol_uni
 * ``contract_multiplier`` — ``1000`` for ``1000…`` names, ``1_000_000`` for ``1M…`` names, else 1
   (the naming convention of the USDⓈ-M contracts; informational: the accounting is in quote-currency
   notional, ``price × quantity``);
-* ``rename_history`` — empty. Renames are visible only as klines stopping while funding continues
-  (DATA_NOTES §10) and are not derived here (follow-up).
+* ``rename_history`` — empty for a derived row. Renames are visible only as klines stopping while funding
+  continues (DATA_NOTES §10) and are not derivable from the listing; the three the listing shows are committed
+  rows of ``config/symbol_registry.csv`` (E-46: ``EOSUSDT → AUSDT``, ``MATICUSDT → POLUSDT``, ``FRONTUSDT`` without a
+  successor), whose listed windows equal the derived ones (a test pins it) so that a set run reads the same data.
 
 Rows of the committed registry win over derived ones, so ``BTCUSDT`` keeps its exact onboard date.
 """

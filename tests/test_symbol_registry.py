@@ -19,6 +19,7 @@ from cts.data.loader import DataIntegrityError, SilverStore
 from cts.data.silver import build_silver_klines, write_silver_by_month
 from cts.data.symbol_registry import (
     DEFAULT_REGISTRY_PATH,
+    NO_SUCCESSOR,
     SymbolNotListedError,
     SymbolRecord,
     SymbolRegistry,
@@ -48,7 +49,8 @@ def synthetic_registry(tmp_path: Path) -> SymbolRegistry:
 class TestCommittedRegistry:
     def test_btc_and_eth_entries_with_sources(self) -> None:
         reg = SymbolRegistry.load()
-        assert reg.source_path == DEFAULT_REGISTRY_PATH and set(reg) == {"BTCUSDT", "ETHUSDT"}
+        assert reg.source_path == DEFAULT_REGISTRY_PATH
+        assert set(reg) == {"BTCUSDT", "ETHUSDT", "EOSUSDT", "MATICUSDT", "FRONTUSDT"}
         btc, eth = reg.get("BTCUSDT"), reg.get("ETHUSDT")
         assert btc.listed_from_ms == 1_567_965_300_000  # onboardDate 2019-09-08T17:55:00Z
         assert eth.listed_from_ms == 1_574_840_700_000  # onboardDate 2019-11-27T07:45:00Z
@@ -57,7 +59,38 @@ class TestCommittedRegistry:
         assert "exchangeInfo" in btc.source and "exchangeInfo" in eth.source
         assert btc.rename_history == () and btc.exchange == "binance_futures_um"
         assert btc.is_listed_at(parse_utc("2020-02-01")) and not btc.is_listed_at(parse_utc("2019-01-01"))
-        assert "BTCUSDT" in reg and "DOGEUSDT" not in reg and len(reg) == 2
+        assert "BTCUSDT" in reg and "DOGEUSDT" not in reg and len(reg) == 5
+
+    def test_rename_history_of_the_three_listed_renames(self) -> None:
+        """E-46: docs/DATA_NOTES.md §6 — the windows equal the derived ones (nothing changes for a set run)."""
+        from cts.data.symbol_universe import read_universe_csv
+        from cts.data.universe_registry import derive_record
+
+        reg = SymbolRegistry.load()
+        universe = read_universe_csv()
+        expected = {
+            "EOSUSDT": ("AUSDT", 1_748_419_200_000),  # AUSDT onboardDate 2025-05-28T08:00:00Z
+            "MATICUSDT": ("POLUSDT", 1_726_229_700_000),  # POLUSDT onboardDate 2024-09-13T12:15:00Z
+            "FRONTUSDT": (NO_SUCCESSOR, 1_724_403_599_999),  # its last traded bar, 2024-08-23T08:59:59.999Z
+        }
+        for old, (new, at) in expected.items():
+            rec = reg.get(old)
+            (rename,) = rec.rename_history
+            assert (rename.old_symbol, rename.new_symbol, rename.effective_ms) == (old, new, at)
+            assert rename.has_successor == (new != NO_SUCCESSOR)
+            derived = derive_record(universe.get(old), universe_source="test")
+            assert (rec.listed_from_ms, rec.delisted_after_ms, rec.contract_multiplier) == (
+                derived.listed_from_ms,
+                derived.delisted_after_ms,
+                derived.contract_multiplier,
+            )
+            assert rec.delisted_after_ms is None, "a renamed name ends from the data (reason data_ends), not here"
+            assert universe.get(new).onboard_date_ms == at if new != NO_SUCCESSOR else True
+            assert "DATA_NOTES" in rec.source
+        assert [r.old_symbol for r in reg.renames()] == ["FRONTUSDT", "MATICUSDT", "EOSUSDT"]
+        assert reg.successor_of("EOSUSDT") is not None and reg.successor_of("BTCUSDT") is None
+        assert reg.predecessor_of("POLUSDT") is not None and reg.predecessor_of("POLUSDT").old_symbol == "MATICUSDT"  # type: ignore[union-attr]
+        assert reg.predecessor_of("BTCUSDT") is None
 
     def test_unknown_symbol_fails_closed(self) -> None:
         with pytest.raises(UnknownSymbolError):
@@ -85,6 +118,7 @@ class TestParsing:
             ("X,e,10,,0,,src", "multiplier"),
             ("X,e,10,,1,,", "source"),
             ("X,e,10,,1,A->B,src", "rename_history"),
+            ("X,e,10,,1,A->@5,src", "rename_history"),
             ("X,e,10,,1,A->B@5;C->D@3,src", "oldest first"),
         ],
     )

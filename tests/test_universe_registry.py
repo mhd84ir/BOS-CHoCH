@@ -56,7 +56,7 @@ def test_registry_for_a_set_prefers_committed_rows_and_refuses_unknown_or_settle
     reg = registry_from_universe(uni, ["ENDEDUSDT", "BTCUSDT", "ACTIVEUSDT"], base=base)
     assert reg.get("BTCUSDT") == base.get("BTCUSDT"), "the committed row wins"
     assert reg.get("ETHUSDT") == base.get("ETHUSDT"), "committed rows are kept"
-    assert set(reg) == {"ACTIVEUSDT", "BTCUSDT", "ENDEDUSDT", "ETHUSDT"}
+    assert set(reg) == {"ACTIVEUSDT", "ENDEDUSDT", *base}  # every committed row is kept (E-46: five of them)
     assert reg.get("ACTIVEUSDT").permits_intent(month_bounds_ms("2025-01")[0], reduce_only=False)
     assert not reg.get("ENDEDUSDT").permits_intent(month_bounds_ms("2024-01")[0], reduce_only=False)
     assert reg.get("ENDEDUSDT").permits_intent(month_bounds_ms("2024-01")[0], reduce_only=True)
