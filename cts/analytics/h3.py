@@ -76,9 +76,11 @@ def envelope_summary(run: RunArtifacts) -> dict[str, object]:
     excess = read_jsonl(excess_path) if excess_path.is_file() else []
     clipped = math.fsum(float(str(e.get("rejected_notional_usd", 0) or 0)) for e in excess)
     traded = float(str(m.get("traded_notional_usd", 0) or 0))
-    skips = [
-        sk for a in run.allocations if a.get("in_window") for sk in (a.get("skipped") or []) if isinstance(sk, Mapping)
-    ]
+    skips: list[Mapping[str, object]] = []
+    for a in run.allocations:
+        skipped = a.get("skipped")
+        if a.get("in_window") and isinstance(skipped, list):
+            skips.extend(sk for sk in skipped if isinstance(sk, Mapping))
     dust = math.fsum(float(str(sk.get("notional_usd", 0) or 0)) for sk in skips)
     allocation = m.get("allocation") if isinstance(m.get("allocation"), Mapping) else {}
     assert isinstance(allocation, Mapping)
