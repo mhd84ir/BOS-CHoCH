@@ -205,8 +205,11 @@ The marker is committed with the opening; it has never been written.
 * **Stratification.** From the per-bar log: by the direction of the position held at the bar's
   close, by the regime label **in force at the previous close** (causal; the first bar uses its
   own label), by symbol and by strategy; stratum PnLs sum to the total PnL (asserted). T8 uses
-  the regime strata with `UNKNOWN` excluded; with the E-12a stub every bar is `UNKNOWN`, so T8
-  and E5 are *not evaluable* until E-12b exists.
+  the regime strata with `UNKNOWN` excluded; with the E-12a stub every bar was `UNKNOWN`, so T8
+  and E5 were *not evaluable* until E-12b existed — E-46 built it (`cts/features/regime.py`, HYPOTHESIS.md §4
+  exactly; the label changes nothing but the `regime` column of `per_bar.csv`, demonstrated by
+  `tests/test_regime.py`). For a symbol set the label in force at the previous close of the reference symbol
+  (`BTCUSDT`) is the portfolio's regime for the bar (`cts/analytics/regimes.py`).
 * **Cost sensitivity.** Separate registered runs at 0.5×, 1×, 2× and 3×; rule T5 on their
   Sharpes.
 * **Tear sheet.** `cts/analytics/tearsheet.py`: markdown and PNG per run (equity net and gross,
@@ -414,8 +417,8 @@ bars after an instant changes nothing before it (`TestDeterminismAndLookAhead`).
 * **E-45** — done (2026-10-25): the Phase-2 limits of `docs/HYPOTHESIS_H3.md` §7 (§10.7 below;
   `docs/RISK_POLICY.md` §8), the cross-margin check of §9.2 step 1, the delisting window of §9.2
   step 4 and §9.3, the exchange step sizes (`--exchange-step-sizes`).
-* **E-46** — portfolio turnover, per-leg and per-symbol attribution in the analytics, funding
-  received versus paid, the rename history of the registry.
+* **E-46** — done (2026-10-26, §10.7): the per-leg and per-symbol attribution, funding received versus paid, the
+  rename history of the registry (`config/symbol_registry.csv`), the symbol-set reader of `cts/analytics/artifacts.py`.
 
 ### 9.6 Measured (2026-10-22, this Mac, Python 3.13, real train data)
 
@@ -681,8 +684,57 @@ run: E-45, E-46 and the freeze checklist of §13.
      quantity, and the reference runs could not otherwise reproduce E-47's final equity to the digit.
      The freeze decides whether decision-window H3 runs pass the flag (recommended: yes, recorded in
      §8.1) — a decision for `docs/decisions/h3_freeze.md`, not a value of §7.
-* **E-46** — per-leg attribution and turnover in the analytics beyond the metrics above, funding
-  received versus paid per symbol, the rename history, stable data hashes across re-ingestion.
+* **E-46 — done (2026-10-26).** The analytics of `docs/HYPOTHESIS_H3.md` §8 as computed outputs
+  (`cts/analytics/decomposition.py`, `regimes.py`, `h3.py`, `cts/validation/bootstrap.py::max_drawdown_readings`),
+  the E-12b BTC regime classifier (`cts/features/regime.py`, §6 above), the H3 gate inputs and restatements
+  (`cts/validation/gate.py`; `scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3`),
+  the H3 kills (`cts/research/experiments.py`) and the symbol-set campaign runner in §9's order
+  (`cts/research/campaign_h3.py`; `scripts/experiments/run_h3_campaign.py`, `--dry-run`), the rename history of
+  the registry. Evidence on the regenerated calibration runs: `docs/HYPOTHESIS_H3_calibration/outputs_e46.txt`
+  (0 mismatches against E-47's `outputs.txt`), `registry_rows_e46.json`, `campaign_e46.txt`. The interpretations
+  E-46 fixed where §8 and §4 left room, for the freeze (E-48) to confirm or amend — none bends a value:
+  1. *T9's series:* the bootstrap resamples the outcomes **between consecutive closes of the window**
+     (`np.diff(equity)`, `np.diff(equity) / equity[:-1]`: 4,415 observations on the burn-in), as the calibration
+     reference did when §8's burn-in values were made; the outcome from the initial equity to the first close is
+     identically zero for an H3 run and the stationary bootstrap's draws depend on the series length, so the
+     document's 3.78 % / 3.43 % reproduce only on that series. The Sharpe ratios and their intervals (T1, T2,
+     T6) keep the protocol's series with `E_0` = the initial equity (§6); the two Sharpes differ in the third
+     decimal (4.821 vs 4.820 on the burn-in).
+  2. *Full-book decision days (§1.5, T4):* "their full size" is the **designed** leg size `k = ⌊q × N⌉` of the
+     pre-registered universe (6 at `N = 30`, `q = 0.20`), not each day's own `⌊q × ranked⌉`: this is how the
+     reference counted the burn-in's 156 / 179 (a day with a universe thinner than `N` has no full book); the
+     count under each day's own `k` is reported alongside (184 / 184 on the burn-in). The decision window never
+     starts thin (§1.1), so the two readings agree there; a baseline without ranked legs has no full book.
+  3. *The funding regime's window (§4.2):* implemented as the interval the document writes, `(d − 365, d − 1]`,
+     which holds the 364 calendar days `d − 364 … d − 1`; the phrase "the trailing 365 calendar days" differs by
+     one day. On the burn-in (2,400-bar warm-up) the regime is `UNKNOWN` throughout: 223 observations exist at
+     the last decision, below the 250 of §4.2 — reported, not interpreted; with the decision window's 8,760-bar
+     warm-up the first in-window day is labelled as §4.2 expects.
+  4. *The leg of a bar that starts and ends flat with fills inside it* (impossible for H3a / H3b, which close and
+     open a side at different decisions) is counted long, as the reference reconstruction did.
+  5. *Closed symbol-trades:* one trade reconstruction per symbol (§1.5); a position below half the fills' quantity
+     resolution (`QUANTITY_EPSILON` 5e-9) is flat, so float residues of 8-decimal quantities open no phantom trade
+     (the pooled count equals the book's 477 / 344; a fixed unit never showed this).
+  6. *E9 without a forced close:* a run without one has contribution 0 and fires nothing; `net − contribution ≤ 0`
+     is evaluated only when a forced close exists. *E8* is evaluated only when net > 0, as §8 states.
+  7. *E0 (b):* the campaign checks `payment = position × mark × rate` at every settlement of the decision runs and
+     names the three symbols of §8 with their settlement counts; the recomputation of two settlements per symbol
+     from the raw funding file stays the operator's step.
+  8. *E5 with an unlabelled family* (every bar `UNKNOWN`, or fewer than two funding labels): the rule is
+     `not_evaluable`, which blocks a PASS through the gate's kill rows; a fired rule kills whatever the other
+     families say.
+  9. *Rule R2 on the burn-in:* no validation-reading trial spans H3's decision window, so T2's variance falls back
+     to the 38 registered Sharpes and the gate marks T2 as never a PASS (`variance_scope`), as §8 pre-registers.
+  10. *Renames (§7.6):* `config/symbol_registry.csv` carries `EOSUSDT → AUSDT` (effective at `AUSDT`'s
+      `onboardDate`), `MATICUSDT → POLUSDT` and `FRONTUSDT → (none)` (effective at its last traded bar) with the
+      windows exactly as `cts/data/universe_registry.py` derives them, so no set run reads other data and the old
+      name is still force-closed from the data (`data_ends`); the old names' last traded bars were read from the
+      silver klines' timestamps and volumes outside any trial (2025-05-21, 2024-09-04, 2024-08-23) and the new
+      names (outside the 237-symbol union) from the committed universe file.
+  11. *The inverted-signal run (T10) of a portfolio strategy:* `params.invert_direction` flips every weight of
+      the decision (long the top quantile, short the bottom), strategy id `+inverted`.
+  12. *The committed registry's audit snapshot:* an H1 rerun's `audit.jsonl` policy snapshot now lists five
+      registry names instead of two; no registered artifact or hash changes.
 * **E-47** — done as a draft (10.6, `docs/HYPOTHESIS_H3.md`); the freeze (E-48: the user's written decisions,
   `config/preregistration_h3.json`, the tag) after E-45 and E-46, and only then the first decision-window run.
 
