@@ -8,6 +8,10 @@ the gate's own constants), checks that every run directory under the artifacts h
 row (refusing on a mismatch), evaluates every variant's inputs, prints PASS / FAIL with every
 failing or unevaluated criterion and writes ``artifacts/gate_report.json``.
 
+A later family's document (``--hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3``) is accepted only when it is at
+least as demanding as H1 on every criterion and kill level (a looser document is refused, exit 2) and is evaluated
+with its restatements (T4, T6, T8, T9) and its kill experiments (task E-46; ``cts/validation/gate.py``).
+
 Exit codes: 0 Gate C PASS (at least one variant), 1 FAIL, 2 refused (threshold mismatch,
 registry/artifact mismatch, unreadable inputs).
 """
@@ -101,6 +105,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except GateError as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
+    print(f"family {thresholds.family}: {len(results)} variant(s); restatements {thresholds.restatements() or 'none'}")
     for r in results:
         print_result(r)
     outcome = gate_c_outcome(results)
@@ -112,7 +117,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             {
                 "gate_c": "PASS" if outcome else "FAIL",
                 "hypothesis": str(args.hypothesis),
+                "hypothesis_id": args.hypothesis_id,
+                "family": thresholds.family,
                 "thresholds": thresholds.as_constants(),
+                "restatements": thresholds.restatements(),
                 "kill_levels": dict(thresholds.kill_levels),
                 "consistency": None if consistency is None else consistency.to_dict(),
                 "variants": [r.to_dict() for r in results],

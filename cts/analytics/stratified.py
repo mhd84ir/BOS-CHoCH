@@ -29,6 +29,8 @@ from cts.analytics.artifacts import PerBarRecord
 from cts.analytics.metrics import PERIODS_PER_YEAR, annualized_sharpe
 
 DIMENSIONS: Final[tuple[str, ...]] = ("direction", "regime", "symbol", "strategy")
+#: the market regime of a symbol set (the reference symbol's label in force; :mod:`cts.analytics.regimes`)
+MARKET_REGIME_DIMENSION: Final[str] = "market_regime"
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,7 +166,7 @@ class RegimeSlices:
 def regime_slices(
     strat: Stratification, *, min_nonnegative: int = 3, floor: float = -0.5, unknown_label: str = "UNKNOWN"
 ) -> RegimeSlices:
-    if strat.dimension != "regime":
+    if strat.dimension not in ("regime", MARKET_REGIME_DIMENSION):
         raise ValueError("regime_slices needs the regime stratification")
     known = [s for s in strat.strata if s.key != unknown_label]
     unknown = strat.get(unknown_label)
@@ -203,6 +205,7 @@ def stratification_markdown(strat: Stratification) -> str:
 
 __all__ = [
     "DIMENSIONS",
+    "MARKET_REGIME_DIMENSION",
     "RegimeSlices",
     "Stratification",
     "Stratum",

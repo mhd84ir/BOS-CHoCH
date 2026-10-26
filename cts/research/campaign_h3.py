@@ -1,0 +1,849 @@
+"""The H3 campaign runner (task E-46): §9 of docs/HYPOTHESIS_H3.md on symbol sets through the normal harness path.
+
+Every run is a registered trial of :mod:`cts.backtest.portfolio` (``run_set_from_store`` / ``PortfolioBacktest``):
+the family guards of ``cts/backtest/splits.py`` (a withdrawn family registers nothing; a draft family refuses any
+validation-reading window before the freeze), the test-split lock and the registry's ceiling apply exactly as they
+do to a CLI run — the campaign **surfaces** such a refusal as the harness's own exception and never works around it.
+Before the freeze it therefore runs only on the burn-in (train-only, ``H3-dev``); after the freeze the same plan
+runs on the decision window under ``H3``.
+
+**The plan (§9, binding order).** The two decision runs (H3a ``rank_carry``, H3b ``rank_carry_buffered`` at 1×); E0
+on them (the decomposition's tie-out to the cent and the funding identity ``payment = position × mark × rate`` at
+every settlement — the reconstruction of two settlements by hand from the raw files is the operator's step); then
+per variant E2, E1, E3, E8, E9 in that order; only if at least one variant survives: the five baselines at 1×, the
+hand check of ``btc_buy_hold`` (E0 (a)), the cost re-runs at 0.5×, 2×, 3× of the variants and (by default) of the
+baselines, E4 (T6 against ``market_ew`` and ``naive_carry``, the difference CI against ``naive_carry``, the diagnostic
+CI against ``market_ew``), E5 (market regimes, funding regimes, calendar years); the 18-point grid of §2 for a
+surviving variant (``exit = min(2 × entry, 0.5)`` for H3b; E6), the inverted-signal run (T10) and E7 (T1, T2 under
+rules R1 and R2, T11). The gate inputs of every variant carry the restated T4, T8's two families, T9's two readings,
+the kills and the registered diagnostics (§8) in their notes, for ``scripts/acceptance_gate.py``.
+
+Trial ids are deterministic (``<prefix>-<label>``); a completed trial with artifacts is reused and a crashed one keeps
+its row (the retry gets ``-r2`` …), as the H1 campaign does. ``plan()`` lists the trials without running anything.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass, field
+from decimal import Decimal
+from pathlib import Path
+from typing import Final
+
+from cts.analytics.artifacts import RunArtifacts
+from cts.analytics.cost_sensitivity import CostPoint, evaluate_cost_sensitivity
+from cts.analytics.h3 import H3RunAnalysis, analyze_h3_run
+from cts.analytics.regimes import UNKNOWN
+from cts.analytics.run_analysis import RunAnalysis
+from cts.analytics.stratified import regime_slices
+from cts.backtest.dataset import MarketDataSet
+from cts.backtest.harness import DEFAULT_WARMUP_BARS
+from cts.backtest.portfolio import (
+    FORCED_CLOSE_SLIPPAGE_MULTIPLIER,
+    PortfolioBacktest,
+    PortfolioRunSpec,
+    run_set_from_store,
+)
+from cts.backtest.splits import Splits, document_is_draft
+from cts.config.loader import RiskLimits, StrategyConfig
+from cts.core.time import format_utc
+from cts.data.loader import SilverStore
+from cts.data.symbol_registry import SymbolRegistry
+from cts.execution.sim import SimConfig
+from cts.research.experiments import (
+    ExperimentError,
+    ExperimentResult,
+    PlateauResult,
+    _jsonable,
+    _num,
+    e0_sanity,
+    e1_activity_h3,
+    e2_costs_h3,
+    e3_funding_h3,
+    e4_baselines,
+    e5_regimes_h3,
+    e6_plateau,
+    e7_significance,
+    e8_concentration,
+    e9_delisting,
+    kills_for_gate,
+)
+from cts.strategies.catalog import load_strategy
+from cts.validation.bootstrap import sharpe_difference_ci
+from cts.validation.families import family_of, hypothesis_document_for
+from cts.validation.gate import GateInputs, Thresholds, load_thresholds
+from cts.validation.hypothesis_doc import Preregistered, load_preregistered
+from cts.validation.registry import TrialRegistry
+
+H3A: Final[str] = "rank_carry"
+H3B: Final[str] = "rank_carry_buffered"
+#: label → strategy of the two variants (docs/HYPOTHESIS_H3.md §1.3)
+H3_VARIANTS: Final[Mapping[str, str]] = {"h3a": H3A, "h3b": H3B}
+H3_VARIANT_LABEL: Final[Mapping[str, str]] = {H3A: "H3a", H3B: "H3b"}
+#: the five baselines of §5, in the document's order
+H3_BASELINES: Final[tuple[str, ...]] = ("flat", "market_ew", "market_vol_targeted", "naive_carry", "btc_buy_hold")
+COST_RERUNS: Final[tuple[float, ...]] = (0.5, 2.0, 3.0)
+DEFAULT_TRIAL_PREFIX: Final[str] = "h3"
+DIAGNOSTIC_CI_BASELINE: Final[str] = "market_ew"
+E0_HAND_CHECK_BASELINE: Final[str] = "btc_buy_hold"
+#: E0 (b): the funding identity is checked on BTCUSDT, ETHUSDT and the alt with the most in-position settlements
+E0_FUNDING_SYMBOLS: Final[tuple[str, ...]] = ("BTCUSDT", "ETHUSDT")
+HALF: Final[Decimal] = Decimal("0.5")
+
+
+@dataclass(frozen=True, slots=True)
+class H3RunRequest:
+    label: str
+    strategy: str
+    cost_multiplier: float = 1.0
+    purpose: str = "research"
+    param_overrides: Mapping[str, object] = field(default_factory=dict)
+    notes: Mapping[str, object] = field(default_factory=dict)
+
+    def trial_id(self, prefix: str) -> str:
+        return f"{prefix}-{self.label}"
+
+
+@dataclass(frozen=True, slots=True)
+class PlannedTrial:
+    """One row of the dry run: what would be registered, under which id, and whether a completed trial is reused."""
+
+    trial_id: str
+    strategy: str
+    cost_multiplier: float
+    purpose: str
+    params: str
+    status: str  # new | reused | retry | conditional
+    stage: str  # decision | baseline | cost | grid | inverted
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(slots=True)
+class H3CampaignConfig:
+    artifacts_dir: Path
+    registry_path: Path
+    symbols: tuple[str, ...]
+    start_ms: int
+    end_ms: int
+    split: str
+    hypothesis_path: Path = field(default_factory=lambda: hypothesis_document_for("H3"))
+    hypothesis_id: str = "H3-dev"
+    interval: str = "1h"
+    warmup_bars: int = DEFAULT_WARMUP_BARS
+    trial_prefix: str = DEFAULT_TRIAL_PREFIX
+    universe_source: str = ""
+    screen_rule_id: str | None = None
+    reps: int = 2_000
+    seed: int = 20261017
+    run_grid: str = "auto"  # auto (survivors of E1–E5, E8, E9) | never | always
+    run_inverted: str = "auto"
+    baseline_cost_reruns: bool = True  # §9 budgets the baselines' re-runs; tests switch them off
+    min_notional_usd: Mapping[str, Decimal] = field(default_factory=dict)
+    quantity_step: Mapping[str, Decimal] = field(default_factory=dict)
+    exchange_step_sizes: bool = False
+    forced_close_slippage_multiplier: Decimal = FORCED_CLOSE_SLIPPAGE_MULTIPLIER
+    log: Callable[[str], None] = print
+
+
+def _merge(base: Mapping[str, object], overrides: Mapping[str, object]) -> dict[str, object]:
+    out: dict[str, object] = dict(base)
+    for key, value in overrides.items():
+        current = out.get(key)
+        if isinstance(value, Mapping) and isinstance(current, Mapping):
+            out[key] = _merge(current, value)
+        else:
+            out[key] = value
+    return out
+
+
+class H3Campaign:
+    """Plans, registers and executes the H3 campaign of §9 on a symbol set; evaluates and writes the artifacts."""
+
+    def __init__(
+        self,
+        config: H3CampaignConfig,
+        *,
+        registry: TrialRegistry,
+        risk_limits: RiskLimits,
+        sim_config: SimConfig,
+        store: SilverStore | None = None,
+        data: MarketDataSet | None = None,
+        symbol_registry: SymbolRegistry | None = None,
+        splits: Splits | None = None,
+        preregistered: Preregistered | None = None,
+    ) -> None:
+        if store is None and data is None:
+            raise ExperimentError("the campaign needs a silver store or an in-memory data set")
+        self.config = config
+        self.registry = registry
+        self.risk_limits = risk_limits
+        self.sim_config = sim_config
+        self.store = store
+        self._data = data
+        self.symbol_registry = symbol_registry if symbol_registry is not None else (store.registry if store else None)
+        self.splits: Splits = splits if splits is not None else (store.splits if store is not None else Splits.load())
+        self.pre = preregistered if preregistered is not None else load_preregistered(config.hypothesis_path)
+        if self.pre.hypothesis_family != family_of(config.hypothesis_id):
+            raise ExperimentError(
+                f"{config.hypothesis_path} governs family {self.pre.hypothesis_family}, not {config.hypothesis_id!r}"
+            )
+        # a looser document is refused here, before any trial is spent (plan G.6; cts/validation/gate.py)
+        self.thresholds: Thresholds = load_thresholds(config.hypothesis_path, require_match=True)
+        self.kill_levels: Mapping[str, float] = dict(self.thresholds.kill_levels)
+        self.runs: dict[str, RunArtifacts] = {}
+        self.analyses: dict[str, H3RunAnalysis] = {}
+        self.results: list[ExperimentResult] = []
+        self.gate_inputs: dict[str, GateInputs] = {}
+        self.reused: list[str] = []
+        self.executed: list[str] = []
+
+    # ---- the window and the guards ---------------------------------------------------------
+
+    @property
+    def reads_validation(self) -> bool:
+        return "validation" in self.splits.overlapping(self.config.start_ms, self.config.end_ms)
+
+    @property
+    def document_is_draft(self) -> bool:
+        return document_is_draft(self.config.hypothesis_path)
+
+    def window_utc(self) -> dict[str, str]:
+        return {"start": format_utc(self.config.start_ms), "end": format_utc(self.config.end_ms)}
+
+    def decision_window_utc(self) -> dict[str, str]:
+        """Rule R2: the family's full decision window as the harness writes ``notes.window_utc``."""
+        window = self.pre.decision_window
+        if window is None:
+            raise ExperimentError(f"{self.config.hypothesis_path}: no decision_window in §8.1")
+        return dict(window)
+
+    # ---- the plan ---------------------------------------------------------------------------
+
+    def planned_requests(self) -> list[H3RunRequest]:
+        """§9: the two decision runs, the five baselines, then the cost re-runs (variants first)."""
+        reqs = [H3RunRequest(f"{label}-1x", strategy, 1.0, "research") for label, strategy in H3_VARIANTS.items()]
+        reqs += [H3RunRequest(f"base-{b}-1x", b, 1.0, "baseline") for b in H3_BASELINES]
+        for m in COST_RERUNS:
+            reqs += [H3RunRequest(f"{label}-{m:g}x", s, m, "cost_sensitivity") for label, s in H3_VARIANTS.items()]
+            if self.config.baseline_cost_reruns:
+                reqs += [H3RunRequest(f"base-{b}-{m:g}x", b, m, "cost_sensitivity") for b in H3_BASELINES]
+        return reqs
+
+    def grid_requests(self, strategy: str) -> list[H3RunRequest]:
+        """The 18 points of §2 (lookback × top_n × leg quantile, docs §2); H3b: exit = min(2 × entry, 0.5)."""
+        label = H3_VARIANT_LABEL[strategy].lower()
+        out: list[H3RunRequest] = []
+        for lookback, top_n, q_pct in self.pre.grid_points():
+            entry = Decimal(q_pct) / Decimal(100)
+            exit_q = min(2 * entry, HALF) if strategy == H3B else entry
+            out.append(
+                H3RunRequest(
+                    f"grid-{label}-l{lookback}n{top_n}q{q_pct}",
+                    strategy,
+                    1.0,
+                    "plateau",
+                    {
+                        "signal": {"lookback_days": lookback},
+                        "universe": {"top_n": top_n},
+                        "legs": {"entry_quantile": float(entry), "exit_quantile": float(exit_q)},
+                    },
+                )
+            )
+        return out
+
+    def inverted_request(self, strategy: str) -> H3RunRequest:
+        return H3RunRequest(
+            f"inv-{H3_VARIANT_LABEL[strategy].lower()}", strategy, 1.0, "inverted_signal", {"invert_direction": True}
+        )
+
+    def strategy_config(self, req: H3RunRequest) -> StrategyConfig:
+        base = load_strategy(req.strategy, "default")
+        if not req.param_overrides:
+            return base
+        params = _merge(base.params, req.param_overrides)
+        return StrategyConfig.from_mapping(
+            {"strategy": base.strategy, "variant": base.variant, "params": params},
+            source=f"{base.source}#overrides={json.dumps(_jsonable(dict(req.param_overrides)), sort_keys=True)}",
+        )
+
+    def _free_trial_id(self, req: H3RunRequest) -> tuple[str, RunArtifacts | None, str]:
+        """``(trial id, reused artifacts or None, status)``: a completed trial is reused, a crashed one keeps its row
+        and the retry gets a new id."""
+        base = req.trial_id(self.config.trial_prefix)
+        trial_id, attempt = base, 1
+        while True:
+            row = self.registry.get(trial_id)
+            if row is None:
+                return trial_id, None, "new" if attempt == 1 else "retry"
+            run_dir = self.config.artifacts_dir / "runs" / trial_id
+            if row.status == "completed" and (run_dir / "metrics.json").is_file():
+                return trial_id, RunArtifacts.load(run_dir), "reused"
+            attempt += 1
+            trial_id = f"{base}-r{attempt}"
+
+    def plan(self) -> list[PlannedTrial]:
+        """The dry run: every trial of the base plan with its id and status, then the conditional grid and inverted
+        runs (spent only for a surviving variant)."""
+        rows: list[PlannedTrial] = []
+        for req in self.planned_requests():
+            trial_id, _existing, status = self._free_trial_id(req)
+            stage = "decision" if req.purpose == "research" else ("baseline" if req.purpose == "baseline" else "cost")
+            rows.append(
+                PlannedTrial(trial_id, req.strategy, req.cost_multiplier, req.purpose, _params_text(req), status, stage)
+            )
+        for strategy in H3_VARIANTS.values():
+            for req in self.grid_requests(strategy):
+                rows.append(
+                    PlannedTrial(
+                        req.trial_id(self.config.trial_prefix),
+                        req.strategy,
+                        1.0,
+                        req.purpose,
+                        _params_text(req),
+                        "conditional",
+                        "grid",
+                    )
+                )
+            req = self.inverted_request(strategy)
+            rows.append(
+                PlannedTrial(
+                    req.trial_id(self.config.trial_prefix),
+                    req.strategy,
+                    1.0,
+                    req.purpose,
+                    _params_text(req),
+                    "conditional",
+                    "inverted",
+                )
+            )
+        return rows
+
+    def budget_check(self, requests: Sequence[H3RunRequest]) -> int:
+        """Refuse a plan that would push the family past its ceiling; the registry enforces it again per trial."""
+        new = sum(1 for r in requests if self._free_trial_id(r)[1] is None)
+        if self.reads_validation:
+            count = self.registry.count(self.config.hypothesis_id)
+            if count + new > self.pre.trial_ceiling:
+                raise ExperimentError(
+                    f"{count} validation-reading trials of {self.config.hypothesis_id} + {new} planned > ceiling "
+                    f"{self.pre.trial_ceiling} (docs/HYPOTHESIS_H3.md §9)"
+                )
+        return new
+
+    # ---- running ----------------------------------------------------------------------------
+
+    def run(self, req: H3RunRequest) -> RunArtifacts:
+        trial_id, existing, _status = self._free_trial_id(req)
+        if existing is not None:
+            self.reused.append(trial_id)
+            self.runs[req.label] = existing
+            return existing
+        cfg = self.config
+        spec = PortfolioRunSpec(
+            strategy_config=self.strategy_config(req),
+            risk_limits=self.risk_limits,
+            sim_config=self.sim_config.with_cost_multiplier(Decimal(str(req.cost_multiplier))),
+            symbols=cfg.symbols,
+            interval=cfg.interval,
+            start_ms=cfg.start_ms,
+            end_ms=cfg.end_ms,
+            split=cfg.split,
+            warmup_bars=cfg.warmup_bars,
+            purpose=req.purpose,
+            hypothesis_id=cfg.hypothesis_id,
+            trial_id=trial_id,
+            registry=self.symbol_registry,
+            universe_source=cfg.universe_source,
+            screen_rule_id=cfg.screen_rule_id,
+            forced_close_slippage_multiplier=cfg.forced_close_slippage_multiplier,
+            min_notional_usd=dict(cfg.min_notional_usd),
+            quantity_step=dict(cfg.quantity_step),
+            notes={"experiment_label": req.label, "exchange_step_sizes": cfg.exchange_step_sizes, **dict(req.notes)},
+        )
+        cfg.log(f"run {trial_id}: {spec.strategy_config.strategy_id} {req.cost_multiplier:g}x purpose={req.purpose}")
+        # the harness registers the trial before the first bar and raises its own refusals (a draft family on a
+        # validation-reading window, a withdrawn family, the locked test split, the ceiling): they propagate as they are
+        if self.store is not None:
+            bt, result = run_set_from_store(
+                self.store,
+                spec,
+                artifacts_dir=cfg.artifacts_dir,
+                hypothesis_path=cfg.hypothesis_path,
+                registry=self.registry,
+                data=self._data,
+            )
+            self._data = bt.data
+        else:
+            assert self._data is not None
+            bt = PortfolioBacktest(
+                spec,
+                self._data,
+                artifacts_dir=cfg.artifacts_dir,
+                hypothesis_path=cfg.hypothesis_path,
+                splits=self.splits,
+                registry=self.registry,
+            )
+            result = bt.run()
+        if result.status != "completed":
+            raise ExperimentError(f"trial {trial_id} did not complete: {result.error}")
+        run = RunArtifacts.load(bt.out_dir)
+        self.executed.append(trial_id)
+        self.runs[req.label] = run
+        return run
+
+    def analyze(self, label: str) -> H3RunAnalysis:
+        if label not in self.analyses:
+            run = self.runs[label]
+            funding = self.pre.funding_regime or {}
+            h = analyze_h3_run(
+                run,
+                registry=self.symbol_registry,
+                reference_symbol=self.pre.market_regime_symbol,
+                funding_trailing_days=int(str(funding.get("trailing_days", 365))),
+                funding_min_observations=int(str(funding.get("min_observations", 250))),
+                e9_share_level=self.kill_levels.get("e9_forced_closed_share_of_net_max"),
+                reps=self.config.reps,
+                seed=self.config.seed,
+                t9_block_length=int(str(self.pre.t9.get("block_length", 16))),
+            )
+            self.analyses[label] = h
+            metrics = {**dict(run.metrics), **h.analysis.metrics.to_dict()}
+            self.registry.update_metrics(run.trial_id, metrics)  # the statistics join the registry row (rule R2)
+        return self.analyses[label]
+
+    # ---- execution (§9's order) -------------------------------------------------------------
+
+    def execute(self) -> None:
+        cfg = self.config
+        base_plan = self.planned_requests()
+        new = self.budget_check(base_plan)
+        cfg.log(
+            f"{len(base_plan)} base runs planned, {new} new trials; window {self.window_utc()} "
+            f"reads_validation={self.reads_validation} document_draft={self.document_is_draft}; registry count_all "
+            f"{self.registry.count_all()} (rule R1), {cfg.hypothesis_id} {self.registry.count(cfg.hypothesis_id)}"
+        )
+        decision = {label: req for label, req in zip(H3_VARIANTS, base_plan[:2], strict=False)}
+        for req in decision.values():
+            self.run(req)
+        # E0 on the decision runs: the tie-out of the decomposition (raises on a mismatch) and the funding identity
+        early: dict[str, list[ExperimentResult]] = {}
+        survivors: list[str] = []
+        for label, strategy in H3_VARIANTS.items():
+            h = self.analyze(f"{label}-1x")
+            self.results.append(self._e0_funding_identity(strategy, h))
+            r2 = e2_costs_h3(strategy, h, self.kill_levels)
+            r1 = e1_activity_h3(strategy, h, self.thresholds)
+            r3 = e3_funding_h3(strategy, h, self.kill_levels)
+            r8 = e8_concentration(strategy, h, self.kill_levels)
+            r9 = e9_delisting(strategy, h, self.kill_levels)
+            early[label] = [r2, r1, r3, r8, r9]
+            self.results.extend(early[label])
+            if all(r.passed for r in early[label]):
+                survivors.append(label)
+        if not survivors:
+            cfg.log("no variant survived E2, E1, E3, E8, E9: the baselines and the cost re-runs are not spent")
+            for label, strategy in H3_VARIANTS.items():
+                self._gate_inputs_without_baselines(label, strategy, early[label])
+            return
+        for req in base_plan[2:]:
+            self.run(req)
+        hand = self.runs[f"base-{E0_HAND_CHECK_BASELINE}-1x"]
+        btc_rows = [r for r in hand.per_bar if r.symbol == self.pre.market_regime_symbol]
+        e0 = e0_sanity(hand, btc_rows[-1].close_usd if btc_rows else math.nan)
+        self.results.append(e0)
+        if e0.killed:
+            raise ExperimentError("E0 failed on the buy-and-hold baseline: " + "; ".join(e0.kill_reasons))
+        for req in base_plan:
+            self.analyze(req.label)
+        baselines = {b: self.analyze(f"base-{b}-1x").analysis for b in H3_BASELINES}
+        for label, strategy in H3_VARIANTS.items():
+            h = self.analyze(f"{label}-1x")
+            a = h.analysis
+            r4, diff = e4_baselines(strategy, a, baselines, self.thresholds, reps=cfg.reps, seed=cfg.seed)
+            diagnostic = self._diagnostic_ci(a, baselines)
+            r5 = e5_regimes_h3(strategy, h, self.thresholds, self.kill_levels)
+            self.results.extend([r4, r5])
+            survived = label in survivors and r4.passed and r5.passed
+            points: dict[float, CostPoint] = {}
+            for m in (0.5, 1.0, 2.0, 3.0):
+                ca = self.analyze(f"{label}-{m:g}x").analysis
+                points[m] = CostPoint(
+                    m,
+                    ca.metrics.sharpe_naive,
+                    ca.metrics.net_return,
+                    ca.metrics.trades.closed_trades,
+                    ca.metrics.fees_usd,
+                    ca.metrics.slippage_usd,
+                    ca.metrics.max_drawdown_fraction,
+                    ca.trial_id,
+                )
+            cost = evaluate_cost_sensitivity(
+                points,
+                ratio_threshold=self.thresholds.cost_sharpe_2x_over_1x_ge,
+                sharpe_3x_threshold=self.thresholds.cost_sharpe_3x_gt,
+            )
+            grid_analyses: dict[tuple[int, int, int], RunAnalysis] = {}
+            do_grid = cfg.run_grid == "always" or (cfg.run_grid == "auto" and survived)
+            if do_grid:
+                reqs = self.grid_requests(strategy)
+                self.budget_check(reqs)
+                for req in reqs:
+                    self.run(req)
+                    p = req.param_overrides
+                    signal, universe, legs = p["signal"], p["universe"], p["legs"]
+                    assert isinstance(signal, Mapping) and isinstance(universe, Mapping) and isinstance(legs, Mapping)
+                    key = (
+                        int(str(signal["lookback_days"])),
+                        int(str(universe["top_n"])),
+                        int(round(float(str(legs["entry_quantile"])) * 100)),
+                    )
+                    grid_analyses[key] = self.analyze(req.label).analysis
+                r6, plat = e6_plateau(strategy, grid_analyses, self.thresholds, self.kill_levels)
+            else:
+                plat = PlateauResult(None, None, {}, None, ())
+                r6 = ExperimentResult(
+                    "E6",
+                    "Parameter fragility (18-point grid)",
+                    strategy,
+                    "skipped",
+                    f"plateau score < {self.kill_levels['e6_plateau_score_min']:g} or any cliff > 30 %",
+                    {"reason": "grid disabled" if cfg.run_grid == "never" else "E1–E5, E8, E9 did not all pass"},
+                )
+            self.results.append(r6)
+            inverted: RunAnalysis | None = None
+            do_inv = cfg.run_inverted == "always" or (cfg.run_inverted == "auto" and survived and r6.passed)
+            if do_inv:
+                req = self.inverted_request(strategy)
+                self.budget_check([req])
+                self.run(req)
+                inverted = self.analyze(req.label).analysis
+            r7, dsr, inverted_lower, deflation = e7_significance(
+                strategy,
+                a,
+                registry=self.registry,
+                hypothesis_id=cfg.hypothesis_id,
+                thresholds=self.thresholds,
+                inverted=inverted,
+                decision_window_utc=self.decision_window_utc(),
+            )
+            self.results.append(r7)
+            all_results = [*early[label], r4, r5, r6, r7]
+            self.gate_inputs[strategy] = GateInputs(
+                variant=strategy,
+                trial_id=a.trial_id,
+                sharpe=a.metrics.sharpe_naive,
+                sharpe_ci_lower=a.sharpe_ci.lower if a.sharpe_ci else math.nan,
+                sharpe_ci_upper=a.sharpe_ci.upper if a.sharpe_ci else math.nan,
+                closed_trades=h.closed_symbol_trades,
+                actual_hours=a.metrics.hours,
+                trial_count=deflation.n_trials,
+                sharpe_by_multiplier={m: p.sharpe for m, p in points.items()},
+                baseline_sharpes={k: b.metrics.sharpe_naive for k, b in baselines.items()},
+                dsr_p_value=None if dsr is None else dsr.p_value,
+                sharpe_diff_vs_donchian_ci=None if diff is None else (diff.lower, diff.upper),
+                plateau_score=plat.score,
+                plateau_max_cliff_drop=plat.max_adjacent_drop,
+                regime_sharpes=self._market_sharpes(h),
+                max_drawdown_p95_fraction=None if h.t9 is None else h.t9.usd_additive_p95,
+                inverted_ci_lower=inverted_lower,
+                min_backtest_length_hours=float(str(r7.values.get("min_backtest_length_hours")))
+                if "min_backtest_length_hours" in r7.values
+                else None,
+                full_book_decision_days=h.full_book.full_book_days,
+                funding_regime_sharpes=self._funding_sharpes(h),
+                max_drawdown_p95_fraction_returns=None if h.t9 is None else h.t9.returns_compounded_p95,
+                diagnostic_sharpe_diff_cis=diagnostic,
+                kills=kills_for_gate(all_results),
+                notes={
+                    **self._notes(label, strategy, h, all_results),
+                    "cost": cost.to_dict(),
+                    "n_trials_scope": deflation.n_trials_scope,
+                    "family_count": deflation.family_count,
+                    "variance_scope": deflation.variance_scope,
+                    "variance_trial_ids": list(deflation.variance_trial_ids),
+                    "decision_window_utc": dict(deflation.decision_window_utc),
+                },
+            )
+
+    def _gate_inputs_without_baselines(self, label: str, strategy: str, early: list[ExperimentResult]) -> None:
+        """A variant killed before the baselines were spent: the gate inputs carry what exists and the kills."""
+        h = self.analyze(f"{label}-1x")
+        a = h.analysis
+        self.gate_inputs[strategy] = GateInputs(
+            variant=strategy,
+            trial_id=a.trial_id,
+            sharpe=a.metrics.sharpe_naive,
+            sharpe_ci_lower=a.sharpe_ci.lower if a.sharpe_ci else math.nan,
+            sharpe_ci_upper=a.sharpe_ci.upper if a.sharpe_ci else math.nan,
+            closed_trades=h.closed_symbol_trades,
+            actual_hours=a.metrics.hours,
+            trial_count=self.registry.count_all(),
+            sharpe_by_multiplier={1.0: a.metrics.sharpe_naive},
+            baseline_sharpes={},
+            regime_sharpes=self._market_sharpes(h),
+            max_drawdown_p95_fraction=None if h.t9 is None else h.t9.usd_additive_p95,
+            full_book_decision_days=h.full_book.full_book_days,
+            funding_regime_sharpes=self._funding_sharpes(h),
+            max_drawdown_p95_fraction_returns=None if h.t9 is None else h.t9.returns_compounded_p95,
+            kills=kills_for_gate(early),
+            notes={
+                **self._notes(label, strategy, h, early),
+                "n_trials_scope": "validation_reading_trials_all_families",
+                "variance_scope": "not_evaluated_killed_before_the_baselines",
+            },
+        )
+
+    def _notes(
+        self, label: str, strategy: str, h: H3RunAnalysis, results: Sequence[ExperimentResult]
+    ) -> dict[str, object]:
+        """The registered diagnostics of §8 the gate report carries over."""
+        d, c, s = h.decomposition, h.concentration, h.delisting
+        return {
+            "variant_label": H3_VARIANT_LABEL[strategy],
+            "hypothesis_id": self.config.hypothesis_id,
+            "window_utc": self.window_utc(),
+            "reads_validation": self.reads_validation,
+            "document_is_draft": self.document_is_draft,
+            "first_kill": next((r.id for r in results if r.killed), None),
+            "survived_early_kills": all(r.passed for r in results if r.id in ("E1", "E2", "E3", "E8", "E9")),
+            "diagnostic_labels": list(h.labels),
+            "decomposition": {
+                "long": d.long.to_dict(),
+                "short": d.short.to_dict(),
+                "net_usd": d.net_usd,
+                "funding_share_of_net": d.funding_share_of_net,
+                "net_funding_received_usd": d.net_funding_received_usd,
+                "e3_consumption": d.e3_consumption if math.isfinite(d.e3_consumption) else "inf",
+                "ties_to_the_cent": d.ties_to_the_cent,
+            },
+            "concentration": {
+                "top3_symbols": list(c.top3_symbols),
+                "top3_share_of_net": c.top3_share_of_net,
+                "net_without_top3_usd": c.net_without_top3_usd,
+                "effective_names": c.effective_names,
+                "one_sided": [o.to_dict() for o in c.one_sided],
+            },
+            "delisting": {
+                "forced_closed_symbols": list(s.forced_closed_symbols),
+                "contribution_usd": s.contribution_usd,
+                "share_of_abs_net": s.share_of_abs_net,
+                "net_without_usd": s.net_without_usd,
+                "renames_in_run": [list(x) for x in s.renames_in_run],
+            },
+            "expectancy_ratio_of_sums": h.expectancy_ratio_of_sums,
+            "expectancy_mean_of_ratios": h.analysis.metrics.trades.expectancy_fraction_of_notional,
+            "full_book": h.full_book.to_dict(),
+            "funding_regime_counts": h.funding_regime.counts(),
+            "calendar_years": h.calendar.to_dict(),
+            "t9": None if h.t9 is None else h.t9.to_dict(),
+            "beta": h.beta.to_dict(),
+            "halts": h.run.metrics.get("halts"),
+            "resumes": h.run.metrics.get("resumes"),
+            "stopped": h.run.metrics.get("stopped"),
+        }
+
+    @staticmethod
+    def _market_sharpes(h: H3RunAnalysis) -> dict[str, float] | None:
+        slices = regime_slices(h.analysis.strata["regime"])
+        return dict(slices.sharpe_by_regime) if slices.evaluable else None
+
+    @staticmethod
+    def _funding_sharpes(h: H3RunAnalysis) -> dict[str, float] | None:
+        out = {s.key: s.sharpe for s in h.funding_strata.strata if s.key != UNKNOWN}
+        return out or None
+
+    def _diagnostic_ci(self, a: RunAnalysis, baselines: Mapping[str, RunAnalysis]) -> dict[str, tuple[float, float]]:
+        other = baselines.get(DIAGNOSTIC_CI_BASELINE)
+        if other is None or a.returns.size != other.returns.size or a.returns.size < 10:
+            return {}
+        ci = sharpe_difference_ci(a.returns, other.returns, reps=self.config.reps, seed=self.config.seed)
+        return {DIAGNOSTIC_CI_BASELINE: (ci.lower, ci.upper)}
+
+    def _e0_funding_identity(self, strategy: str, h: H3RunAnalysis) -> ExperimentResult:
+        """E0 (b)–(c): the decomposition ties to the cent (it raised otherwise) and every settlement's payment equals
+        position × mark × rate; the three symbols of §8 are named with their settlement counts."""
+        run = h.run
+        mismatches = [
+            f.settlement_ms
+            for f in run.funding
+            if abs(f.payment_usd - round(f.position_quantity * f.price * f.rate, 8)) > 1e-6
+        ]
+        in_position: dict[str, int] = {}
+        for f in run.funding:
+            if f.position_quantity != 0.0:
+                in_position[f.symbol] = in_position.get(f.symbol, 0) + 1
+        alts = {s: n for s, n in in_position.items() if s not in E0_FUNDING_SYMBOLS}
+        most = max(alts, key=lambda s: (alts[s], s)) if alts else None
+        named = {s: in_position.get(s, 0) for s in E0_FUNDING_SYMBOLS}
+        if most is not None:
+            named[most] = alts[most]
+        reasons = [f"{len(mismatches)} settlements differ from position × mark × rate"] if mismatches else []
+        return ExperimentResult(
+            id="E0",
+            title="Harness sanity on the decision run (decomposition tie-out, funding identity)",
+            variant=strategy,
+            status="kill" if reasons else "pass",
+            kill_criterion=(
+                "the reconstruction does not tie to metrics.json to the cent, or a payment ≠ position × mark × rate"
+            ),
+            values={
+                "tie_outs": [t.to_dict() for t in h.decomposition.tie_outs],
+                "settlements_checked": len(run.funding),
+                "funding_identity_mismatches": len(mismatches),
+                "symbols_named": named,
+                "hand_recomputation": (
+                    "two settlements per named symbol from the raw funding file: the operator's step (§8 E0 (b))"
+                ),
+            },
+            kill_reasons=reasons,
+            trial_ids=[h.trial_id],
+        )
+
+    # ---- outputs ------------------------------------------------------------------------------
+
+    def write(self, out_dir: Path) -> dict[str, Path]:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        written: dict[str, Path] = {}
+        by_id: dict[str, list[ExperimentResult]] = {}
+        for r in self.results:
+            by_id.setdefault(r.id, []).append(r)
+        for eid, rs in by_id.items():
+            path = out_dir / f"{eid}.json"
+            payload = {
+                "experiment": eid,
+                "title": rs[0].title,
+                "kill_criterion": rs[0].kill_criterion,
+                "results": [r.to_dict() for r in rs],
+                "killed_variants": [r.variant for r in rs if r.killed],
+            }
+            path.write_text(json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
+            written[eid] = path
+        for strategy, gi in self.gate_inputs.items():
+            path = out_dir / f"gate_inputs_{strategy}.json"
+            path.write_text(
+                json.dumps(_jsonable(gi.to_dict()), indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8"
+            )
+            written[f"gate_inputs_{strategy}"] = path
+        for label, h in sorted(self.analyses.items()):
+            path = out_dir / f"h3_analysis_{label}.json"
+            path.write_text(
+                json.dumps(_jsonable(h.to_dict()), indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8"
+            )
+            written[f"h3_analysis_{label}"] = path
+        runs_path = out_dir / "runs.json"
+        runs_path.write_text(
+            json.dumps(
+                {
+                    label: {
+                        "trial_id": run.trial_id,
+                        "strategy_id": run.strategy_id,
+                        "cost_multiplier": run.cost_multiplier,
+                        "reused": run.trial_id in self.reused,
+                        "metrics": self.analyses[label].analysis.metrics.to_dict() if label in self.analyses else None,
+                    }
+                    for label, run in sorted(self.runs.items())
+                },
+                indent=2,
+                sort_keys=True,
+                default=str,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        written["runs"] = runs_path
+        summary = out_dir / "summary.md"
+        summary.write_text(self.summary_markdown(), encoding="utf-8")
+        written["summary"] = summary
+        written["registry_export"] = self.registry.export_json(out_dir / "registry_export.json")
+        return written
+
+    def summary_markdown(self) -> str:
+        cfg = self.config
+        lines = [
+            "# H3 campaign (docs/HYPOTHESIS_H3.md §9) — summary",
+            "",
+            f"Family `{cfg.hypothesis_id}` on {len(cfg.symbols)} symbols, window {self.window_utc()['start']} → "
+            f"{self.window_utc()['end']} (split `{cfg.split}`, reads_validation={self.reads_validation}, document "
+            f"draft={self.document_is_draft}), warm-up {cfg.warmup_bars} bars, costs at 1× unless stated; bootstrap "
+            f"{cfg.reps} replications, seed {cfg.seed}.",
+            f"Registry: count_all {self.registry.count_all()} validation-reading trials of every family (rule R1); "
+            f"{cfg.hypothesis_id}: {self.registry.count(cfg.hypothesis_id)} validation-reading, "
+            f"{len(self.executed)} executed in this campaign, {len(self.reused)} reused.",
+            "",
+            "## Decision per variant",
+            "",
+            "| variant | first kill | E0 | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9 |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        ]
+        for strategy, short in H3_VARIANT_LABEL.items():
+            rs = {r.id: r for r in self.results if r.variant == strategy}
+            first = next((r.id for r in sorted(rs.values(), key=lambda r: r.id) if r.killed), "—")
+            cells = " | ".join(
+                _cell(rs.get(eid)) for eid in ("E0", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9")
+            )
+            lines.append(f"| {short} `{strategy}` | {first} | {cells} |")
+        lines += [
+            "",
+            "## Headline metrics of the 1× runs",
+            "",
+            "| run | trial | Sharpe | gross | net return | max DD | closed symbol-trades | full-book days | "
+            "funding share of net | labels |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
+        ]
+        for label in sorted(self.analyses):
+            if not label.endswith("-1x"):
+                continue
+            h = self.analyses[label]
+            m = h.analysis.metrics
+            lines.append(
+                f"| {label} | `{h.trial_id}` | {m.sharpe_naive:.3f} | {m.gross_sharpe_naive:.3f} | "
+                f"{m.net_return:.2%} | {m.max_drawdown_fraction:.2%} | {h.closed_symbol_trades} | "
+                f"{h.full_book.full_book_days} | {_num(h.decomposition.funding_share_of_net)} | "
+                f"{', '.join(h.labels) or '—'} |"
+            )
+        lines += ["", "## Experiments", ""]
+        for r in self.results:
+            tag = f" ({H3_VARIANT_LABEL.get(r.variant or '', r.variant)})" if r.variant else ""
+            lines.append(f"### {r.id}{tag} — {r.title}: **{r.status.upper()}**")
+            lines.append("")
+            lines.append(f"Kill criterion: {r.kill_criterion}")
+            if r.kill_reasons:
+                lines.append("")
+                lines.extend(f"- KILL: {reason}" for reason in r.kill_reasons)
+            if r.notes:
+                lines.append("")
+                lines.extend(f"- note: {n}" for n in r.notes)
+            lines.append("")
+            lines.append(f"Trials: {', '.join(f'`{t}`' for t in r.trial_ids)}")
+            lines.append("")
+        return "\n".join(lines)
+
+
+def _params_text(req: H3RunRequest) -> str:
+    return json.dumps(_jsonable(dict(req.param_overrides)), sort_keys=True) if req.param_overrides else "primary"
+
+
+def _cell(r: ExperimentResult | None) -> str:
+    if r is None:
+        return "–"
+    return {"pass": "pass", "kill": "**KILL**", "not_evaluable": "n/e", "skipped": "skipped"}[r.status]
+
+
+__all__ = [
+    "COST_RERUNS",
+    "DEFAULT_TRIAL_PREFIX",
+    "DIAGNOSTIC_CI_BASELINE",
+    "H3A",
+    "H3B",
+    "H3_BASELINES",
+    "H3_VARIANTS",
+    "H3_VARIANT_LABEL",
+    "H3Campaign",
+    "H3CampaignConfig",
+    "H3RunRequest",
+    "PlannedTrial",
+]

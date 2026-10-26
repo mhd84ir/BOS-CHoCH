@@ -32,6 +32,7 @@ def h3_fixture_set(
     hhh_end_day: int = 95,
     btc_lead_days: int = 55,
     seed: int = 3,
+    day0_ms: int = DAY0_MS,
 ) -> tuple[MarketDataSet, dict[str, list[Bar]]]:
     datas: list[MarketData] = []
     bars_by: dict[str, list[Bar]] = {}
@@ -45,15 +46,15 @@ def h3_fixture_set(
         if n_days <= 0:
             continue
         bars = hourly_bars_with_daily_volume(
-            symbol, first_day, [qv] * n_days, start_price=10.0 * (i + 1), seed=seed + i
+            symbol, first_day, [qv] * n_days, start_price=10.0 * (i + 1), seed=seed + i, day0_ms=day0_ms
         )
         rates = tuple(Decimal(r) for r in rate_cycle)
         datas.append(market(bars, settlements(bars, hours, rates), declared_hours=hours))
         bars_by[symbol] = bars
         end = bars[-1].close_time_ms + 30 * MS_PER_DAY if symbol == "HHHUSDT" else None
         listed[symbol] = (bars[0].open_time_ms, end)
-    start_ms = DAY0_MS + start_day * MS_PER_DAY
-    end_ms = DAY0_MS + days * MS_PER_DAY - 1
+    start_ms = day0_ms + start_day * MS_PER_DAY
+    end_ms = day0_ms + days * MS_PER_DAY - 1
     ds = MarketDataSet.from_market_data(
         datas, start_ms=start_ms, end_ms=end_ms, warmup_bars=start_day * 24, listed=listed
     )

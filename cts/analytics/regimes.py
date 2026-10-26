@@ -32,7 +32,7 @@ from dataclasses import asdict, dataclass
 from typing import Final
 
 from cts.analytics.artifacts import RunArtifacts
-from cts.analytics.stratified import Stratification, stratify_series
+from cts.analytics.stratified import MARKET_REGIME_DIMENSION, Stratification, stratify_series
 from cts.core.time import MS_PER_DAY, ms_to_datetime
 from cts.features.regime import Regime
 
@@ -43,7 +43,6 @@ FUNDING_LABELS: Final[tuple[str, str]] = (HIGH_FUNDING, LOW_FUNDING)
 DEFAULT_TRAILING_DAYS: Final[int] = 365
 DEFAULT_MIN_OBSERVATIONS: Final[int] = 250
 DEFAULT_REFERENCE_SYMBOL: Final[str] = "BTCUSDT"
-MARKET_REGIME_DIMENSION: Final[str] = "market_regime"
 FUNDING_REGIME_DIMENSION: Final[str] = "funding_regime"
 CALENDAR_YEAR_DIMENSION: Final[str] = "calendar_year"
 
