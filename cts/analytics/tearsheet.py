@@ -79,8 +79,9 @@ def headline_table(a: RunAnalysis) -> str:
         ("win rate / profit factor", f"{_f(t.win_rate, '.1%')} / {_f(t.profit_factor)}"),
         ("average win / average loss (USD)", f"{_f(t.average_win_usd, ',.2f')} / {_f(t.average_loss_usd, ',.2f')}"),
         (
-            "expectancy per trade (USD / fraction of notional)",
-            f"{_f(t.expectancy_usd, ',.2f')} / {_f(t.expectancy_fraction_of_notional, '.3%')}",
+            "expectancy per trade (USD / mean of per-trade ratios of notional / ratio of sums)",
+            f"{_f(t.expectancy_usd, ',.2f')} / {_f(t.expectancy_fraction_of_notional, '.3%')} / "
+            f"{_f(t.expectancy_ratio_of_sums, '.3%')}",
         ),
         ("average bars held", _f(t.average_bars_held, ".1f")),
         ("turnover (× initial equity) / per year", f"{_f(m.turnover, '.2f')} / {_f(m.turnover_per_year, '.2f')}"),

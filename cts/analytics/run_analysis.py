@@ -20,8 +20,10 @@ from cts.analytics.metrics import (
     compute_run_metrics,
     hourly_returns,
     pnl_series,
+    trades_by_symbol,
     trades_from_fills,
 )
+from cts.analytics.regimes import market_regime_stratification
 from cts.analytics.stratified import DIMENSIONS, Stratification, stratify
 from cts.validation.bootstrap import (
     DEFAULT_REPS,
@@ -88,8 +90,15 @@ def analyze_run(
     returns = hourly_returns(run.equity, run.initial_equity_usd) if run.bars else np.zeros(0)
     gross = hourly_returns(run.gross_equity, run.initial_equity_usd) if run.bars else np.zeros(0)
     pnl = pnl_series(run.equity, run.initial_equity_usd) if run.bars else np.zeros(0)
-    trades = trades_from_fills(run.fills, run.funding)
-    strata = {d: stratify(run.per_bar, run.initial_equity_usd, d, periods=periods) for d in DIMENSIONS}
+    if run.is_symbol_set:
+        # E-46: one trade reconstruction per symbol (HYPOTHESIS_H3.md §1.5); the strata of a set are the market
+        # regime of the reference symbol (its label in force at the previous close) — the per-symbol-row dimensions
+        # of a single-symbol run do not align with the portfolio's equity closes
+        trades = [t for ts in trades_by_symbol(run.fills, run.funding).values() for t in ts]
+        strata = {"regime": market_regime_stratification(run, periods=periods)}
+    else:
+        trades = trades_from_fills(run.fills, run.funding)
+        strata = {d: stratify(run.per_bar, run.initial_equity_usd, d, periods=periods) for d in DIMENSIONS}
     ci: BootstrapCI | None = None
     dd: DrawdownDistribution | None = None
     acf: AutocorrelationDiagnostic | None = None

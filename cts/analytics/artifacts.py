@@ -4,6 +4,13 @@ Every statistic of E-19 to E-21 is computed from these files, never from the liv
 run, so that a tear sheet, the gate and the experiments can be re-derived from the artifacts
 alone (reproducibility, plan G.7). Prices and money are read as ``float`` here: the accounting
 itself is done in ``Decimal`` by the simulator; the statistics are floating-point by nature.
+
+Symbol sets (E-43, E-46): a set run (``metrics.json`` ``run_kind = symbol_set``) writes one ``equity.csv`` row per
+close of the set and one ``per_bar.csv`` row per symbol **and** close, so ``per_bar`` is longer than ``equity`` and
+is grouped by symbol by the analytics (:mod:`cts.analytics.decomposition`); the set's own files
+(``allocations.jsonl`` with the warm-up decisions, ``forced_closes.jsonl``, ``delisting_windows.jsonl``) are read
+here too, and ``decisions.jsonl`` on demand (:meth:`RunArtifacts.load_decisions`). For a single-symbol run every
+set-only list is empty and nothing else changes.
 """
 
 from __future__ import annotations
@@ -41,10 +48,17 @@ class FillRecord:
     is_liquidation: bool
     strategy_id: str
     symbol: str
+    #: the open of the bar the fill belongs to (``fills.jsonl`` ``bar_open_time_ms``); a forced close fills at the
+    #: close of its bar, every other fill at the open. ``None`` (hand-built records) means the fill time itself.
+    bar_open_time_ms: int | None = None
 
     @property
     def signed_quantity(self) -> float:
         return self.quantity if self.side == "buy" else -self.quantity
+
+    @property
+    def bar_open_ms(self) -> int:
+        return self.fill_time_ms if self.bar_open_time_ms is None else self.bar_open_time_ms
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +71,21 @@ class FundingRecord:
     notional_usd: float
     payment_usd: float
     quality_flag: str
+
+
+@dataclass(frozen=True, slots=True)
+class ForcedCloseRecord:
+    """One row of ``forced_closes.jsonl`` (docs/BACKTEST_PROTOCOL.md §9.3): a symbol's data ended inside the run."""
+
+    ts_ms: int
+    symbol: str
+    reason: str  # delisted | data_ends
+    close_price: float
+    position_quantity: float
+    fill_order_id: str | None  # None when the symbol was flat and only its queued orders were cancelled
+    fill_price: float | None
+    fee_usd: float | None
+    cancelled_orders: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,10 +129,41 @@ class RunArtifacts:
     config: Mapping[str, object]
     trial: Mapping[str, object] = field(default_factory=dict)
     structure_events: int = 0
+    #: symbol sets (E-46): the decision records (warm-up included, ``in_window`` marks the window), the forced
+    #: closes and the E-45 delisting-window events; empty lists for a single-symbol run
+    allocations: list[dict[str, object]] = field(default_factory=list)
+    forced_closes: list[ForcedCloseRecord] = field(default_factory=list)
+    delisting_windows: list[dict[str, object]] = field(default_factory=list)
 
     @property
     def bars(self) -> int:
         return int(self.equity.shape[0])
+
+    @property
+    def is_symbol_set(self) -> bool:
+        """A set run: ``per_bar`` holds one row per symbol and close (``metrics.json`` ``run_kind``)."""
+        return str(self.metrics.get("run_kind", "")) == "symbol_set"
+
+    @property
+    def symbols(self) -> tuple[str, ...]:
+        """The symbols with a per-bar row, sorted (a single-symbol run: its one symbol)."""
+        return tuple(sorted({r.symbol for r in self.per_bar}))
+
+    @property
+    def first_close_time_ms(self) -> int | None:
+        return int(self.close_times[0]) if self.bars else None
+
+    def per_bar_by_symbol(self) -> dict[str, list[PerBarRecord]]:
+        """The per-bar rows grouped by symbol, in time order (the order of the file within a symbol)."""
+        out: dict[str, list[PerBarRecord]] = {}
+        for r in self.per_bar:
+            out.setdefault(r.symbol, []).append(r)
+        return out
+
+    def load_decisions(self) -> list[dict[str, object]]:
+        """``decisions.jsonl`` (every risk decision; large, hence on demand); ``[]`` when absent."""
+        path = self.path / "decisions.jsonl"
+        return list(read_jsonl(path)) if path.is_file() else []
 
     @property
     def strategy_id(self) -> str:
@@ -159,13 +219,19 @@ class RunArtifacts:
             )
             for r in per_bar_rows
         ]
-        if len(per_bar) != len(equity_rows):
+        symbol_set = str(metrics.get("run_kind", "")) == "symbol_set"
+        if symbol_set:
+            closes = set(close_times.tolist())
+            if any(r.close_time_ms not in closes for r in per_bar):
+                raise ArtifactsError(f"{p}: per_bar.csv has a close that equity.csv lacks")
+        elif len(per_bar) != len(equity_rows):
             raise ArtifactsError(f"{p}: per_bar.csv and equity.csv disagree on the number of bars")
         fills = [
             FillRecord(
                 client_order_id=str(f["client_order_id"]),
                 fill_time_ms=int(str(f["fill_time_ms"])),
                 decision_time_ms=int(str(f["decision_time_ms"])),
+                bar_open_time_ms=int(str(f.get("bar_open_time_ms", f["fill_time_ms"]))),
                 side=str(f["side"]),
                 price=float(str(f["price"])),
                 quantity=float(str(f["quantity"])),
@@ -195,6 +261,22 @@ class RunArtifacts:
         events = 0
         if (p / "structure_events.jsonl").is_file():
             events = sum(1 for e in read_jsonl(p / "structure_events.jsonl") if e.get("event") != "ZONE_VIOLATED")
+        allocations = list(read_jsonl(p / "allocations.jsonl")) if (p / "allocations.jsonl").is_file() else []
+        forced = [
+            ForcedCloseRecord(
+                ts_ms=int(str(e["ts_ms"])),
+                symbol=str(e["symbol"]),
+                reason=str(e["reason"]),
+                close_price=float(str(e["close_price"])),
+                position_quantity=float(str(e.get("position_quantity") or 0)),
+                fill_order_id=None if e.get("fill") is None else str(e["fill"]),
+                fill_price=None if e.get("fill_price") is None else float(str(e["fill_price"])),
+                fee_usd=None if e.get("fee_usd") is None else float(str(e["fee_usd"])),
+                cancelled_orders=_count(e.get("cancelled_orders")),
+            )
+            for e in (read_jsonl(p / "forced_closes.jsonl") if (p / "forced_closes.jsonl").is_file() else [])
+        ]
+        windows = list(read_jsonl(p / "delisting_windows.jsonl")) if (p / "delisting_windows.jsonl").is_file() else []
         return cls(
             path=p,
             trial_id=str(trial.get("trial_id") or p.name),
@@ -213,7 +295,14 @@ class RunArtifacts:
             config=config,
             trial=trial,
             structure_events=events,
+            allocations=allocations,
+            forced_closes=forced,
+            delisting_windows=windows,
         )
+
+
+def _count(value: object) -> int:
+    return len(value) if isinstance(value, list) else 0
 
 
 def _read_json(path: Path) -> dict[str, object]:
@@ -238,4 +327,12 @@ def _column(rows: list[dict[str, str]], key: str) -> FloatArray:
     return np.array([float(r[key]) for r in rows], dtype=np.float64)
 
 
-__all__ = ["ArtifactsError", "FillRecord", "FloatArray", "FundingRecord", "PerBarRecord", "RunArtifacts"]
+__all__ = [
+    "ArtifactsError",
+    "FillRecord",
+    "FloatArray",
+    "ForcedCloseRecord",
+    "FundingRecord",
+    "PerBarRecord",
+    "RunArtifacts",
+]
