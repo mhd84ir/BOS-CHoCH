@@ -4,6 +4,7 @@ harness refusals surfaced, the outputs and the gate on them; and the H3 kills on
 from __future__ import annotations
 
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import pytest
 import scripts.acceptance_gate as gate_cli
 import scripts.experiments.run_h3_campaign as campaign_cli
 from cts.analytics.h3 import analyze_h3_path
-from cts.backtest.splits import ROOT, Splits, UnfrozenPreregistrationError
+from cts.backtest.splits import ROOT, Splits, UnfrozenPreregistrationError, document_is_draft
 from cts.execution.sim import SimConfig
 from cts.research.campaign_h3 import (
     H3_BASELINES,
@@ -21,6 +22,7 @@ from cts.research.campaign_h3 import (
     H3B,
     H3Campaign,
     H3CampaignConfig,
+    exchange_step_sizes_default,
 )
 from cts.research.experiments import (
     ExperimentError,
@@ -40,6 +42,28 @@ from tests.test_portfolio_strategy_runs import h3_test_limits
 
 H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
 REPS = 60
+_REGISTERED_UTC_RE = re.compile(r"^registered_utc: .*$", re.MULTILINE)
+_EXECUTION_FLAGS_RE = re.compile(r"^  execution_flags: .*\n", re.MULTILINE)
+
+
+def draft_copy_of_h3(tmp_path: Path) -> Path:
+    """The H3 document with ``registered_utc`` set back to ``DRAFT``: the pre-freeze state, for the refusal tests."""
+    text = _REGISTERED_UTC_RE.sub('registered_utc: "DRAFT"', H3_DOC.read_text(encoding="utf-8"), count=1)
+    doc = tmp_path / "HYPOTHESIS_H3_draft.md"
+    doc.write_text(text, encoding="utf-8")
+    return doc
+
+
+def h3_document_with_step_sizes(tmp_path: Path, *, on: bool | None) -> Path:
+    """A copy of the H3 document whose §8.1 ``h3.execution_flags.exchange_step_sizes`` is ``on`` (``None``: no key)."""
+    text = _EXECUTION_FLAGS_RE.sub("", H3_DOC.read_text(encoding="utf-8"))
+    if on is not None:
+        text = text.replace(
+            "\nh3:\n", f"\nh3:\n  execution_flags: {{exchange_step_sizes: {'true' if on else 'false'}}}\n", 1
+        )
+    doc = tmp_path / f"HYPOTHESIS_H3_steps_{on}.md"
+    doc.write_text(text, encoding="utf-8")
+    return doc
 
 
 def _campaign(root: Path, registry: TrialRegistry, **kw: object) -> H3Campaign:
@@ -123,11 +147,14 @@ class TestPlan:
 
 
 class TestHarnessRefusalIsSurfaced:
-    def test_a_validation_reading_window_under_the_draft_is_refused_by_the_harness(self, tmp_path: Path) -> None:
+    def test_a_validation_reading_window_under_a_draft_is_refused_by_the_harness(self, tmp_path: Path) -> None:
+        """The pre-freeze lock, exercised on a draft copy of the document (the committed one is frozen since E-48)."""
         validation = Splits.load().get("validation")
         ds, _ = h3_fixture_set(day0_ms=validation.start_ms)  # the fixture calendar inside the validation split
         reg = write_h3_registry(tmp_path / "registry.csv", ds)
         assert validation.start_ms <= ds.start_ms < ds.end_ms <= validation.end_ms
+        draft = draft_copy_of_h3(tmp_path)
+        assert document_is_draft(draft)
         config = H3CampaignConfig(
             artifacts_dir=tmp_path / "artifacts",
             registry_path=tmp_path / "trials.db",
@@ -135,6 +162,7 @@ class TestHarnessRefusalIsSurfaced:
             start_ms=ds.start_ms,
             end_ms=ds.end_ms,
             split="validation",
+            hypothesis_path=draft,
             hypothesis_id="H3-dev",
             warmup_bars=ds.warmup_bars,
             reps=REPS,
@@ -178,6 +206,8 @@ class TestExecution:
             assert key in written and written[key].is_file()
         assert c.registry.count_all() == 0, "a train-only window registers no validation-reading trial"
         assert c.registry.count_all(all_splits=True) == len(c.executed) and not c.reused
+        assert c.exchange_step_sizes is False, "a train-only (burn-in) campaign runs without the step sizes (E-48, B6)"
+        assert all(json.loads(t.notes_json)["exchange_step_sizes"] is False for t in c.registry.trials())
         survivors = [
             v
             for v in H3_VARIANTS.values()
@@ -191,6 +221,7 @@ class TestExecution:
             assert gi.max_drawdown_p95_fraction is not None and gi.max_drawdown_p95_fraction_returns is not None
             assert gi.kills and gi.notes["diagnostic_labels"] is not None and gi.notes["t9"] is not None
             assert gi.notes["window_utc"] == c.window_utc() and gi.notes["reads_validation"] is False
+            assert gi.notes["exchange_step_sizes"] is False
             assert "n_trials_scope" in gi.notes and "variance_scope" in gi.notes
             back = GateInputs.load(written[f"gate_inputs_{strategy}"])
             assert back.kills == gi.kills and back.full_book_decision_days == gi.full_book_decision_days
@@ -219,6 +250,7 @@ class TestExecution:
             start_ms=ds.start_ms,
             end_ms=ds.end_ms,
             split="validation",
+            hypothesis_path=draft_copy_of_h3(tmp_path),  # the pre-freeze state: a draft refuses the validation read
             hypothesis_id="H3-dev",
             warmup_bars=ds.warmup_bars,
             reps=REPS,
@@ -237,6 +269,102 @@ class TestExecution:
             )
             with pytest.raises(UnfrozenPreregistrationError):
                 campaign.execute()  # the harness refuses the first decision run before the setting is ever reached
+
+
+class TestExchangeStepSizes:
+    """E-48 (docs/decisions/h3_freeze.md B6): decision-window H3 runs pass the exchange step sizes by default, read
+    from the document's §8.1 ``h3.execution_flags``; the burn-in references stay as run (flag off)."""
+
+    def _campaign(self, tmp_path: Path, doc: Path, *, validation: bool, **kw: object) -> H3Campaign:
+        splits = Splits.load()
+        ds, _ = h3_fixture_set(day0_ms=splits.get("validation").start_ms) if validation else h3_fixture_set()
+        reg = write_h3_registry(tmp_path / f"registry_{validation}.csv", ds)
+        settings: dict[str, object] = {
+            "artifacts_dir": tmp_path / "artifacts",
+            "registry_path": tmp_path / "trials.db",
+            "symbols": ds.symbols,
+            "start_ms": ds.start_ms,
+            "end_ms": ds.end_ms,
+            "split": "validation" if validation else "train",
+            "hypothesis_path": doc,
+            "hypothesis_id": "H3-dev",
+            "warmup_bars": ds.warmup_bars,
+            "reps": REPS,
+            "quantity_step": {s: Decimal("0.001") for s in ds.symbols},
+            "log": lambda _msg: None,
+        }
+        settings.update(kw)
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            return H3Campaign(
+                H3CampaignConfig(**settings),  # type: ignore[arg-type]
+                registry=registry,
+                risk_limits=h3_test_limits(),
+                sim_config=SimConfig(initial_equity_usd=Decimal(10_000)),
+                data=ds,
+                symbol_registry=reg,
+                splits=splits,
+            )
+
+    def test_the_document_decides_for_a_decision_window_campaign(self, tmp_path: Path) -> None:
+        on, off, none = (h3_document_with_step_sizes(tmp_path, on=v) for v in (True, False, None))
+        pre_on, pre_off, pre_none = (load_preregistered(p) for p in (on, off, none))
+        assert (
+            pre_on.execution_flags == {"exchange_step_sizes": True} and pre_on.exchange_step_sizes_for_decision_window
+        )
+        assert not pre_off.exchange_step_sizes_for_decision_window and pre_none.execution_flags == {}
+        assert exchange_step_sizes_default(pre_on, reads_validation=True) is True
+        assert exchange_step_sizes_default(pre_on, reads_validation=False) is False, "the burn-in stays as run"
+        assert exchange_step_sizes_default(pre_off, reads_validation=True) is False
+        assert exchange_step_sizes_default(pre_none, reads_validation=True) is False
+        # a validation-reading (decision-window) campaign under the document that says so: on
+        c = self._campaign(tmp_path, on, validation=True)
+        assert c.reads_validation and c.exchange_step_sizes is True
+        # the same window under a document without the key, and a train-only window under the document with it: off
+        assert self._campaign(tmp_path, none, validation=True).exchange_step_sizes is False
+        assert self._campaign(tmp_path, on, validation=False).exchange_step_sizes is False
+        # an explicit value wins either way and is what the runs record
+        assert self._campaign(tmp_path, on, validation=True, exchange_step_sizes=False).exchange_step_sizes is False
+        assert self._campaign(tmp_path, none, validation=False, exchange_step_sizes=True).exchange_step_sizes is True
+
+    def test_the_runs_carry_the_steps_only_when_on(self, tmp_path: Path) -> None:
+        on = h3_document_with_step_sizes(tmp_path, on=True)
+        ds, _ = h3_fixture_set()
+        reg = write_h3_registry(tmp_path / "registry.csv", ds)
+        steps = {s: Decimal("0.001") for s in ds.symbols}
+        for flag, expected_steps in ((True, steps), (None, {})):
+            config = H3CampaignConfig(
+                artifacts_dir=tmp_path / f"artifacts_{flag}",
+                registry_path=tmp_path / "trials.db",
+                symbols=ds.symbols,
+                start_ms=ds.start_ms,
+                end_ms=ds.end_ms,
+                split="train",
+                hypothesis_path=on,
+                hypothesis_id="H3-dev",
+                warmup_bars=ds.warmup_bars,
+                trial_prefix=f"steps{flag}",
+                reps=REPS,
+                baseline_cost_reruns=False,
+                quantity_step=steps,
+                exchange_step_sizes=flag,
+                log=lambda _msg: None,
+            )
+            with TrialRegistry(tmp_path / "trials.db") as registry:
+                c = H3Campaign(
+                    config,
+                    registry=registry,
+                    risk_limits=h3_test_limits(),
+                    sim_config=SimConfig(initial_equity_usd=Decimal(10_000)),
+                    data=ds,
+                    symbol_registry=reg,
+                    splits=Splits.load(),
+                )
+                run = c.run(c.planned_requests()[0])
+                row = registry.get(run.trial_id)
+                assert row is not None and row.notes["exchange_step_sizes"] is bool(flag)
+                config_json = json.loads((c.config.artifacts_dir / "runs" / run.trial_id / "config.json").read_text())
+                recorded = {s: Decimal(v) for s, v in config_json["quantity_step"].items()}
+                assert recorded == expected_steps, flag
 
     def test_an_existing_run_can_be_adopted_for_a_label(
         self, executed: tuple[Path, H3Campaign, dict[str, Path]]

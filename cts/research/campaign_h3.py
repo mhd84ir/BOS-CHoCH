@@ -150,10 +150,22 @@ class H3CampaignConfig:
     #: a decision-window campaign keeps §9's order.
     spend_after_early_kill: bool = False
     min_notional_usd: Mapping[str, Decimal] = field(default_factory=dict)
+    #: per-symbol ``LOT_SIZE.stepSize`` (``config/symbol_universe.csv``); passed to the runs only when the step sizes
+    #: are on (below), so that a reference run without them reproduces whatever the caller loaded
     quantity_step: Mapping[str, Decimal] = field(default_factory=dict)
-    exchange_step_sizes: bool = False
+    #: ``None`` (the default): the document decides — on for a window that reads the validation split (a decision-window
+    #: campaign) when §8.1 ``h3.execution_flags.exchange_step_sizes`` is true (E-48, docs/decisions/h3_freeze.md B6),
+    #: off otherwise (the burn-in references of §12 were run without the flag and stay reproducible). An explicit
+    #: value is honoured and recorded in every run's ``notes.exchange_step_sizes``.
+    exchange_step_sizes: bool | None = None
     forced_close_slippage_multiplier: Decimal = FORCED_CLOSE_SLIPPAGE_MULTIPLIER
     log: Callable[[str], None] = print
+
+
+def exchange_step_sizes_default(pre: Preregistered, *, reads_validation: bool) -> bool:
+    """What the document says about the step sizes for a window: on only for a validation-reading (decision-window)
+    campaign whose document carries ``h3.execution_flags.exchange_step_sizes: true`` (E-48, B6)."""
+    return bool(reads_validation and pre.exchange_step_sizes_for_decision_window)
 
 
 def _merge(base: Mapping[str, object], overrides: Mapping[str, object]) -> dict[str, object]:
@@ -201,6 +213,13 @@ class H3Campaign:
         # a looser document is refused here, before any trial is spent (plan G.6; cts/validation/gate.py)
         self.thresholds: Thresholds = load_thresholds(config.hypothesis_path, require_match=True)
         self.kill_levels: Mapping[str, float] = dict(self.thresholds.kill_levels)
+        #: the exchange step sizes of this campaign's runs: the document's answer for the window unless the caller
+        #: decided (E-48, B6); recorded in every run's notes
+        self.exchange_step_sizes: bool = (
+            exchange_step_sizes_default(self.pre, reads_validation=self.reads_validation)
+            if config.exchange_step_sizes is None
+            else bool(config.exchange_step_sizes)
+        )
         self.runs: dict[str, RunArtifacts] = {}
         self.analyses: dict[str, H3RunAnalysis] = {}
         self.results: list[ExperimentResult] = []
@@ -399,8 +418,8 @@ class H3Campaign:
             screen_rule_id=cfg.screen_rule_id,
             forced_close_slippage_multiplier=cfg.forced_close_slippage_multiplier,
             min_notional_usd=dict(cfg.min_notional_usd),
-            quantity_step=dict(cfg.quantity_step),
-            notes={"experiment_label": req.label, "exchange_step_sizes": cfg.exchange_step_sizes, **dict(req.notes)},
+            quantity_step=dict(cfg.quantity_step) if self.exchange_step_sizes else {},
+            notes={"experiment_label": req.label, "exchange_step_sizes": self.exchange_step_sizes, **dict(req.notes)},
         )
         cfg.log(f"run {trial_id}: {spec.strategy_config.strategy_id} {req.cost_multiplier:g}x purpose={req.purpose}")
         # the harness registers the trial before the first bar and raises its own refusals (a draft family on a
@@ -461,7 +480,8 @@ class H3Campaign:
         new = self.budget_check(base_plan)
         cfg.log(
             f"{len(base_plan)} base runs planned, {new} new trials; window {self.window_utc()} "
-            f"reads_validation={self.reads_validation} document_draft={self.document_is_draft}; registry count_all "
+            f"reads_validation={self.reads_validation} document_draft={self.document_is_draft} "
+            f"exchange_step_sizes={self.exchange_step_sizes}; registry count_all "
             f"{self.registry.count_all()} (rule R1), {cfg.hypothesis_id} {self.registry.count(cfg.hypothesis_id)}"
         )
         decision = {label: req for label, req in zip(H3_VARIANTS, base_plan[:2], strict=False)}
@@ -653,6 +673,7 @@ class H3Campaign:
             "window_utc": self.window_utc(),
             "reads_validation": self.reads_validation,
             "document_is_draft": self.document_is_draft,
+            "exchange_step_sizes": self.exchange_step_sizes,
             "first_kill": next((r.id for r in results if r.killed), None),
             "survived_early_kills": all(r.passed for r in results if r.id in ("E1", "E2", "E3", "E8", "E9")),
             "diagnostic_labels": list(h.labels),
@@ -814,8 +835,9 @@ class H3Campaign:
             "",
             f"Family `{cfg.hypothesis_id}` on {len(cfg.symbols)} symbols, window {self.window_utc()['start']} → "
             f"{self.window_utc()['end']} (split `{cfg.split}`, reads_validation={self.reads_validation}, document "
-            f"draft={self.document_is_draft}), warm-up {cfg.warmup_bars} bars, costs at 1× unless stated; bootstrap "
-            f"{cfg.reps} replications, seed {cfg.seed}.",
+            f"draft={self.document_is_draft}, exchange step sizes {'on' if self.exchange_step_sizes else 'off'}), "
+            f"warm-up {cfg.warmup_bars} bars, costs at 1× unless stated; bootstrap {cfg.reps} replications, seed "
+            f"{cfg.seed}.",
             f"Registry: count_all {self.registry.count_all()} validation-reading trials of every family (rule R1); "
             f"{cfg.hypothesis_id}: {self.registry.count(cfg.hypothesis_id)} validation-reading, "
             f"{len(self.executed)} executed in this campaign, {len(self.reused)} reused.",
@@ -892,4 +914,5 @@ __all__ = [
     "H3CampaignConfig",
     "H3RunRequest",
     "PlannedTrial",
+    "exchange_step_sizes_default",
 ]

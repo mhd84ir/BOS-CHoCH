@@ -7,9 +7,12 @@
 
 Every run goes through the symbol-set harness and is registered before it starts; the family guards, the test-split
 lock and the ceiling apply as they do to ``python -m cts.backtest`` — a window that reads the validation split under
-the draft document is **refused by the harness** (exit 2, ``refused: …``), never bypassed. ``--window burn_in`` /
+a draft document is **refused by the harness** (exit 2, ``refused: …``), never bypassed. ``--window burn_in`` /
 ``decision`` take the windows from the document's §8.1 (``burn_in_window``, ``decision_window``) with the warm-ups of
-``h3.warmup_bars``; ``--start`` / ``--end`` give an explicit window. Outputs under ``<artifacts-dir>/experiments_h3/``:
+``h3.warmup_bars``; ``--start`` / ``--end`` give an explicit window. The exchange step sizes follow the document unless
+``--exchange-step-sizes`` / ``--no-exchange-step-sizes`` is given: on for a decision-window campaign when §8.1
+``h3.execution_flags.exchange_step_sizes`` is true (the freeze decision B6), off on the burn-in so that the §12
+references reproduce. Outputs under ``<artifacts-dir>/experiments_h3/``:
 ``E0.json`` … ``E9.json``, ``gate_inputs_<variant>.json`` (for ``scripts/acceptance_gate.py --hypothesis
 docs/HYPOTHESIS_H3.md --hypothesis-id H3``), ``h3_analysis_<label>.json``, ``runs.json``, ``summary.md``,
 ``registry_export.json``. Exit code 0 when the campaign completed (whatever the kill decisions), 2 when refused.
@@ -43,7 +46,12 @@ from cts.data.symbol_universe import DEFAULT_UNIVERSE_PATH, SymbolUniverseError,
 from cts.data.universe_registry import UniverseRegistryError, registry_from_universe  # noqa: E402
 from cts.data.universe_screen import read_screen  # noqa: E402
 from cts.execution.sim import SimConfig  # noqa: E402
-from cts.research.campaign_h3 import DEFAULT_TRIAL_PREFIX, H3Campaign, H3CampaignConfig  # noqa: E402
+from cts.research.campaign_h3 import (  # noqa: E402
+    DEFAULT_TRIAL_PREFIX,
+    H3Campaign,
+    H3CampaignConfig,
+    exchange_step_sizes_default,
+)
 from cts.research.experiments import ExperimentError  # noqa: E402
 from cts.validation.families import governing_paths  # noqa: E402
 from cts.validation.gate import GateError  # noqa: E402
@@ -83,7 +91,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--grid", choices=["auto", "never", "always"], default="auto")
     p.add_argument("--inverted", choices=["auto", "never", "always"], default="auto")
     p.add_argument("--no-baseline-cost-reruns", action="store_true", help="skip the baselines' 0.5×/2×/3× re-runs")
-    p.add_argument("--exchange-step-sizes", action="store_true", help="round quantities to the exchange step sizes")
+    p.add_argument(
+        "--exchange-step-sizes",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="round quantities to the exchange step sizes (config/symbol_universe.csv step_size). Default: what the "
+        "document says for the window — on for a decision-window (validation-reading) campaign when its §8.1 "
+        "h3.execution_flags.exchange_step_sizes is true (the H3 freeze, docs/decisions/h3_freeze.md B6), off for the "
+        "burn-in so that the §12 references reproduce; --no-exchange-step-sizes turns it off explicitly (recorded)",
+    )
     p.add_argument(
         "--spend-after-early-kill",
         action="store_true",
@@ -129,6 +145,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ExperimentError("--end must be after --start")
         overlapping = splits.overlapping(start_ms, end_ms)
         split = overlapping[0] if len(overlapping) == 1 else "+".join(overlapping)
+        # the exchange step sizes (E-48, B6): the document decides for the window unless the flag was given
+        documented = exchange_step_sizes_default(pre, reads_validation="validation" in overlapping)
+        step_sizes_on = documented if args.exchange_step_sizes is None else bool(args.exchange_step_sizes)
+        if documented and not step_sizes_on:
+            print(
+                f"note: {args.hypothesis} §8.1 says decision-window runs pass --exchange-step-sizes; this campaign "
+                "turns them off explicitly, which every run's notes.exchange_step_sizes records (a deviation from the "
+                "pre-registration goes to docs/HYPOTHESIS_H3_ERRATA.md)",
+                flush=True,
+            )
         symbols = read_symbol_list(args.symbols_file)
         screen_rule_id = None
         if args.symbols_file.suffix == ".json":
@@ -150,10 +176,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 row = universe.rows.get(s)
                 if row is not None and row.min_notional is not None:
                     min_notional[s] = row.min_notional
-                if args.exchange_step_sizes and row is not None and row.step_size is not None:
+                if step_sizes_on and row is not None and row.step_size is not None:
                     step_sizes[s] = row.step_size
-        elif args.exchange_step_sizes:
-            raise ExperimentError("--exchange-step-sizes needs a universe file (step_size column)")
+        elif step_sizes_on:
+            raise ExperimentError(
+                "the exchange step sizes need a universe file (step_size column); the document requires them on the "
+                "decision window"
+                if documented
+                else "--exchange-step-sizes needs a universe file (step_size column)"
+            )
         governing = governing_paths(args.hypothesis_id)
         store = SilverStore(
             args.data_dir,
@@ -182,7 +213,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             baseline_cost_reruns=not args.no_baseline_cost_reruns,
             min_notional_usd=min_notional,
             quantity_step=step_sizes,
-            exchange_step_sizes=bool(args.exchange_step_sizes),
+            exchange_step_sizes=step_sizes_on,
             spend_after_early_kill=bool(args.spend_after_early_kill),
             log=lambda msg: print(msg, flush=True),
         )
@@ -212,8 +243,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"{len(base)} base trials ({sum(1 for r in base if r.status not in ('reused', 'adopted'))} new, "
                 f"{sum(1 for r in base if r.status == 'adopted')} adopted), "
                 f"{sum(1 for r in plan if r.stage == 'grid')} grid and {sum(1 for r in plan if r.stage == 'inverted')} "
-                f"inverted trials conditional on survival; registry count_all {registry.count_all()} (rule R1), "
-                f"{args.hypothesis_id} {registry.count(args.hypothesis_id)} / ceiling {campaign.pre.trial_ceiling}"
+                f"inverted trials conditional on survival; exchange step sizes "
+                f"{'on' if campaign.exchange_step_sizes else 'off'} ({len(step_sizes)} symbols with a step); registry "
+                f"count_all {registry.count_all()} (rule R1), {args.hypothesis_id} {registry.count(args.hypothesis_id)}"
+                f" / ceiling {campaign.pre.trial_ceiling}"
             )
             if campaign.reads_validation and campaign.document_is_draft:
                 print(
