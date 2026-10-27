@@ -1,0 +1,40 @@
+# E-48 (the freeze, 2026-10-28): PYTHONPATH=. .venv/bin/python docs/HYPOTHESIS_H3_calibration/power_dsr_h3.py artifacts/runs/audit-rank_carry-burnin-2020H2
+# (the audit run's equity.csv is byte-identical to e47-calibration-rank_carry-burnin-2020H2-1x's; N = 39 / 72 / 119 after probe-h1-val, sheet item D1)
+decision window 2021-02-01 → 2025-05-31: 1581 days = 37944 hours = 4.332 years
+(A) max drawdown of a driftless path over T as a multiple of σ√T: mean 1.223 (continuous-time theory √(π/2) = 1.2533), p95 2.214, p99 2.768 (20000 daily-step paths, seed 20261017)
+    halt bound: 1.2533 σ √T ≤ 15% → σ ≤ 0.0575; budget bound (T9): p95 ≤ 25% → σ ≤ 0.0543; the smaller, floored to the 0.5% step → σ_target = 0.050
+    at σ = 3.0%: expected max drawdown 7.83%, p95 13.82%, p99 17.28%; the 15 % halt is a 2.40 σ√T event
+    at σ = 5.0%: expected max drawdown 13.04%, p95 23.04%, p99 28.80%; the 15 % halt is a 1.44 σ√T event
+    at σ = 8.0%: expected max drawdown 20.87%, p95 36.86%, p99 46.08%; the 15 % halt is a 0.90 σ√T event
+(B) research scale 10,000 USD; per-name notional = f × equity / (2 × leg size):
+    leg size 6, f = 0.19:     158 USD per name =  31.7 × 5 USDT (alts),  7.9 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  3.2 × 50 USDT (BTC)
+    leg size 6, f = 1.00:     833 USD per name = 166.7 × 5 USDT (alts), 41.7 × 20 USDT (ETH/LTC/LINK/BCH/ETC), 16.7 × 50 USDT (BTC)
+    leg size 5, f = 0.19:     190 USD per name =  38.0 × 5 USDT (alts),  9.5 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  3.8 × 50 USDT (BTC)
+    leg size 5, f = 1.00:    1000 USD per name = 200.0 × 5 USDT (alts), 50.0 × 20 USDT (ETH/LTC/LINK/BCH/ETC), 20.0 × 50 USDT (BTC)
+    leg size 4, f = 0.19:     238 USD per name =  47.5 × 5 USDT (alts), 11.9 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  4.8 × 50 USDT (BTC)
+    leg size 4, f = 1.00:    1250 USD per name = 250.0 × 5 USDT (alts), 62.5 × 20 USDT (ETH/LTC/LINK/BCH/ETC), 25.0 × 50 USDT (BTC)
+    a rebalance delta is executed only above max(exchange minimum, 10 USD risk minimum): the book may drift from its target by up to 10 USD per name per day, 6.3% of a 158 USD position at f = 0.19 and 1.2% at f = 1
+(C) se(annualised Sharpe) ≈ √(8760 / 37944) = 0.480 (iid); T1 (95 % CI lower bound > 0) needs SR > 0.94
+    registry: 39 validation-reading trials (rule R1 starts N at 39), 37 with a Sharpe, 30 spanning the whole validation split; none spans the H3 decision window, so rule R2's V falls back to all 37 (sd 3.14) until the first H3 full-window trials exist
+    return moments used: burn-in rank_carry hourly returns skew 0.34 kurtosis 12.4; and normal (0, 3)
+    T2 (DSR p < 0.05 for N ≤ 100, < 0.01 above): net annualised Sharpe required on the decision window
+      N =  39 (p < 0.05): R2 fallback: all 37 registered Sharpes           E[max SR]  6.84 → required  7.63 (normal) /  7.63 (burn-in moments)
+      N =  39 (p < 0.05): 30 full-validation-window H1 trials (reference)  E[max SR]  1.00 → required  1.79 (normal) /  1.79 (burn-in moments)
+      N =  39 (p < 0.05): H3 full-window trials with sd 0.25               E[max SR]  0.54 → required  1.34 (normal) /  1.33 (burn-in moments)
+      N =  39 (p < 0.05): H3 full-window trials with sd 0.50               E[max SR]  1.09 → required  1.88 (normal) /  1.88 (burn-in moments)
+      N =  39 (p < 0.05): H3 full-window trials with sd 1.00               E[max SR]  2.18 → required  2.97 (normal) /  2.97 (burn-in moments)
+      N =  72 (p < 0.05): R2 fallback: all 37 registered Sharpes           E[max SR]  7.57 → required  8.36 (normal) /  8.36 (burn-in moments)
+      N =  72 (p < 0.05): 30 full-validation-window H1 trials (reference)  E[max SR]  1.11 → required  1.90 (normal) /  1.90 (burn-in moments)
+      N =  72 (p < 0.05): H3 full-window trials with sd 0.25               E[max SR]  0.60 → required  1.39 (normal) /  1.39 (burn-in moments)
+      N =  72 (p < 0.05): H3 full-window trials with sd 0.50               E[max SR]  1.21 → required  2.00 (normal) /  1.99 (burn-in moments)
+      N =  72 (p < 0.05): H3 full-window trials with sd 1.00               E[max SR]  2.41 → required  3.20 (normal) /  3.20 (burn-in moments)
+      N = 119 (p < 0.01): R2 fallback: all 37 registered Sharpes           E[max SR]  8.13 → required  9.25 (normal) /  9.25 (burn-in moments)
+      N = 119 (p < 0.01): 30 full-validation-window H1 trials (reference)  E[max SR]  1.19 → required  2.31 (normal) /  2.31 (burn-in moments)
+      N = 119 (p < 0.01): H3 full-window trials with sd 0.25               E[max SR]  0.65 → required  1.77 (normal) /  1.76 (burn-in moments)
+      N = 119 (p < 0.01): H3 full-window trials with sd 0.50               E[max SR]  1.30 → required  2.41 (normal) /  2.41 (burn-in moments)
+      N = 119 (p < 0.01): H3 full-window trials with sd 1.00               E[max SR]  2.59 → required  3.71 (normal) /  3.70 (burn-in moments)
+    T11 (MinBTL ≤ actual hours): required annualised Sharpe
+      N =  39: SR ≥ 1.05 (MinBTL at SR 1.0: 41,610 h; at 1.5: 18,493 h)
+      N =  72: SR ≥ 1.16 (MinBTL at SR 1.0: 50,996 h; at 1.5: 22,665 h)
+      N = 119: SR ≥ 1.25 (MinBTL at SR 1.0: 58,818 h; at 1.5: 26,141 h)
+    no deflation (PSR vs 0 at p < 0.05, normal): SR > 0.79
