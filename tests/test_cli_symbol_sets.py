@@ -109,7 +109,8 @@ def test_two_symbols_run_the_set_harness(offline_set: Path, tmp_path: Path) -> N
     assert {f["symbol"] for f in fills} == set(SYMBOLS)
     with TrialRegistry(tmp_path / "trials.db") as registry:
         row = registry.get("set-cli")
-        assert row is not None and row.notes["symbol_count"] == 2 and registry.count("H1") == 39
+        # 39 restored H1 rows (the audit's benchmark and probe-h1-val of 2026-10-24 included) + this run
+        assert row is not None and row.notes["symbol_count"] == 2 and registry.count("H1") == 40
 
 
 def test_symbols_file_and_a_derived_registry_row(offline_set: Path, tmp_path: Path) -> None:
@@ -174,4 +175,7 @@ def test_a_withdrawn_or_draft_family_is_refused_by_the_cli(
         assert not (tmp_path / "runs" / f"{hid}-set").exists()
     with TrialRegistry(tmp_path / "trials.db") as registry:
         assert registry.count("H2", all_splits=True) == 0 and registry.count("H3", all_splits=True) == 0
-        assert registry.count("H3-dev", all_splits=True) == 0 and registry.count_all() == 38
+        # E-48: 39 = probe-h1-val (the orchestrator's one-day validation probe of 2026-10-24) is the 39th H1 row;
+        # the 35 H3-dev rows are the imported development history plus probe-h3dev-train, all train-only
+        assert registry.count("H3-dev", all_splits=True) == 35 and registry.count("H3-dev") == 0
+        assert registry.count_all() == 39
