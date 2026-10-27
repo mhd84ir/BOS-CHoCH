@@ -35,7 +35,7 @@ from typing import Final
 
 from cts.core.time import month_bounds_ms
 from cts.data.symbol_registry import SymbolRecord, SymbolRegistry
-from cts.data.symbol_universe import SymbolUniverse, UniverseRow
+from cts.data.symbol_universe import KIND_PERPETUAL, KIND_TRADFI_PERPETUAL, SymbolUniverse, UniverseRow
 
 EXCHANGE: Final[str] = "binance_futures_um"
 _MULTIPLIER_RE: Final[re.Pattern[str]] = re.compile(r"^(?P<n>\d+)(?=[A-Z])")
@@ -98,7 +98,9 @@ def registry_from_universe(
 
     Unknown symbols (neither in ``base`` nor in the universe) raise :class:`UniverseRegistryError` — fail closed,
     a misspelt symbol must not silently vanish from a set. Settled histories (``kind = settled``) are refused
-    too: they have no funding and are never a market of their own (DATA_NOTES §6).
+    too: they have no funding and are never a market of their own (DATA_NOTES §6). So is a stock or commodity
+    perpetual (``kind = tradfi_perpetual``, exchangeInfo ``contract_type`` ``TRADIFI_PERPETUAL``): excluded by
+    docs/HYPOTHESIS_H3.md §1.1 (E-48, docs/decisions/h3_freeze.md D5; none lists before 2025-12).
     """
     source = universe.source_path.name if universe.source_path is not None else "symbol_universe.csv"
     listing_date = universe.header.get("listing_date")
@@ -114,7 +116,12 @@ def registry_from_universe(
             missing.append(symbol)
             continue
         row = universe.get(symbol)
-        if row.kind != "perpetual":
+        if row.kind == KIND_TRADFI_PERPETUAL:
+            raise UniverseRegistryError(
+                f"{symbol}: contract_type {row.contract_type} (a stock or commodity perpetual, kind {row.kind!r}) is "
+                "excluded from every universe by docs/HYPOTHESIS_H3.md §1.1 (E-48, D5)"
+            )
+        if row.kind != KIND_PERPETUAL:
             raise UniverseRegistryError(f"{symbol}: kind {row.kind!r} is not a tradeable perpetual (DATA_NOTES §6)")
         records[symbol] = derive_record(row, universe_source=source)
     if missing:

@@ -39,6 +39,7 @@ from cts.data.exchange_info import (  # noqa: E402
 from cts.data.symbol_universe import (  # noqa: E402
     DEFAULT_UNIVERSE_PATH,
     KIND_SETTLED,
+    KIND_TRADFI_PERPETUAL,
     STATUS_ACTIVE,
     build_universe,
     write_universe_csv,
@@ -147,7 +148,11 @@ def build(
         ),
     }
     write_universe_csv(out, rows, header)
-    log(f"{out}: {len(rows)} rows ({active} active), {pages} listing pages, excluded {excluded}")
+    tradfi = sum(1 for r in rows if r.kind == KIND_TRADFI_PERPETUAL)
+    log(
+        f"{out}: {len(rows)} rows ({active} active; {tradfi} tradfi_perpetual, never universe candidates), "
+        f"{pages} listing pages, excluded {excluded}"
+    )
     return out
 
 

@@ -5,9 +5,16 @@ Binance Vision, delisted ones included. Columns::
 
     symbol                 Vision symbol (the directory name; the name the contract traded under,
                            except for ``kind = settled``)
-    kind                   perpetual | settled (``<NAME>SETTLED`` / ``<NAME>_SETTLED``: the archived
-                           history of an earlier contract with the same name, kept by Vision when the
-                           name was reused after a token migration)
+    kind                   perpetual | settled | tradfi_perpetual. ``settled`` (``<NAME>SETTLED`` /
+                           ``<NAME>_SETTLED``): the archived history of an earlier contract with the same
+                           name, kept by Vision when the name was reused after a token migration.
+                           ``tradfi_perpetual``: a row whose exchangeInfo ``contract_type`` is
+                           ``TRADIFI_PERPETUAL`` (the stock and commodity perpetuals quoted in USDT, listed
+                           from 2025-12), excluded from every universe by docs/HYPOTHESIS_H3.md §1.1 — the
+                           reader classifies such a row by that field whatever the ``kind`` column says (the
+                           committed file of 2026-10-18 writes ``perpetual`` there; E-48, the H3 freeze,
+                           docs/decisions/h3_freeze.md D5), :meth:`SymbolUniverse.symbols` leaves it out by
+                           default and :func:`cts.data.universe_registry.registry_from_universe` refuses it
     traded_as              the name the contract traded under (``symbol`` without the SETTLED suffix)
     quote_asset, base_asset
     klines_1h_first_month, klines_1h_last_month, klines_1h_months   (YYYY-MM, YYYY-MM, count)
@@ -49,6 +56,12 @@ DEFAULT_UNIVERSE_PATH: Final[Path] = Path(__file__).resolve().parents[2] / "conf
 KIND_PERPETUAL: Final[str] = "perpetual"
 KIND_SETTLED: Final[str] = "settled"
 KIND_DELIVERY: Final[str] = "delivery"
+#: A stock or commodity perpetual (exchangeInfo ``contractType`` ``TRADIFI_PERPETUAL``): never a universe candidate
+#: (docs/HYPOTHESIS_H3.md §1.1; E-48, docs/decisions/h3_freeze.md D5). Classified by the field, not by the name.
+KIND_TRADFI_PERPETUAL: Final[str] = "tradfi_perpetual"
+CONTRACT_TYPE_TRADFI_PERPETUAL: Final[str] = "TRADIFI_PERPETUAL"
+#: The kinds a universe CSV row may carry.
+ROW_KINDS: Final[tuple[str, ...]] = (KIND_PERPETUAL, KIND_SETTLED, KIND_TRADFI_PERPETUAL)
 STATUS_ACTIVE: Final[str] = "active"
 STATUS_ENDED: Final[str] = "ended"
 QUOTE_ASSETS: Final[tuple[str, ...]] = ("USDT", "USDC", "BUSD", "USD1", "BTC")
@@ -69,8 +82,13 @@ class SymbolClass:
     quote_asset: str | None
 
 
-def classify_symbol(symbol: str, quote_hint: str | None = None) -> SymbolClass:
-    """Delivery / settled / perpetual and the quote asset (``quote_hint`` from exchangeInfo wins when given)."""
+def classify_symbol(symbol: str, quote_hint: str | None = None, contract_type: str | None = None) -> SymbolClass:
+    """Delivery / settled / perpetual / tradfi_perpetual and the quote asset.
+
+    The kind is read from the name (``_<YYMMDD>`` a delivery, ``SETTLED`` a settled history, else a perpetual); a
+    perpetual whose exchangeInfo ``contract_type`` is ``TRADIFI_PERPETUAL`` is a ``tradfi_perpetual`` (E-48, D5).
+    ``quote_hint`` from exchangeInfo wins over the suffix when given.
+    """
     m = _DELIVERY_RE.match(symbol)
     if m:
         name = m.group("name")
@@ -79,7 +97,8 @@ def classify_symbol(symbol: str, quote_hint: str | None = None) -> SymbolClass:
     if m:
         name = m.group("name")
         return SymbolClass(KIND_SETTLED, name, quote_hint or _quote_by_suffix(name))
-    return SymbolClass(KIND_PERPETUAL, symbol, quote_hint or _quote_by_suffix(symbol))
+    kind = KIND_TRADFI_PERPETUAL if contract_type == CONTRACT_TYPE_TRADFI_PERPETUAL else KIND_PERPETUAL
+    return SymbolClass(kind, symbol, quote_hint or _quote_by_suffix(symbol))
 
 
 def _quote_by_suffix(name: str) -> str | None:
@@ -155,7 +174,11 @@ def build_universe(
     excluded: dict[str, int] = {}
     for symbol in sorted(set(klines_1h) | set(funding)):
         info = exchange_info.get(symbol) if exchange_info is not None else None
-        cls = classify_symbol(symbol, info.quote_asset if info is not None else None)
+        cls = classify_symbol(
+            symbol,
+            info.quote_asset if info is not None else None,
+            info.contract_type if info is not None else None,
+        )
         if cls.kind == KIND_DELIVERY:
             excluded["delivery"] = excluded.get("delivery", 0) + 1
             continue
@@ -249,6 +272,7 @@ class SymbolUniverse:
             raise SymbolUniverseError(f"{symbol!r} is not in the symbol universe") from None
 
     def symbols(self, *, kinds: Iterable[str] = (KIND_PERPETUAL, KIND_SETTLED)) -> list[str]:
+        """The symbols of the given kinds; ``tradfi_perpetual`` rows are left out unless asked for (E-48, D5)."""
         wanted = set(kinds)
         return [s for s, r in self.rows.items() if r.kind in wanted]
 
@@ -287,8 +311,13 @@ def row_from_mapping(row: Mapping[str, str]) -> UniverseRow:
     if not symbol:
         raise SymbolUniverseError("empty symbol")
     kind = row["kind"].strip()
-    if kind not in (KIND_PERPETUAL, KIND_SETTLED):
+    if kind not in ROW_KINDS:
         raise SymbolUniverseError(f"{symbol}: unknown kind {kind!r}")
+    contract_type = row["contract_type"].strip() or None
+    if kind == KIND_PERPETUAL and contract_type == CONTRACT_TYPE_TRADFI_PERPETUAL:
+        kind = KIND_TRADFI_PERPETUAL  # classified by the field (E-48, D5): the 2026-10-18 file writes 'perpetual'
+    if kind == KIND_TRADFI_PERPETUAL and contract_type != CONTRACT_TYPE_TRADFI_PERPETUAL:
+        raise SymbolUniverseError(f"{symbol}: kind {kind!r} needs contract_type {CONTRACT_TYPE_TRADFI_PERPETUAL}")
     status = row["status"].strip()
     if status not in (STATUS_ACTIVE, STATUS_ENDED):
         raise SymbolUniverseError(f"{symbol}: unknown status {status!r}")
@@ -307,7 +336,7 @@ def row_from_mapping(row: Mapping[str, str]) -> UniverseRow:
         status=status,
         klines_after_funding=_opt_int(row["klines_after_funding"], symbol) or 0,
         exchange_status=row["exchange_status"].strip() or None,
-        contract_type=row["contract_type"].strip() or None,
+        contract_type=contract_type,
         onboard_date_ms=_opt_int(row["onboard_date_ms"], symbol),
         min_notional=_opt_decimal(row["min_notional"], symbol),
         step_size=_opt_decimal(row["step_size"], symbol),
@@ -363,11 +392,14 @@ def read_universe_csv(path: str | Path = DEFAULT_UNIVERSE_PATH) -> SymbolUnivers
 
 __all__ = [
     "COLUMNS",
+    "CONTRACT_TYPE_TRADFI_PERPETUAL",
     "DEFAULT_UNIVERSE_PATH",
     "KIND_DELIVERY",
     "KIND_PERPETUAL",
     "KIND_SETTLED",
+    "KIND_TRADFI_PERPETUAL",
     "QUOTE_ASSETS",
+    "ROW_KINDS",
     "STATUS_ACTIVE",
     "STATUS_ENDED",
     "SymbolClass",
