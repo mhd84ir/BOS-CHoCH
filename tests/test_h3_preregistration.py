@@ -1,8 +1,8 @@
-"""E-47: docs/HYPOTHESIS_H3.md (DRAFT) parses, governs, is never looser than H1, and matches the configuration files.
+"""E-47 / E-48: docs/HYPOTHESIS_H3.md parses, governs, is never looser than H1, and matches the configuration files.
 
-The document is a draft: the tests pin what must already be true (the family map, the ceiling, the draft lock, the
-not-looser rule, the agreement of the strategy YAMLs and config/risk/h3.yaml with §8.1) and what the freeze changes
-(``registered_utc``), not any decision-window number — there is none.
+The document is frozen (E-48, 2026-10-28): the tests pin the family map, the ceiling, the frozen status and the
+user's recorded decisions (docs/decisions/h3_freeze.md), the not-looser rule, the agreement of the strategy YAMLs and
+config/risk/h3.yaml with §8.1, and the universe exclusion of §1.1 — not any decision-window number: there is none.
 """
 
 from __future__ import annotations
@@ -13,9 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, ROOT, document_is_draft
+from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, ROOT, STATUS_FROZEN, document_is_draft, document_status
 from cts.config.loader import PHASE2_RISK_LIMIT_KEYS, load_risk_limits
-from cts.data.symbol_universe import read_universe_csv
+from cts.data.symbol_universe import KIND_TRADFI_PERPETUAL, read_universe_csv
+from cts.data.universe_registry import UniverseRegistryError, registry_from_universe
 from cts.execution.sim import SimConfig
 from cts.strategies.catalog import load_strategy
 from cts.validation.gate import GATE_CONSTANTS, KILL_LEVELS, GateError, gate_thresholds, load_thresholds, looser_than_h1
@@ -32,32 +33,63 @@ def pre() -> Preregistered:
 
 
 class TestParsesAndGoverns:
-    def test_family_ceiling_and_draft_status(self, pre: Preregistered) -> None:
+    def test_family_ceiling_and_frozen_status(self, pre: Preregistered) -> None:
         assert pre.hypothesis_family == "H3"
-        assert pre.registered_utc == "DRAFT" and not pre.is_frozen and document_is_draft(H3_DOC)
+        # E-48: registered_utc carries the freeze instant (2026-10-28), so the document is frozen and not a draft
+        assert pre.registered_utc is not None and pre.registered_utc.startswith("2026-10-28T")
+        assert pre.registered_utc.endswith("Z") and pre.is_frozen and not document_is_draft(H3_DOC)
+        assert document_status(H3_DOC) == STATUS_FROZEN
         assert pre.trial_ceiling == 80 and pre.planned_total == 30
         budget = pre.trial_budget
-        assert budget["maximum"] == 66 and budget["count_all_at_draft"] == 38 and budget["e0_sanity"] == 0
+        # 39: rule R1's count at the freeze (the 38 of the draft plus probe-h1-val, docs/decisions/h3_freeze.md D1)
+        assert budget["maximum"] == 66 and budget["count_all_at_freeze"] == 39 and budget["e0_sanity"] == 0
+        assert "count_all_at_draft" not in budget
         assert pre.unit_notional_usd is None, "no fixed unit: a portfolio family sized by a volatility target"
         assert pre.initial_equity_usd == 10000 and pre.annualization_periods == 8760
         assert pre.cost_multipliers == (0.5, 1.0, 2.0, 3.0) and pre.alternative_timeframes == ()
         assert pre.decision_split == "train+validation" and pre.test_split_rule == GATE_H1_TEST_RULE
+
+    def test_the_users_decisions_of_the_freeze_sheet_are_recorded(self, pre: Preregistered) -> None:
+        """docs/decisions/h3_freeze.md A1–A4 and B6 in the §8.1 block (E-48)."""
+        h3 = pre.family_block
+        decisions = h3["decisions_pending_user"]
+        assert isinstance(decisions, Mapping)
+        assert decisions["decided_utc"] == "2026-10-28" and decisions["record"] == "docs/decisions/h3_freeze.md"
+        assert decisions["decided"] == {
+            "research_scale": 10000,
+            "inconclusive_unlock": "option_a_paper_12m",
+            "t9_reading": "a_both_quantities",
+            "spend_validation_reading_trials": "proceed",
+        }
+        scale = h3["research_scale_usd"]
+        assert isinstance(scale, Mapping) and scale["value"] == 10000 == pre.initial_equity_usd
+        assert str(scale["status"]).startswith("decided_by_user_2026-10-28")
+        assert scale["kind"] == "research_setting_not_capital_allocation"
+        assert pre.execution_flags == {"exchange_step_sizes": True} and pre.exchange_step_sizes_for_decision_window
+        t9 = pre.t9
+        assert t9["criterion_reading"] == "bootstrap_no_halt" and t9["both_below"] == 0.25
+        assert t9["quantities"] == ["usd_pnl_additive", "returns_on_equity_compounded"]
+        assert (ROOT / "docs" / "decisions" / "h3_freeze.md").is_file()
+        text = H3_DOC.read_text(encoding="utf-8")
+        for item in ("A1", "A2", "A3", "A4", "B2", "B3", "B6", "C3", "C13", "D1", "D3", "D5", "D6"):
+            assert f"`docs/decisions/h3_freeze.md` {item}" in text or f"sheet item {item}" in text, item
 
     def test_grid_is_18_points_with_the_primary_inside(self, pre: Preregistered) -> None:
         points = pre.grid_points()
         assert len(points) == 18 and (3, 30, 20) in points and len(set(points)) == 18
         assert pre.grid == {"lookback_days": (1, 3, 7), "universe_top_n": (20, 30, 40), "leg_quantile_pct": (20, 30)}
 
-    def test_decision_window_is_the_accepted_one_and_the_header_says_draft(self, pre: Preregistered) -> None:
+    def test_decision_window_is_the_accepted_one_and_the_header_says_frozen(self, pre: Preregistered) -> None:
         window = pre.raw["decision_window"]
         assert isinstance(window, dict)
         assert window["start"] == "2021-02-01T00:00:00.000Z" and window["end"] == "2025-05-31T23:59:59.999Z"
         assert window["hours"] == 37944
         assert window["days"] == 1581 == (DECISION_END_MS + 1 - DECISION_START_MS) // 86_400_000
         text = H3_DOC.read_text(encoding="utf-8")
-        assert text.startswith("# Pre-registration draft — hypothesis family H3")
-        assert "DRAFT — NOT FROZEN" in text.splitlines()[2]
-        assert "DECISION PENDING: user" in text
+        assert text.startswith("# Pre-registration — hypothesis family H3")
+        assert "**Status: FROZEN (E-48, 2026-10-28).**" in text.splitlines()[2]
+        assert "DRAFT — NOT FROZEN" not in text and "DECISION PENDING" not in text and "DECISION_PENDING" not in text
+        assert "docs/HYPOTHESIS_H3_ERRATA.md" in text and (ROOT / "docs" / "HYPOTHESIS_H3_ERRATA.md").is_file()
 
 
 class TestNeverLooserThanH1:
@@ -214,16 +246,18 @@ class TestConfigurationFilesMatchTheDocument:
         assert research.participation_cap == phase1.participation_cap == Decimal(str(pre.costs["participation_cap"]))
 
     def test_no_tradifi_perpetual_lists_inside_the_decision_window(self) -> None:
-        """Freeze checklist item 5: the stock and commodity perpetuals of 2025-12 are outside the window by rule."""
+        """Freeze checklist item 5: the stock and commodity perpetuals of 2025-12 are outside the window by rule, and
+        since the freeze the universe loader excludes the kind by its contract_type field (E-48, sheet item D5)."""
         universe = read_universe_csv(ROOT / "config" / "symbol_universe.csv")
+        tradfi = {s: row for s, row in universe.rows.items() if row.contract_type == "TRADIFI_PERPETUAL"}
         inside = [
-            s
-            for s, row in universe.rows.items()
-            if row.contract_type == "TRADIFI_PERPETUAL"
-            and row.onboard_date_ms is not None
-            and row.onboard_date_ms <= DECISION_END_MS
+            s for s, row in tradfi.items() if row.onboard_date_ms is None or row.onboard_date_ms <= DECISION_END_MS
         ]
-        assert inside == []
+        assert inside == [] and len(tradfi) == 212
+        assert all(row.kind == KIND_TRADFI_PERPETUAL for row in tradfi.values())
+        assert set(universe.symbols()).isdisjoint(tradfi), "the loader's default kinds leave them out"
+        with pytest.raises(UniverseRegistryError, match="TRADIFI_PERPETUAL"):
+            registry_from_universe(universe, ["AAPLUSDT"])
 
 
 GATE_H1_TEST_RULE = "once_single_configuration_higher_validation_dsr"

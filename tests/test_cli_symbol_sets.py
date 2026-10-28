@@ -150,12 +150,14 @@ def test_single_symbol_path_is_unchanged(offline_set: Path, tmp_path: Path) -> N
     assert trial["symbol"] == "ETHUSDT" and "run_kind" not in trial["notes"]
 
 
-def test_a_withdrawn_or_draft_family_is_refused_by_the_cli(
+def test_a_withdrawn_family_is_refused_and_the_frozen_h3_admits_a_validation_trial(
     offline_set: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """E-47: H2 (withdrawn) registers nothing; H3 (draft) registers no validation-reading trial; exit code 3."""
-    for hid, marker in (("H2", "WITHDRAWN"), ("H3", "DRAFT"), ("H3-dev", "DRAFT")):
-        rc = cli.main(
+    """E-47 / E-48: H2 (withdrawn) registers nothing (exit code 3); H3 and H3-dev, governed by the document frozen on
+    2026-10-28, register a validation-reading trial; the test split stays locked."""
+
+    def run(hid: str, *extra: str) -> int:
+        return cli.main(
             [
                 "--strategy",
                 "flat",
@@ -168,14 +170,26 @@ def test_a_withdrawn_or_draft_family_is_refused_by_the_cli(
                 *_args(offline_set, tmp_path),
                 "--hypothesis-id",
                 hid,
+                *extra,
             ]
         )
-        assert rc == 3, hid
-        assert marker in capsys.readouterr().err
-        assert not (tmp_path / "runs" / f"{hid}-set").exists()
+
+    assert run("H2") == 3 and "WITHDRAWN" in capsys.readouterr().err
+    assert not (tmp_path / "runs" / "H2-set").exists()
+    for hid in ("H3", "H3-dev"):
+        assert run(hid) == 0, hid
+        trial = json.loads((tmp_path / "runs" / f"{hid}-set" / "trial.json").read_text())
+        assert trial["hypothesis_id"] == hid and trial["reads_validation"] is True and trial["split"] == "validation"
     with TrialRegistry(tmp_path / "trials.db") as registry:
-        assert registry.count("H2", all_splits=True) == 0 and registry.count("H3", all_splits=True) == 0
+        assert registry.count("H2", all_splits=True) == 0
+        assert registry.count("H3") == 1 and registry.count("H3", all_splits=True) == 1
         # E-48: 39 = probe-h1-val (the orchestrator's one-day validation probe of 2026-10-24) is the 39th H1 row;
-        # the 35 H3-dev rows are the imported development history plus probe-h3dev-train, all train-only
-        assert registry.count("H3-dev", all_splits=True) == 35 and registry.count("H3-dev") == 0
-        assert registry.count_all() == 39
+        # the 35 restored H3-dev rows are the imported development history plus probe-h3dev-train, all train-only
+        assert registry.count("H3-dev", all_splits=True) == 36 and registry.count("H3-dev") == 1
+        assert registry.count_all() == 39 + 2, "rule R1 counts the two validation-reading runs of this test"
+    # the test split stays locked whatever the family's status (exit code 3 before any data is read)
+    common = ["--data-dir", str(offline_set), "--artifacts-dir", str(tmp_path), "--registry", str(tmp_path / "t.db")]
+    rc = cli.main(["--strategy", "flat", "--split", "test", "--hypothesis-id", "H3", *common])
+    assert rc == 3 and "locked" in capsys.readouterr().err
+    with TrialRegistry(tmp_path / "t.db") as registry:  # bootstrapped before the refusal; nothing registered by it
+        assert registry.count_all() == 39 and registry.trials(status="running") == []

@@ -462,7 +462,7 @@ class TestExchangeStepSizes:
         )
         out = capsys.readouterr().out
         assert rc == 0 and "dry-h3a-1x" in out and "dry-grid-h3b-l7n40q30" in out and "reads_validation=False" in out
-        assert "draft document" in out and "13 base trials" in out
+        assert "frozen document" in out and "13 base trials" in out and "exchange step sizes off" in out
         refused = campaign_cli.main(
             [
                 "--dry-run",
@@ -485,7 +485,10 @@ class TestExchangeStepSizes:
             ]
         )
         out2 = capsys.readouterr().out
-        assert refused == 0 and "the harness will refuse" in out2, "a dry run only announces the refusal"
+        # E-48: the document is frozen, so a validation-reading dry run lists the plan; the step sizes are on by default
+        # on such a window (B6); of the fixture symbols only BTCUSDT has an exchangeInfo row (step 0.001) in the file
+        assert refused == 0 and "the harness will refuse" not in out2 and "reads_validation=True" in out2
+        assert "frozen document" in out2 and "exchange step sizes on (1 symbols with a step)" in out2
 
 
 class TestKillsOnTheFixture:
