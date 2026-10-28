@@ -246,6 +246,8 @@ class TestPreregistrationAndHistory:
             payload = json.loads(out.read_text())
             # 40 H1 rows + the 35 train-only H3-dev rows (34 development rows and probe-h3dev-train)
             assert len(payload["trials"]) == 75 and payload["preregistration"][0]["hypothesis_id"] == "H1"
+            # E-48: the H3 record (config/preregistration_h3.json) is imported next to H1's
+            assert [p["hypothesis_id"] for p in payload["preregistration"]] == ["H1", "H3"]
         with bootstrap_registry(tmp_path / "probes-only.db", registered_trials_paths=[]) as reg:
             assert reg.count("H1") == 8, "without the restored campaign rows only the probes are imported"
 

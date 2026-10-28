@@ -101,6 +101,7 @@ class TestTheMap:
             assert g.family == "H3"
             assert g.document == ROOT / "docs" / "HYPOTHESIS_H3.md"
             assert g.record == ROOT / "config" / "preregistration_h3.json"
+            assert g.record.is_file(), "written at the H3 freeze (E-48, 2026-10-28)"
         assert hypothesis_document_for("HX", tmp_path) == tmp_path / "docs" / "HYPOTHESIS_HX.md"
         assert preregistration_record_for("HX", tmp_path) == tmp_path / "config" / "preregistration_hx.json"
         assert hypothesis_document_for("H1", tmp_path) == tmp_path / "docs" / "HYPOTHESIS.md"

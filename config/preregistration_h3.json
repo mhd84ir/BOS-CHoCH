@@ -1,0 +1,8 @@
+{
+  "hypothesis_family": "H3",
+  "document": "docs/HYPOTHESIS_H3.md",
+  "sha256": "b26f0299f32de13abaf32cd946202b9a9a6c73c10b60f04d9608bd36a176f62b",
+  "registered_in_commit": "89ff60189113ec72583eec280e86427e8640c125",
+  "registered_utc": "2026-10-28T00:09:16Z",
+  "note": "SHA-256 of the committed docs/HYPOTHESIS_H3.md at the H3 freeze (task E-48, docs/decisions/h3_freeze.md; the document's section 13 item 7). The commit named here is the one that made the document final (its section 8.1 registered_utc is this record's). The E-10 test-split unlock (check_test_unlock with require_hash) and the E-18 trial registry (import_preregistration at bootstrap, cts/validation/families.py resolves this file for H3 and H3-dev) compare against this value; sections 1-12 of the document are never edited after this record is made (deviations go to docs/HYPOTHESIS_H3_ERRATA.md). The tag h3-frozen marks the commit that adds this record."
+}

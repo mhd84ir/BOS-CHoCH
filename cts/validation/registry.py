@@ -13,10 +13,12 @@ when it is reached, :meth:`TrialRegistry.register` refuses the next validation-r
 Sharpe ratio uses :meth:`TrialRegistry.count_all`, the validation-reading trials of **every**
 family (rule R1, docs/BACKTEST_PROTOCOL.md §6): a new family never lowers the penalty.
 
-The registry also holds the pre-registration record (``config/preregistration.json``: the
-SHA-256 of the frozen hypothesis document) and the historical trials that were run before the
-registry existed (``config/historical_trials.json``, ``purpose = probe``), so that the count is
-complete from the first run that ever read validation data. The Stage 4 registry file was deleted
+The registry also holds the pre-registration records (``config/preregistration.json``: the
+SHA-256 of the frozen H1 document; ``config/preregistration_<f>.json`` for every family frozen later —
+``preregistration_h3.json`` since the H3 freeze of 2026-10-28, E-48 — each verified against its document at
+every import) and the historical trials that were run before the registry existed
+(``config/historical_trials.json``, ``purpose = probe``), so that the count is complete from the first run that
+ever read validation data. The Stage 4 registry file was deleted
 with its worktree, so the 37 validation-reading H1 trials live in
 ``config/registered_trials_h1.json`` (built from ``docs/decisions/gate_c_evidence/registry_export.json``)
 and every ``config/registered_trials_*.json`` is imported at bootstrap too (task E-36): the 2026-10-23 audit's
@@ -44,11 +46,15 @@ from pathlib import Path
 from typing import Final
 
 from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION_PATH, hypothesis_sha256
+from cts.validation.families import H1, hypothesis_document_for
 
 ROOT: Final[Path] = Path(__file__).resolve().parents[2]
 DEFAULT_REGISTRY_PATH: Final[Path] = ROOT / "state" / "trials.db"
 DEFAULT_HISTORICAL_PATH: Final[Path] = ROOT / "config" / "historical_trials.json"
 DEFAULT_REGISTERED_TRIALS_GLOB: Final[str] = "registered_trials_*.json"
+#: The pre-registration records of the later families (``config/preregistration_<f>.json``, written at each freeze;
+#: ``config/preregistration.json`` is H1's and is imported first, task E-48 / docs/BACKTEST_PROTOCOL.md §5).
+DEFAULT_PREREGISTRATION_GLOB: Final[str] = "preregistration_*.json"
 DEFAULT_REGISTERED_TRIALS_H1_PATH: Final[Path] = ROOT / "config" / "registered_trials_h1.json"
 MEMORY: Final[str] = ":memory:"
 BUSY_TIMEOUT_MS: Final[int] = 30_000
@@ -633,6 +639,27 @@ def registered_trial_files(config_dir: str | Path = ROOT / "config") -> list[Pat
     return sorted(p for p in base.glob(DEFAULT_REGISTERED_TRIALS_GLOB) if p.is_file()) if base.is_dir() else []
 
 
+def preregistration_record_files(config_dir: str | Path = ROOT / "config") -> list[Path]:
+    """``config/preregistration_<f>.json`` in name order: the records of the families frozen after H1 (E-48: H3).
+
+    H1's ``config/preregistration.json`` is not among them (it is ``bootstrap_registry``'s ``preregistration_path``).
+    """
+    base = Path(config_dir)
+    return sorted(p for p in base.glob(DEFAULT_PREREGISTRATION_GLOB) if p.is_file()) if base.is_dir() else []
+
+
+def _record_family_name(record_path: Path) -> str:
+    """``hypothesis_family`` of a pre-registration record (the import below validates the rest)."""
+    try:
+        raw = json.loads(record_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RegistryError(f"pre-registration record unreadable: {record_path}: {exc}") from exc
+    family = str(raw.get("hypothesis_family", "")) if isinstance(raw, Mapping) else ""
+    if not family:
+        raise RegistryError(f"{record_path}: hypothesis_family is required")
+    return family
+
+
 def bootstrap_registry(
     path: str | Path = DEFAULT_REGISTRY_PATH,
     *,
@@ -640,17 +667,29 @@ def bootstrap_registry(
     hypothesis_path: str | Path | None = DEFAULT_HYPOTHESIS_PATH,
     historical_path: str | Path | None = DEFAULT_HISTORICAL_PATH,
     registered_trials_paths: Sequence[str | Path] | None = None,
+    family_record_paths: Sequence[str | Path] | None = None,
 ) -> TrialRegistry:
-    """Open (or create) the registry with the pre-registration, the historical probes and the restored trials imported.
+    """Open (or create) the registry with the pre-registrations, the historical probes and the restored trials imported.
 
-    ``registered_trials_paths`` defaults to every ``config/registered_trials_*.json`` (E-36); the
-    historical probes are a subset of the restored H1 trials and the import is idempotent, so
+    ``preregistration_path`` is H1's record, verified against ``hypothesis_path``; ``family_record_paths`` defaults to
+    every ``config/preregistration_<f>.json`` (the families frozen later, E-48: ``preregistration_h3.json``), each
+    verified against its family's document (:func:`cts.validation.families.hypothesis_document_for`) — an edited
+    document refuses the bootstrap. ``registered_trials_paths`` defaults to every ``config/registered_trials_*.json``
+    (E-36); the historical probes are a subset of the restored H1 trials and the import is idempotent, so
     bootstrapping twice, or over a registry that already holds the rows, adds nothing and a row that
     differs from its committed record raises :class:`RegistryError`.
     """
     registry = TrialRegistry(path)
     try:
         registry.import_preregistration(preregistration_path, hypothesis_path=hypothesis_path)
+        records = (
+            preregistration_record_files() if family_record_paths is None else [Path(p) for p in family_record_paths]
+        )
+        for record in records:
+            family = _record_family_name(record)
+            if family == H1:
+                raise RegistryError(f"{record}: family {H1} is recorded in {DEFAULT_PREREGISTRATION_PATH}, not here")
+            registry.import_preregistration(record, hypothesis_path=hypothesis_document_for(family))
         if historical_path is not None and Path(historical_path).is_file():
             registry.import_historical(load_historical_trials(historical_path))
         files = (
@@ -667,6 +706,7 @@ def bootstrap_registry(
 __all__ = [
     "BUSY_TIMEOUT_MS",
     "DEFAULT_HISTORICAL_PATH",
+    "DEFAULT_PREREGISTRATION_GLOB",
     "DEFAULT_REGISTERED_TRIALS_GLOB",
     "DEFAULT_REGISTERED_TRIALS_H1_PATH",
     "DEFAULT_REGISTRY_PATH",
@@ -678,6 +718,7 @@ __all__ = [
     "TrialRegistry",
     "bootstrap_registry",
     "load_historical_trials",
+    "preregistration_record_files",
     "registered_trial_files",
     "utc_now",
 ]
