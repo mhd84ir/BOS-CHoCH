@@ -168,9 +168,9 @@ uv run python -m cts.backtest --strategy buy_hold --symbol ADAUSDT --symbol ATOM
 A **portfolio strategy** of family H3 (`rank_carry`, `rank_carry_buffered`) or one of its baselines
 (`market_ew`, `market_vol_targeted`, `naive_carry`, `btc_buy_hold`, `flat`) decides daily over the
 causal universe of the set and is sized by the weights allocator (`docs/BACKTEST_PROTOCOL.md` §10;
-every parameter is fixed by the H3 pre-registration draft `docs/HYPOTHESIS_H3.md`, E-47 — a DRAFT, not frozen:
-no decision-window run until its freeze checklist is done — E-45 and E-46 are implemented; its burn-in calibration is
-`docs/HYPOTHESIS_H3_calibration/`):
+every parameter is fixed by the H3 pre-registration `docs/HYPOTHESIS_H3.md` — **frozen on 2026-10-28 (E-48)**: its
+SHA-256 is in `config/preregistration_h3.json`, the user's decisions in `docs/decisions/h3_freeze.md`, deviations go to
+`docs/HYPOTHESIS_H3_ERRATA.md`; its burn-in calibration is `docs/HYPOTHESIS_H3_calibration/`):
 
 ```bash
 uv run python -m cts.backtest --strategy rank_carry --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H3-dev --purpose integration
@@ -178,7 +178,9 @@ uv run python -m cts.backtest --strategy rank_carry --symbols-file config/univer
 
 `--exchange-step-sizes` (E-45) rounds fill quantities down to each symbol's exchange step size
 (`config/symbol_universe.csv` `step_size`; symbols without one keep the execution config's `quantity_step`);
-it is off by default so that earlier runs reproduce, and `config.json` records the steps used.
+it is off by default in the CLI so that earlier runs reproduce, and `config.json` records the steps used. Decision-window
+H3 runs pass it (the freeze decision B6): the campaign runner below turns it on by default for a validation-reading
+window, reading `docs/HYPOTHESIS_H3.md` §8.1 `h3.execution_flags`.
 
 ## The kill experiments and the gate
 
@@ -188,11 +190,14 @@ uv run python scripts/acceptance_gate.py                        # PASS / FAIL pe
 ```
 
 Family H3 (E-46): the campaign of `docs/HYPOTHESIS_H3.md` §9 on a symbol set and its gate — every run goes through
-the symbol-set harness, so a validation-reading window under the draft document is refused before the freeze:
+the symbol-set harness (the family guards, the test-split lock and the ceiling apply). The document is frozen (E-48), so
+the decision-window campaign under `H3` is admitted; the first run is the two §9 decision runs from a clean checkout of
+the tagged commit (`h3-frozen`), against the program registry of the main checkout:
 
 ```bash
 uv run python scripts/experiments/run_h3_campaign.py --dry-run                         # the plan and its trial ids
 uv run python scripts/experiments/run_h3_campaign.py --window burn_in --hypothesis-id H3-dev --risk-config config/risk/h3_dev.yaml
+uv run python scripts/experiments/run_h3_campaign.py --window decision --hypothesis-id H3 --risk-config config/risk/h3.yaml   # the decision window (step sizes on, from §8.1)
 uv run python scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3 --experiments-dir artifacts/experiments_h3
 ```
 
