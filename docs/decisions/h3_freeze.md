@@ -292,3 +292,78 @@ Items 6 (this sheet) and 7 (the freeze itself) are the open ones.
 
 *Drafted by the orchestrator session on 2026-10-26 from the merged state of `main` (`f512823`, E-45 and E-46 in).
 Every number above is quoted from the documents and evidence files named in the index; none is new analysis.*
+
+---
+
+## Executed (the E-48 session, 2026-10-28; branch `claude/e48-h3-freeze-b823f8` on `main` `f512823`)
+
+One line per item: what was done and the commit that did it. Every change to `docs/HYPOTHESIS_H3.md` is in commit
+`89ff601` (E-48 (7)); the record that pins that commit is `62728a0` (E-48 (8)); nothing in the document changes after it.
+
+- **A1 — executed `89ff601`:** §3.3's pending block replaced by the decision (10,000 USD confirmed, a research setting,
+  not a capital allocation, plan L.15 open, nothing re-run); the heading loses "DECISION PENDING"; §10 follows;
+  §8.1 `research_scale_usd.status` = `decided_by_user_2026-10-28`.
+- **A2 — executed `89ff601`:** §11's pending block replaced by Option A in force (the 12-month paper period when T1
+  passes, its pre-registered reading, the paper path of plan E-28 built only if that outcome occurs, no live path);
+  Option B recorded as not chosen; §8.1 `decisions_pending_user` is the record of the four decisions and their date.
+- **A3 — executed `89ff601`:** §8's T9 paragraph states the series (the drawdown bootstrap on the outcomes between
+  consecutive closes, the Sharpes on the protocol's series) and the confirmation.
+- **A4 — executed `89ff601`:** §0's prior paragraph carries the decision to spend the §9 trials with the prior stated;
+  §13 item 6 marked done with this sheet.
+- **B1, B4, B5 — executed `ab0d86b`:** confirmed in one line each in `docs/BACKTEST_PROTOCOL.md` §10.7 (E-45 items 1,
+  4, 5); the document's §7 introductory paragraph brought up to date in `89ff601` (the loader accepts the Phase-2
+  keys; `h3.yaml` complete, hash `50a66f00…`; §12.3's first paragraph keeps `a7179837…`).
+- **B2 — executed `89ff601` (+ `ab0d86b`):** §7.3 gains the post-exit reading, the trim rule (full closes smallest
+  first, the partial cut on overshoot), the burn-in maxima 9.17 % / 6.41 % next to the current-net 3.0 % / 3.2 %, and
+  that the limit will act on some decision-window days with every action recorded; the 10 % value unchanged.
+- **B3 — executed `89ff601` (+ `ab0d86b`):** §7.4 gains the per-decision maxima (|Σ wβ| 0.374 / 0.393; BTC-equivalent
+  exposure 9.91 % / 8.71 %) next to the ex-post β ≈ 0, the implemented reading and the same sentence about acting;
+  value unchanged.
+- **B6 — executed `b8fcf50` (code) and `89ff601` (document):** §8.1 `h3.execution_flags: {exchange_step_sizes: true}`;
+  §3.3, §7 and §12.3 say decision-window runs pass the flag and the burn-in references stay as run;
+  `cts/research/campaign_h3.py` / `scripts/experiments/run_h3_campaign.py` turn it on by default for a
+  validation-reading window from that key (`--no-exchange-step-sizes` overrides, recorded), tested;
+  `docs/RISK_POLICY.md` §8 and README follow (`ab0d86b`).
+- **C1 — executed with A3** (`89ff601`; protocol item 1 confirmed in `ab0d86b`).
+- **C2, C4, C5, C6, C7, C8, C10, C11, C12 — executed `ab0d86b`:** confirmed in one line each in
+  `docs/BACKTEST_PROTOCOL.md` §10.7 (E-46 items 2, 4, 5, 6, 7, 8, 10, 11, 12); C10 also points at the errata entry (D2).
+- **C3 — executed `89ff601`:** §4.2's phrase is "the 364 calendar days d − 364 … d − 1"; the interval
+  `(d − 365, d − 1]` and the code unchanged; the protocol item records the decision (`ab0d86b`).
+- **C9 — executed `ab0d86b`:** confirmed; the protocol item notes the count at the freeze (39) and that the fallback's
+  37 Sharpes are unchanged (`probe-h1-val` records none); §8's rule R2 paragraph carries 7.6 at N = 39 / 8.4 at N = 72
+  (`89ff601`).
+- **C13 — executed `89ff601`:** §12 states that the calibration runs' window 2020-08-01 → 2021-01-31 (2,400-bar warm-up)
+  lies inside the §8.1 `burn_in_window`, whose key stays.
+- **C14 — nothing spent** (recorded in the protocol, `ab0d86b`, and in §13 item 2, `89ff601`).
+- **D1 — executed `cf94be0` (registry), `94eebcb` (power), `ab0d86b` (protocol), `89ff601` (document):**
+  `config/registered_trials_orchestrator_probes_2026-10-24.json` carries `probe-h1-val`; rule R1's count is 39 in §0,
+  §8 (rule R1, the T2 row, rule R2's fallback), §9's table (69 / 87 / 105; N = 41 after an early FAIL), the power
+  statement (N = 39 / 72 / 119 recomputed: `power_dsr_h3_e48.txt`), §8.1 `count_all_at_freeze`, §13 item 2, the
+  protocol §5, and the tests that assert the count (`test_registry`, `test_harness`, `test_cli_symbol_sets`,
+  `test_experiments`; `test_splits` and `test_universe_screen` assert bar and candidate counts, unchanged).
+- **D2 — executed `600191b`:** `docs/HYPOTHESIS_H3_ERRATA.md` entry E1 (the rename-instant reads of validation-period
+  kline files, timestamps and volumes only, no price path, no effect on any run).
+- **D3 — executed `cf94be0`:** `config/registered_trials_h3_dev.json`, the 34 train-only rows from the four exports with
+  E-45's stripping convention; a fresh registry: `count_all()` 39, 74 rows across all splits (39 + 34 + 1), no
+  `H3` / `H3-dev` row reading validation (tested); builder `build_registered_trials_e48.py`.
+- **D4 — nothing to do** (the campaign runs from the main checkout's program registry; the post-merge procedure is in
+  the hand-over note and below).
+- **D5 — executed `390db5e` (code), `600191b` (errata E2), `89ff601` (§1 Instruments pointer, §13 item 5):**
+  `cts/data/symbol_universe.py` classifies a `TRADIFI_PERPETUAL` row as the kind `tradfi_perpetual` by the field,
+  `registry_from_universe` refuses it; tests on the real file (212 rows, none admitted, none in the union, first
+  klines ≥ 2025-12) and a fixture row; `config/universe_screen.json` unchanged.
+- **D6 — executed `cf94be0` (the row), `600191b` (errata E3), `89ff601` (§0's sentence made exact):**
+  `probe-h3dev-train` registered as a train-only `H3-dev` row outside rule R1's count.
+- **Part E — executed:** steps 1–2 in `89ff601` / `ab0d86b` / `b8fcf50` / `390db5e`; step 3 verified on this branch
+  (frozen H1 files byte-identical to `b465873`, `docs/HYPOTHESIS_H2.md` and `bos_choch.pine` to `4d860ea`,
+  `docs/HYPOTHESIS_ERRATA.md` untouched; `load_thresholds(require_match=True)` loads the frozen document;
+  `document_status` = frozen; a fresh registry at 39 with 35 train-only `H3-dev` rows); step 4 in `89ff601`
+  (`registered_utc` 2026-10-28T00:09:16Z) and `62728a0` (`config/preregistration_h3.json`, SHA-256
+  `b26f0299f32de13abaf32cd946202b9a9a6c73c10b60f04d9608bd36a176f62b` of the document at `89ff601`; imported at
+  bootstrap; `check_test_unlock(require_hash=True)` passes on a scratch marker in `tests/test_h3_preregistration.py`,
+  never against `config/test_split_opened.json`; the errata created with D2, D5, D6); the tag `h3-frozen` is the
+  orchestrator's after the merge: `git tag -a h3-frozen 62728a0 -m "H3 pre-registration frozen 2026-10-28 (E-48)"`
+  (the repository has no tag today; H1 was never tagged); step 5 is the orchestrator's (the PR on the user's word;
+  then one idempotent bootstrap of the main checkout's `state/trials.db` imports the two row files and the H3 record:
+  verified on a copy, 39 validation-reading rows, 75 rows across all splits with the audit's own train-only row,
+  pre-registrations H1 and H3).
