@@ -133,9 +133,12 @@ the E-47 family guards, registered at the H3 freeze (E-48, `docs/decisions/h3_fr
 one validation-split day (2024-03-01) under H1 with `flat` on BTCUSDT, which counts, and `probe-h3dev-train`, two
 train-split days under `H3-dev` with `buy_hold` on BTCUSDT, which does not; `config/registered_trials_h3_dev.json`
 holds the 34 train-only `H3-dev` rows of the H3 development history (the E-47 calibration, the E-45 pre-flight, the
-E-46 regenerated calibration and burn-in campaign; sheet item D3), none of which counts. A fresh registry therefore
-starts at **39** validation-reading trials (rule R1's `N`; 74 rows across all splits) and the import is idempotent
-(task E-36). Automated tests
+E-46 regenerated calibration and burn-in campaign; sheet item D3), none of which counts;
+`config/registered_trials_h3_decision_2026-10-30.json` holds the failed first decision-window trial of H3,
+`h3-h3a-1x`, killed by the orchestrator at 36.6 % of the window for memory on 2026-10-30, exported as stored and
+counted under rule R1 (`docs/HYPOTHESIS_H3_ERRATA.md` E4). A fresh registry therefore starts at **40**
+validation-reading trials (rule R1's `N`: 39 at the H3 freeze plus that failed trial; 75 rows across all splits)
+and the import is idempotent (task E-36). Automated tests
 exercise the harness on fixture data (including one committed month of validation data) against
 throwaway registries under `tmp`; they evaluate no configuration and record no number that could
 inform a selection, so they are not trials. The CLI default registry is `state/trials.db`;
@@ -775,6 +778,13 @@ evaluated on them before anything else is spent.
   the three disclosures of the sheet (D2, D5, D6), the two bootstrap files of §5 (rule R1's count 39), the
   `TRADIFI_PERPETUAL` exclusion in the universe loader (D5), the step-size default of the campaign runner (B6); the
   tag `h3-frozen` is made on the record's commit after the merge. Only then the first decision-window run.
+* **First decision-window campaign — attempted 2026-10-30, stopped.** From a clean checkout of the tag `h3-frozen`
+  against the program registry (`--dry-run` first, then the real run), the first trial `h3-h3a-1x` reached 36.6 % of
+  the window and stalled at a 14.2 GB footprint on the 8 GB machine; the orchestrator paused it and, on the user's
+  decision, killed it and closed the row as `failed`. It counts under rule R1 (`N` = 40; the row is restored at
+  bootstrap from `config/registered_trials_h3_decision_2026-10-30.json`) and produced no reading
+  (`docs/HYPOTHESIS_H3_ERRATA.md` E4). The harness's memory model is task **E-49**; the campaign is re-run after it,
+  from a clean checkout of the fix commit, under a new trial prefix, on the user's word.
 
 ### 10.8 Measured (2026-10-23, this Mac, Python 3.13, real train data; `purpose = integration`, `hypothesis_id = H3-dev`)
 

@@ -25,9 +25,11 @@ and every ``config/registered_trials_*.json`` is imported at bootstrap too (task
 benchmark (``registered_trials_h1_audit.json``), the orchestrator's two probes of 2026-10-24
 (``registered_trials_orchestrator_probes_2026-10-24.json``: one validation-reading H1 day, one train-only ``H3-dev``
 run) and the 34 train-only ``H3-dev`` development rows of the H3 calibration (``registered_trials_h3_dev.json``), both
-written at the H3 freeze (E-48, docs/decisions/h3_freeze.md D1, D3, D6). A fresh registry therefore starts at **39**
-validation-reading trials (rule R1's ``N``) and 74 rows across all splits, and every later family is deflated against
-them (docs/BACKTEST_PROTOCOL.md §5, the family-independent count).
+written at the H3 freeze (E-48, docs/decisions/h3_freeze.md D1, D3, D6), and the failed first decision-window trial
+of H3 (``registered_trials_h3_decision_2026-10-30.json``: ``h3-h3a-1x``, killed by the orchestrator for memory at
+36.6 % of the window, counted under rule R1, docs/HYPOTHESIS_H3_ERRATA.md E4). A fresh registry therefore starts at
+**40** validation-reading trials (rule R1's ``N``: 39 at the freeze plus that failed trial) and 75 rows across all
+splits, and every later family is deflated against them (docs/BACKTEST_PROTOCOL.md §5, the family-independent count).
 
 Concurrency: each :class:`TrialRegistry` instance owns one connection; several processes or
 threads may register at once (WAL mode, ``busy_timeout``, ``BEGIN IMMEDIATE`` around the
