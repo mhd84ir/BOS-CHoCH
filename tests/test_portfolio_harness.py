@@ -86,6 +86,7 @@ def run_set(tmp_path: Path, ds: MarketDataSet, **kw: object) -> tuple[PortfolioB
             artifacts_dir=tmp_path / "artifacts",
             registry=trials,
             strategies=strategies,  # type: ignore[arg-type]
+            keep_per_bar=True,  # the tests read result.per_bar (E-49: empty by default)
         )
         return bt, bt.run()
 
@@ -541,7 +542,9 @@ class TestDecisionSourceHook:
         reg = registry_of(tmp_path, ds)
         spec = set_spec(ds, reg, trial_id="hook")
         with TrialRegistry(tmp_path / "trials.db") as trials:
-            bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=trials, decision_source=source)
+            bt = PortfolioBacktest(
+                spec, ds, artifacts_dir=tmp_path / "art", registry=trials, decision_source=source, keep_per_bar=True
+            )
             res = bt.run()
         assert bt.strategy_id == "custom/long_aaa" and len(source.views) == 80
         assert all(v.close_time_ms == t for v, t in zip(source.views, ds.closes, strict=True))

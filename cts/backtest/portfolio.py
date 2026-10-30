@@ -44,6 +44,13 @@ The trial is registered before the loop (status ``running``) and completed after
 ``symbol`` names the set, ``data_manifest_hash`` is the set hash and the notes carry the symbol
 list, the universe source, the screen rule id and the per-symbol hashes; the test-split lock is the
 single-symbol one (``check_test_unlock`` with the family's document and record).
+
+Memory (task E-49): the set's bars are columns built into :class:`~cts.core.types.Bar` objects
+as the loop reaches each close (:mod:`cts.backtest.columns`); the per-bar rows are streamed to
+``per_bar.csv`` and summarised on the way (:class:`~cts.backtest.result.PerBarLog`), so
+``result.per_bar`` stays empty unless ``keep_per_bar=True``; the per-symbol structure series and
+daily-volume series are built from one transient pass per symbol. Every result file is
+byte-identical to the all-in-memory harness (``docs/HYPOTHESIS_H3_calibration/e49_memory.txt``).
 """
 
 from __future__ import annotations
@@ -72,8 +79,11 @@ from cts.backtest.harness import (
 from cts.backtest.result import (
     DecisionRecord,
     EquityPoint,
+    PerBarLog,
     PerBarRow,
+    PerBarSummary,
     dec_text,
+    per_bar_summary_of,
     write_event_files,
     write_jsonl,
 )
@@ -449,16 +459,19 @@ class PortfolioResult:
     allocations: list[dict[str, object]] = field(default_factory=list)
     #: E-45: every entry into and exit from the causal delisting window (docs/HYPOTHESIS_H3.md §7.6), with its trigger
     delisting_windows: list[dict[str, object]] = field(default_factory=list)
+    #: E-49: the running summary of the streamed per-bar rows; ``None`` for a result built by hand from ``per_bar``
+    per_bar_summary: PerBarSummary | None = None
 
     def compute_metrics(self) -> dict[str, object]:
         return compute_portfolio_metrics(self)
 
-    def write(self, out_dir: Path) -> dict[str, object]:
+    def write(self, out_dir: Path, *, per_bar_written: bool = False) -> dict[str, object]:
+        """Write every result file; ``per_bar_written`` when the harness streamed ``per_bar.csv`` already (E-49)."""
         out_dir.mkdir(parents=True, exist_ok=True)
         write_event_files(
             out_dir,
             equity=self.equity,
-            per_bar=self.per_bar,
+            per_bar=None if per_bar_written else self.per_bar,
             fills=self.fills,
             decisions=self.decisions,
             structure_events=self.structure_events,
@@ -532,34 +545,27 @@ def compute_portfolio_metrics(result: PortfolioResult) -> dict[str, object]:
     market_fills = [f for f in result.fills if not f.fill.is_liquidation and f.strategy_id != "forced_close"]
     traded_notional = sum((f.filled_notional_usd for f in result.fills), ZERO)
     closes = len(equity)
-    portfolio = _portfolio_exposure_metrics(result)
+    per_bar = per_bar_summary_of(result)  # E-49: accumulated while the rows were streamed (or from the rows)
+    portfolio = _portfolio_exposure_metrics(result, per_bar)
     per_symbol: dict[str, dict[str, object]] = {}
     for symbol in result.symbols:
-        rows = [r for r in result.per_bar if r.symbol == symbol]
+        rows = per_bar.per_symbol.get(symbol)
         fills = [f for f in result.fills if f.fill.symbol == symbol]
         decisions = [d for d in result.decisions if d.symbol == symbol]
         fund = [f for f in result.funding if f.symbol == symbol]
         forced = [e for e in result.forced_closes if e.symbol == symbol]
-        long_bars = sum(1 for r in rows if r.position_quantity > ZERO)
-        short_bars = sum(1 for r in rows if r.position_quantity < ZERO)
-        closed = 0
-        prev_q = ZERO
-        for r in rows:
-            if prev_q != ZERO and (r.position_quantity == ZERO or (r.position_quantity > ZERO) != (prev_q > ZERO)):
-                closed += 1
-            prev_q = r.position_quantity
         totals = result.symbol_totals.get(symbol)
         per_symbol[symbol] = {
-            "bars": len(rows),
-            "first_close_time_ms": rows[0].close_time_ms if rows else None,
-            "last_close_time_ms": rows[-1].close_time_ms if rows else None,
-            "long_bars": long_bars,
-            "short_bars": short_bars,
-            "exposure_fraction": dec_text(Decimal(long_bars + short_bars) / Decimal(len(rows))) if rows else None,
+            "bars": rows.bars if rows is not None else 0,
+            "first_close_time_ms": rows.first_close_time_ms if rows is not None else None,
+            "last_close_time_ms": rows.last_close_time_ms if rows is not None else None,
+            "long_bars": rows.long_bars if rows is not None else 0,
+            "short_bars": rows.short_bars if rows is not None else 0,
+            "exposure_fraction": dec_text(rows.exposure_fraction()) if rows is not None else None,
             "fills": len(fills),
             "market_fills": sum(1 for f in fills if not f.fill.is_liquidation and f.strategy_id != "forced_close"),
             "closing_fills": sum(1 for f in fills if f.reduce_only),
-            "closed_trades": closed,
+            "closed_trades": rows.closed_trades if rows is not None else 0,
             "traded_notional_usd": dec_text(sum((f.filled_notional_usd for f in fills), ZERO)),
             "decisions": len(decisions),
             "approved_decisions": sum(1 for d in decisions if d.approved),
@@ -574,9 +580,9 @@ def compute_portfolio_metrics(result: PortfolioResult) -> dict[str, object]:
         "run_kind": RUN_KIND,
         "symbols": list(result.symbols),
         "symbol_count": len(result.symbols),
-        "symbols_with_bars": sorted({r.symbol for r in result.per_bar}),
+        "symbols_with_bars": per_bar.symbols_with_bars,
         "closes": closes,
-        "symbol_bars": len(result.per_bar),
+        "symbol_bars": per_bar.rows,
         "first_close_time_ms": equity[0].close_time_ms if equity else None,
         "last_close_time_ms": equity[-1].close_time_ms if equity else None,
         "initial_equity_usd": dec_text(initial),
@@ -665,17 +671,17 @@ def _trigger_counts(entries: Sequence[Mapping[str, object]]) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
-def _portfolio_exposure_metrics(result: PortfolioResult) -> dict[str, object]:
-    """Turnover per day and the mean gross exposure (Σ |quantity × close| / equity over the closes), E-44."""
+def _portfolio_exposure_metrics(result: PortfolioResult, per_bar: PerBarSummary) -> dict[str, object]:
+    """Turnover per day and the mean gross exposure (Σ |quantity × close| / equity over the closes), E-44.
+
+    The gross notional per close comes from the per-bar summary (E-49), accumulated row by row as the former pass
+    over ``result.per_bar`` did.
+    """
     initial = result.initial_equity_usd
     days = len({day_of(p.close_time_ms) for p in result.equity})
     traded = sum((f.filled_notional_usd for f in result.fills), ZERO)
-    gross_by_close: dict[int, Decimal] = {}
+    gross_by_close = per_bar.gross_by_close
     equity_by_close = {p.close_time_ms: p.equity_usd for p in result.equity}
-    for row in result.per_bar:
-        gross_by_close[row.close_time_ms] = gross_by_close.get(row.close_time_ms, ZERO) + abs(
-            row.position_quantity * row.close_usd
-        )
     fractions = [g / equity_by_close[t] for t, g in gross_by_close.items() if equity_by_close.get(t, ZERO) > ZERO]
     mean_fraction = sum(fractions, ZERO) / len(fractions) if fractions else None
     return {
@@ -761,6 +767,7 @@ class PortfolioBacktest:
         splits: Splits | None = None,
         registry: TrialRegistry | None = None,
         registry_path: Path = DEFAULT_REGISTRY_PATH,
+        keep_per_bar: bool = False,
     ) -> None:
         if data.symbols != spec.symbols:
             raise HarnessError(f"market data symbols {data.symbols} do not match the run's {spec.symbols}")
@@ -770,6 +777,8 @@ class PortfolioBacktest:
             raise HarnessError("no symbol of the set has bars inside the run window")
         self.spec = spec
         self.data = data
+        #: E-49: the per-bar rows are streamed to ``per_bar.csv``; keep them in ``result.per_bar`` only when asked
+        self.keep_per_bar = keep_per_bar
         self.trial_id = spec.trial_id or new_set_trial_id(spec)
         self.out_dir = artifacts_dir / "runs" / self.trial_id
         # the governing document and record of the run's family (E-47): H1 → docs/HYPOTHESIS.md, H3 and H3-dev →
@@ -974,13 +983,20 @@ class PortfolioBacktest:
         source = self._build_source(allocator)
         engine_config = engine_config_from_params(spec.strategy_config.params)
         symbols = data.symbols_with_bars
-        series: dict[str, StructureSeries] = {s: compute_structure(data.data[s].bars, engine_config) for s in symbols}
+        # the structure series and (E-44) the causal daily-volume series of every symbol, from one transient pass over
+        # its bars (E-49: the bars are columns; the Bar objects of this pass are dropped before the next symbol)
+        series: dict[str, StructureSeries] = {}
+        daily_volume_histories: dict[str, DailyVolumeHistory] = {}
+        for s in symbols:
+            symbol_bars = list(data.data[s].bars)
+            series[s] = compute_structure(symbol_bars, engine_config)
+            daily_volume_histories[s] = DailyVolumeHistory.from_bars(s, symbol_bars)
+            del symbol_bars
         regimes: dict[str, RegimeDetector] = {s: RegimeDetector() for s in symbols}
-        # E-44: the two causal series of the view, built once per symbol and bound to each close below
+        # E-44: the funding series of the view, built once per symbol and bound to each close below
         funding_histories = {
             s: FundingHistory(s, data.data[s].funding, data.data[s].funding_interval_hours) for s in symbols
         }
-        daily_volume_histories = {s: DailyVolumeHistory.from_bars(s, data.data[s].bars) for s in symbols}
         result = self.result
         result.structure_events = tuple(
             sorted(
@@ -992,6 +1008,7 @@ class PortfolioBacktest:
         result.data_quality = data.quality_report()
         strategy_id = source.strategy_id
         last_close = data.last_close_ms
+        last_close_of = {s: data.data[s].columns.last_close_time_ms for s in symbols}
         prev: dict[str, Bar] = {}
         latest: dict[str, Bar] = {}
         ended: set[str] = set()
@@ -1036,6 +1053,7 @@ class PortfolioBacktest:
                 declared_interval_ms=declared,
             )
 
+        per_bar_log = PerBarLog(self.out_dir / "per_bar.csv", keep_rows=self.keep_per_bar)
         try:
             for close, bars_at in data.iter_closes():
                 first_bar = next(iter(bars_at.values()))
@@ -1082,7 +1100,7 @@ class PortfolioBacktest:
                         raise StateCorruptionError("; ".join(recon.differences))
                 # 3. forced closes: a symbol's last loaded bar while the set goes on
                 for symbol, bar in bars_at.items():
-                    if close < last_close and bar is data.data[symbol].bars[-1]:
+                    if close < last_close and bar.close_time_ms == last_close_of[symbol]:
                         reason = "delisted" if data.quality[symbol].delisted_after_ms is not None else "data_ends"
                         event = sim.force_close(
                             bar, slippage_multiplier=spec.forced_close_slippage_multiplier, reason=reason
@@ -1205,8 +1223,8 @@ class PortfolioBacktest:
                                     self._decide(engine, oms, book, market_for(symbol, close), it, "strategy")
                     for symbol, bar in bars_at.items():
                         decision = decisions.get(symbol)
-                        # 6. the per-bar row of the symbol
-                        result.per_bar.append(
+                        # 6. the per-bar row of the symbol (streamed to per_bar.csv, summarised on the way)
+                        per_bar_log.append(
                             PerBarRow(
                                 close_time_ms=close,
                                 symbol=symbol,
@@ -1235,6 +1253,9 @@ class PortfolioBacktest:
             self._dump_state(book, engine, source, monitor)
             raise
         finally:
+            per_bar_log.close()
+            result.per_bar = per_bar_log.rows
+            result.per_bar_summary = per_bar_log.summary
             result.fills = list(sim.stats.fills_log)
             result.funding = list(sim.stats.funding_log)
             result.rejected_excess = list(sim.stats.excess_log)
@@ -1257,9 +1278,7 @@ class PortfolioBacktest:
                 "ledger_recorded": ledger.count(),
                 "ledger_consumed": ledger.count(consumed=True),
                 "oms_fill_count": oms.fill_count(),
-                "warmup_bars_loaded": sum(
-                    1 for s in symbols for b in data.data[s].bars if b.open_time_ms < spec.start_ms
-                ),
+                "warmup_bars_loaded": sum(data.data[s].columns.count_open_before(spec.start_ms) for s in symbols),
                 "invalid_bars_skipped": sum(
                     1 for s in symbols for t in series[s].skipped_close_times if t >= spec.start_ms
                 ),
@@ -1269,7 +1288,7 @@ class PortfolioBacktest:
                 "delisting_window_exits": 0 if monitor is None else monitor.exits,
                 "delisting_window_open_at_end": [] if monitor is None else sorted(monitor.active()),
             }
-            metrics = result.write(self.out_dir)
+            metrics = result.write(self.out_dir, per_bar_written=True)
             audit.close()
             ledger.close()
             store.close()
@@ -1323,9 +1342,10 @@ def run_set_from_store(
     registry_path: Path = DEFAULT_REGISTRY_PATH,
     data: MarketDataSet | None = None,
     decision_source: DecisionSource | None = None,
+    keep_per_bar: bool = False,
 ) -> tuple[PortfolioBacktest, PortfolioResult]:
     """Load the set through ``store`` (its registry must know every symbol) and run it; the store's registry is the
-    run's symbol registry unless the spec names one."""
+    run's symbol registry unless the spec names one. ``keep_per_bar`` retains the per-bar rows in memory (E-49)."""
     if spec.registry is None:
         spec = replace(spec, registry=store.registry)
     if spec.unlock_test:
@@ -1343,6 +1363,7 @@ def run_set_from_store(
                 registry_path,
                 data,
                 decision_source,
+                keep_per_bar,
             )
     return _run_set_from_store(
         store,
@@ -1354,6 +1375,7 @@ def run_set_from_store(
         registry_path,
         data,
         decision_source,
+        keep_per_bar,
     )
 
 
@@ -1367,6 +1389,7 @@ def _run_set_from_store(
     registry_path: Path,
     data: MarketDataSet | None,
     decision_source: DecisionSource | None,
+    keep_per_bar: bool = False,
 ) -> tuple[PortfolioBacktest, PortfolioResult]:
     if data is None:
         data = load_market_data_set(
@@ -1388,6 +1411,7 @@ def _run_set_from_store(
         splits=store.splits,
         registry=registry,
         registry_path=registry_path,
+        keep_per_bar=keep_per_bar,
     )
     return bt, bt.run()
 

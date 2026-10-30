@@ -101,7 +101,7 @@ def run(
         min_notional_usd=dict(min_notional or {}),
     )
     with TrialRegistry(tmp_path / "trials.db") as trials:
-        bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=trials)
+        bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=trials, keep_per_bar=True)
         return bt, bt.run()
 
 
@@ -302,7 +302,7 @@ class TestBaselineRuns:
                 registry=registry,
             )
             with TrialRegistry(tmp_path / f"{name}.db") as trials:
-                bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / name, registry=trials)
+                bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / name, registry=trials, keep_per_bar=True)
                 res = bt.run()
             assert res.status == "completed" and len(res.fills) == expected_fills, name
             if name == "btc_buy_hold":

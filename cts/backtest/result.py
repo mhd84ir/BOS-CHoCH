@@ -14,6 +14,16 @@ The result files above are deterministic functions of the inputs (no wall-clock,
 ids): two runs on the same inputs are byte-identical (``tests/test_determinism.py``).
 ``trial.json`` (the trial record, written by the harness before the run and completed after)
 carries the wall-clock timestamps and is excluded from that comparison.
+
+**Per-bar rows are streamed (task E-49).** A run of 237 symbols over the H3 decision window
+produces about six million per-bar rows; held as :class:`PerBarRow` objects until the end they
+cost several gigabytes. The harnesses write each row to ``per_bar.csv`` as it is produced through
+:class:`PerBarLog` and keep the running :class:`PerBarSummary` from which the metrics that used
+to be derived from the rows at the end (bar counts, first and last close, long and short bars,
+closed trades per symbol, gross notional per close) are computed — the same numbers, in the same
+order of Decimal operations. ``result.per_bar`` stays empty unless the harness is asked to keep
+the rows (``keep_per_bar=True``; tests do); a result built by hand with rows and no summary is
+summarised from the rows, so :func:`compute_metrics` reads the same either way.
 """
 
 from __future__ import annotations
@@ -24,7 +34,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
-from typing import Final
+from typing import IO, Final, Protocol
 
 from cts.core.types import ZERO, StructureSignal
 from cts.execution.sim import FillEvent, FundingEvent, LiquidationEvent, RejectedExcess
@@ -45,6 +55,16 @@ RESULT_FILES: Final[tuple[str, ...]] = (
 
 def dec_text(value: Decimal | None) -> str | None:
     return None if value is None else format(value, "f")
+
+
+class PortfolioResultLike(Protocol):
+    """What :func:`per_bar_summary_of` needs of a result (the single-symbol and the set result both have it)."""
+
+    @property
+    def per_bar(self) -> list[PerBarRow]: ...
+
+    @property
+    def per_bar_summary(self) -> PerBarSummary | None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +88,149 @@ class PerBarRow:
     position_quantity: Decimal
     equity_usd: Decimal
     close_usd: Decimal = ZERO  # the bar's close: position notional and the open trade's mark for the analytics
+
+
+PER_BAR_HEADER: Final[tuple[str, ...]] = (
+    "close_time_ms",
+    "symbol",
+    "strategy_id",
+    "regime",
+    "target_direction",
+    "position_quantity",
+    "equity_usd",
+    "close_usd",
+)
+
+
+def per_bar_fields(r: PerBarRow) -> tuple[object, ...]:
+    """The ``per_bar.csv`` cells of one row (the only formatting of a per-bar row anywhere)."""
+    return (
+        r.close_time_ms,
+        r.symbol,
+        r.strategy_id,
+        r.regime,
+        r.target_direction,
+        dec_text(r.position_quantity),
+        dec_text(r.equity_usd),
+        dec_text(r.close_usd),
+    )
+
+
+@dataclass(slots=True)
+class SymbolBarSummary:
+    """What the per-symbol metrics read from one symbol's per-bar rows, accumulated row by row (E-49).
+
+    ``closed_trades`` counts the rows whose position quantity is zero or of the opposite sign after a non-zero
+    previous row — the sign-change rule the end-of-run code applied to the rows of the symbol.
+    """
+
+    bars: int = 0
+    first_close_time_ms: int | None = None
+    last_close_time_ms: int | None = None
+    long_bars: int = 0
+    short_bars: int = 0
+    closed_trades: int = 0
+    prev_quantity: Decimal = ZERO
+
+    def add(self, row: PerBarRow) -> None:
+        q = row.position_quantity
+        self.bars += 1
+        if self.first_close_time_ms is None:
+            self.first_close_time_ms = row.close_time_ms
+        self.last_close_time_ms = row.close_time_ms
+        if q > ZERO:
+            self.long_bars += 1
+        elif q < ZERO:
+            self.short_bars += 1
+        prev = self.prev_quantity
+        if prev != ZERO and (q == ZERO or (q > ZERO) != (prev > ZERO)):
+            self.closed_trades += 1
+        self.prev_quantity = q
+
+    def exposure_fraction(self) -> Decimal | None:
+        return Decimal(self.long_bars + self.short_bars) / Decimal(self.bars) if self.bars else None
+
+
+@dataclass(slots=True)
+class PerBarSummary:
+    """Everything the end-of-run metrics derived from ``result.per_bar``, accumulated as the rows are produced.
+
+    Row order is the order of the loop (closes ascending, symbols sorted within a close), so ``per_symbol`` lists the
+    symbols in order of first appearance and ``gross_by_close`` the closes in order; the gross notional of a close is
+    ``Σ |position_quantity × close_usd|`` over its rows, added in row order starting from zero, exactly as the former
+    end-of-run pass did.
+    """
+
+    rows: int = 0
+    first_close_time_ms: int | None = None
+    last_close_time_ms: int | None = None
+    long_bars: int = 0
+    short_bars: int = 0
+    per_symbol: dict[str, SymbolBarSummary] = field(default_factory=dict)
+    gross_by_close: dict[int, Decimal] = field(default_factory=dict)
+
+    def add(self, row: PerBarRow) -> None:
+        q = row.position_quantity
+        self.rows += 1
+        if self.first_close_time_ms is None:
+            self.first_close_time_ms = row.close_time_ms
+        self.last_close_time_ms = row.close_time_ms
+        if q > ZERO:
+            self.long_bars += 1
+        elif q < ZERO:
+            self.short_bars += 1
+        symbol = self.per_symbol.get(row.symbol)
+        if symbol is None:
+            symbol = self.per_symbol[row.symbol] = SymbolBarSummary()
+        symbol.add(row)
+        t = row.close_time_ms
+        self.gross_by_close[t] = self.gross_by_close.get(t, ZERO) + abs(q * row.close_usd)
+
+    @classmethod
+    def of(cls, rows: Iterable[PerBarRow]) -> PerBarSummary:
+        """The summary of rows held in memory (a result built by hand, the tests' cross-check)."""
+        summary = cls()
+        for row in rows:
+            summary.add(row)
+        return summary
+
+    @property
+    def symbols_with_bars(self) -> list[str]:
+        return sorted(self.per_symbol)
+
+    def exposure_fraction(self) -> Decimal | None:
+        return Decimal(self.long_bars + self.short_bars) / Decimal(self.rows) if self.rows else None
+
+
+class PerBarLog:
+    """Streams per-bar rows to ``per_bar.csv`` as the loop produces them and keeps the :class:`PerBarSummary`.
+
+    The file is opened (header written) when the log is created and closed by :meth:`close`; its bytes are those
+    :func:`write_csv` writes for the same rows. ``keep_rows`` also retains the rows in :attr:`rows`.
+    """
+
+    def __init__(self, path: Path, *, keep_rows: bool = False) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        self._fh: IO[str] | None = path.open("w", encoding="utf-8", newline="")
+        self._writer = csv.writer(self._fh, lineterminator="\n")
+        self._writer.writerow(PER_BAR_HEADER)
+        self.summary = PerBarSummary()
+        self.rows: list[PerBarRow] = []
+        self.keep_rows = keep_rows
+
+    def append(self, row: PerBarRow) -> None:
+        if self._fh is None:
+            raise ValueError("the per-bar log is closed")
+        self._writer.writerow(per_bar_fields(row))
+        self.summary.add(row)
+        if self.keep_rows:
+            self.rows.append(row)
+
+    def close(self) -> None:
+        if self._fh is not None:
+            self._fh.close()
+            self._fh = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +271,8 @@ class BacktestResult:
     error: str | None = None
     extra: dict[str, object] = field(default_factory=dict)
     config: dict[str, object] = field(default_factory=dict)
+    #: E-49: the running summary of the streamed per-bar rows; ``None`` for a result built by hand from ``per_bar``
+    per_bar_summary: PerBarSummary | None = None
 
     # ---- metrics ----------------------------------------------------------------------
 
@@ -116,12 +281,13 @@ class BacktestResult:
 
     # ---- writing ----------------------------------------------------------------------
 
-    def write(self, out_dir: Path) -> dict[str, object]:
+    def write(self, out_dir: Path, *, per_bar_written: bool = False) -> dict[str, object]:
+        """Write every result file; ``per_bar_written`` when the harness streamed ``per_bar.csv`` already (E-49)."""
         out_dir.mkdir(parents=True, exist_ok=True)
         write_event_files(
             out_dir,
             equity=self.equity,
-            per_bar=self.per_bar,
+            per_bar=None if per_bar_written else self.per_bar,
             fills=self.fills,
             decisions=self.decisions,
             structure_events=self.structure_events,
@@ -139,7 +305,7 @@ def write_event_files(
     out_dir: Path,
     *,
     equity: Sequence[EquityPoint],
-    per_bar: Sequence[PerBarRow],
+    per_bar: Sequence[PerBarRow] | None,
     fills: Sequence[FillEvent],
     decisions: Sequence[DecisionRecord],
     structure_events: Sequence[StructureSignal],
@@ -147,7 +313,10 @@ def write_event_files(
     rejected_excess: Sequence[RejectedExcess],
     liquidations: Sequence[LiquidationEvent],
 ) -> None:
-    """The deterministic event files shared by the single-symbol and the symbol-set results (same bytes)."""
+    """The deterministic event files shared by the single-symbol and the symbol-set results (same bytes).
+
+    ``per_bar=None`` leaves ``per_bar.csv`` alone: the harness streamed it through :class:`PerBarLog` (E-49).
+    """
     write_csv(
         out_dir / "equity.csv",
         ("close_time_ms", "equity_usd", "cash_usd", "unrealized_usd", "realized_usd", "fees_usd", "funding_usd"),
@@ -164,32 +333,8 @@ def write_event_files(
             for p in equity
         ),
     )
-    write_csv(
-        out_dir / "per_bar.csv",
-        (
-            "close_time_ms",
-            "symbol",
-            "strategy_id",
-            "regime",
-            "target_direction",
-            "position_quantity",
-            "equity_usd",
-            "close_usd",
-        ),
-        (
-            (
-                r.close_time_ms,
-                r.symbol,
-                r.strategy_id,
-                r.regime,
-                r.target_direction,
-                dec_text(r.position_quantity),
-                dec_text(r.equity_usd),
-                dec_text(r.close_usd),
-            )
-            for r in per_bar
-        ),
-    )
+    if per_bar is not None:
+        write_csv(out_dir / "per_bar.csv", PER_BAR_HEADER, (per_bar_fields(r) for r in per_bar))
     write_jsonl(out_dir / "fills.jsonl", (fill_event_to_dict(f) for f in fills))
     write_jsonl(out_dir / "decisions.jsonl", (decision_to_dict(d) for d in decisions))
     write_jsonl(out_dir / "structure_events.jsonl", (structure_to_dict(s) for s in structure_events))
@@ -201,6 +346,11 @@ def write_event_files(
 # --------------------------------------------------------------------------------------
 # metrics (run-level bookkeeping; the statistics of plan G.5 are E-19)
 # --------------------------------------------------------------------------------------
+
+
+def per_bar_summary_of(result: BacktestResult | PortfolioResultLike) -> PerBarSummary:
+    """The streamed summary of a run, or the summary of the rows a hand-built result holds (E-49)."""
+    return result.per_bar_summary if result.per_bar_summary is not None else PerBarSummary.of(result.per_bar)
 
 
 def compute_metrics(result: BacktestResult) -> dict[str, object]:
@@ -216,9 +366,10 @@ def compute_metrics(result: BacktestResult) -> dict[str, object]:
         if dd > max_dd:
             max_dd = dd
             max_dd_frac = dd / peak if peak > ZERO else ZERO
-    bars = len(result.per_bar)
-    long_bars = sum(1 for r in result.per_bar if r.position_quantity > ZERO)
-    short_bars = sum(1 for r in result.per_bar if r.position_quantity < ZERO)
+    per_bar = per_bar_summary_of(result)
+    bars = per_bar.rows
+    long_bars = per_bar.long_bars
+    short_bars = per_bar.short_bars
     approved = [d for d in result.decisions if d.approved]
     rejected = [d for d in result.decisions if not d.approved]
     reasons: dict[str, int] = {}
@@ -235,8 +386,8 @@ def compute_metrics(result: BacktestResult) -> dict[str, object]:
     gross = realized + unrealized
     return {
         "bars": bars,
-        "first_close_time_ms": result.per_bar[0].close_time_ms if result.per_bar else None,
-        "last_close_time_ms": result.per_bar[-1].close_time_ms if result.per_bar else None,
+        "first_close_time_ms": per_bar.first_close_time_ms,
+        "last_close_time_ms": per_bar.last_close_time_ms,
         "initial_equity_usd": dec_text(initial),
         "final_equity_usd": dec_text(final),
         "net_pnl_usd": dec_text(final - initial),
@@ -256,7 +407,7 @@ def compute_metrics(result: BacktestResult) -> dict[str, object]:
         "closed_trades": result.extra.get("closed_trades", closing_fills),
         "traded_notional_usd": dec_text(traded_notional),
         "turnover": dec_text(traded_notional / initial) if initial > ZERO else None,
-        "exposure_fraction": dec_text(Decimal(long_bars + short_bars) / Decimal(bars)) if bars else None,
+        "exposure_fraction": dec_text(per_bar.exposure_fraction()),
         "long_bars": long_bars,
         "short_bars": short_bars,
         "decisions": len(result.decisions),
@@ -435,13 +586,19 @@ def read_jsonl(path: Path) -> list[dict[str, object]]:
 
 
 __all__ = [
+    "PER_BAR_HEADER",
     "RESULT_FILES",
     "BacktestResult",
     "DecisionRecord",
     "EquityPoint",
+    "PerBarLog",
     "PerBarRow",
+    "PerBarSummary",
+    "SymbolBarSummary",
     "compute_metrics",
     "dec_text",
+    "per_bar_fields",
+    "per_bar_summary_of",
     "read_jsonl",
     "write_event_files",
     "write_csv",

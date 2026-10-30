@@ -25,6 +25,12 @@ the validation split counts against the family's pre-registered ceiling
 (docs/HYPOTHESIS.md §9) and is refused when the ceiling is reached. ``trial.json`` in
 the artifact directory is a mirror of the registry row, written after completion so
 that the artifacts stay self-describing; the registry is the record.
+
+Memory (task E-49): the market data is held as columns (:mod:`cts.backtest.columns`) and each
+bar is built when the loop reaches it; the per-bar rows are streamed to ``per_bar.csv`` as they
+are produced and summarised on the way (:class:`~cts.backtest.result.PerBarLog`), so
+``result.per_bar`` is empty unless ``keep_per_bar=True`` asks for the rows. The outputs are
+byte-identical to the all-in-memory harness (``docs/HYPOTHESIS_H3_calibration/e49_memory.txt``).
 """
 
 from __future__ import annotations
@@ -44,7 +50,8 @@ from typing import Final
 
 import polars as pl
 
-from cts.backtest.result import BacktestResult, DecisionRecord, EquityPoint, PerBarRow
+from cts.backtest.columns import BarColumns, MarkBars
+from cts.backtest.result import BacktestResult, DecisionRecord, EquityPoint, PerBarLog, PerBarRow
 from cts.backtest.splits import (
     Splits,
     check_test_unlock,
@@ -96,11 +103,17 @@ class HarnessError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class MarketData:
-    """Bars, mark bars and funding settlements of one symbol, including warm-up history."""
+    """Bars, mark bars and funding settlements of one symbol, including warm-up history.
+
+    ``bars`` may be given as any sequence of :class:`Bar` (the in-memory fixtures) or as a
+    :class:`~cts.backtest.columns.BarColumns` (the silver loader); it is held as a ``BarColumns``
+    either way (:attr:`columns`), the given objects kept as they are. ``mark_by_open`` likewise
+    becomes a :class:`~cts.backtest.columns.MarkBars` view over :attr:`marks` (E-49).
+    """
 
     symbol: str
     interval: str
-    bars: tuple[Bar, ...]
+    bars: Sequence[Bar]
     mark_by_open: Mapping[int, Bar]
     funding: tuple[tuple[int, Decimal], ...]  # (settlement_ms, rate), strictly increasing
     data_manifest_hash: str = ""
@@ -108,41 +121,51 @@ class MarketData:
     #: the interval the funding data declares per settlement (``funding_interval_hours``, DATA_NOTES §9); empty
     #: when unknown (in-memory fixtures), else one entry per settlement. E-44's time-based signal reads it.
     funding_interval_hours: tuple[int | None, ...] = ()
-    mark_close_times: tuple[int, ...] = field(default=(), init=False, repr=False)
-    mark_by_close: Mapping[int, Bar] = field(default_factory=dict, init=False, repr=False)
+    #: the mark bars as columns (``None`` without any mark bar); ``mark_by_open`` is the mapping view over them
+    marks: BarColumns | None = field(default=None, init=False, repr=False)
+    settlement_times: tuple[int, ...] = field(default=(), init=False, repr=False)
 
     def __post_init__(self) -> None:
         if not self.bars:
             raise HarnessError("no bars")
+        columns = self.bars if isinstance(self.bars, BarColumns) else BarColumns.from_bars(self.bars)
+        object.__setattr__(self, "bars", columns)
+        marks = MarkBars.from_mapping(self.mark_by_open)
+        object.__setattr__(self, "marks", None if marks is None else marks.columns)
+        object.__setattr__(self, "mark_by_open", {} if marks is None else marks)
         for a, b in zip(self.funding, self.funding[1:], strict=False):
             if b[0] <= a[0]:
                 raise HarnessError("funding settlements must be strictly increasing")
         if self.funding_interval_hours and len(self.funding_interval_hours) != len(self.funding):
             raise HarnessError("funding_interval_hours needs one entry per settlement (or none)")
-        by_close = {m.close_time_ms: m for m in self.mark_by_open.values()}
-        object.__setattr__(self, "mark_by_close", by_close)
-        object.__setattr__(self, "mark_close_times", tuple(sorted(by_close)))
+        object.__setattr__(self, "settlement_times", tuple(t for t, _ in self.funding))
 
     @property
-    def settlement_times(self) -> tuple[int, ...]:
-        return tuple(t for t, _ in self.funding)
+    def columns(self) -> BarColumns:
+        """The bars as a :class:`BarColumns` (what ``bars`` holds after construction)."""
+        assert isinstance(self.bars, BarColumns)
+        return self.bars
 
     @property
     def interval_ms(self) -> int:
         return interval_to_ms(self.interval)
 
     def mark_for(self, bar: Bar) -> Bar | None:
-        return self.mark_by_open.get(bar.open_time_ms)
+        if self.marks is None:
+            return None
+        i = self.marks.index_of_open(bar.open_time_ms)
+        return None if i < 0 else self.marks.bar(i)
 
     def mark_known_at(self, ts_ms: int) -> Bar | None:
         """The most recent mark bar that ended at or before ``ts_ms`` and at most one interval earlier."""
-        i = bisect_right(self.mark_close_times, ts_ms)
-        if i == 0:
+        if self.marks is None:
             return None
-        close_ms = self.mark_close_times[i - 1]
-        if close_ms < ts_ms - self.interval_ms:
+        i = self.marks.index_closed_at_or_before(ts_ms)
+        if i < 0:
+            return None
+        if self.marks.close_time_at(i) < ts_ms - self.interval_ms:
             return None  # stale by more than one interval: treat as missing
-        return self.mark_by_close[close_ms]
+        return self.marks.bar(i)
 
     def settlements_at_open(self, bar: Bar) -> tuple[tuple[int, Decimal], ...]:
         """Settlements inside the bar whose nominal instant is the bar's open (millisecond jitter tolerated)."""
@@ -229,15 +252,18 @@ def load_market_data(
         raise HarnessError("end_ms must be after start_ms")
     record = store.registry.get(symbol)
     warm_start = max(start_ms - warmup_bars * interval_to_ms(interval), record.listed_from_ms)
-    bars = tuple(store.bars(symbol, interval, warm_start, end_ms))
-    if not bars:
+    frame = store.klines(symbol, interval, warm_start, end_ms)
+    if frame.height == 0:
         raise HarnessError(f"no {symbol} {interval} bars between {format_utc(warm_start)} and {format_utc(end_ms)}")
-    if bars[-1].open_time_ms < start_ms:
+    bars = BarColumns.from_frame(frame, symbol)  # validated once here, as every bar was when it was built here
+    if bars.open_time_ms.item(-1) < start_ms:
         raise HarnessError("no bars inside the run window")
+    marks: BarColumns | None
     try:
-        marks = store.bars(symbol, interval, warm_start, end_ms, dataset=Dataset.MARK_PRICE_KLINES)
+        mark_frame = store.klines(symbol, interval, warm_start, end_ms, dataset=Dataset.MARK_PRICE_KLINES)
+        marks = BarColumns.from_frame(mark_frame, symbol) if mark_frame.height else None
     except Exception:  # no mark dataset at all: every bar falls back with mark_missing
-        marks = []
+        marks = None
     try:
         funding, intervals = funding_from_frame(store.funding(symbol, warm_start, end_ms))
     except Exception:
@@ -246,7 +272,7 @@ def load_market_data(
         symbol=symbol,
         interval=interval,
         bars=bars,
-        mark_by_open={b.open_time_ms: b for b in marks},
+        mark_by_open={} if marks is None else MarkBars(marks),
         funding=funding,
         data_manifest_hash=data_manifest_hash(store, symbol, interval, warm_start, end_ms),
         source=str(store.data_dir),
@@ -383,11 +409,14 @@ class Backtest:
         splits: Splits | None = None,
         registry: TrialRegistry | None = None,
         registry_path: Path = DEFAULT_REGISTRY_PATH,
+        keep_per_bar: bool = False,
     ) -> None:
         if data.symbol != spec.symbol:
             raise HarnessError("market data symbol does not match the run")
         self.spec = spec
         self.data = data
+        #: E-49: the per-bar rows are streamed to ``per_bar.csv``; keep them in ``result.per_bar`` only when asked
+        self.keep_per_bar = keep_per_bar
         self.trial_id = spec.trial_id or new_trial_id(spec)
         self.out_dir = artifacts_dir / "runs" / self.trial_id
         self.strategy = strategy if strategy is not None else build_strategy(spec.strategy_config, spec.symbol)
@@ -540,6 +569,7 @@ class Backtest:
         symbol = spec.symbol
         mark_missing_checks = 0
         status, error = "completed", None
+        per_bar_log = PerBarLog(self.out_dir / "per_bar.csv", keep_rows=self.keep_per_bar)
         try:
             prev_bar: Bar | None = None
             for bar in self.data.bars:
@@ -601,7 +631,7 @@ class Backtest:
                     if signal is not None and not flattened:
                         for it in allocator.intents(signal, position, bar.close, book.equity_usd):
                             self._decide(engine, oms, book, market, it, "strategy")
-                    result.per_bar.append(
+                    per_bar_log.append(
                         PerBarRow(
                             close_time_ms=bar.close_time_ms,
                             symbol=symbol,
@@ -624,12 +654,15 @@ class Backtest:
                             funding_usd=book.funding_usd,
                         )
                     )
-            result.cancelled_at_end = sim.end_of_data(self.data.bars[-1].close_time_ms)
+            result.cancelled_at_end = sim.end_of_data(self.data.columns.last_close_time_ms)
         except Exception as exc:
             status, error = "failed", f"{type(exc).__name__}: {exc}"
             self._dump_state(book, engine, strategy)
             raise
         finally:
+            per_bar_log.close()
+            result.per_bar = per_bar_log.rows
+            result.per_bar_summary = per_bar_log.summary
             result.fills = list(sim.stats.fills_log)
             result.funding = list(sim.stats.funding_log)
             result.rejected_excess = list(sim.stats.excess_log)
@@ -648,10 +681,10 @@ class Backtest:
                 "ledger_recorded": ledger.count(),
                 "ledger_consumed": ledger.count(consumed=True),
                 "oms_fill_count": oms.fill_count(),
-                "warmup_bars_loaded": sum(1 for b in self.data.bars if b.open_time_ms < spec.start_ms),
+                "warmup_bars_loaded": self.data.columns.count_open_before(spec.start_ms),
                 "invalid_bars_skipped": sum(1 for t in series.skipped_close_times if t >= spec.start_ms),
             }
-            metrics = result.write(self.out_dir)
+            metrics = result.write(self.out_dir, per_bar_written=True)
             audit.close()
             ledger.close()
             store.close()
@@ -726,6 +759,7 @@ def run_from_store(
     registry: TrialRegistry | None = None,
     registry_path: Path = DEFAULT_REGISTRY_PATH,
     data: MarketData | None = None,
+    keep_per_bar: bool = False,
 ) -> tuple[Backtest, BacktestResult]:
     if spec.unlock_test:
         # the single test-split opening (E-38): the trial id is the opening token for every guard of this run,
@@ -735,10 +769,18 @@ def run_from_store(
         assert spec.trial_id is not None
         with declare_test_split_opening(spec.trial_id):
             return _run_from_store(
-                store, spec, artifacts_dir, hypothesis_path, preregistration_path, registry, registry_path, data
+                store,
+                spec,
+                artifacts_dir,
+                hypothesis_path,
+                preregistration_path,
+                registry,
+                registry_path,
+                data,
+                keep_per_bar,
             )
     return _run_from_store(
-        store, spec, artifacts_dir, hypothesis_path, preregistration_path, registry, registry_path, data
+        store, spec, artifacts_dir, hypothesis_path, preregistration_path, registry, registry_path, data, keep_per_bar
     )
 
 
@@ -751,6 +793,7 @@ def _run_from_store(
     registry: TrialRegistry | None,
     registry_path: Path,
     data: MarketData | None,
+    keep_per_bar: bool = False,
 ) -> tuple[Backtest, BacktestResult]:
     if data is None:
         data = load_market_data(store, spec.symbol, spec.interval, spec.start_ms, spec.end_ms, spec.warmup_bars)
@@ -763,6 +806,7 @@ def _run_from_store(
         splits=store.splits,
         registry=registry,
         registry_path=registry_path,
+        keep_per_bar=keep_per_bar,
     )
     return bt, bt.run()
 
