@@ -1,27 +1,45 @@
-"""E-47: docs/HYPOTHESIS_H3.md (DRAFT) parses, governs, is never looser than H1, and matches the configuration files.
+"""E-47 / E-48: docs/HYPOTHESIS_H3.md parses, governs, is never looser than H1, and matches the configuration files.
 
-The document is a draft: the tests pin what must already be true (the family map, the ceiling, the draft lock, the
-not-looser rule, the agreement of the strategy YAMLs and config/risk/h3.yaml with §8.1) and what the freeze changes
-(``registered_utc``), not any decision-window number — there is none.
+The document is frozen (E-48, 2026-10-28): the tests pin the family map, the ceiling, the frozen status and the
+user's recorded decisions (docs/decisions/h3_freeze.md), the not-looser rule, the agreement of the strategy YAMLs and
+config/risk/h3.yaml with §8.1, and the universe exclusion of §1.1 — not any decision-window number: there is none.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, ROOT, document_is_draft
+from cts.backtest.splits import (
+    DEFAULT_HYPOTHESIS_PATH,
+    ROOT,
+    STATUS_FROZEN,
+    LockedTestSplitError,
+    check_test_unlock,
+    document_is_draft,
+    document_status,
+    hypothesis_sha256,
+    read_test_split_opening,
+    recorded_hypothesis_sha256,
+)
 from cts.config.loader import PHASE2_RISK_LIMIT_KEYS, load_risk_limits
-from cts.data.symbol_universe import read_universe_csv
+from cts.data.symbol_universe import KIND_TRADFI_PERPETUAL, read_universe_csv
+from cts.data.universe_registry import UniverseRegistryError, registry_from_universe
 from cts.execution.sim import SimConfig
 from cts.strategies.catalog import load_strategy
+from cts.validation.families import governing_paths
 from cts.validation.gate import GATE_CONSTANTS, KILL_LEVELS, GateError, gate_thresholds, load_thresholds, looser_than_h1
 from cts.validation.hypothesis_doc import Preregistered, load_preregistered
+from cts.validation.registry import RegistryError, TrialRegistry, bootstrap_registry, preregistration_record_files
 
 H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
+H3_RECORD = ROOT / "config" / "preregistration_h3.json"
+#: The SHA-256 of the committed docs/HYPOTHESIS_H3.md at the freeze (E-48, 2026-10-28); the file is never edited again.
+H3_FROZEN_SHA256 = "b26f0299f32de13abaf32cd946202b9a9a6c73c10b60f04d9608bd36a176f62b"
 DECISION_START_MS = 1612137600000  # 2021-02-01T00:00:00Z
 DECISION_END_MS = 1748735999999  # 2025-05-31T23:59:59.999Z
 
@@ -32,32 +50,122 @@ def pre() -> Preregistered:
 
 
 class TestParsesAndGoverns:
-    def test_family_ceiling_and_draft_status(self, pre: Preregistered) -> None:
+    def test_family_ceiling_and_frozen_status(self, pre: Preregistered) -> None:
         assert pre.hypothesis_family == "H3"
-        assert pre.registered_utc == "DRAFT" and not pre.is_frozen and document_is_draft(H3_DOC)
+        # E-48: registered_utc carries the freeze instant (2026-10-28), so the document is frozen and not a draft
+        assert pre.registered_utc is not None and pre.registered_utc.startswith("2026-10-28T")
+        assert pre.registered_utc.endswith("Z") and pre.is_frozen and not document_is_draft(H3_DOC)
+        assert document_status(H3_DOC) == STATUS_FROZEN
         assert pre.trial_ceiling == 80 and pre.planned_total == 30
         budget = pre.trial_budget
-        assert budget["maximum"] == 66 and budget["count_all_at_draft"] == 38 and budget["e0_sanity"] == 0
+        # 39: rule R1's count at the freeze (the 38 of the draft plus probe-h1-val, docs/decisions/h3_freeze.md D1)
+        assert budget["maximum"] == 66 and budget["count_all_at_freeze"] == 39 and budget["e0_sanity"] == 0
+        assert "count_all_at_draft" not in budget
         assert pre.unit_notional_usd is None, "no fixed unit: a portfolio family sized by a volatility target"
         assert pre.initial_equity_usd == 10000 and pre.annualization_periods == 8760
         assert pre.cost_multipliers == (0.5, 1.0, 2.0, 3.0) and pre.alternative_timeframes == ()
         assert pre.decision_split == "train+validation" and pre.test_split_rule == GATE_H1_TEST_RULE
+
+    def test_the_users_decisions_of_the_freeze_sheet_are_recorded(self, pre: Preregistered) -> None:
+        """docs/decisions/h3_freeze.md A1–A4 and B6 in the §8.1 block (E-48)."""
+        h3 = pre.family_block
+        decisions = h3["decisions_pending_user"]
+        assert isinstance(decisions, Mapping)
+        assert decisions["decided_utc"] == "2026-10-28" and decisions["record"] == "docs/decisions/h3_freeze.md"
+        assert decisions["decided"] == {
+            "research_scale": 10000,
+            "inconclusive_unlock": "option_a_paper_12m",
+            "t9_reading": "a_both_quantities",
+            "spend_validation_reading_trials": "proceed",
+        }
+        scale = h3["research_scale_usd"]
+        assert isinstance(scale, Mapping) and scale["value"] == 10000 == pre.initial_equity_usd
+        assert str(scale["status"]).startswith("decided_by_user_2026-10-28")
+        assert scale["kind"] == "research_setting_not_capital_allocation"
+        assert pre.execution_flags == {"exchange_step_sizes": True} and pre.exchange_step_sizes_for_decision_window
+        t9 = pre.t9
+        assert t9["criterion_reading"] == "bootstrap_no_halt" and t9["both_below"] == 0.25
+        assert t9["quantities"] == ["usd_pnl_additive", "returns_on_equity_compounded"]
+        assert (ROOT / "docs" / "decisions" / "h3_freeze.md").is_file()
+        text = H3_DOC.read_text(encoding="utf-8")
+        for item in ("A1", "A2", "A3", "A4", "B2", "B3", "B6", "C3", "C13", "D1", "D3", "D5", "D6"):
+            assert f"`docs/decisions/h3_freeze.md` {item}" in text or f"sheet item {item}" in text, item
 
     def test_grid_is_18_points_with_the_primary_inside(self, pre: Preregistered) -> None:
         points = pre.grid_points()
         assert len(points) == 18 and (3, 30, 20) in points and len(set(points)) == 18
         assert pre.grid == {"lookback_days": (1, 3, 7), "universe_top_n": (20, 30, 40), "leg_quantile_pct": (20, 30)}
 
-    def test_decision_window_is_the_accepted_one_and_the_header_says_draft(self, pre: Preregistered) -> None:
+    def test_decision_window_is_the_accepted_one_and_the_header_says_frozen(self, pre: Preregistered) -> None:
         window = pre.raw["decision_window"]
         assert isinstance(window, dict)
         assert window["start"] == "2021-02-01T00:00:00.000Z" and window["end"] == "2025-05-31T23:59:59.999Z"
         assert window["hours"] == 37944
         assert window["days"] == 1581 == (DECISION_END_MS + 1 - DECISION_START_MS) // 86_400_000
         text = H3_DOC.read_text(encoding="utf-8")
-        assert text.startswith("# Pre-registration draft — hypothesis family H3")
-        assert "DRAFT — NOT FROZEN" in text.splitlines()[2]
-        assert "DECISION PENDING: user" in text
+        assert text.startswith("# Pre-registration — hypothesis family H3")
+        assert "**Status: FROZEN (E-48, 2026-10-28).**" in text.splitlines()[2]
+        assert "DRAFT — NOT FROZEN" not in text and "DECISION PENDING" not in text and "DECISION_PENDING" not in text
+        assert "docs/HYPOTHESIS_H3_ERRATA.md" in text and (ROOT / "docs" / "HYPOTHESIS_H3_ERRATA.md").is_file()
+
+
+class TestTheRecord:
+    """E-48, §13 item 7: config/preregistration_h3.json pins the frozen document; the registry and the unlock read it.
+
+    The SHA-256 is the committed file's; a change to the document fails these tests (sections 1–12 are never edited).
+    """
+
+    def test_the_record_pins_the_committed_document(self, pre: Preregistered) -> None:
+        record = json.loads(H3_RECORD.read_text(encoding="utf-8"))
+        assert record["hypothesis_family"] == "H3" and record["document"] == "docs/HYPOTHESIS_H3.md"
+        assert (
+            record["sha256"] == H3_FROZEN_SHA256 == hypothesis_sha256(H3_DOC) == recorded_hypothesis_sha256(H3_RECORD)
+        )
+        assert record["registered_utc"] == pre.registered_utc == "2026-10-28T00:09:16Z"
+        commit = record["registered_in_commit"]
+        assert len(commit) == 40 and all(c in "0123456789abcdef" for c in commit)
+        assert "never edited" in record["note"] and "h3-frozen" in record["note"]
+        assert governing_paths("H3").record == H3_RECORD == governing_paths("H3-dev").record
+        assert preregistration_record_files() == [H3_RECORD], "the one family frozen after H1"
+        h1 = json.loads((ROOT / "config" / "preregistration.json").read_text(encoding="utf-8"))
+        assert set(record) == set(h1), "the same shape as H1's record"
+
+    def test_a_fresh_registry_imports_the_record_and_refuses_an_edited_document(self, tmp_path: Path) -> None:
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            rec = reg.preregistration("H3")
+            assert rec is not None and rec.sha256 == H3_FROZEN_SHA256 and rec.document == "docs/HYPOTHESIS_H3.md"
+            assert rec.registered_utc == "2026-10-28T00:09:16Z" and rec.source["hypothesis_family"] == "H3"
+            assert [r.hypothesis_id for r in reg.preregistrations()] == ["H1", "H3"]
+            again = reg.import_preregistration(H3_RECORD, hypothesis_path=H3_DOC)
+            assert again == rec, "re-importing the same record is idempotent"
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            assert len(reg.preregistrations()) == 2, "bootstrapping again adds nothing"
+        edited = tmp_path / "HYPOTHESIS_H3.md"
+        edited.write_text(H3_DOC.read_text(encoding="utf-8") + "\nedit\n", encoding="utf-8")
+        with TrialRegistry(tmp_path / "u.db") as reg, pytest.raises(RegistryError, match="edited after registration"):
+            reg.import_preregistration(H3_RECORD, hypothesis_path=edited)
+        # H1's record may not masquerade as a family record
+        with pytest.raises(RegistryError, match="family H1"):
+            bootstrap_registry(tmp_path / "v.db", family_record_paths=[ROOT / "config" / "preregistration.json"])
+
+    def test_stage_5_unlock_passes_require_hash_on_a_scratch_marker_only(self, tmp_path: Path) -> None:
+        """§13 item 7: check_test_unlock(require_hash=True) with this document and record, against a scratch marker;
+        the real config/test_split_opened.json is never written (tests/conftest.py redirects it anyway)."""
+        marker = tmp_path / "scratch_test_split_opened.json"
+        check_test_unlock(True, H3_DOC, require_hash=True, record_path=H3_RECORD, marker_path=marker, opening_token="s")
+        opening = read_test_split_opening(marker)
+        assert opening is not None and opening.hypothesis_id == "H3" and opening.opening_token == "s"
+        assert opening.document_sha256 == H3_FROZEN_SHA256 == opening.record_sha256
+        assert opening.document == "docs/HYPOTHESIS_H3.md"
+        assert not (ROOT / "config" / "test_split_opened.json").exists(), "the single opening has never been written"
+        # a record whose hash differs from the document is refused before any marker is written
+        tampered = tmp_path / "preregistration_h3.json"
+        payload = json.loads(H3_RECORD.read_text(encoding="utf-8"))
+        payload["sha256"] = "0" * 64
+        tampered.write_text(json.dumps(payload), encoding="utf-8")
+        with pytest.raises(LockedTestSplitError, match="differs from the pre-registered hash"):
+            check_test_unlock(True, H3_DOC, require_hash=True, record_path=tampered, marker_path=tmp_path / "m2.json")
+        assert not (tmp_path / "m2.json").exists()
 
 
 class TestNeverLooserThanH1:
@@ -214,16 +322,18 @@ class TestConfigurationFilesMatchTheDocument:
         assert research.participation_cap == phase1.participation_cap == Decimal(str(pre.costs["participation_cap"]))
 
     def test_no_tradifi_perpetual_lists_inside_the_decision_window(self) -> None:
-        """Freeze checklist item 5: the stock and commodity perpetuals of 2025-12 are outside the window by rule."""
+        """Freeze checklist item 5: the stock and commodity perpetuals of 2025-12 are outside the window by rule, and
+        since the freeze the universe loader excludes the kind by its contract_type field (E-48, sheet item D5)."""
         universe = read_universe_csv(ROOT / "config" / "symbol_universe.csv")
+        tradfi = {s: row for s, row in universe.rows.items() if row.contract_type == "TRADIFI_PERPETUAL"}
         inside = [
-            s
-            for s, row in universe.rows.items()
-            if row.contract_type == "TRADIFI_PERPETUAL"
-            and row.onboard_date_ms is not None
-            and row.onboard_date_ms <= DECISION_END_MS
+            s for s, row in tradfi.items() if row.onboard_date_ms is None or row.onboard_date_ms <= DECISION_END_MS
         ]
-        assert inside == []
+        assert inside == [] and len(tradfi) == 212
+        assert all(row.kind == KIND_TRADFI_PERPETUAL for row in tradfi.values())
+        assert set(universe.symbols()).isdisjoint(tradfi), "the loader's default kinds leave them out"
+        with pytest.raises(UniverseRegistryError, match="TRADIFI_PERPETUAL"):
+            registry_from_universe(universe, ["AAPLUSDT"])
 
 
 GATE_H1_TEST_RULE = "once_single_configuration_higher_validation_dsr"

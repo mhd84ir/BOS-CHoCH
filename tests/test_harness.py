@@ -394,12 +394,13 @@ def test_cli_offline_buy_hold_e0_hand_check(offline_data: Path, tmp_path: Path) 
     assert trial["split"] == "validation" and len(trial["data_manifest_hash"]) == 64
     assert trial["reads_validation"] is True and trial["purpose"] == "research"
     with TrialRegistry(tmp_path / "trials.db") as registry:
-        # the CLI bootstraps the registry: pre-registration hash + the 38 restored H1 trials (E-36, audit) + this run
+        # the CLI bootstraps the registry: pre-registration hash + the 39 restored H1 trials (E-36, the audit's
+        # benchmark, the orchestrator's one-day validation probe of 2026-10-24 registered at the H3 freeze) + this run
         pre = registry.preregistration("H1")
         assert pre is not None and len(pre.sha256) == 64
         probes = registry.trials("H1", purpose="probe")
-        assert len(probes) == 8 and all(p.reads_validation for p in probes)
-        assert registry.count("H1") == 39 and registry.get("offline-buy-hold") is not None
+        assert len(probes) == 9 and all(p.reads_validation for p in probes), "eight historical probes + probe-h1-val"
+        assert registry.count("H1") == 40 and registry.get("offline-buy-hold") is not None
 
 
 def test_cli_offline_h1a_one_month(offline_data: Path, tmp_path: Path) -> None:
@@ -427,10 +428,11 @@ def test_cli_argument_errors(tmp_path: Path) -> None:
     assert rc == 2
     rc = cli.main(["--strategy", "flat", "--split", "test", *common])
     assert rc == 3, "the test split is locked"
-    with TrialRegistry(tmp_path / "t.db") as registry:  # bootstrapped (38 restored H1 trials), nothing new registered
+    with TrialRegistry(tmp_path / "t.db") as registry:  # bootstrapped (39 restored H1 trials), nothing new registered
         assert registry.trials(purpose="research") == registry.trials("H1", purpose="research")
         assert [t.trial_id for t in registry.trials(purpose="research")] == ["s4-h1a-1x", "s4-h1b-1x"]
-        assert registry.count("H1") == 38 and registry.trials(status="running") == []
+        # 39: the 37 Stage 4 rows, the audit's benchmark and probe-h1-val (the orchestrator's 2026-10-24 probe)
+        assert registry.count("H1") == 39 and registry.trials(status="running") == []
 
 
 @needs_data

@@ -1,12 +1,15 @@
-"""E-47: the document that governs a family — the map, the ceiling by family, the draft lock.
+"""E-47 / E-48: the document that governs a family — the map, the ceiling by family, the draft lock, the frozen H3.
 
-docs/BACKTEST_PROTOCOL.md §5 states the rule; ``cts/validation/families.py`` implements the map.
+docs/BACKTEST_PROTOCOL.md §5 states the rule; ``cts/validation/families.py`` implements the map. docs/HYPOTHESIS_H3.md
+is frozen since E-48 (2026-10-28), so the pre-freeze lock is exercised on a draft copy of it and the frozen behaviour on
+the committed document.
 """
 
 from __future__ import annotations
 
 import dataclasses
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -45,12 +48,15 @@ H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
 H2_DOC = ROOT / "docs" / "HYPOTHESIS_H2.md"
 
 
-def frozen_copy_of_h3(tmp_path: Path) -> Path:
-    """The H3 document with ``registered_utc`` set: what the freeze produces, for tests of the frozen behaviour."""
+_REGISTERED_UTC_RE = re.compile(r"^registered_utc: .*$", re.MULTILINE)
+
+
+def draft_copy_of_h3(tmp_path: Path) -> Path:
+    """The H3 document with ``registered_utc`` set back to ``DRAFT``: the pre-freeze state, for tests of the lock."""
     text = H3_DOC.read_text(encoding="utf-8")
-    assert 'registered_utc: "DRAFT"' in text
-    doc = tmp_path / "HYPOTHESIS_H3_frozen.md"
-    doc.write_text(text.replace('registered_utc: "DRAFT"', 'registered_utc: "2099-01-01"'), encoding="utf-8")
+    assert _REGISTERED_UTC_RE.search(text) is not None and 'registered_utc: "DRAFT"' not in text
+    doc = tmp_path / "HYPOTHESIS_H3_draft.md"
+    doc.write_text(_REGISTERED_UTC_RE.sub('registered_utc: "DRAFT"', text, count=1), encoding="utf-8")
     return doc
 
 
@@ -95,6 +101,7 @@ class TestTheMap:
             assert g.family == "H3"
             assert g.document == ROOT / "docs" / "HYPOTHESIS_H3.md"
             assert g.record == ROOT / "config" / "preregistration_h3.json"
+            assert g.record.is_file(), "written at the H3 freeze (E-48, 2026-10-28)"
         assert hypothesis_document_for("HX", tmp_path) == tmp_path / "docs" / "HYPOTHESIS_HX.md"
         assert preregistration_record_for("HX", tmp_path) == tmp_path / "config" / "preregistration_hx.json"
         assert hypothesis_document_for("H1", tmp_path) == tmp_path / "docs" / "HYPOTHESIS.md"
@@ -108,42 +115,43 @@ class TestCeilingByFamily:
 
     def test_h3_and_h3_dev_read_the_h3_document(self) -> None:
         pre = load_preregistered(H3_DOC)
-        assert pre.hypothesis_family == "H3" and not pre.is_frozen
+        assert pre.hypothesis_family == "H3" and pre.is_frozen, "frozen since E-48 (2026-10-28)"
         assert trial_ceiling_for("H3") == pre.trial_ceiling == trial_ceiling_for("H3-dev")
         assert trial_ceiling_for("H3", DEFAULT_HYPOTHESIS_PATH) is None
 
     def test_a_portfolio_run_under_h3_is_refused_at_the_h3_ceiling(self, tmp_path: Path) -> None:
         """The harness resolves docs/HYPOTHESIS_H3.md from the id; the registry refuses the run past the ceiling.
 
-        While the document is a draft a validation-reading run is refused earlier, by the pre-freeze lock, so the
-        ceiling is exercised against a frozen copy of the document (``hypothesis_path``). The count is per
-        hypothesis id (HYPOTHESIS.md §9), so ``H3-dev`` is ceilinged the same way on its own count; a train-only
+        While the document was a draft a validation-reading run was refused earlier, by the pre-freeze lock (exercised
+        here on a draft copy, ``hypothesis_path``); under the frozen document the ceiling is what refuses it. The count
+        is per hypothesis id (HYPOTHESIS.md §9), so ``H3-dev`` is ceilinged the same way on its own count; a train-only
         window is never counted and still runs.
         """
         ceiling = trial_ceiling_for("H3")
         assert ceiling is not None
         ds = validation_set()
         reg = registry_of(tmp_path, ds)
-        frozen = frozen_copy_of_h3(tmp_path)
-        assert document_status(frozen) == STATUS_FROZEN and trial_ceiling_for("H3", frozen) == ceiling
+        draft = draft_copy_of_h3(tmp_path)
+        assert document_status(draft) == STATUS_DRAFT and trial_ceiling_for("H3", draft) == ceiling
+        assert document_status(H3_DOC) == STATUS_FROZEN
         with TrialRegistry(tmp_path / "trials.db") as trials:
-            # the draft refuses the validation read first, before anything is registered
+            # a draft refuses the validation read first, before anything is registered
             spec = set_spec(ds, reg, trial_id="h3-draft-validation", hypothesis_id="H3")
-            bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "d", registry=trials)
-            assert bt.hypothesis_path == H3_DOC
+            bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "d", registry=trials, hypothesis_path=draft)
             with pytest.raises(UnfrozenPreregistrationError, match="DRAFT"):
                 bt.run()
             assert trials.count_all(all_splits=True) == 0
+            assert PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "d", registry=trials).hypothesis_path == H3_DOC
             for hid in ("H3", "H3-dev"):
                 for i in range(ceiling):
                     trials.register(_filler(f"{hid}-filler-{i}", hid))
                 assert trials.count(hid) == ceiling
                 spec = set_spec(ds, reg, trial_id=f"{hid}-over", hypothesis_id=hid)
-                bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / hid, registry=trials, hypothesis_path=frozen)
+                bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / hid, registry=trials)  # the frozen document
                 with pytest.raises(TrialBudgetExceededError):
                     bt.run()
                 assert trials.get(f"{hid}-over") is None and trials.count(hid) == ceiling
-            # a train-only H3 window is not counted and runs, against the draft itself
+            # a train-only H3 window is not counted and runs, against the document itself
             ds_train = train_set()
             spec = set_spec(ds_train, registry_of(tmp_path / "t", ds_train), trial_id="h3-train", hypothesis_id="H3")
             PortfolioBacktest(spec, ds_train, artifacts_dir=tmp_path / "train", registry=trials).run()
@@ -161,11 +169,10 @@ class TestDocumentStatus:
     def test_the_three_committed_documents(self) -> None:
         assert document_status(DEFAULT_HYPOTHESIS_PATH) == STATUS_FROZEN
         assert document_status(H2_DOC) == STATUS_WITHDRAWN
-        assert document_status(H3_DOC) == STATUS_DRAFT
+        assert document_status(H3_DOC) == STATUS_FROZEN, "frozen since E-48 (2026-10-28)"
         assert document_status(ROOT / "docs" / "HYPOTHESIS_HX.md") == STATUS_MISSING
-        assert (
-            document_is_draft(H2_DOC) and document_is_draft(H3_DOC) and not document_is_draft(DEFAULT_HYPOTHESIS_PATH)
-        )
+        assert document_is_draft(H2_DOC) and not document_is_draft(H3_DOC)
+        assert not document_is_draft(DEFAULT_HYPOTHESIS_PATH)
 
     def test_status_from_copies(self, tmp_path: Path) -> None:
         h2 = tmp_path / "H2.md"
@@ -180,7 +187,7 @@ class TestDocumentStatus:
             encoding="utf-8",
         )
         assert document_status(keyed) == STATUS_WITHDRAWN
-        assert document_status(frozen_copy_of_h3(tmp_path)) == STATUS_FROZEN
+        assert document_status(draft_copy_of_h3(tmp_path)) == STATUS_DRAFT
         bare = tmp_path / "bare.md"
         bare.write_text("# a document without a block\n", encoding="utf-8")
         assert document_status(bare) == STATUS_UNKNOWN
@@ -193,11 +200,13 @@ class TestDocumentStatus:
             guard_family_may_register("H2-dev", H2_DOC, reads_validation=True)
 
     def test_the_guard_on_the_other_statuses(self, tmp_path: Path) -> None:
+        draft = draft_copy_of_h3(tmp_path)
         with pytest.raises(UnfrozenPreregistrationError, match="freeze"):
-            guard_family_may_register("H3", H3_DOC, reads_validation=True, trial_id="t")
-        guard_family_may_register("H3", H3_DOC, reads_validation=False)  # train-only: admitted
+            guard_family_may_register("H3", draft, reads_validation=True, trial_id="t")
+        guard_family_may_register("H3", draft, reads_validation=False)  # train-only under a draft: admitted
         guard_family_may_register("H1", DEFAULT_HYPOTHESIS_PATH, reads_validation=True)  # frozen: unchanged
-        guard_family_may_register("H3", frozen_copy_of_h3(tmp_path), reads_validation=True)
+        guard_family_may_register("H3", H3_DOC, reads_validation=True)  # frozen since E-48: admitted
+        guard_family_may_register("H3-dev", H3_DOC, reads_validation=False)
         bare = tmp_path / "bare.md"
         bare.write_text("# test double\n", encoding="utf-8")
         guard_family_may_register("HX", bare, reads_validation=True)  # no block: as before
@@ -233,18 +242,25 @@ class TestDocumentStatus:
             spec = dataclasses.replace(
                 make_spec(validation, strategy="flat", variant="default", trial_id="h3-val"), hypothesis_id="H3"
             )
-            with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H3.md"):
-                Backtest(spec, synthetic_market(validation), artifacts_dir=tmp_path / "a", registry=trials).run()
+            draft = draft_copy_of_h3(tmp_path)
+            with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H3_draft.md"):
+                Backtest(
+                    spec,
+                    synthetic_market(validation),
+                    artifacts_dir=tmp_path / "a",
+                    registry=trials,
+                    hypothesis_path=draft,
+                ).run()
             assert trials.count_all(all_splits=True) == 0
-            # the same window under the frozen H1 document runs, and under a frozen copy of H3 too
+            # the same window under the frozen H1 document runs, and under the frozen H3 document too (E-48)
             h1 = dataclasses.replace(spec, hypothesis_id="H1", trial_id="h1-val")
             Backtest(h1, synthetic_market(validation), artifacts_dir=tmp_path / "b", registry=trials).run()
-            frozen = frozen_copy_of_h3(tmp_path)
-            h3f = dataclasses.replace(spec, trial_id="h3-val-frozen")
-            Backtest(
-                h3f, synthetic_market(validation), artifacts_dir=tmp_path / "c", registry=trials, hypothesis_path=frozen
-            ).run()
+            bt = Backtest(spec, synthetic_market(validation), artifacts_dir=tmp_path / "c", registry=trials)
+            assert bt.hypothesis_path == H3_DOC
+            bt.run()
             assert trials.count("H1") == 1 and trials.count("H3") == 1
+            row = trials.get("h3-val")
+            assert row is not None and row.reads_validation, "an H3 validation-reading trial is admitted and counted"
             # train-only under the draft runs
             train = random_walk_bars(30, seed=2, volume=Decimal("5000"))
             h3t = dataclasses.replace(
@@ -255,11 +271,19 @@ class TestDocumentStatus:
 
 
 class TestDraftLock:
-    def test_the_h3_draft_cannot_unlock_the_test_split(self, tmp_path: Path) -> None:
-        assert document_is_draft(H3_DOC) and not document_is_draft(DEFAULT_HYPOTHESIS_PATH)
+    def test_a_draft_h3_cannot_unlock_the_test_split_and_the_frozen_one_passes_stage_4(self, tmp_path: Path) -> None:
+        draft = draft_copy_of_h3(tmp_path)
+        assert (
+            document_is_draft(draft)
+            and not document_is_draft(H3_DOC)
+            and not document_is_draft(DEFAULT_HYPOTHESIS_PATH)
+        )
         with pytest.raises(LockedTestSplitError, match="draft"):
-            check_test_unlock(True, H3_DOC, marker_path=tmp_path / "m.json", opening_token="x")
+            check_test_unlock(True, draft, marker_path=tmp_path / "m.json", opening_token="x")
         assert not (tmp_path / "m.json").exists()
+        # the frozen document passes the Stage ≤ 4 rule on a scratch marker only (never the real one, tests/conftest.py)
+        check_test_unlock(True, H3_DOC, marker_path=tmp_path / "m2.json", opening_token="scratch")
+        assert (tmp_path / "m2.json").is_file() and not (ROOT / "config" / "test_split_opened.json").exists()
 
     def test_a_document_without_a_block_is_not_a_draft_and_h1_still_unlocks(self, tmp_path: Path) -> None:
         doc = tmp_path / "H.md"

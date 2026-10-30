@@ -183,8 +183,11 @@ Phase-1 per-symbol check to the digit; the single-symbol harness still runs that
 **Exchange step sizes.** The simulator rounds fill quantities down to the symbol's `LOT_SIZE.stepSize`
 (`config/symbol_universe.csv` `step_size`) when the CLI is run with `--exchange-step-sizes`; symbols without an
 exchangeInfo row (49 rows of the universe file, 18 of the 237-symbol union) keep the execution config's
-`quantity_step`. `config.json` records the per-symbol steps and the default. The flag is off by default so that earlier runs reproduce; whether the
-H3 decision-window runs pass it is a freeze decision (`docs/BACKTEST_PROTOCOL.md` §10.7).
+`quantity_step`. `config.json` records the per-symbol steps and the default. The CLI flag is off by default so that
+earlier runs reproduce; **decision-window H3 runs pass it** (the freeze decision B6 of `docs/decisions/h3_freeze.md`,
+2026-10-28, recorded in `docs/HYPOTHESIS_H3.md` §8.1 `h3.execution_flags`): the campaign runner
+`scripts/experiments/run_h3_campaign.py` turns it on by default for a validation-reading window from that key and
+leaves it off on the burn-in (`docs/BACKTEST_PROTOCOL.md` §10.7).
 
 **State.** The allocator's `state_dict` carries the beta estimator (previous closes, the pair windows), the
 trim and scale-down counts and the declaration; the monitor's carries the open windows with their triggers

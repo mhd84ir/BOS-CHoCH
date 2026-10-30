@@ -18,10 +18,12 @@ from cts.data.exchange_info import ExchangeInfoError, parse_exchange_info
 from cts.data.symbol_registry import SymbolRegistry
 from cts.data.symbol_universe import (
     COLUMNS,
+    CONTRACT_TYPE_TRADFI_PERPETUAL,
     DEFAULT_UNIVERSE_PATH,
     KIND_DELIVERY,
     KIND_PERPETUAL,
     KIND_SETTLED,
+    KIND_TRADFI_PERPETUAL,
     STATUS_ACTIVE,
     STATUS_ENDED,
     SymbolUniverseError,
@@ -31,6 +33,8 @@ from cts.data.symbol_universe import (
     read_universe_csv,
     write_universe_csv,
 )
+from cts.data.universe_registry import UniverseRegistryError, registry_from_universe
+from cts.data.universe_screen import DEFAULT_SCREEN_PATH, read_screen
 from cts.data.vision_listing import (
     LISTING_BASE_URL,
     MONTHLY_PREFIX,
@@ -201,6 +205,14 @@ class TestClassification:
     def test_exchange_info_quote_hint_wins(self) -> None:
         assert classify_symbol("WEIRD", "USDT").quote_asset == "USDT"
 
+    def test_a_tradfi_perpetual_is_classified_by_the_contract_type(self) -> None:
+        """E-48 (docs/decisions/h3_freeze.md D5): the stock / commodity perpetuals are a kind of their own."""
+        cls = classify_symbol("AAPLUSDT", "USDT", CONTRACT_TYPE_TRADFI_PERPETUAL)
+        assert (cls.kind, cls.traded_as, cls.quote_asset) == (KIND_TRADFI_PERPETUAL, "AAPLUSDT", "USDT")
+        assert classify_symbol("AAPLUSDT").kind == KIND_PERPETUAL, "the name alone cannot tell"
+        assert classify_symbol("AAPLUSDT", None, "PERPETUAL").kind == KIND_PERPETUAL
+        assert classify_symbol("BTCUSDT_210326", None, CONTRACT_TYPE_TRADFI_PERPETUAL).kind == KIND_DELIVERY
+
     def test_previous_month(self) -> None:
         assert previous_month("2026-10") == "2026-09" and previous_month("2026-01") == "2025-12"
         with pytest.raises(ValueError):
@@ -301,6 +313,74 @@ class TestBuildFromFixtures:
         rows, _ = build_universe({"XUSDT": months}, {}, listing_date="2024-07-01", exchange_info=None)
         assert rows[0].status == STATUS_ENDED
 
+    def test_a_tradfi_perpetual_row_is_built_written_read_and_refused(self, tmp_path: Path) -> None:
+        """E-48 (D5): the fixture row — ``contractType`` ``TRADIFI_PERPETUAL`` in exchangeInfo — becomes kind
+        ``tradfi_perpetual``; it round-trips through the CSV, a row written as ``perpetual`` with that contract type is
+        read as ``tradfi_perpetual`` (the committed file's shape), ``symbols()`` leaves it out and the registry
+        derivation refuses it."""
+        doc = {
+            "serverTime": 1,
+            "symbols": [
+                {
+                    "symbol": "AAPLUSDT",
+                    "pair": "AAPLUSDT",
+                    "contractType": CONTRACT_TYPE_TRADFI_PERPETUAL,
+                    "status": "TRADING",
+                    "baseAsset": "AAPL",
+                    "quoteAsset": "USDT",
+                    "marginAsset": "USDT",
+                    "onboardDate": 1775483400000,
+                    "filters": [{"filterType": "MIN_NOTIONAL", "notional": "5"}],
+                },
+                {
+                    "symbol": "XRPUSDT",
+                    "pair": "XRPUSDT",
+                    "contractType": "PERPETUAL",
+                    "status": "TRADING",
+                    "baseAsset": "XRP",
+                    "quoteAsset": "USDT",
+                    "marginAsset": "USDT",
+                    "onboardDate": 1578000000000,
+                    "filters": [],
+                },
+            ],
+        }
+        import json
+
+        info = parse_exchange_info(json.dumps(doc).encode(), fetched_utc="t")
+        months = {"2026-04": 1, "2026-09": 1}
+        rows, excluded = build_universe(
+            {"AAPLUSDT": months, "XRPUSDT": {"2020-01": 1, "2026-09": 1}},
+            {"AAPLUSDT": months, "XRPUSDT": {"2020-01": 1, "2026-09": 1}},
+            listing_date="2026-10-18",
+            exchange_info=info,
+        )
+        assert excluded == {}
+        by = {r.symbol: r for r in rows}
+        assert by["AAPLUSDT"].kind == KIND_TRADFI_PERPETUAL and by["AAPLUSDT"].contract_type == "TRADIFI_PERPETUAL"
+        assert by["AAPLUSDT"].status == STATUS_ACTIVE and by["XRPUSDT"].kind == KIND_PERPETUAL
+        path = write_universe_csv(tmp_path / "u.csv", rows, {"listing_date": "2026-10-18"})
+        uni = read_universe_csv(path)
+        assert uni.rows == by and uni.symbols() == ["XRPUSDT"], "the default kinds leave the tradfi row out"
+        assert uni.symbols(kinds=[KIND_TRADFI_PERPETUAL]) == ["AAPLUSDT"]
+        # the committed file's shape: kind 'perpetual' with the contract type set is read as tradfi_perpetual
+        text = path.read_text(encoding="utf-8").replace("AAPLUSDT,tradfi_perpetual,", "AAPLUSDT,perpetual,")
+        assert "AAPLUSDT,perpetual," in text
+        (tmp_path / "committed_shape.csv").write_text(text, encoding="utf-8")
+        again = read_universe_csv(tmp_path / "committed_shape.csv")
+        assert again.get("AAPLUSDT").kind == KIND_TRADFI_PERPETUAL and again.symbols() == ["XRPUSDT"]
+        # the kind without the field is malformed
+        bad = text.replace("AAPLUSDT,perpetual,", "AAPLUSDT,tradfi_perpetual,").replace(
+            ",TRADIFI_PERPETUAL,", ",PERPETUAL,"
+        )
+        (tmp_path / "bad.csv").write_text(bad, encoding="utf-8")
+        with pytest.raises(SymbolUniverseError, match="needs contract_type"):
+            read_universe_csv(tmp_path / "bad.csv")
+        # the universe loader refuses the symbol before any data is loaded
+        with pytest.raises(UniverseRegistryError, match="TRADIFI_PERPETUAL"):
+            registry_from_universe(uni, ["AAPLUSDT"])
+        assert "XRPUSDT" in registry_from_universe(uni, ["XRPUSDT"])
+
     def test_csv_round_trip_and_malformed_rows(self, tmp_path: Path) -> None:
         rows, _ = build_universe(
             {"AUSDT": {"2024-05": 1}}, {"AUSDT": {"2024-05": 2}}, listing_date="2024-06-15", exchange_info=None
@@ -368,3 +448,28 @@ class TestCommittedUniverse:
         )
         assert srm.klines_1h_last_month == "2024-05"
         assert any(r.kind == KIND_SETTLED for r in uni.rows.values()), "settled histories are rows too"
+
+    def test_the_212_tradfi_perpetuals_are_excluded_and_list_after_every_run_window(self) -> None:
+        """E-48 (docs/decisions/h3_freeze.md D5): the exclusion of docs/HYPOTHESIS_H3.md §1.1 is in the loader.
+
+        None of the 212 stock and commodity perpetuals is admitted by ``symbols()``, by the screen's union or by the
+        registry derivation; every one has its first kline and funding month in 2025-12 or later and its onboard date
+        after the decision window (2021-02-01 → 2025-05-31), so the exclusion changes no run made before the freeze
+        (recorded in docs/HYPOTHESIS_H3_ERRATA.md).
+        """
+        uni = read_universe_csv()
+        tradfi = {s: r for s, r in uni.rows.items() if r.contract_type == CONTRACT_TYPE_TRADFI_PERPETUAL}
+        assert len(tradfi) == 212
+        assert all(r.kind == KIND_TRADFI_PERPETUAL for r in tradfi.values())
+        assert not any(r.kind == KIND_TRADFI_PERPETUAL for s, r in uni.rows.items() if s not in tradfi)
+        assert set(uni.symbols()).isdisjoint(tradfi) and set(uni.symbols(kinds=[KIND_TRADFI_PERPETUAL])) == set(tradfi)
+        assert set(read_screen(DEFAULT_SCREEN_PATH)["union"]).isdisjoint(tradfi), "the 237-symbol union has none"
+        for symbol, row in tradfi.items():
+            assert row.klines_1h_first_month is not None and row.klines_1h_first_month >= "2025-12", symbol
+            assert row.funding_first_month is not None and row.funding_first_month >= "2025-12", symbol
+            assert row.onboard_date_ms is not None and row.onboard_date_ms > 1748735999999, symbol  # 2025-05-31
+        for symbol in ("AAPLUSDT", "AMZNUSDT", min(tradfi)):
+            with pytest.raises(UniverseRegistryError, match="TRADIFI_PERPETUAL"):
+                registry_from_universe(uni, [symbol])
+        with pytest.raises(UniverseRegistryError, match="TRADIFI_PERPETUAL"):
+            registry_from_universe(uni, sorted(tradfi), base=SymbolRegistry.load())

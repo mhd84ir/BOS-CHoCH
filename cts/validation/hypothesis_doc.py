@@ -192,6 +192,21 @@ class Preregistered:
         return {str(k): v for k, v in value.items()} if isinstance(value, Mapping) else {}
 
     @property
+    def execution_flags(self) -> Mapping[str, object]:
+        """The family's ``execution_flags`` block (``h3.execution_flags`` for H3), empty when the document has none.
+
+        E-48 (docs/decisions/h3_freeze.md B6): ``exchange_step_sizes: true`` records that every decision-window H3
+        run passes ``--exchange-step-sizes``; the campaign runner reads it from here so the document stays the source.
+        """
+        value = self.family_block.get("execution_flags")
+        return {str(k): v for k, v in value.items()} if isinstance(value, Mapping) else {}
+
+    @property
+    def exchange_step_sizes_for_decision_window(self) -> bool:
+        """``execution_flags.exchange_step_sizes`` as a boolean (``False`` when the document says nothing)."""
+        return self.execution_flags.get("exchange_step_sizes") is True
+
+    @property
     def decision_window(self) -> Mapping[str, str] | None:
         """``decision_window`` ``{start, end}`` as the harness writes ``notes.window_utc`` (rule R2); H1: ``None``."""
         value = self.raw.get("decision_window")

@@ -236,14 +236,18 @@ class TestPreregistrationAndHistory:
 
     def test_bootstrap_registry(self, tmp_path: Path) -> None:
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.preregistration("H1") is not None and reg.count("H1") == 38 == reg.count_all()
+            # 39: the 37 Stage 4 rows, the audit's benchmark and probe-h1-val (the orchestrator's 2026-10-24 probe)
+            assert reg.preregistration("H1") is not None and reg.count("H1") == 39 == reg.count_all()
             reg.register(_record("new"))
-            assert reg.count("H1") == 39
+            assert reg.count("H1") == 40
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count("H1") == 39, "bootstrapping again adds nothing"
+            assert reg.count("H1") == 40, "bootstrapping again adds nothing"
             out = reg.export_json(tmp_path / "export.json")
             payload = json.loads(out.read_text())
-            assert len(payload["trials"]) == 39 and payload["preregistration"][0]["hypothesis_id"] == "H1"
+            # 40 H1 rows + the 35 train-only H3-dev rows (34 development rows and probe-h3dev-train)
+            assert len(payload["trials"]) == 75 and payload["preregistration"][0]["hypothesis_id"] == "H1"
+            # E-48: the H3 record (config/preregistration_h3.json) is imported next to H1's
+            assert [p["hypothesis_id"] for p in payload["preregistration"]] == ["H1", "H3"]
         with bootstrap_registry(tmp_path / "probes-only.db", registered_trials_paths=[]) as reg:
             assert reg.count("H1") == 8, "without the restored campaign rows only the probes are imported"
 
@@ -253,12 +257,17 @@ class TestRestoredH1Trials:
     plus the one benchmark trial of the 2026-10-23 status audit (`config/registered_trials_h1_audit.json`)."""
 
     AUDIT = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_h1_audit.json")
+    #: E-48 (docs/decisions/h3_freeze.md D3, D1, D6): the 34 train-only H3-dev development rows and the two probes
+    H3_DEV = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_h3_dev.json")
+    PROBES = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_orchestrator_probes_2026-10-24.json")
+    CALIBRATION = Path(__file__).resolve().parent.parent / "docs" / "HYPOTHESIS_H3_calibration"
+    BURN_IN_END_MS = 1_612_137_599_999  # 2021-01-31T23:59:59.999Z
 
     EXPORT = Path(__file__).resolve().parent.parent / "docs" / "decisions" / "gate_c_evidence" / "registry_export.json"
     VALIDATION_WINDOW = {"start": "2024-02-01T00:00:00.000Z", "end": "2025-05-31T23:59:59.999Z"}
 
     def test_file_holds_the_37_exported_trials_with_their_hashes(self) -> None:
-        assert registered_trial_files() == [DEFAULT_REGISTERED_TRIALS_H1_PATH, self.AUDIT]
+        assert registered_trial_files() == [DEFAULT_REGISTERED_TRIALS_H1_PATH, self.AUDIT, self.H3_DEV, self.PROBES]
         records = load_historical_trials(DEFAULT_REGISTERED_TRIALS_H1_PATH)
         export = json.loads(self.EXPORT.read_text(encoding="utf-8"))
         assert len(records) == 37 == len(export["trials"])
@@ -307,9 +316,10 @@ class TestRestoredH1Trials:
         assert Splits.load().overlapping(r.window_start_ms, r.window_end_ms) == ("validation",)
         assert r.metrics is not None and r.metrics["halted"] is False and float(r.metrics["net_return"]) > 0.6
 
-    def test_fresh_bootstrap_counts_38_and_refuses_a_tampered_record(self, tmp_path: Path) -> None:
+    def test_fresh_bootstrap_counts_39_and_refuses_a_tampered_record(self, tmp_path: Path) -> None:
+        """E-48 (D1): probe-h1-val, the orchestrator's one-day validation probe of 2026-10-24, is the 39th row."""
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all() == 38 and reg.count("H1") == 38 and reg.count("H2") == 0
+            assert reg.count_all() == 39 and reg.count("H1") == 39 and reg.count("H2") == 0
             assert [t.trial_id for t in reg.trials("H1")][:3] == [
                 "historical-probe-buy-hold",
                 "historical-probe-leg_following",
@@ -321,6 +331,70 @@ class TestRestoredH1Trials:
         tampered.write_text(json.dumps(payload))
         with pytest.raises(RegistryError, match="different content"):
             bootstrap_registry(tmp_path / "t.db", registered_trials_paths=[tampered])
+
+    def test_probes_file_holds_the_orchestrators_two_probes_of_2026_10_24(self) -> None:
+        """E-48 (D1, D6): one validation-reading H1 day (counted) and one train-only H3-dev run (not counted)."""
+        records = {r.trial_id: r for r in load_historical_trials(self.PROBES)}
+        assert set(records) == {"probe-h1-val", "probe-h3dev-train"}
+        h1 = records["probe-h1-val"]
+        assert h1.hypothesis_id == "H1" and h1.reads_validation and h1.split == "validation" and h1.purpose == "probe"
+        assert h1.strategy == "flat" and h1.symbol == "BTCUSDT" and h1.status == "completed"
+        assert h1.notes["window_utc"] == {"start": "2024-03-01T00:00:00.000Z", "end": "2024-03-01T23:59:59.999Z"}
+        assert h1.metrics is not None and h1.metrics["fills"] == 0 and "sharpe_naive" not in h1.metrics
+        dev = records["probe-h3dev-train"]
+        assert dev.hypothesis_id == "H3-dev" and not dev.reads_validation and dev.split == "train"
+        assert dev.strategy == "buy_hold" and dev.symbol == "BTCUSDT" and dev.purpose == "probe"
+        assert dev.notes["window_utc"] == {"start": "2021-03-01T00:00:00.000Z", "end": "2021-03-02T23:59:59.999Z"}
+        assert dev.metrics is not None and dev.metrics["fills"] == 1
+        splits = Splits.load()
+        assert dev.window_start_ms is not None and dev.window_end_ms is not None
+        assert splits.overlapping(dev.window_start_ms, dev.window_end_ms) == ("train",)
+        assert h1.window_start_ms is not None and h1.window_end_ms is not None
+        assert splits.overlapping(h1.window_start_ms, h1.window_end_ms) == ("validation",)
+
+    def test_h3_dev_file_holds_the_34_train_only_development_rows(self) -> None:
+        """E-48 (D3): the four calibration exports, stripped as E-45 exports them, every row train-only."""
+        records = load_historical_trials(self.H3_DEV)
+        assert len(records) == 34 and len({r.trial_id for r in records}) == 34
+        exported: dict[str, dict[str, object]] = {}
+        for name, key in (
+            ("registry_rows.json", "trials"),
+            ("registry_rows_e45_preflight.json", "trials"),
+            ("registry_rows_e46.json", "rows"),
+            ("registry_rows_e46_campaign.json", "rows"),
+        ):
+            payload = json.loads((self.CALIBRATION / name).read_text(encoding="utf-8"))
+            exported.update({str(r["trial_id"]): r for r in payload[key]})
+        assert set(exported) == {r.trial_id for r in records}
+        hash_fields = ("config_hash", "risk_config_hash", "execution_config_hash", "data_manifest_hash", "git_sha")
+        for r in records:
+            assert r.hypothesis_id == "H3-dev" and not r.reads_validation and r.status == "completed", r.trial_id
+            assert r.window_end_ms == self.BURN_IN_END_MS and r.split == "train", r.trial_id
+            assert r.metrics is not None and "per_symbol" not in r.metrics, r.trial_id
+            assert "per_symbol_data_manifest_hash" not in r.notes, r.trial_id
+            source = exported[r.trial_id]
+            assert all(getattr(r, f) == source[f] for f in hash_fields), r.trial_id
+            assert r.params_json == source["params_json"] and r.created_utc == source["created_utc"], r.trial_id
+        purposes = {p: sum(1 for r in records if r.purpose == p) for p in {r.purpose for r in records}}
+        assert purposes == {"calibration": 24, "preflight": 5, "baseline": 1, "cost_sensitivity": 4}
+        assert {r.strategy for r in records} >= {"rank_carry", "rank_carry_buffered", "market_ew", "naive_carry"}
+
+    def test_fresh_bootstrap_holds_the_development_history_outside_the_count(self, tmp_path: Path) -> None:
+        """E-48 (§13 item 2): count_all() 39; 35 train-only H3-dev rows; no H3 / H3-dev row reads validation."""
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            assert reg.count_all() == 39 and reg.count_all(all_splits=True) == 39 + 34 + 1
+            assert reg.count("H3-dev") == 0 and reg.count("H3-dev", all_splits=True) == 35
+            assert reg.count("H3") == 0 and reg.count("H3", all_splits=True) == 0
+            h3_rows = [t for t in reg.trials() if t.hypothesis_id in ("H3", "H3-dev")]
+            assert len(h3_rows) == 35 and not any(t.reads_validation for t in h3_rows)
+            assert all(
+                t.window_end_ms is not None and t.window_end_ms <= self.BURN_IN_END_MS
+                for t in h3_rows
+                if t.trial_id != "probe-h3dev-train"
+            )
+            assert [t.hypothesis_id for t in reg.trials(reads_validation=True)] == ["H1"] * 39
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            assert reg.count_all(all_splits=True) == 74, "the import is idempotent"
 
 
 class TestHypothesisDocument:

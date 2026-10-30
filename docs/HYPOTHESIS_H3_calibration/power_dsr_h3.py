@@ -6,8 +6,13 @@ Run from the repository root with ``PYTHONPATH=.``::
     .venv/bin/python docs/HYPOTHESIS_H3_calibration/power_dsr_h3.py [artifacts/runs/<rank_carry 1x run>]
 
 Nothing here reads market data: the inputs are the window length, the registry's committed trial rows
-(``config/registered_trials_h1*.json``: the 38 validation-reading trials of rule R1) and, for the return moments,
-the hourly returns of the burn-in run given on the command line (default: the rank_carry 1× calibration run).
+(``config/registered_trials_*.json``: the validation-reading trials of rule R1 — 38 at the draft, **39** at the freeze
+with the orchestrator's one-day probe ``probe-h1-val``, E-48 / docs/decisions/h3_freeze.md D1; the train-only rows of
+``registered_trials_h3_dev.json`` and ``probe-h3dev-train`` are skipped) and, for the return moments, the hourly returns
+of the burn-in run given on the command line (default: the rank_carry 1× calibration run; the 2026-10-23 audit run
+``artifacts/runs/audit-rank_carry-burnin-2020H2`` is byte-identical in ``equity.csv``). The N values are 39 (the
+count at the freeze), 72 (39 + the 33 trials of a campaign without a grid) and 119 (39 + the ceiling of 80);
+E-47's run at 38 / 71 / 118 is the ``(C)`` block of ``outputs.txt``, E-48's is ``power_dsr_h3_e48.txt``.
 """
 
 from __future__ import annotations
@@ -90,7 +95,8 @@ print(
 rows = []
 for file in registered_trial_files():
     raw = json.loads(file.read_text())
-    rows += raw["trials"] if isinstance(raw, dict) else raw
+    # rule R1 counts validation-reading trials only (the H3-dev development rows and probe-h3dev-train are train-only)
+    rows += [r for r in (raw["trials"] if isinstance(raw, dict) else raw) if r.get("reads_validation")]
 splits = Splits.load(DEFAULT_SPLITS_PATH)
 v = splits.get("validation")
 sh_all, sh_full = [], []
@@ -138,7 +144,7 @@ scenarios = [
     ("H3 full-window trials with sd 0.50", 0.50**2 / 8760),
     ("H3 full-window trials with sd 1.00", 1.0**2 / 8760),
 ]
-for n in (38, 71, 118):
+for n in (39, 72, 119):
     p = 0.05 if n <= 100 else 0.01
     for label, var_p in scenarios:
         emax = expected_max_sharpe(n, var_p) * math.sqrt(8760)
@@ -148,7 +154,7 @@ for n in (38, 71, 118):
             f"      N = {n:3d} (p < {p}): {label:48s} E[max SR] {emax:5.2f} → required {req_n:5.2f} (normal) / {req_m:5.2f} (burn-in moments)"  # noqa: E501
         )
 print("    T11 (MinBTL ≤ actual hours): required annualised Sharpe")
-for n in (38, 71, 118):
+for n in (39, 72, 119):
     lo, hi = 0.01, 20.0
     for _ in range(80):
         mid = (lo + hi) / 2
