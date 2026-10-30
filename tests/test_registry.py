@@ -237,15 +237,16 @@ class TestPreregistrationAndHistory:
     def test_bootstrap_registry(self, tmp_path: Path) -> None:
         with bootstrap_registry(tmp_path / "t.db") as reg:
             # 39: the 37 Stage 4 rows, the audit's benchmark and probe-h1-val (the orchestrator's 2026-10-24 probe)
-            assert reg.preregistration("H1") is not None and reg.count("H1") == 39 == reg.count_all()
+            assert reg.preregistration("H1") is not None and reg.count("H1") == 39 and reg.count_all() == 40
             reg.register(_record("new"))
             assert reg.count("H1") == 40
         with bootstrap_registry(tmp_path / "t.db") as reg:
             assert reg.count("H1") == 40, "bootstrapping again adds nothing"
             out = reg.export_json(tmp_path / "export.json")
             payload = json.loads(out.read_text())
-            # 40 H1 rows + the 35 train-only H3-dev rows (34 development rows and probe-h3dev-train)
-            assert len(payload["trials"]) == 75 and payload["preregistration"][0]["hypothesis_id"] == "H1"
+            # 40 H1 rows + the 35 train-only H3-dev rows (34 development rows and probe-h3dev-train) + the failed
+            # first H3 decision-window trial h3-h3a-1x (errata E4, 2026-10-30)
+            assert len(payload["trials"]) == 76 and payload["preregistration"][0]["hypothesis_id"] == "H1"
             # E-48: the H3 record (config/preregistration_h3.json) is imported next to H1's
             assert [p["hypothesis_id"] for p in payload["preregistration"]] == ["H1", "H3"]
         with bootstrap_registry(tmp_path / "probes-only.db", registered_trials_paths=[]) as reg:
@@ -260,6 +261,9 @@ class TestRestoredH1Trials:
     #: E-48 (docs/decisions/h3_freeze.md D3, D1, D6): the 34 train-only H3-dev development rows and the two probes
     H3_DEV = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_h3_dev.json")
     PROBES = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_orchestrator_probes_2026-10-24.json")
+    #: errata E4 (2026-10-30): the failed first decision-window trial h3-h3a-1x, exported as stored, counted under R1
+    H3_DECISION = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_h3_decision_2026-10-30.json")
+    DECISION_WINDOW = {"start": "2021-02-01T00:00:00.000Z", "end": "2025-05-31T23:59:59.999Z"}
     CALIBRATION = Path(__file__).resolve().parent.parent / "docs" / "HYPOTHESIS_H3_calibration"
     BURN_IN_END_MS = 1_612_137_599_999  # 2021-01-31T23:59:59.999Z
 
@@ -267,7 +271,13 @@ class TestRestoredH1Trials:
     VALIDATION_WINDOW = {"start": "2024-02-01T00:00:00.000Z", "end": "2025-05-31T23:59:59.999Z"}
 
     def test_file_holds_the_37_exported_trials_with_their_hashes(self) -> None:
-        assert registered_trial_files() == [DEFAULT_REGISTERED_TRIALS_H1_PATH, self.AUDIT, self.H3_DEV, self.PROBES]
+        assert registered_trial_files() == [
+            DEFAULT_REGISTERED_TRIALS_H1_PATH,
+            self.AUDIT,
+            self.H3_DECISION,
+            self.H3_DEV,
+            self.PROBES,
+        ]
         records = load_historical_trials(DEFAULT_REGISTERED_TRIALS_H1_PATH)
         export = json.loads(self.EXPORT.read_text(encoding="utf-8"))
         assert len(records) == 37 == len(export["trials"])
@@ -316,10 +326,11 @@ class TestRestoredH1Trials:
         assert Splits.load().overlapping(r.window_start_ms, r.window_end_ms) == ("validation",)
         assert r.metrics is not None and r.metrics["halted"] is False and float(r.metrics["net_return"]) > 0.6
 
-    def test_fresh_bootstrap_counts_39_and_refuses_a_tampered_record(self, tmp_path: Path) -> None:
-        """E-48 (D1): probe-h1-val, the orchestrator's one-day validation probe of 2026-10-24, is the 39th row."""
+    def test_fresh_bootstrap_counts_40_and_refuses_a_tampered_record(self, tmp_path: Path) -> None:
+        """E-48 (D1): probe-h1-val, the orchestrator's one-day validation probe of 2026-10-24, is the 39th row;
+        errata E4 (2026-10-30): the failed first decision-window trial of H3 is the 40th."""
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all() == 39 and reg.count("H1") == 39 and reg.count("H2") == 0
+            assert reg.count_all() == 40 and reg.count("H1") == 39 and reg.count("H2") == 0
             assert [t.trial_id for t in reg.trials("H1")][:3] == [
                 "historical-probe-buy-hold",
                 "historical-probe-leg_following",
@@ -380,21 +391,40 @@ class TestRestoredH1Trials:
         assert {r.strategy for r in records} >= {"rank_carry", "rank_carry_buffered", "market_ew", "naive_carry"}
 
     def test_fresh_bootstrap_holds_the_development_history_outside_the_count(self, tmp_path: Path) -> None:
-        """E-48 (§13 item 2): count_all() 39; 35 train-only H3-dev rows; no H3 / H3-dev row reads validation."""
+        """E-48 (§13 item 2): 35 train-only H3-dev rows, none reading validation; since errata E4 (2026-10-30) the
+        one H3 row that reads validation is the failed first decision-window trial, so count_all() is 40."""
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all() == 39 and reg.count_all(all_splits=True) == 39 + 34 + 1
+            assert reg.count_all() == 40 and reg.count_all(all_splits=True) == 39 + 34 + 1 + 1
             assert reg.count("H3-dev") == 0 and reg.count("H3-dev", all_splits=True) == 35
-            assert reg.count("H3") == 0 and reg.count("H3", all_splits=True) == 0
-            h3_rows = [t for t in reg.trials() if t.hypothesis_id in ("H3", "H3-dev")]
-            assert len(h3_rows) == 35 and not any(t.reads_validation for t in h3_rows)
+            assert reg.count("H3") == 1 and reg.count("H3", all_splits=True) == 1
+            dev_rows = [t for t in reg.trials() if t.hypothesis_id == "H3-dev"]
+            assert len(dev_rows) == 35 and not any(t.reads_validation for t in dev_rows)
             assert all(
                 t.window_end_ms is not None and t.window_end_ms <= self.BURN_IN_END_MS
-                for t in h3_rows
+                for t in dev_rows
                 if t.trial_id != "probe-h3dev-train"
             )
-            assert [t.hypothesis_id for t in reg.trials(reads_validation=True)] == ["H1"] * 39
+            (h3,) = reg.trials("H3")
+            assert h3.trial_id == "h3-h3a-1x" and h3.reads_validation and h3.status == "failed"
+            families = [t.hypothesis_id for t in reg.trials(reads_validation=True)]
+            assert len(families) == 40 and families.count("H1") == 39 and families.count("H3") == 1
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all(all_splits=True) == 74, "the import is idempotent"
+            assert reg.count_all(all_splits=True) == 75, "the import is idempotent"
+
+    def test_h3_decision_file_holds_the_failed_first_decision_window_trial(self, tmp_path: Path) -> None:
+        """Errata E4 (2026-10-30): h3-h3a-1x, killed by the orchestrator at 36.6 % of the window; counted under R1."""
+        (r,) = load_historical_trials(self.H3_DECISION)
+        assert r.trial_id == "h3-h3a-1x" and r.hypothesis_id == "H3" and r.reads_validation
+        assert r.status == "failed" and r.metrics_json is None and r.metrics is None
+        assert r.error is not None and "SIGKILL 2026-10-30T19:55:06Z" in r.error and "HYPOTHESIS_H3_ERRATA" in r.error
+        assert r.strategy == "rank_carry" and r.variant == "default" and r.purpose == "research"
+        assert r.cost_multiplier == "1.0" and r.symbol == "set[237]" and r.warmup_bars == 8760
+        assert r.git_sha == "62728a0c6dfa730031682c121f638a88124e70a2", "the commit of the tag h3-frozen"
+        assert r.split == "train+validation" and r.notes["window_utc"] == self.DECISION_WINDOW
+        assert r.window_start_ms is not None and r.window_end_ms is not None
+        assert Splits.load().overlapping(r.window_start_ms, r.window_end_ms) == ("train", "validation")
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            assert reg.count("H3") == 1 and reg.count_all() == 40 and reg.get("h3-h3a-1x") is not None
 
 
 class TestHypothesisDocument:

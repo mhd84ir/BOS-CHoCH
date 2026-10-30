@@ -9,8 +9,8 @@ changes a hypothesis, a parameter, a threshold, a timeframe, a regime definition
 of any pre-registered quantity would instead be a new family with its own document (HYPOTHESIS.md, "Change
 control"). The E-45 pre-flight under the complete `config/risk/h3.yaml` recorded zero actions of every §7.1–§7.6
 limit on the burn-in (section 12.3's successor paragraph, `docs/HYPOTHESIS_H3_calibration/preflight_e45.txt`),
-so no limit action is listed here. The file was created at the freeze with the three entries below and nothing
-else.
+so no limit action is listed here. The file was created at the freeze with the three entries E1–E3 below and nothing
+else; every later entry is dated and added by its own commit.
 
 ## E1 — 2026-10-28 — The rename instants were fixed by reading validation-period kline files outside any trial (sheet item D2)
 
@@ -84,3 +84,69 @@ a run that carried the `H3-dev` id.
 **Measured effect.** None on any H3 quantity: a buy-and-hold of BTCUSDT over 48 hours reads no funding
 cross-section and ranks nothing. The row is in the program registry as a train-only `H3-dev` trial outside rule
 R1's count (§13 item 2: every `H3` / `H3-dev` row has `reads_validation = 0`, this one included).
+
+## E4 — 2026-10-30 — The first decision-window trial, `h3-h3a-1x`, was killed by the orchestrator at 36.6 % of the window for memory; it counts under rule R1 and produced no reading
+
+**Pre-registered text (§8 rule R1; §9).** "`N` for T2 and T11 is `count_all()` … **39** before any H3 decision-window
+run … Every decision-window trial of section 9 adds one." §9: "H3a and H3b at the primary configuration, 1× | 2 |
+first; E0, E2, E1, E3, E8 and E9 are evaluated on these two runs before anything else is spent"; "Planned total
+without a grid | 30 | `N` at the gate: 39 + 30 = 69 ≤ 100 → T2 at 0.05"; "Hard ceiling for H3, all purposes
+included | 80 | … the 14 of slack are for crashed runs and retries, which count".
+
+**What happened (the orchestrator, 2026-10-30; registry row `h3-h3a-1x`, created 2026-10-30T17:27:28Z, closed
+2026-10-30T19:56:02Z).** On the user's word, the first decision-window campaign was started from a clean checkout of
+the tag `h3-frozen` (a detached git worktree at `62728a0`, the main checkout's interpreter, `PYTHONPATH` set to the
+worktree) against the program registry and the program data store: `scripts/experiments/run_h3_campaign.py --window
+decision --hypothesis-id H3 --risk-config config/risk/h3.yaml --registry <main>/state/trials.db --data-dir
+<main>/data`, `--dry-run` first (the plan matched §9: 2 decision runs, 5 baselines, ≤ 21 cost re-runs, 36 grid and 2
+inverted runs conditional on survival; nothing written), then for real. The runner reported family H3 on 237 symbols,
+the §8.1 decision window, warm-up 8,760 bars, exchange step sizes on from §8.1 `execution_flags` (219 symbols with a
+step), `count_all` 39, H3 0 of 80, and registered the first run, `h3-h3a-1x` (`rank_carry`, default parameters, 1×
+costs, `reads_validation = 1`, split `train+validation`, `git_sha` `62728a0`), which made the program-wide count 40.
+
+The simulation advanced to the bar closing **2022-09-02T00:59:59.999Z** — 578 of the window's 1,581 decision days
+(36.6 %), all of them inside H1's train split, seventeen months before the validation split begins (2024-02-01) — and
+stopped advancing at about 18:25Z: the process's physical footprint had reached **14.2 GB on the 8 GB machine**, swap
+was exhausted (9.4 of 10 GB), free disk had fallen from 16 to 12 GiB and the process sat in page wait. The
+orchestrator paused it (`SIGSTOP`, 18:29:18Z) to stop the swap growth, diagnosed the cause from the code at the tag,
+reported, and on the user's decision ("stop it") killed it (`SIGKILL`, 19:55:06Z, exit 137). A signal does not reach
+the harness's failure path (`cts/backtest/harness.py` marks a row `failed` only from `except Exception`), so the row
+was left `running` and the orchestrator closed it with `TrialRegistry.complete("h3-h3a-1x", "failed", error=…)`; the
+`error` column carries the times, the memory figures, the last audited bar and the statement that nothing was read.
+
+**What was and was not read.** At the tag, `cts/backtest/dataset.py::load_market_data_set` reads every symbol's
+klines, mark bars and funding for the **whole** run window into memory before the first bar is simulated (it calls
+`require_unlocked(warm_start, end_ms)` and loads each symbol's window in one pass) — the validation months 2024-02 →
+2025-05 included, as for every decision-window trial, which is why such a trial carries `reads_validation = 1` from
+its registration. The simulation consumed bars up to 2022-09-02 only. **No result file, metric, statistic, Sharpe,
+drawdown, trade list, `per_bar.csv`, plot or summary was produced, and nothing was read by anybody**: the only
+outputs are the partial `artifacts/runs/h3-h3a-1x/audit.jsonl` of the campaign worktree (97,316,411 bytes, 10,046
+lines, last `ts_ms` 1662080399999), the OMS and approvals databases of the same run directory and a three-line
+stdout log; the orchestrator looked at the last audit line's keys and timestamp, at the file sizes and at the table
+names of the two databases, at nothing else, and reports no number from them here.
+
+**Cause (code, not data or configuration).** The harness holds every symbol's bars for the whole window as tuples of
+`Bar` objects (six `Decimal` fields each) plus per-symbol mark-bar dictionaries and funding tuples, and appends one
+`PerBarRow` per symbol-bar to `result.per_bar`, consumed only after the loop (`cts/backtest/portfolio.py`,
+`cts/backtest/harness.py`). The decision window has 37,944 hours against the burn-in's 4,416 for the same symbol
+union, about 8.6 times as many; the burn-in calibration, the E-45 pre-flight and the E-46 campaign never exercised
+this scale, and neither did the `--dry-run`, which loads no data. The fix is an engineering change of the harness's
+memory model (task E-49) with no change to any pre-registered quantity, rule or output: `docs/HYPOTHESIS_H3.md` stays
+byte-identical and `config/preregistration_h3.json` keeps verifying.
+
+**Reason the trial stays in the registry.** Rule R1 has no exclusions, and §9 names crashed runs and retries as what
+the ceiling's slack is for, "which count". The row is kept with status `failed` and is never removed or renamed; the
+re-run of the same pre-registered configuration is a new trial under a new id (`trial_id` is unique).
+
+**Measured effect.** On the gates: `N` is **40** before the first completed decision run instead of 39, so §9's
+arithmetic reads 40 + 30 = **70** ≤ 100 (T2 stays at 0.05), 88 with the first grid (≤ 100), 106 with the second
+(> 100 → T2 at 0.01, which §9 already pre-registered at 105). H3 has spent 1 of its 80; the slack for crashed runs
+and retries is 13. The T2 / T11 thresholds at N = 40 are not recomputed here: the step from 38 to 39 at the freeze
+moved them in the second decimal only (`power_dsr_h3_e48.txt`), 39 → 40 is a step of the same size, and the gate reads
+`N` from `count_all()` at evaluation time in any case. On H3's content: none — no quantity of H3's performance exists
+from this trial, so the two decision runs, when they complete, remain the first reading of E0, E2, E1, E3, E8 and E9,
+as §9 orders. On the record: the failed row must exist in every fresh registry, not only in this machine's
+`state/trials.db`, or rule R1's count would depend on the checkout; it is therefore exported as stored (every registry
+field, the error text included) to `config/registered_trials_h3_decision_2026-10-30.json`, imported at bootstrap like
+every `config/registered_trials_*.json`, so that a fresh registry's `count_all()` is 40 (75 rows across all splits);
+`docs/BACKTEST_PROTOCOL.md` §5 and the tests that pin the bootstrap count move with it.
