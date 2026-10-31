@@ -1,0 +1,163 @@
+# E-50: the memory of the H3 campaign runner — measurements and the byte-identity evidence
+# This Mac (Darwin 27.2, Apple silicon, 8 physical cores, 8 GB; 5–6 GB of swap held by other tenants throughout),
+# CPython 3.13.16 from the main checkout's .venv, shared data store /Users/mhd84.ir/Desktop/github/indicator/data
+# (read only), the E-50 worktree's own state/trials.db (bootstrapped by the first run; every campaign ran alone, one
+# at a time). Every run is train-only under hypothesis H3-dev and goes through the registry; no run reads a bar after
+# 2024-01-31T23:59:59.999Z (the train split's end). "main" = a clean detached checkout of main at ba1bfdf (the merge
+# of E-49, PR #16) made with `git worktree add --detach <scratch>/main-ba1bfdf ba1bfdf` and removed at the end;
+# "E-50" = this branch (claude/compassionate-khorana-28a80b; the commits are named in §6). Both run with
+# PYTHONPATH=<checkout> from inside that checkout (cts.__file__ checked before every run), artifacts and registry in
+# the E-50 worktree:
+#   CODE=<checkout> PREFIX=<e50-main|e50-new> ARTIFACTS=<worktree>/artifacts/<ref_main|e50> \
+#     REGISTRY=<worktree>/state/trials.db OUT=$ARTIFACTS/logs zsh docs/HYPOTHESIS_H3_calibration/e49_runs.sh <step>
+# (steps campaign, campaign12; the script lists the exact run_h3_campaign.py arguments). Footprints are
+# `/usr/bin/time -l` maximum resident set sizes ("max RSS") and "peak memory footprint" lines, in decimal MB; with
+# the machine swapping, the resident set undercounts and the peak footprint is the honest upper bound (E-49 §4).
+
+## 1. The problem (docs/BACKTEST_PROTOCOL.md §11.6; e49_memory.txt §5)
+
+  The campaign runner loaded every finished trial's artifacts eagerly (RunArtifacts.load: per_bar.csv as a list of
+  PerBarRecord objects — about 1 KB per row while parsing, about 410 B per row kept — the fills, the funding events,
+  the decision records) and kept them for the whole campaign in H3Campaign.runs and, through RunAnalysis.run, in
+  H3Campaign.analyses. The §8.1 burn-in campaign (13 trials) ended at 1.85 GB max RSS / 3.2 GB peak footprint with
+  the E-49 harness although one harness run needs 260 MB; a decision-window trial has ~4.7 M in-window per-bar rows
+  (~2 GB kept per trial), so the 28 base trials of the §9 plan would have needed ~55 GB and the decision campaign
+  would have died around its third trial even with the harness fixed. --adopt loaded every adopted run the same way.
+
+## 2. What changed (code commit named in §6; docs/BACKTEST_PROTOCOL.md §11.7 has the full text)
+
+  cts/analytics/artifacts.py   PerBarTable: per_bar.csv as columns — int64 close times, float64 quantities, equities
+                               and closes, one int32 code per row for each text column (symbol, strategy, regime,
+                               target direction) with the distinct strings kept once: 48 B per row; the PerBarRecord
+                               is built on access and never retained. Every cell is parsed as the list reader parsed
+                               it (int(text), float(text), a missing or empty close_usd → nan). Sequence of records
+                               (len, indexing, slicing, iteration, equality); by_symbol() gives one view per symbol
+                               in first-appearance order, each in file order — the former per_bar_by_symbol() dict's
+                               keys and lists in the same order, so every sequential sum of the decomposition adds
+                               the same terms in the same order.
+                               RunArtifacts: a slotted class with the former dataclass's constructor (keywords and
+                               order unchanged; replace() for dataclasses.replace). load(path) reads everything as
+                               before; load(path, lazy=True) reads metrics.json, config.json, trial.json and
+                               equity.csv and parses the per-bar table, the fills, the funding, the decision records,
+                               the forced closes and the delisting windows on first access (the per_bar/equity
+                               consistency checks run then, same errors); release() drops those collections from a
+                               run read from a directory (a later access re-reads the files) and leaves a hand-built
+                               run alone; `loaded` says whether any collection is in memory.
+  cts/research/campaign_h3.py  adopt(), the reuse of a completed trial and run() load lazily; analyze() computes the
+                               H3RunAnalysis from the fully loaded run exactly as before and releases the run right
+                               after; the decision runs are released again after the early kills (E0's funding
+                               identity and E1's fill count re-read what analyze() released); the E0 hand check on
+                               btc_buy_hold releases its run; release_runs() at both exits of execute();
+                               analysis_settings() exposes analyze()'s keyword arguments. plan() / --dry-run no
+                               longer parse any completed trial's per-bar table.
+  Unchanged: every analytics function (decompose, concentration, delisting, market_beta, the regimes, the strata,
+  the metrics), the experiments, the gate, the registry, the harness, the CLI and its arguments.
+
+## 3. One run's artifacts (docs/HYPOTHESIS_H3_calibration/e50_measure_load.py on E-49's reference runs, read only)
+
+  PYTHONPATH=<worktree> python docs/HYPOTHESIS_H3_calibration/e50_measure_load.py <run dir> --step
+    <table|records|analysis> \
+      [--reps 2000] [--no-trace]            (log: artifacts/e50/logs/e50-measure-load.log; "traced" = tracemalloc, which
+                                             slows the parse ~5×; the timings are from the --no-trace runs)
+  3.1 e49-new-campaign-h3a-1x (the §8.1 burn-in window: 393,014 per-bar rows, 8,784 closes, 2,607 fills, 9,075 funding
+      events)
+      table (PerBarTable.from_csv)       0.69 s; 18.9 MB of arrays = 48.0 B per row; traced +20 MB (peak +20 MB);
+                                         one full iteration over the 393,014 records 0.29 s
+      records (the reader before E-50)   1.33 s; traced +161 MB kept = 410 B per row, +343 MB at the parse's peak;
+                                         the process 605 MB max RSS / 565 MB peak footprint (the table step's process:
+                                         295 MB / 236 MB)
+      lazy load → analysis → release     RunArtifacts.load(lazy=True) 0.03 s (traced +1 MB, loaded=False);
+                                         analyze_h3_run(reps=2000) 6.4 s, traced +33 MB at its end and +83 MB at its
+                                         peak, the process +105 MB max RSS; release(): traced +3 MB kept (the
+                                         H3RunAnalysis and the released run), loaded=False; the whole process 358 MB
+                                         max RSS / 300 MB peak footprint
+  3.2 e49-new-rank_carry-train-2020-2024 (the longest train-only set run of E-49 §4: 3,781,255 per-bar rows, 35,064
+      closes, 13,349 fills)
+      table                              6.22 s; 181.5 MB of arrays = 48.0 B per row; one full iteration 2.67 s; the
+                                         process 408 MB max RSS / 406 MB peak footprint (traced: +186 MB)
+      records                            not run on purpose (projected 1.55 GB kept, ~3.3 GB at the parse's peak)
+      lazy load → analysis → release     lazy load 0.12 s; analysis (reps 2000) 46.6 s, the process +601 MB max RSS;
+                                         traced +250 MB at the analysis's end and +740 MB at its peak (the
+                                         decomposition's per-row PnL lists and market_beta's {symbol: {close: price}}
+                                         dictionary, both freed when the function returns); release(): +7 MB kept;
+                                         the whole process 853 MB max RSS / 1,157 MB peak footprint
+  3.3 Projection to a decision-window trial (~4.7 M in-window rows, 1.25× the longest train-only run): the table ~225
+    MB,
+      the analysis's transient ~0.9–1.1 GB for about a minute, ~10 MB kept afterwards. A decision campaign's footprint
+      is therefore the harness's (~1 GB resident, 1.8–2.0 GB peak during the data load; E-49 §4) plus one analysis's
+      transient while it runs: about 2–2.5 GB at the peak, independent of the number of finished trials (before:
+      ~2 GB more per finished trial, and ~4.7 GB at the peak of each trial's parse).
+
+## 4. The campaigns (the §8.1 burn-in window and the §12 six-month window; e49_runs.sh campaign / campaign12)
+
+  4.1 §8.1 burn-in window: --window burn_in (2020-02-01 → 2021-01-31T23:59:59.999Z), warm-up 2,400, h3_dev.yaml,
+      --no-baseline-cost-reruns --spend-after-early-kill, 13 new trials each (h3a-1x, h3b-1x, the five baselines at
+      1×, h3a/h3b at 0.5×, 2×, 3×; 393,014 per-bar rows for h3a-1x), prefixes e50-main-campaign / e50-new-campaign.
+      main (ba1bfdf), 2026-10-31 00:44–01:06 UTC:  1,278.9 s real (1,128.5 s user, 117.4 s sys),
+                                                   1,839 MB max RSS, 3,159 MB peak footprint   (E-49 measured the
+                                                   same code at 1,268 s, 1,849 MB, 3,193 MB)
+      E-50,            2026-10-31 01:09–01:27 UTC:  1,098.1 s real (1,059.4 s user, 23.8 s sys),
+                                                   406 MB max RSS, 509 MB peak footprint
+      One harness run of this window costs 253–259 MB max RSS alone (E-49 §4): the campaign now costs one harness
+      run plus the analysis transients and the thirteen summaries, and no longer grows with the finished trials.
+
+  4.2 §12 six-month window (campaign12: --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400, the
+      same flags; 13 new trials, 283,224 per-bar rows for h3a-1x), prefixes e50-main-campaign12 / e50-new-campaign12.
+      E-50,            2026-10-31 01:27–01:39 UTC:  746.7 s real (706.6 s user, 20.3 s sys),
+                                                   375 MB max RSS, 484 MB peak footprint
+      main (ba1bfdf), 2026-10-31 01:39–01:52 UTC:  750.0 s real (705.1 s user, 30.9 s sys),
+                                                   1,889 MB max RSS, 2,413 MB peak footprint   (E-49 measured the
+                                                   same code at 941 s, 1,503 MB, 2,428 MB)
+      (E-50's campaign12 ran first here and main's right after it, both alone; the wall times are equal because the
+      harness, not the analysis, dominates a six-month trial.)
+
+## 5. Byte identity (docs/HYPOTHESIS_H3_calibration/e49_compare.py)
+
+  5.1 Burn-in campaign, main (ref_main/experiments_h3_e50-main) vs E-50 (e50/experiments_h3_e50-new):
+      python docs/HYPOTHESIS_H3_calibration/e49_compare.py campaign artifacts/ref_main/experiments_h3_e50-main \
+          e50-main-campaign artifacts/e50/experiments_h3_e50-new e50-new-campaign --root <main checkout> <worktree>
+      → identical: all 28 files (E0.json … E9.json, gate_inputs_rank_carry.json, gate_inputs_rank_carry_buffered.json,
+        the 13 h3_analysis_<label>.json, runs.json, summary.md; registry_export.json's 13 campaign rows beyond the
+        stamps, paths, sequence and git SHA), trial prefix and artifacts root normalised.
+      The 13 run directories, main vs E-50 (e49_compare.py run <ref> <cand> --root …): identical, every one — the
+      result files byte for byte, config.json / data_quality.json up to the checkout path (universe_source),
+      audit.jsonl beyond session_id / git_sha, trial.json beyond the volatile fields. (The harness is untouched by
+      E-50; this shows the runner drives it identically.)
+      The same 13 run directories against E-49's e49-new-campaign-* runs: identical likewise.
+      --dry-run stdout (e50-new-campaign-dry.log) against E-49's e49-new-campaign-dry.log: identical once the trial
+      prefix and the registry's count_all (39 in E-49's registry, 40 here) are normalised.
+  5.2 Burn-in campaign against E-49's experiments_h3_e49-new (made from the E-49 code that is now main, in E-49's
+      worktree whose registry counted 39 validation-reading trials; this worktree's registry counts 40 since the E4
+      errata's h3-h3a-1x is imported at bootstrap): 24 of the 28 files identical; E7.json, the two gate_inputs files
+      and summary.md differ only in N = 39 → 40 and what follows from it (the T2 DSR p-values 0.9987 / 0.9988 →
+      0.9989, expected_max_sharpe, min_backtest_length_hours, trial_count, count_all). The main reference of 5.1
+      shows exactly the same four differences against E-49's directory, so they are the registry's, not the code's.
+  5.3 Six-month campaign, main (ref_main/experiments_h3_e50-main-12) vs E-50 (e50/experiments_h3_e50-new-12), the same
+      command with the campaign12 directories and prefixes → identical: all 28 files. The 13 run directories, main vs
+      E-50 and E-49's e49-new-campaign12-* vs E-50: identical, every one. Against E-49's experiments_h3_e49-new-12:
+      the same four files differ in N = 39 → 40 only (E7.json 18 lines, each gate_inputs file 4 lines, summary.md 3
+      lines: n_trials / registry_count / trial_count / count_all, the T2 DSR p-values, expected_max_sharpe_*, dsr,
+      min_backtest_length_hours), for main and for E-50 alike. summary.md carries campaign_e46.txt's headline
+      numbers (h3a-1x Sharpe 4.820, gross 5.150, net 15.81 %, 477 closed symbol-trades, 156 full-book days; h3b-1x
+      4.215 / 4.461 / 13.62 % / 344 / 179).
+
+## 6. Checks
+
+  Code commit 25a797b (E-50 (1)): cts/analytics/artifacts.py, cts/research/campaign_h3.py,
+    tests/test_run_artifacts_lazy.py
+  (new: the table against the former reader record by record, by symbol and by slice on the carry fixture; the close
+  fallbacks; a lazy load equals an eager one for every collection; a lazy load opens nothing beyond the summary files;
+  release and reload; replace; the consistency error at first access; the H3 analysis and E0 from a released run equal
+  the eager ones), tests/test_campaign_h3.py (after the campaign no run holds its collections and every kept analysis
+  equals an eager recomputation through analysis_settings()), tests/test_decomposition.py (RunArtifacts.replace).
+  The docs, this file and e50_measure_load.py are in E-50 (2), the commit after it.
+    ruff check . / ruff format --check . : clean          python -m mypy (strict, 91 files): clean
+    pytest -q with CTS_DATA_DIR=<data>: 884 passed, 3 skipped (the pre-existing real-data skips; 14 new tests)
+    git diff ba1bfdf -- docs/HYPOTHESIS_H3.md docs/HYPOTHESIS.md docs/HYPOTHESIS_H2.md docs/HYPOTHESIS_ERRATA.md
+        docs/HYPOTHESIS_H3_ERRATA.md config bos_choch.pine README.md : empty (every frozen file, every YAML)
+  The run commands are unchanged (python -m cts.backtest …, scripts/experiments/run_h3_campaign.py …, --adopt);
+  README.md needs no change. The registry rows of this session (the worktree's state/trials.db: the bootstrap rows,
+  then e50-main-* and e50-new-* — every one train-only, reads_validation 0; count_all 40 before and after every
+  campaign) are not exported: the orchestrator's decision campaign starts from a clean checkout with its own prefix.
+  Not measured here: a decision-window trial (the orchestrator's relaunch; §3 projects it), and the former reader on
+  the 3.78 M-row per-bar table (projected ~3.9 GB at its peak; not run on purpose on this machine).

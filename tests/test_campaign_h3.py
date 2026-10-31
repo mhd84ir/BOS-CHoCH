@@ -12,7 +12,8 @@ import pytest
 
 import scripts.acceptance_gate as gate_cli
 import scripts.experiments.run_h3_campaign as campaign_cli
-from cts.analytics.h3 import analyze_h3_path
+from cts.analytics.artifacts import RunArtifacts
+from cts.analytics.h3 import analyze_h3_path, analyze_h3_run
 from cts.backtest.splits import ROOT, Splits, UnfrozenPreregistrationError, document_is_draft
 from cts.execution.sim import SimConfig
 from cts.research.campaign_h3 import (
@@ -26,6 +27,7 @@ from cts.research.campaign_h3 import (
 )
 from cts.research.experiments import (
     ExperimentError,
+    _jsonable,
     e1_activity_h3,
     e2_costs_h3,
     e3_funding_h3,
@@ -227,6 +229,23 @@ class TestExecution:
             assert back.kills == gi.kills and back.full_book_decision_days == gi.full_book_decision_days
         summary = written["summary"].read_text()
         assert "H3 campaign" in summary and "rank_carry" in summary
+
+    def test_runs_are_released_and_every_analysis_equals_an_eager_recomputation(
+        self, executed: tuple[Path, H3Campaign, dict[str, Path]]
+    ) -> None:
+        """E-50: after the campaign no run holds its per-bar table, fills, funding or decision records, and the
+        analyses it kept are those an eagerly loaded run gives."""
+        root, c, written = executed
+        assert c.runs and set(c.analyses) <= set(c.runs)
+        assert all(not run.loaded for run in c.runs.values()), "a finished trial keeps only its summary"
+        for label, h in c.analyses.items():
+            assert h.run is c.runs[label] and not h.run.loaded
+            eager = analyze_h3_run(RunArtifacts.load(h.run.path), **c.analysis_settings())  # type: ignore[arg-type]
+            assert json.dumps(_jsonable(eager.to_dict()), sort_keys=True, default=str) == json.dumps(
+                _jsonable(h.to_dict()), sort_keys=True, default=str
+            ), label
+            assert json.loads(written[f"h3_analysis_{label}"].read_text())["trial_id"] == eager.trial_id
+        assert all(not run.loaded for run in c.runs.values()), "the comparison read the files, not the campaign's runs"
 
     def test_spending_after_an_early_kill_is_a_train_only_development_setting(
         self, executed: tuple[Path, H3Campaign, dict[str, Path]], tmp_path: Path

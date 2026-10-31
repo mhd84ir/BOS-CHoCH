@@ -23,6 +23,15 @@ its row (the retry gets ``-r2`` …), as the H1 campaign does. ``plan()`` lists 
 :meth:`H3Campaign.adopt` lets a label of the plan stand on an existing registered run made under another id (the
 calibration runs of §12, made by the CLI) when its strategy, cost multiplier and window are the plan's, so that no
 trial is spent twice; the adopted run is analysed and evaluated exactly like one the campaign made.
+
+**Memory (task E-50).** The campaign's footprint does not grow with the number of finished trials: a trial's
+:class:`~cts.analytics.artifacts.RunArtifacts` is loaded lazily (``RunArtifacts.load(..., lazy=True)``: the metrics,
+the configuration, the trial record and the equity columns), its per-bar table, fills, funding events and decision
+records are read when :meth:`H3Campaign.analyze` or the E0 hand check needs them and **released** right after
+(:meth:`RunArtifacts.release`), and what stays in ``runs`` and ``analyses`` is the summary — the
+:class:`~cts.analytics.h3.H3RunAnalysis` with its metrics, intervals, strata, trades and diagnostics, and the released
+run. A later read of a released collection (the E0 funding identity, the fill count of E1) re-reads the file. Nothing
+in the outputs depends on this: every analysis is computed from a fully loaded run, in the same order as before.
 """
 
 from __future__ import annotations
@@ -304,7 +313,7 @@ class H3Campaign:
         row = self.registry.get(trial_id)
         if row is None or row.status != "completed":
             raise ExperimentError(f"trial {trial_id!r} is not a completed registered trial")
-        run = RunArtifacts.load(self.config.artifacts_dir / "runs" / trial_id)
+        run = RunArtifacts.load(self.config.artifacts_dir / "runs" / trial_id, lazy=True)
         strategy = str(run.config.get("strategy", ""))
         cfg = self.config
         if strategy != req.strategy or run.cost_multiplier != req.cost_multiplier:
@@ -334,7 +343,7 @@ class H3Campaign:
                 return trial_id, None, "new" if attempt == 1 else "retry"
             run_dir = self.config.artifacts_dir / "runs" / trial_id
             if row.status == "completed" and (run_dir / "metrics.json").is_file():
-                return trial_id, RunArtifacts.load(run_dir), "reused"
+                return trial_id, RunArtifacts.load(run_dir, lazy=True), "reused"
             attempt += 1
             trial_id = f"{base}-r{attempt}"
 
@@ -447,30 +456,40 @@ class H3Campaign:
             result = bt.run()
         if result.status != "completed":
             raise ExperimentError(f"trial {trial_id} did not complete: {result.error}")
-        run = RunArtifacts.load(bt.out_dir)
+        run = RunArtifacts.load(bt.out_dir, lazy=True)
         self.executed.append(trial_id)
         self.runs[req.label] = run
         return run
 
+    def analysis_settings(self) -> dict[str, object]:
+        """The keyword arguments :meth:`analyze` passes to :func:`cts.analytics.h3.analyze_h3_run` for every run."""
+        funding = self.pre.funding_regime or {}
+        return {
+            "registry": self.symbol_registry,
+            "reference_symbol": self.pre.market_regime_symbol,
+            "funding_trailing_days": int(str(funding.get("trailing_days", 365))),
+            "funding_min_observations": int(str(funding.get("min_observations", 250))),
+            "e9_share_level": self.kill_levels.get("e9_forced_closed_share_of_net_max"),
+            "reps": self.config.reps,
+            "seed": self.config.seed,
+            "t9_block_length": int(str(self.pre.t9.get("block_length", 16))),
+        }
+
     def analyze(self, label: str) -> H3RunAnalysis:
+        """The H3 analysis of a run, made once; its artifacts are read for it and released afterwards (E-50)."""
         if label not in self.analyses:
             run = self.runs[label]
-            funding = self.pre.funding_regime or {}
-            h = analyze_h3_run(
-                run,
-                registry=self.symbol_registry,
-                reference_symbol=self.pre.market_regime_symbol,
-                funding_trailing_days=int(str(funding.get("trailing_days", 365))),
-                funding_min_observations=int(str(funding.get("min_observations", 250))),
-                e9_share_level=self.kill_levels.get("e9_forced_closed_share_of_net_max"),
-                reps=self.config.reps,
-                seed=self.config.seed,
-                t9_block_length=int(str(self.pre.t9.get("block_length", 16))),
-            )
+            h = analyze_h3_run(run, **self.analysis_settings())  # type: ignore[arg-type]
             self.analyses[label] = h
             metrics = {**dict(run.metrics), **h.analysis.metrics.to_dict()}
             self.registry.update_metrics(run.trial_id, metrics)  # the statistics join the registry row (rule R2)
+            run.release()
         return self.analyses[label]
+
+    def release_runs(self) -> None:
+        """Drop every run's loaded collections (the summaries in ``analyses`` stay)."""
+        for run in self.runs.values():
+            run.release()
 
     # ---- execution (§9's order) -------------------------------------------------------------
 
@@ -502,11 +521,13 @@ class H3Campaign:
             self.results.extend(early[label])
             if all(r.passed for r in early[label]):
                 survivors.append(label)
+            h.run.release()  # E0's funding events and E1's fill count re-read what analyze() had released
         if not survivors:
             if not cfg.spend_after_early_kill:
                 cfg.log("no variant survived E2, E1, E3, E8, E9: the baselines and the cost re-runs are not spent")
                 for label, strategy in H3_VARIANTS.items():
                     self._gate_inputs_without_baselines(label, strategy, early[label])
+                self.release_runs()
                 return
             if self.reads_validation:
                 raise ExperimentError(
@@ -519,6 +540,8 @@ class H3Campaign:
         hand = self.runs[f"base-{E0_HAND_CHECK_BASELINE}-1x"]
         btc_rows = [r for r in hand.per_bar if r.symbol == self.pre.market_regime_symbol]
         e0 = e0_sanity(hand, btc_rows[-1].close_usd if btc_rows else math.nan)
+        del btc_rows
+        hand.release()
         self.results.append(e0)
         if e0.killed:
             raise ExperimentError("E0 failed on the buy-and-hold baseline: " + "; ".join(e0.kill_reasons))
@@ -633,6 +656,7 @@ class H3Campaign:
                     "decision_window_utc": dict(deflation.decision_window_utc),
                 },
             )
+        self.release_runs()
 
     def _gate_inputs_without_baselines(self, label: str, strategy: str, early: list[ExperimentResult]) -> None:
         """A variant killed before the baselines were spent: the gate inputs carry what exists and the kills."""
