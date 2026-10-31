@@ -29,20 +29,27 @@ flag counts, gaps (missing bars inside the stream, the longest one), mark covera
 the observed funding intervals in hours (1 h / 2 h / 4 h / 8 h episodes, DATA_NOTES §9), placeholder
 bars dropped, months of the span without a silver file per dataset, and whether the symbol starts
 after the window start or ends before the set's last close (the harness's forced-close rule).
+
+**Memory (task E-49).** The bars of every symbol are held as columns (:mod:`cts.backtest.columns`,
+about 60 bytes per bar instead of about 1 KB of ``Bar`` and ``Decimal`` objects) and built as
+:class:`~cts.core.types.Bar` only when the loop reaches them; the quality summary and the clipping
+read the columns. The loaded values are those the row-wise loader produced, exponent included.
 """
 
 from __future__ import annotations
 
 import heapq
-from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Final
 
+import numpy as np
+
+from cts.backtest.columns import BarColumns, MarkBars
 from cts.backtest.harness import HarnessError, MarketData, data_set_manifest_hash, funding_from_frame
 from cts.core.time import MS_PER_HOUR, format_utc, interval_to_ms, month_of, month_range
-from cts.core.types import ZERO, Bar
+from cts.core.types import Bar
 from cts.data.binance_vision import Dataset, Manifest
 from cts.data.loader import DataIntegrityError, SilverStore
 from cts.data.symbol_registry import SymbolRecord
@@ -137,22 +144,31 @@ def summarize_symbol(
     data_manifest_hash: str = "",
     note: str = "",
 ) -> SymbolQuality:
-    """The quality summary of one symbol from its (already clipped) in-memory data."""
+    """The quality summary of one symbol from its (already clipped) in-memory data.
+
+    Read from the columns (E-49): the same counts the row-wise pass over ``Bar`` objects produced.
+    """
     step = interval_to_ms(interval)
-    flags = Counter(b.quality_flag for b in bars)
+    columns = BarColumns.from_bars(bars) if len(bars) else None
+    marks = MarkBars.from_mapping(mark_by_open)
+    flags = columns.flag_counts() if columns is not None else {}
     missing = 0
     longest = 0
     long_gaps = 0
-    for a, b in zip(bars, bars[1:], strict=False):
-        gap = (b.open_time_ms - a.open_time_ms) // step - 1
-        if gap > 0:
-            missing += gap
-            longest = max(longest, gap)
-            if gap > 24:
-                long_gaps += 1
+    if columns is not None and len(columns) > 1:
+        gaps = np.diff(columns.open_time_ms) // step - 1
+        positive = gaps[gaps > 0]
+        missing = int(positive.sum())
+        longest = int(positive.max()) if positive.size else 0
+        long_gaps = int((gaps > 24).sum())
     times = [t for t, _ in funding]
     hours = sorted({max(1, round((b - a) / MS_PER_HOUR)) for a, b in zip(times, times[1:], strict=False)})
-    without_mark = sum(1 for b in bars if b.open_time_ms not in mark_by_open)
+    if columns is None:
+        without_mark = 0
+    elif marks is None:
+        without_mark = len(columns)
+    else:
+        without_mark = len(columns) - int(np.isin(columns.open_time_ms, marks.columns.open_time_ms).sum())
     return SymbolQuality(
         symbol=symbol,
         listed_from_ms=listed_from_ms,
@@ -160,9 +176,9 @@ def summarize_symbol(
         request_start_ms=request_start_ms,
         request_end_ms=request_end_ms,
         bars=len(bars),
-        bars_in_window=sum(1 for b in bars if b.open_time_ms >= start_ms),
-        first_bar_open_ms=bars[0].open_time_ms if bars else None,
-        last_bar_close_ms=bars[-1].close_time_ms if bars else None,
+        bars_in_window=len(columns) - columns.count_open_before(start_ms) if columns is not None else 0,
+        first_bar_open_ms=columns.first_open_time_ms if columns is not None else None,
+        last_bar_close_ms=columns.last_close_time_ms if columns is not None else None,
         placeholder_bars_dropped=placeholder_bars_dropped,
         flags=dict(sorted(flags.items())),
         missing_bars_inside=missing,
@@ -175,17 +191,24 @@ def summarize_symbol(
         last_settlement_ms=times[-1] if times else None,
         funding_interval_hours=tuple(hours),
         months_missing={k: tuple(v) for k, v in (months_missing or {}).items()},
-        starts_after_window_start=bool(bars) and bars[0].open_time_ms > start_ms,
+        starts_after_window_start=columns is not None and columns.first_open_time_ms > start_ms,
         data_manifest_hash=data_manifest_hash,
         note=note,
     )
 
 
-def clip_placeholder_tail(bars: Sequence[Bar]) -> tuple[tuple[Bar, ...], int]:
-    """Cut the stream after its last bar with positive volume; returns ``(kept, dropped count)``."""
+def clip_placeholder_tail(bars: Sequence[Bar]) -> tuple[Sequence[Bar], int]:
+    """Cut the stream after its last bar with positive volume; returns ``(kept, dropped count)``.
+
+    A :class:`BarColumns` comes back as a column slice, any other sequence as a tuple.
+    """
+    if isinstance(bars, BarColumns):
+        last = bars.last_positive_volume_index()
+        kept_columns = bars.slice(0, last + 1)
+        return kept_columns, len(bars) - len(kept_columns)
     last = -1
     for i in range(len(bars) - 1, -1, -1):
-        if bars[i].volume > ZERO:
+        if bars[i].volume > 0:
             last = i
             break
     kept = tuple(bars[: last + 1])
@@ -228,8 +251,9 @@ class MarketDataSet:
             raise HarnessError("every symbol of the set needs a quality summary")
         if set(self.per_symbol_manifest_hash) != set(self.symbols):
             raise HarnessError("every symbol of the set needs a data manifest hash")
-        closes = sorted({b.close_time_ms for md in self.data.values() for b in md.bars})
-        object.__setattr__(self, "closes", tuple(closes))
+        arrays = [md.columns.close_times() for md in self.data.values()]
+        closes = np.unique(np.concatenate(arrays)) if arrays else np.zeros(0, dtype=np.int64)
+        object.__setattr__(self, "closes", tuple(int(t) for t in closes.tolist()))
 
     @property
     def interval_ms(self) -> int:
@@ -255,24 +279,23 @@ class MarketDataSet:
     def ends_early(self, symbol: str) -> bool:
         """True when the symbol's last bar closes before the set's last close (its data ends inside the run)."""
         md = self.data.get(symbol)
-        return md is not None and md.bars[-1].close_time_ms < self.last_close_ms
+        return md is not None and md.columns.last_close_time_ms < self.last_close_ms
 
     def iter_closes(self) -> Iterator[tuple[int, dict[str, Bar]]]:
         """``(close_time_ms, {symbol: bar})`` for every close of the union, symbols in sorted order."""
         heap: list[tuple[int, str, int]] = []
         for symbol in sorted(self.data):
-            bars = self.data[symbol].bars
-            heap.append((bars[0].close_time_ms, symbol, 0))
+            heap.append((self.data[symbol].columns.close_time_at(0), symbol, 0))
         heapq.heapify(heap)
         while heap:
             close = heap[0][0]
             at_close: dict[str, Bar] = {}
             while heap and heap[0][0] == close:
                 _, symbol, index = heapq.heappop(heap)
-                bars = self.data[symbol].bars
-                at_close[symbol] = bars[index]
+                bars = self.data[symbol].columns
+                at_close[symbol] = bars.bar(index)  # built here (columnar) or the stored object
                 if index + 1 < len(bars):
-                    heapq.heappush(heap, (bars[index + 1].close_time_ms, symbol, index + 1))
+                    heapq.heappush(heap, (bars.close_time_at(index + 1), symbol, index + 1))
             yield close, dict(sorted(at_close.items()))
 
     def quality_report(self) -> dict[str, object]:
@@ -316,7 +339,7 @@ class MarketDataSet:
         quality: dict[str, SymbolQuality] = {}
         for s in symbols:
             md = by_symbol[s]
-            listed_from, delisted_after = (listed or {}).get(s, (md.bars[0].open_time_ms, None))
+            listed_from, delisted_after = (listed or {}).get(s, (md.columns.first_open_time_ms, None))
             quality[s] = summarize_symbol(
                 s,
                 md.interval,
@@ -326,7 +349,7 @@ class MarketDataSet:
                 start_ms=start_ms,
                 listed_from_ms=listed_from,
                 delisted_after_ms=delisted_after,
-                request_start_ms=md.bars[0].open_time_ms,
+                request_start_ms=md.columns.first_open_time_ms,
                 request_end_ms=end_ms,
                 data_manifest_hash=per_hash[s],
             )
@@ -384,7 +407,7 @@ def load_market_data_set(
         universe_source = str(store.registry.source_path) if store.registry.source_path is not None else ""
 
     loaded: dict[
-        str, tuple[tuple[Bar, ...], dict[int, Bar], tuple[tuple[int, Decimal], ...], tuple[int | None, ...]]
+        str, tuple[BarColumns, BarColumns | None, tuple[tuple[int, Decimal], ...], tuple[int | None, ...]]
     ] = {}
     quality: dict[str, SymbolQuality] = {}
     for symbol in wanted:
@@ -425,36 +448,46 @@ def load_market_data_set(
             quality[symbol] = summary((), {}, (), note="listed window outside the run window")
             continue
         months_missing = _months_missing(store, symbol, interval, lo, hi)
+        bars: BarColumns | None
         try:
-            raw = store.bars(symbol, interval, lo, hi)
+            frame = store.klines(symbol, interval, lo, hi)
+            bars = BarColumns.from_frame(frame, symbol) if frame.height else None
         except DataIntegrityError as exc:
             if "no silver data" not in str(exc):
                 raise
-            raw = []
+            bars = None
         dropped = 0
-        bars: tuple[Bar, ...] = tuple(raw)
-        if record.delisted_after_ms is not None:
-            bars, dropped = clip_placeholder_tail(bars)
+        if bars is not None and record.delisted_after_ms is not None:
+            kept, dropped = clip_placeholder_tail(bars)
+            assert isinstance(kept, BarColumns)
+            bars = kept if len(kept) else None
+        marks: BarColumns | None
         try:
-            marks = store.bars(symbol, interval, lo, hi, dataset=Dataset.MARK_PRICE_KLINES)
+            mark_frame = store.klines(symbol, interval, lo, hi, dataset=Dataset.MARK_PRICE_KLINES)
+            marks = BarColumns.from_frame(mark_frame, symbol) if mark_frame.height else None
         except DataIntegrityError:  # no mark dataset at all: every bar falls back with mark_missing
-            marks = []
-        mark_by_open = {b.open_time_ms: b for b in marks}
+            marks = None
+        mark_by_open: Mapping[int, Bar] = {} if marks is None else MarkBars(marks)
         try:
             funding, intervals = funding_from_frame(store.funding(symbol, lo, hi))
         except DataIntegrityError:
             funding, intervals = (), ()
         note = ""
-        if not bars:
+        if bars is None:
             note = "no bars in the listed window" if not dropped else "only placeholder bars in the listed window"
-        elif bars[-1].open_time_ms < start_ms:
+        elif bars.open_time_ms.item(-1) < start_ms:
             note = "bars only before the run window"
         quality[symbol] = summary(
-            bars, mark_by_open, funding, dropped=dropped, months_missing=months_missing, note=note
+            () if bars is None else bars,
+            mark_by_open,
+            funding,
+            dropped=dropped,
+            months_missing=months_missing,
+            note=note,
         )
-        if note:
+        if note or bars is None:
             continue
-        loaded[symbol] = (bars, mark_by_open, funding, intervals)
+        loaded[symbol] = (bars, marks, funding, intervals)
     set_hash, per_hash = data_set_manifest_hash(store, wanted, interval, warm_start, end_ms)
     quality = {s: replace(q, data_manifest_hash=per_hash[s]) for s, q in quality.items()}
     data = {
@@ -462,13 +495,13 @@ def load_market_data_set(
             symbol=symbol,
             interval=interval,
             bars=bars,
-            mark_by_open=mark_by_open,
+            mark_by_open={} if marks is None else MarkBars(marks),
             funding=funding,
             data_manifest_hash=per_hash[symbol],
             source=source,
             funding_interval_hours=intervals,
         )
-        for symbol, (bars, mark_by_open, funding, intervals) in loaded.items()
+        for symbol, (bars, marks, funding, intervals) in loaded.items()
     }
     return MarketDataSet(
         symbols=wanted,

@@ -106,10 +106,10 @@ def run_h3(
         registry=reg,
     )
     if trials is not None:
-        bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=trials)
+        bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=trials, keep_per_bar=True)
         return bt, bt.run()
     with TrialRegistry(tmp_path / "trials.db") as own:
-        bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=own)
+        bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=own, keep_per_bar=True)
         return bt, bt.run()
 
 

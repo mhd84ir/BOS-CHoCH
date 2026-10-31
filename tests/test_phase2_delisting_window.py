@@ -70,7 +70,7 @@ def run(
         registry=registry,
     )
     with TrialRegistry(tmp_path / "trials.db") as trials:
-        bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=trials)
+        bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=trials, keep_per_bar=True)
         return bt, bt.run()
 
 

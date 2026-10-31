@@ -100,7 +100,9 @@ def run_synthetic(
     owns = registry is None
     reg = registry if registry is not None else TrialRegistry(tmp_path / "trials.db")
     try:
-        bt = Backtest(spec, market, artifacts_dir=tmp_path / "artifacts", strategy=scripted, registry=reg)
+        bt = Backtest(
+            spec, market, artifacts_dir=tmp_path / "artifacts", strategy=scripted, registry=reg, keep_per_bar=True
+        )
         return bt, bt.run()
     finally:
         if owns:

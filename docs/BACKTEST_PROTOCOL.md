@@ -824,3 +824,126 @@ order of an hour, as §9.6 projected. **The equity curves of these runs (+15.8 %
 −3.3 %, +15.2 %) are not evidence of anything**: a six-month burn-in window with placeholder
 parameters, development risk limits and no pre-registration; they are recorded because the trial
 registry records every run.
+
+## 11. Memory of a set run (task E-49)
+
+### 11.1 The failure and its cause
+
+The first decision-window campaign (2026-10-30, `run_h3_campaign.py --window decision --hypothesis-id H3`
+from a clean checkout of `h3-frozen`: 237 symbols, 2021-02-01 → 2025-05-31, warm-up 8,760 bars, about
+6.2 million symbol-bars with as many mark bars) was stopped when its first run, `h3-h3a-1x`, reached a
+physical footprint of 14.2 GB after 36 % of the window in 58 minutes (17 of them the data load), with
+swap full (9.4 of 10 GB) on this 8 GB machine. The six-month burn-in runs of E-46 (82 symbols with bars,
+350,000 symbol-bars) had fit in under 1 GB (§10.8). The cause was the harness's memory model, not the
+strategy: `load_market_data_set` held every bar of every symbol for the whole window as a
+:class:`~cts.core.types.Bar` (a 120-byte object with six 120-byte `Decimal` fields, two timestamps and two
+strings), the mark bars once more, plus a `{open_time: Bar}` dictionary and a derived `{close_time: Bar}`
+dictionary and tuple of close times per symbol — **1,852 bytes per symbol-bar measured** (data load of 16
+symbols over 2020-02 → 2024-01: 181,736 bars, +337 MB) — and the loop appended a `PerBarRow` (three more
+Decimals) per symbol-bar to `result.per_bar`, consumed only at the end by the metrics and the
+`per_bar.csv` writer. 6.2 million symbol-bars × (1,852 + ~450) bytes is about 14 GB before the structure
+series' tuples of close times.
+
+### 11.2 What changed (commit named in `docs/HYPOTHESIS_H3_calibration/e49_memory.txt`)
+
+* **Columnar market data** (`cts/backtest/columns.py`). `BarColumns` holds one symbol's bars as arrays:
+  `int64` coefficients with one exponent per Decimal column — the Parquet column's own physical integers
+  and its scale (`Series.to_physical()`; the silver layer stores `Decimal(precision, scale=8)`) — `int64`
+  open times, the close time as a constant offset (an array only where a row deviates), `int32` trade
+  counts and one byte per quality flag: **61 bytes per bar**. A `Bar` is built when the loop reaches it
+  (`Decimal(coefficient).scaleb(exponent)`: the same number with the same exponent, so `format(value, "f")`
+  and the exponent of every product are unchanged) and never retained. The whole frame is validated once at
+  load exactly as the `Bar` constructor validates each row (`is_sane` on the coefficients, the flag literal,
+  the time order), raising the constructor's own error for the first offending row. A stream built from
+  existing `Bar` objects — the in-memory fixtures of the tests — keeps those objects behind the same
+  interface, identity included. `MarkBars` replaces the two mark dictionaries with a `searchsorted` view
+  over the mark columns. Nine union symbols' kline volume coefficients exceed `int64` at scale 8
+  (`1000PEPEUSDT`, `1000SATSUSDT`, `1MBABYDOGEUSDT`, `BOMEUSDT`, `DENTUSDT`, `DOGSUSDT`, `LEVERUSDT`,
+  `NEIROUSDT`, `SPELLUSDT`; up to 2.5 × 10¹² units an hour): that one column keeps the Polars Decimals.
+  `MarketData` holds the columns (`columns`, `marks`), `mark_for` / `mark_known_at` search the arrays, the
+  settlement times are cached once; the set loader, the quality summary, the placeholder-tail clip and the
+  union of closes read the arrays; `iter_closes` builds each bar once.
+* **Streamed per-bar rows** (`cts/backtest/result.py`). `PerBarLog` writes each row to `per_bar.csv` as
+  the loop produces it (the same `csv.writer` settings and `dec_text` cells as the end-of-run writer) and
+  feeds `PerBarSummary`: rows, first and last close, long and short bars; per symbol the bar count, first
+  and last close, long and short bars and the closed trades by the sign-change rule; the gross notional
+  Σ |quantity × close| per close, added in row order from zero. `compute_metrics` and
+  `compute_portfolio_metrics` read the summary (a result built by hand from rows is summarised from them);
+  `result.per_bar` stays **empty unless `keep_per_bar=True`** (`Backtest`, `PortfolioBacktest`,
+  `run_from_store`, `run_set_from_store`; the tests that read the rows pass it, the CLI and the campaign
+  runner do not).
+* The set harness builds the structure series and the daily-volume series of a symbol from one transient
+  list of its bars, dropped before the next symbol; `StructureSeries.close_times` is an `array("q")`
+  (8 bytes per bar) instead of a tuple of ints; the forced-close rule compares the bar's close time with
+  the symbol's last close instead of object identity; the warm-up count reads the open-time array.
+* Unchanged: the loop order over closes and symbols, every Decimal operation and its order, rounding and
+  formatting, the simulator, the risk engine, the strategies and the allocator, the registry, the CLI and
+  its arguments (`README.md`'s commands run as before).
+
+### 11.3 Byte identity
+
+`docs/HYPOTHESIS_H3_calibration/e49_compare.py` compares two runs file by file. The reference runs were
+made from a clean detached checkout of `main` (5681810), the candidates from this branch, in the same
+worktree against the same data store and registry (`e49_runs.sh`): the single-symbol harness
+(`bos_choch/leg_following` on BTCUSDT, 2021-02-01 → 2021-04-01), the two primary burn-in configurations
+(`rank_carry` and `rank_carry_buffered`, 1×, `config/risk/h3_dev.yaml`, 237 symbols, warm-up 2,400) and
+the E-46 campaign runner on the burn-in (`--dry-run`, and the whole `--spend-after-early-kill` campaign).
+`equity.csv`, `per_bar.csv`, `fills.jsonl`, `decisions.jsonl`, `structure_events.jsonl`, `funding.jsonl`,
+`rejected_excess.jsonl`, `liquidations.jsonl`, `forced_closes.jsonl`, `allocations.jsonl`,
+`delisting_windows.jsonl` and `metrics.json` are byte-identical; `config.json` and `data_quality.json` are
+identical once the absolute path of the universe file inside the checkout that ran (`universe_source`) is
+normalised; `audit.jsonl` is identical line by line beyond `session_id` (the trial id) and `git_sha`;
+`trial.json` beyond the trial id, the paths, the registry sequence number, the stamps, the git SHA and the
+platform strings. The twelve E-47 calibration runs regenerated with this code reproduce
+`docs/HYPOTHESIS_H3_calibration/outputs.txt` through `compare_e46.py` (`e49_memory.txt` §3 has every
+command and result).
+
+### 11.4 Measured (this Mac, 8 GB, Python 3.13; `/usr/bin/time -l` maximum resident set of the whole CLI)
+
+| run | before (main 5681810) | after (E-49) |
+|---|---|---|
+| `bos_choch/leg_following`, BTCUSDT, 2021-02-01 → 2021-04-01, warm-up 8,760 | 3.9 s · 218 MB | 2.6 s · 204 MB |
+| burn-in `rank_carry` 1× (237 symbols, 349,776 symbol-bars, 4,416 closes) | 114 s · 964 MB | 75 s · 259 MB |
+| burn-in `rank_carry_buffered` 1× | 121 s · 960 MB | 81 s · 253 MB |
+| data load alone, 16 symbols, 2020-02-01 → 2024-01-31, warm-up 8,760 (181,736 symbol-bars) | 7.4 s · +337 MB (1,852 B per symbol-bar) | 1.8 s · +115 MB (the fixed overhead of Polars and NumPy dominates at this size) |
+| data load alone, the 237-symbol set over the same window (189 with bars, 3,786,636 kline + 3,806,911 mark bars, 483,437 settlements) | not run: projected 7.2 GB | 129 s · 298 MB max RSS (936 MB peak footprint: Polars' transient decode buffers, see below); the 7.6 million bars' arrays are 463 MB, the funding tuples ~100 MB |
+
+| the largest train-only set run the splits allow: `rank_carry` 1×, 237 symbols (189 with bars), 2020-02-01 → 2024-01-31T23:59:59.999Z, warm-up 8,760, `config/risk/h3.yaml`, `--exchange-step-sizes` (3,781,255 symbol-bars in the window, 35,064 closes, 13,349 fills) | not run: projected 9–10 GB (data 7.2 GB + rows) | **2,098 s (35 min) · 552 MB max RSS · 1,214 MB peak footprint**, run alone; a first run of the same configuration under heavy contention took 8,158 s wall (2,531 s user) at 542 MB · 1,180 MB and produced byte-identical files |
+
+The arrays themselves cost 61 bytes per kline bar and 61 per mark bar (`BarColumns.nbytes`), the
+funding about 200 bytes per settlement as tuples of `(int, Decimal)` shared with the strategies'
+`FundingHistory`; the structure series 8 bytes per bar plus its sparse signals. The "peak memory
+footprint" of a load is higher than its resident set because Polars decodes each symbol's month files in
+parallel and frees the buffers; the resident set is what stays. **Projection to the decision window**
+(6,211,091 kline bars, 6,221,728 mark bars, 867,404 settlements): the data-dependent part of the
+footprint scales with the bars, 1.64× the longest train-only window — about 760 MB of arrays, 170 MB of
+funding tuples, 50 MB of structure close times — on top of the ~250 MB a 237-symbol process costs before any
+data (the burn-in run's footprint), so **about 1.0 GB resident and 1.8–2.0 GB peak footprint**, a third of
+the 8 GB and no swap of the harness's own making, against 14.2 GB plus swap before. `per_bar.csv` and
+`audit.jsonl` grow to about 600 MB each on disk and are never held in memory. The wall time scales the same
+way: about 1 hour for one decision-window trial at the 0.55 ms per symbol-bar of the longest run (the
+burn-in runs cost 0.21 ms per symbol-bar; the difference is the daily decisions of a fuller book and the
+machine's other tenants, which held 5–7 GB of swap during every measurement here).
+
+### 11.5 How to read a result that was produced this way
+
+Nothing in the artifacts says whether the run streamed its rows: the files are the same bytes. In code,
+`result.per_bar_summary` carries what the metrics were computed from, and `result.per_bar` is the row list
+only when the caller asked for it. The analytics (`cts/analytics`) read `per_bar.csv` from disk and are
+unaffected.
+
+### 11.6 Not fixed by E-49: what the campaign runner keeps in memory
+
+The campaign runner (`cts/research/campaign_h3.py`) loads every finished trial's artifacts
+(`RunArtifacts.load`: `per_bar.csv` as a list of `PerBarRecord` objects, the fills, the funding events)
+and keeps them for the whole campaign in `self.runs` and, through `RunAnalysis.run`, in `self.analyses`.
+Measured on the E-49 burn-in campaign (§8.1 window, 13 trials, 393,014 per-bar rows for `h3a-1x`): loading
+one run's artifacts costs about 1 KB per per-bar row at its peak and keeps about 400 bytes per row (a
+96-byte record, three floats, four strings), so the campaign process ends at **1.85 GB resident / 3.2 GB
+peak footprint** although each harness run needs 260 MB. A decision-window trial writes about 4.7 million
+in-window rows: ~2 GB kept per trial, 13 base trials ≈ 25 GB — the decision campaign would exhaust this
+machine at its third or fourth trial even with the harness fixed. Remedy (a separate task; it changes no
+result file): keep the run directories, load `RunArtifacts` on demand in `analyze` / the E0 hand check and
+release them after use, or make the analytics' per-bar table columnar as the harness now is. Until then,
+run the decision window one trial at a time (`python -m cts.backtest`, which fits) and adopt the finished
+trials into the campaign (`--adopt LABEL=TRIAL_ID`, which still loads every adopted run).

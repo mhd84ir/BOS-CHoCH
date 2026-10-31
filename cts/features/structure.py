@@ -40,6 +40,7 @@ data has no such bar (docs/DATA_NOTES.md); the committed sample ZIP does.
 
 from __future__ import annotations
 
+from array import array
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
@@ -106,7 +107,7 @@ class StructureSeries:
     """Every structure signal of one symbol over one bar stream, indexed by bar close time."""
 
     symbol: str
-    close_times: tuple[int, ...]
+    close_times: Sequence[int]  # an ``array("q")``: 8 bytes per bar, not a tuple of ints (E-49)
     signals: tuple[StructureSignal, ...]
     by_close_time: Mapping[int, tuple[StructureSignal, ...]]
     final_leg: int
@@ -205,7 +206,7 @@ def series_from_result(result: SimulationResult, bars: Sequence[Bar], symbol: st
 
     return StructureSeries(
         symbol=symbol,
-        close_times=tuple(b.close_time_ms for b in bars),
+        close_times=array("q", (b.close_time_ms for b in bars)),
         signals=tuple(signals),
         by_close_time=MappingProxyType(by_close),
         final_leg=result.final_leg,
@@ -230,7 +231,7 @@ def compute_structure(bars: Sequence[Bar], config: EngineConfig | None = None) -
         return series
     return StructureSeries(
         symbol=series.symbol,
-        close_times=tuple(b.close_time_ms for b in bars),
+        close_times=array("q", (b.close_time_ms for b in bars)),
         signals=series.signals,
         by_close_time=series.by_close_time,
         final_leg=series.final_leg,
