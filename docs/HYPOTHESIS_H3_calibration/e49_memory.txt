@@ -216,7 +216,7 @@ those three are byte-identical to the e49-calibration-* runs of the same configu
 
 ## 6. Checks
 
-  Code commit 2edfd49 (E-49 (1); the docs, this file and the scripts follow in E-49 (2)):
+  Code commit 2edfd49 (E-49 (1)); the docs, this file and the scripts in E-49 (2), 9214157:
     ruff check . / ruff format --check . : clean          python -m mypy (strict, 91 files): clean
     pytest with CTS_DATA_DIR=<data>: 870 passed, 3 skipped (the pre-existing real-data skips; 14 new tests)
     git diff 5681810 -- docs/HYPOTHESIS_H3.md docs/HYPOTHESIS.md config docs/HYPOTHESIS_H2.md bos_choch.pine
