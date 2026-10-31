@@ -1,0 +1,227 @@
+# E-49: the memory footprint of the symbol-set harness — measurements and the byte-identity evidence
+# This Mac (Darwin 27.2, Apple silicon, 8 physical cores, 8 GB), CPython 3.13.16 from the main checkout's .venv,
+# shared data store /Users/mhd84.ir/Desktop/github/indicator/data (read only), the E-49 worktree's own
+# state/trials.db (bootstrapped by the first run, then parallel runs). Every run is train-only under hypothesis
+# H3-dev and goes through the registry; no run reads a bar after 2024-01-31T23:59:59.999Z (the train split's end).
+# "main" = a clean detached checkout of main at 5681810 (the merge of PR #14, tag h3-frozen's successor) made with
+# `git worktree add --detach <scratch>/main-5681810 5681810`; "E-49" = this branch (the final commit is named at
+# the end). Both run with PYTHONPATH=<checkout> from inside that checkout, artifacts and registry in the worktree:
+#   CODE=<checkout> PREFIX=<e49-main|e49-new> ARTIFACTS=<worktree>/artifacts/<ref_main|e49> \
+#     REGISTRY=<worktree>/state/trials.db OUT=<...>/logs zsh docs/HYPOTHESIS_H3_calibration/e49_runs.sh <step>
+# (steps btc, rc, rcb, longest, dry, campaign; the script lists the exact `python -m cts.backtest` arguments).
+# Footprints are `/usr/bin/time -l` maximum resident set sizes ("max RSS"; the "peak memory footprint" line is
+# given where it differs materially); wall times are the whole CLI process (imports, registry, hashing, load, loop,
+# artifacts).
+
+## 1. Where the memory went (main, measured 2026-10-30)
+
+Counts of the three windows over the 237 symbols of config/universe_screen.json (Polars row counts of the silver
+files inside [start − warm-up, end]):
+
+  burn-in   2020-08-01 → 2021-01-31T23:59:59.999Z, warm-up 2,400:   82 symbols with bars,   349,776 kline bars,
+            351,727 mark bars,  43,780 settlements
+  longest   2020-02-01 → 2024-01-31T23:59:59.999Z, warm-up 8,760:  190 symbols with bars, 3,863,033 kline bars,
+  train-only                                                        3,860,442 mark bars, 487,091 settlements
+  decision  2021-02-01 → 2025-05-31T23:59:59.999Z, warm-up 8,760:  237 symbols with bars, 6,211,091 kline bars,
+            6,221,728 mark bars, 867,404 settlements  (the "~13 million symbol-bars": klines + marks)
+
+Data load alone (docs/HYPOTHESIS_H3_calibration/e49_measure_load.py: load_market_data_set through a SilverStore
+with the universe-derived registry, nothing registered), the first 16 symbols of the union over the longest
+train-only window, main's code:
+
+  PYTHONPATH=<main> /usr/bin/time -l python docs/HYPOTHESIS_H3_calibration/e49_measure_load.py \
+      --data-dir <data> --start 2020-02-01 --end 2024-01-31T23:59:59.999Z --warmup-bars 8760 --take 16
+  → 13 symbols with bars, 181,736 kline bars, 181,437 mark bars, 23,222 settlements, 35,080 closes;
+    load 7.4 s; RSS 136 MB → 473 MB (+337 MB) = 1,852 bytes per symbol-bar (kline + mark bar + funding share);
+    /usr/bin/time: 10.2 s real, 473 MB max RSS, 618 MB peak footprint.
+
+  Each Bar is a slotted dataclass (120 B) holding six Decimal objects (120 B each), two ms timestamps (32 B each),
+  a symbol and a flag string, plus the dict entries of mark_by_open and of the derived mark_by_close and the
+  tuple of mark close times (another ~1.3 KB of dict and int objects per bar across the two dictionaries).
+
+  Projection with 1,852 B per symbol-bar: longest train-only window 3,863,033 × 1,852 B = 7.2 GB for the data
+  alone; decision window 6,211,091 × 1,852 B = 11.5 GB for the data alone, before the per-bar rows (one
+  PerBarRow with three Decimals per symbol-bar, ~450 B, accumulated to the end: another 2.8 GB) and the structure
+  series' tuple of close times (40 B per bar, 250 MB). This is the 14.2 GB physical footprint plus 9.4 GB of
+  swap the stopped decision-window run h3-h3a-1x reached after 36 % of the window; the data load alone took
+  17 minutes of Bar construction through DataFrame.iter_rows.
+
+Whole runs with main's code (the reference runs of the byte-identity check):
+
+  e49-main-btc-bos_choch-2021Q1        bos_choch/leg_following, BTCUSDT, 2021-02-01 → 2021-04-01, warm-up 8,760,
+                                       phase1.yaml:                       3.9 s real, 218 MB max RSS
+  e49-main-rank_carry-burnin-1x        burn-in, 237 symbols, h3_dev.yaml: 114.1 s real, 964 MB max RSS (1,080 MB peak)
+  e49-main-rank_carry_buffered-burnin-1x                               : 120.8 s real, 960 MB max RSS (1,082 MB peak)
+
+## 2. What changed (the engineering section of docs/BACKTEST_PROTOCOL.md §11 has the full text)
+
+  cts/backtest/columns.py (new)  BarColumns: one symbol's bars as columns — int64 coefficients with one exponent
+                                 per Decimal column (the Parquet column's physical integers and its scale, read
+                                 with Series.to_physical()), int64 open times, close times as the constant offset
+                                 (stored only where a row deviates), int32 trade counts, uint8 flag codes: 61 bytes
+                                 per bar measured. Bar objects are built on access (Decimal(coefficient).scaleb(exp):
+                                 the same number with the same exponent) and never retained. Whole-frame validation
+                                 at load (the OHLC consistency of Bar.is_sane on the coefficients, the flag literal,
+                                 the time order) raises the Bar constructor's error for the first offending row.
+                                 Nine union symbols' kline volume coefficients exceed int64 at scale 8 (1000PEPEUSDT,
+                                 1000SATSUSDT, 1MBABYDOGEUSDT, BOMEUSDT, DENTUSDT, DOGSUSDT, LEVERUSDT, NEIROUSDT,
+                                 SPELLUSDT; up to 2.5 × 10¹² units an hour): that one column keeps the Polars
+                                 Decimals (~120 B per value), the rest stays columnar. A stream built from existing
+                                 Bar objects (the in-memory fixtures) keeps those objects behind the same interface.
+                                 MarkBars: the {open_time_ms: mark bar} mapping as a searchsorted view over the mark
+                                 columns — no dictionary, no duplicate by-close dictionary, no tuple of close times.
+  cts/backtest/harness.py        MarketData holds a BarColumns (`columns`) and a MarkBars; mark_for / mark_known_at
+                                 search the arrays; settlement_times cached once instead of rebuilt per call;
+                                 load_market_data reads the frames into columns. Backtest streams its per-bar rows
+                                 (PerBarLog) and takes keep_per_bar.
+  cts/backtest/dataset.py        load_market_data_set reads frames into columns; the placeholder-tail clip, the
+                                 quality summary (flag counts, gaps, bars without a mark, bars in window) and the
+                                 union of closes come from the arrays; iter_closes builds each bar once.
+  cts/backtest/result.py         PerBarLog (per_bar.csv written row by row with the same csv.writer settings and
+                                 the same dec_text cells), PerBarSummary / SymbolBarSummary (the accumulators:
+                                 rows, first and last close, long and short bars; per symbol bars, first and last
+                                 close, long and short bars, closed trades by the sign-change rule; the gross
+                                 notional Σ|quantity × close| per close added in row order from zero);
+                                 compute_metrics reads the summary; write_event_files(per_bar=None) skips the file.
+  cts/backtest/portfolio.py      PortfolioBacktest streams the rows, keeps the summary, compares close times (not
+                                 object identity) for the forced-close rule, counts warm-up bars from the arrays,
+                                 builds the structure series and the daily-volume series from one transient list of
+                                 bars per symbol; compute_portfolio_metrics and _portfolio_exposure_metrics read the
+                                 summary; keep_per_bar (default False) on PortfolioBacktest and run_set_from_store.
+  cts/features/structure.py      StructureSeries.close_times is an array("q") (8 B per bar), not a tuple of ints.
+  Unchanged: the loop order over closes and symbols, every Decimal operation and its order, rounding, formatting,
+  the simulator, the risk engine, the strategies, the allocator, the registry, the CLI and its arguments.
+
+## 3. Byte identity (docs/HYPOTHESIS_H3_calibration/e49_compare.py; "identical" = every result file byte-identical)
+
+Reference = main 5681810 from the clean scratch checkout; candidate = E-49 (the worktree; `git_sha` records
+5681810-dirty because the branch was uncommitted while the runs were made; no file under cts/ changed after the
+int64-overflow fix of 2026-10-30T20:40Z, and every run below except the first three e49-new-* runs was made after it;
+those three are byte-identical to the e49-calibration-* runs of the same configuration made after it, see 3.4).
+
+3.1 Single-symbol harness: e49-main-btc-bos_choch-2021Q1 vs e49-new-btc-bos_choch-2021Q1
+    python docs/HYPOTHESIS_H3_calibration/e49_compare.py run <ref> <cand> --root <main checkout> <worktree>
+    → identical: equity.csv, per_bar.csv, fills.jsonl, decisions.jsonl, structure_events.jsonl, funding.jsonl,
+      rejected_excess.jsonl, liquidations.jsonl, metrics.json, config.json; audit.jsonl identical beyond session_id /
+      git_sha; trial.json identical beyond the trial id, paths, sequence, stamps, git SHA, platform.
+
+3.2 Burn-in rank_carry 1× (237 symbols, h3_dev.yaml, 2020-08-01 → 2021-01-31T23:59:59.999Z, warm-up 2,400):
+    e49-main-rank_carry-burnin-1x vs e49-new-rank_carry-burnin-1x → identical (equity.csv 702,943 B, per_bar.csv
+    28,697,942 B, fills.jsonl, decisions.jsonl, structure_events.jsonl, funding.jsonl, rejected_excess.jsonl,
+    liquidations.jsonl, forced_closes.jsonl, allocations.jsonl, delisting_windows.jsonl, metrics.json byte for byte;
+    config.json and data_quality.json identical up to the checkout path in `universe_source`; audit.jsonl
+    (22,501,345 B) identical beyond session_id / git_sha; trial.json identical beyond the volatile fields).
+    Burn-in rank_carry_buffered 1×: e49-main-rank_carry_buffered-burnin-1x vs e49-new-rank_carry_buffered-burnin-1x
+    → identical (same list; config.json / data_quality.json up to the checkout path).
+
+3.3 The E-46 campaign runner on the §8.1 burn-in window (`--window burn_in` = 2020-02-01 → 2021-01-31T23:59:59.999Z,
+    warm-up 2,400, h3_dev.yaml, --no-baseline-cost-reruns --spend-after-early-kill, trial prefixes e49-main-campaign
+    / e49-new-campaign, 13 new trials each: h3a-1x, h3b-1x, base-flat/market_ew/naive_carry/btc_buy_hold/
+    market_vol_targeted-1x, h3a/h3b at 0.5x, 2x, 3x):
+    --dry-run with both codes → stdout identical (e49-main-campaign-dry.log == e49-new-campaign-dry.log).
+    python docs/HYPOTHESIS_H3_calibration/e49_compare.py campaign artifacts/ref_main/experiments_h3_e49-main \
+        e49-main-campaign artifacts/e49/experiments_h3_e49-new e49-new-campaign --root <main checkout> <worktree>
+    → identical: the 28 files E0.json … E9.json, gate_inputs_rank_carry*.json, h3_analysis_*.json (13), runs.json,
+      summary.md (trial prefix and artifacts root normalised), registry_export.json (the campaign's 13 rows beyond
+      the volatile fields). Every one of the 13 trial directories compared pairwise with `e49_compare.py run` →
+      identical (config.json / data_quality.json up to the checkout path).
+    Reference campaign: 8,749 s real (2 h 26 min under the machine's swap pressure; 1,901 s user), 1,600 MB max RSS,
+    4,102 MB peak footprint. E-49 campaign: 1,268 s real (1,122 s user), 1,849 MB max RSS, 3,193 MB peak footprint.
+    Both figures are dominated by the campaign runner, not the harness — see §5.
+
+3.4 The twelve E-47 calibration runs of docs/HYPOTHESIS_H3_calibration/run_calibration.sh (lanes 1–3) regenerated
+    with the E-49 code under the prefix e49-calibration (§12 window 2020-08-01 → 2021-01-31T23:59:59.999Z, warm-up
+    2,400; rank_carry 1x / 2x / sigma03 / sigma08 / h3limits, rank_carry_buffered 1x / 2x / h3limits, market_ew,
+    naive_carry, market_vol_targeted, btc_buy_hold) and checked with compare_e46.py against E-47's outputs.txt (the
+    burn-in numbers cited in the frozen docs/HYPOTHESIS_H3.md §8 and §12):
+    python docs/HYPOTHESIS_H3_calibration/compare_e46.py artifacts/e49/runs e49-calibration > outputs_e49.txt
+    → "# mismatches: 0"; every run "reference check against outputs.txt: reproduced"; outputs_e49.txt equals
+      outputs_e46.txt line for line apart from the trial prefix and the git SHA (the config, risk, execution and data
+      hashes are equal). e49-calibration-rank_carry-burnin-2020H2-1x and e49-calibration-rank_carry_buffered-burnin-
+      2020H2-1x are byte-identical to e49-new-rank_carry-burnin-1x / e49-new-rank_carry_buffered-burnin-1x (3.2).
+
+3.5 The campaign runner on the §12 calibration window recorded in campaign_e46.txt (e49_runs.sh campaign12: --start
+    2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400, h3_dev.yaml, --no-baseline-cost-reruns
+    --spend-after-early-kill, prefix e49-new-campaign12; 13 new trials, nothing adopted — E-46 adopted E-47's eight):
+    941 s real (759 s user), 1,503 MB max RSS, 2,428 MB peak footprint (the campaign runner's retention, §5).
+    artifacts/e49/experiments_h3_e49-new-12/summary.md against the summary quoted in campaign_e46.txt: every number
+    equal — the kill table (both variants killed at E1 and E8, E7 fired, E5 not evaluable, E6 skipped), the headline
+    metrics of the seven 1× runs (Sharpe 4.820 / 4.215, gross 5.150 / 4.461, net return 15.81 % / 13.62 %, max DD
+    2.23 % / 2.62 %, 477 / 344 closed symbol-trades, 156 / 179 full-book days, funding share 0.2310 / 0.2571; the
+    five baselines likewise), the E0 … E9 details. The differences are the trial ids (E-46's adopted
+    e47-calibration-* rows), the document status (draft then, frozen now; "exchange step sizes off" is printed since
+    E-48) and the registry's rule-R1 count (38 then, 39 since E-48's bootstrap row), which moves the two T2 deflated-
+    Sharpe p-values from 0.9217 / 0.9676 to 0.9251 / 0.9693 (N = 39 instead of 38; a registry effect, not a harness
+    effect). The gate section of campaign_e46.txt is scripts/acceptance_gate.py's output, not part of summary.md.
+
+3.6 Within the process, tests/test_bar_columns.py pins the columnar round trip field by field (Decimal.as_tuple()
+    equality) against frame_to_bars on the synthetic silver store, on the committed Vision fixtures with the planted
+    anomalies (flags ok / gap_before / zero_volume / flash_wick / invalid_ohlc) and on one real train month of
+    BTCUSDT (the real-data test runs with CTS_DATA_DIR set); tests/test_per_bar_stream.py pins the streamed
+    accumulators against the former end-of-run derivation (replicated verbatim in the test) and the streamed
+    per_bar.csv against write_csv over the kept rows.
+
+## 4. Footprint after (E-49; `/usr/bin/time -l`; the machine's other tenants held 5–7 GB of swap throughout —
+##    `sysctl vm.swapusage` — so the resident set of a process can undercount while its pages sit compressed; the
+##    "peak memory footprint" (phys_footprint, compressed pages included) is given as the upper bound)
+
+  e49-new-btc-bos_choch-2021Q1                 2.6 s real,   204 MB max RSS,   156 MB peak footprint   (main: 3.9 s, 218 MB)
+  e49-new-rank_carry-burnin-1x                75.3 s real,   259 MB max RSS,   268 MB peak footprint   (main: 114.1 s, 964 MB)
+  e49-new-rank_carry_buffered-burnin-1x       81.2 s real,   253 MB max RSS,   274 MB peak footprint   (main: 120.8 s, 960 MB)
+  e49-calibration-* (12 runs, made while the reference campaign, the longest run and the test suite were running):
+                                            136–372 s real, 119–248 MB max RSS, 248–288 MB peak footprint
+
+  data load alone, same 16 symbols, longest train-only window (e49_measure_load.py --take 16):
+                                             1.8 s load, RSS 112 → 227 MB (+115 MB; the fixed cost of Polars, NumPy and
+                                             the registry dominates at 181,736 bars); 10.2 s real, 227 MB max RSS
+  data load alone, the whole 237-symbol set, longest train-only window (189 symbols with bars, 3,786,636 kline bars,
+  3,806,911 mark bars, 483,437 settlements, 35,808 closes):
+                                             128.7 s load, RSS 91 → 298 MB; 142 s real, 298 MB max RSS, 936 MB peak
+                                             footprint (Polars decodes each symbol's month files in parallel and frees
+                                             the buffers; the arrays kept are 61 B × 7.59 M bars = 463 MB plus ~100 MB
+                                             of funding tuples — the resident set undercounts them, see the note above)
+
+  the largest train-only set run the splits allow (e49_runs.sh longest: rank_carry 1×, 237 symbols, 2020-02-01 →
+  2024-01-31T23:59:59.999Z, warm-up 8,760, config/risk/h3.yaml, --exchange-step-sizes, purpose integration):
+    e49-new2-rank_carry-train-2020-2024, run alone:  2,097.8 s real (1,811 s user, 180 s sys),
+                                                     552 MB max RSS, 1,214 MB peak footprint
+    e49-new-rank_carry-train-2020-2024, the same configuration under heavy contention (the reference campaign, the
+    calibration lanes and the test suite in parallel): 8,157.8 s real (2,531 s user, 803 s sys), 542 MB max RSS,
+                                                     1,180 MB peak footprint
+    the two runs are byte-identical (e49_compare.py run … → identical).
+    metrics.json: 189 symbols with bars, 35,064 closes, 3,781,255 symbol-bars, 13,349 fills, 3,697 closed trades,
+    1 forced close, 47,718 funding events, 15,549 decisions, status completed; artifacts 781 MB on disk (per_bar.csv
+    380 MB, audit.jsonl 345 MB).
+    main's code was not run on this window: at 1,852 B per symbol-bar the data alone is 7.2 GB and the retained
+    per-bar rows another 1.7 GB on an 8 GB machine.
+
+  Projection to the decision window (6,211,091 kline bars, 6,221,728 mark bars, 867,404 settlements; 1.64 × the
+  longest train-only window's bars): arrays 61 B × 12.43 M = 758 MB, funding ~170 MB, structure close times 50 MB,
+  on the ~250 MB fixed footprint of a 237-symbol process → about 1.0 GB resident, 1.8–2.0 GB peak footprint (the
+  longest run's 1,214 MB peak less its fixed part, scaled); wall time about 1 hour per trial at the longest run's
+  0.55 ms per symbol-bar. Before: 14.2 GB physical + 9.4 GB swap at 36 % of the window (the stopped h3-h3a-1x).
+
+## 5. Not fixed here: the campaign runner keeps every trial's analytics (docs/BACKTEST_PROTOCOL.md §11.6)
+
+  RunArtifacts.load on e49-new-campaign-h3a-1x (393,014 per-bar rows, 2,607 fills, 9,075 funding events): 1.5 s,
+  RSS +392 MB at its peak (≈ 1 KB per row while parsing; ≈ 400 B per row kept: a 96-byte PerBarRecord, three floats,
+  an int and four strings). cts/research/campaign_h3.py keeps every trial's RunArtifacts in self.runs and in
+  self.analyses[label].analysis.run for the whole campaign: the 13-trial burn-in campaign ends at 1,849 MB max RSS /
+  3,193 MB peak footprint with the E-49 harness (main: 1,600 MB / 4,102 MB) although each harness run needs 260 MB.
+  A decision-window trial has ~4.7 M in-window rows → ~2 GB kept per trial → the decision campaign would exhaust
+  this machine at its third or fourth trial even with the harness fixed. Out of E-49's scope (the harness); the
+  remedy — load the artifacts on demand in analyze() and the E0 hand check and release them, or a columnar
+  per-bar table in cts/analytics/artifacts.py — changes no result file and should be its own task before the
+  decision campaign is relaunched. --adopt loads every adopted run too.
+
+## 6. Checks
+
+  Code commit 2edfd49 (E-49 (1); the docs, this file and the scripts follow in E-49 (2)):
+    ruff check . / ruff format --check . : clean          python -m mypy (strict, 91 files): clean
+    pytest with CTS_DATA_DIR=<data>: 870 passed, 3 skipped (the pre-existing real-data skips; 14 new tests)
+    git diff 5681810 -- docs/HYPOTHESIS_H3.md docs/HYPOTHESIS.md config docs/HYPOTHESIS_H2.md bos_choch.pine
+        docs/HYPOTHESIS_ERRATA.md docs/HYPOTHESIS_H3_ERRATA.md README.md : empty (every frozen file, every YAML)
+  The run commands are unchanged (python -m cts.backtest …, scripts/experiments/run_h3_campaign.py …); README.md
+  needs no change. The registry rows of this session (state/trials.db of the worktree; every one train-only,
+  reads_validation 0; count_all 39 before and after) are not exported: the orchestrator's relaunch starts from a
+  clean checkout with a new trial prefix.
