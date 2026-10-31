@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 import math
 from pathlib import Path
 
@@ -79,9 +78,7 @@ class TestDecomposition:
 
     def test_a_broken_metrics_file_is_refused(self, runs: dict[str, RunArtifacts]) -> None:
         run = runs["rank_carry"]
-        broken = dataclasses.replace(
-            run, metrics={**dict(run.metrics), "fees_usd": str(float(str(run.metrics["fees_usd"])) + 1)}
-        )
+        broken = run.replace(metrics={**dict(run.metrics), "fees_usd": str(float(str(run.metrics["fees_usd"])) + 1)})
         with pytest.raises(DecompositionError, match="fees_usd"):
             decompose(broken)
         assert not decompose(broken, require_tie=False).ties_to_the_cent
