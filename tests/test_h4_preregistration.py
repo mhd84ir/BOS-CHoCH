@@ -1,0 +1,400 @@
+"""E-52a: docs/HYPOTHESIS_H4.md (a DRAFT skeleton) parses, governs H4 and H4-dev, is never looser than H1, carries
+H3's windows, thresholds, costs, regimes and envelope, and matches the configuration files.
+
+The document is a draft (``registered_utc`` unset): the tests pin the family map, the ceiling (60), the draft status
+and the lock it puts on the family — a validation-reading H4 trial is refused before registration, a train-only one
+is admitted — the agreement of the momentum YAMLs with ``primary_params`` and of ``config/risk/h3.yaml`` with
+``h4.envelope``, and the E3 reading (H1's, not H3's restatement). No decision-window number exists.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from cts.backtest.portfolio import PortfolioBacktest
+from cts.backtest.splits import (
+    ROOT,
+    STATUS_DRAFT,
+    LockedTestSplitError,
+    Splits,
+    UnfrozenPreregistrationError,
+    check_test_unlock,
+    document_is_draft,
+    document_status,
+    guard_family_may_register,
+)
+from cts.config.loader import PHASE2_RISK_LIMIT_KEYS, load_risk_limits
+from cts.execution.sim import SimConfig
+from cts.strategies.catalog import load_strategy
+from cts.validation.families import governing_paths
+from cts.validation.gate import GATE_CONSTANTS, KILL_LEVELS, GateError, load_thresholds, looser_than_h1
+from cts.validation.hypothesis_doc import Preregistered, load_preregistered, trial_ceiling_for
+from cts.validation.registry import TrialRegistry, preregistration_record_files
+from tests.h3_helpers import h3_fixture_set, write_h3_registry
+from tests.test_portfolio_harness import set_spec
+from tests.test_portfolio_strategy_runs import h3_test_limits
+
+H4_DOC = ROOT / "docs" / "HYPOTHESIS_H4.md"
+H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
+H3_RECORD = ROOT / "config" / "preregistration_h3.json"
+H4_RECORD = ROOT / "config" / "preregistration_h4.json"
+#: H3's restatement of E3 (carry collected, price consumption) does not apply to a momentum book
+H3_ONLY_E3_KEYS = ("e3_net_funding_received_min", "e3_price_consumption_of_net_funding_max")
+
+
+@pytest.fixture(scope="module")
+def pre() -> Preregistered:
+    return load_preregistered(H4_DOC)
+
+
+@pytest.fixture(scope="module")
+def h3() -> Preregistered:
+    return load_preregistered(H3_DOC)
+
+
+class TestParsesAndGoverns:
+    def test_family_ceiling_and_draft_status(self, pre: Preregistered) -> None:
+        assert pre.hypothesis_family == "H4"
+        assert pre.registered_utc == "DRAFT" and not pre.is_frozen
+        assert document_status(H4_DOC) == STATUS_DRAFT and document_is_draft(H4_DOC)
+        assert pre.trial_ceiling == 60 and pre.planned_total == 12
+        budget = pre.trial_budget
+        assert budget["maximum"] == 32 and budget["planned_total_with_one_grid"] == 30
+        assert budget["count_all_at_draft"] == 87, "rule R1's count the day the family was proposed (gate_c_h3.md)"
+        assert budget["baselines"] == 1 and budget["baselines_adopted"] == 5 and budget["e0_sanity"] == 0
+        assert budget["cost_sensitivity_reruns_max"] == 9 and budget["inverted_signal_max"] == 2
+        assert budget["grid_points_per_variant"] == 18 and budget["grid_decision_window_variants_max"] == 1
+        assert budget["n_at_gate"] == {"without_grid": 99, "with_one_grid": 117, "maximum": 119}
+        assert budget["t2_threshold_at_gate"] == 0.01 == pre.thresholds["dsr_p_value_lt_when_count_gt_100"]
+        assert pre.unit_notional_usd is None and pre.initial_equity_usd == 10000 and pre.annualization_periods == 8760
+        assert pre.cost_multipliers == (0.5, 1.0, 2.0, 3.0) and pre.alternative_timeframes == ()
+        assert pre.decision_split == "train+validation"
+        assert pre.test_split_rule == "once_single_configuration_higher_validation_dsr"
+
+    def test_the_family_map_and_the_ceiling_bind_h4_and_h4_dev(self) -> None:
+        for hid in ("H4", "H4-dev"):
+            g = governing_paths(hid)
+            assert g.family == "H4" and g.document == H4_DOC and g.record == H4_RECORD
+            assert trial_ceiling_for(hid) == 60, "a draft still carries its ceiling (E-47)"
+        assert not H4_RECORD.exists(), "the record is written at the freeze (E-53), not by the draft"
+        assert preregistration_record_files() == [H3_RECORD], "H3 is the only family frozen after H1"
+        assert trial_ceiling_for("H4", H3_DOC) is None, "H3's document governs no other family"
+
+    def test_the_header_and_the_headings_are_h3s(self, pre: Preregistered) -> None:
+        text = H4_DOC.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        assert lines[0].startswith("# Pre-registration — hypothesis family H4")
+        assert lines[2].startswith("**Status: DRAFT skeleton (E-52a") and "NOT FROZEN" in lines[2]
+        assert "`registered_utc` is **unset**" in text and "config/preregistration_h4.json" in text
+        h4_headings = [ln for ln in lines if ln.startswith("## ")]
+        h3_headings = [ln for ln in H3_DOC.read_text(encoding="utf-8").splitlines() if ln.startswith("## ")]
+        assert (
+            [h.split(".")[0] for h in h4_headings]
+            == [h.split(".")[0] for h in h3_headings]
+            == [f"## {i}" for i in range(14)]
+        )
+        placeholder = "DRAFT skeleton (E-52a); text written in E-52b"
+        for heading in h4_headings:
+            body = text.split(heading, 1)[1].split("\n## ", 1)[0]
+            assert placeholder in body, heading
+        sub_headings = [ln for ln in lines if ln.startswith("### ")]
+        assert len(sub_headings) == 27 and text.count(placeholder) == len(h4_headings) + len(sub_headings) - 1, (
+            "every section and sub-section carries the placeholder; 8.1 carries the block instead"
+        )
+        assert "text written in E-52b" in text and re.search(r"^### 8\.1\b", text, re.MULTILINE)
+
+    def test_the_windows_costs_and_regimes_are_h3s(self, pre: Preregistered, h3: Preregistered) -> None:
+        assert (
+            pre.decision_window
+            == h3.decision_window
+            == {
+                "start": "2021-02-01T00:00:00.000Z",
+                "end": "2025-05-31T23:59:59.999Z",
+            }
+        )
+        window = pre.raw["decision_window"]
+        assert isinstance(window, dict) and window["hours"] == 37944 and window["days"] == 1581
+        assert (
+            pre.burn_in_window
+            == h3.burn_in_window
+            == {
+                "start": "2020-02-01T00:00:00.000Z",
+                "end": "2021-01-31T23:59:59.999Z",
+            }
+        )
+        burn_in = pre.raw["burn_in_window"]
+        assert isinstance(burn_in, dict) and burn_in["role"] == "calibration_only" and burn_in["warmup_bars"] == 2400
+        assert pre.costs == h3.costs and pre.regime == h3.regime and pre.funding_regime == h3.funding_regime
+        assert pre.calendar_years == (2021, 2022, 2023, 2024, 2025) and pre.market_regime_symbol == "BTCUSDT"
+        assert pre.instrument.startswith(h3.instrument.split(" (")[0])
+        assert (
+            pre.family_block["warmup_bars"]
+            == h3.family_block["warmup_bars"]
+            == {
+                "decision_window_runs": 8760,
+                "calibration_runs": 2400,
+            }
+        )
+        assert pre.t9 == h3.t9 and pre.execution_flags == {"exchange_step_sizes": True}
+        assert pre.exchange_step_sizes_for_decision_window
+
+    def test_the_grid_is_18_points_without_the_primary(self, pre: Preregistered) -> None:
+        points = pre.grid_points()
+        assert len(points) == 18 == len(set(points))
+        assert pre.grid == {"lookback_days": (7, 14, 28), "universe_top_n": (20, 30, 40), "leg_quantile_pct": (20, 30)}
+        primary = (pre.primary_params["signal_lookback_days"], pre.primary_params["universe_top_n"], 20)
+        assert primary == (21, 30, 20) and primary not in points, "proposal §3 fixes the axes; 21 is not on them"
+        fixed = pre.raw["grid_fixed"]
+        assert isinstance(fixed, dict) and fixed["signal_skip_days"] == 1
+        assert fixed["primary_lookback_is_a_grid_point"] is False
+
+    def test_the_thresholds_are_h3s_with_t6s_baselines_changed(self, pre: Preregistered, h3: Preregistered) -> None:
+        theirs, ours = dict(h3.thresholds), dict(pre.thresholds)
+        assert ours.pop("baseline_superiority") == ["market_ew", "naive_momentum"]
+        assert ours.pop("sharpe_difference_ci_excludes_zero_vs") == "naive_momentum"
+        theirs.pop("baseline_superiority"), theirs.pop("sharpe_difference_ci_excludes_zero_vs")
+        assert ours == theirs, "T1–T13 and the restatements of T4, T8, T9 are exactly H3's"
+        assert pre.thresholds["test_split_above_baselines"] == ["market_ew", "flat"]
+
+    def test_e3_is_h1s_reading_not_h3s_restatement(self, pre: Preregistered, h3: Preregistered) -> None:
+        kills = dict(pre.kill_levels)
+        for key in H3_ONLY_E3_KEYS:
+            assert key not in kills, "H3's 'net funding received > 0' does not apply to a book that pays carry"
+        assert kills.pop("e3_paying_settlement_share_min") == 0.5, "H1's structural rule, written explicitly"
+        h3_kills = {k: v for k, v in h3.kill_levels.items() if k not in H3_ONLY_E3_KEYS}
+        assert kills == h3_kills, "every other kill level is H3's"
+        block = pre.family_block
+        e3 = block["e3_reading"]
+        assert isinstance(e3, Mapping) and e3["reading"] == "h1" and e3["h3_restatement_applies"] is False
+        rules = block["evaluation_rules"]
+        assert isinstance(rules, Mapping) and rules["e3_reading"] == "h1"
+        assert rules["campaign_order"] == load_preregistered(H3_DOC).family_block["evaluation_rules"]["campaign_order"]  # type: ignore[index]
+
+    def test_the_family_block_names_the_strategies_baselines_and_pending_decisions(self, pre: Preregistered) -> None:
+        block = pre.family_block
+        assert block["strategies"] == {"h4a": "rank_momentum", "h4b": "rank_momentum_buffered"}
+        files = block["config_files"]
+        assert isinstance(files, Mapping)
+        assert files["h4a"] == "config/strategies/rank_momentum.yaml"
+        assert files["h4b"] == "config/strategies/rank_momentum_buffered.yaml"
+        assert files["risk"] == "config/risk/h3.yaml" and files["execution"] == "config/execution/h3_research.yaml"
+        baselines = [Path(str(p)).stem for p in files["baselines"]]  # type: ignore[union-attr]
+        h3_five = ["flat", "market_ew", "market_vol_targeted", "naive_carry", "btc_buy_hold"]
+        assert baselines == [*h3_five, "naive_momentum"]
+        for name in baselines:
+            assert (ROOT / "config" / "strategies" / f"{name}.yaml").is_file(), name
+        assert block["t6_comparison_set"] == ["market_ew", "naive_momentum"]
+        assert block["diagnostic_ci_baseline"] == "market_ew" and block["e0_hand_check_baseline"] == "btc_buy_hold"
+        adopted = block["baselines_adopted"]
+        assert isinstance(adopted, Mapping) and adopted["from_family"] == "H3" and adopted["new_reads"] == 0
+        assert adopted["strategies"] == baselines[:5] and adopted["trial_prefix"] == "h3r2-base"
+        assert (ROOT / str(adopted["record"])).is_file()
+        pending = block["decisions_pending_user"]
+        assert isinstance(pending, Mapping) and pending["status"] == "pending"
+        assert pending["record"] == "docs/decisions/h4_freeze.md"
+        assert not (ROOT / "docs" / "decisions" / "h4_freeze.md").exists(), "written at the freeze (E-53)"
+        assert set(pending["pending"]) == {  # type: ignore[arg-type]
+            "budget_shape",
+            "adopt_h3_baselines_and_add_twin",
+            "sigma_target",
+            "inconclusive_unlock",
+            "primary_configuration_principle",
+            "naive_momentum_convention",
+        }
+        sigma = block["sigma_target"]
+        assert isinstance(sigma, Mapping) and sigma["value"] == 0.05 == pre.primary_params["sigma_target_annual"]
+        assert "pending" in str(sigma["status"])
+
+
+class TestNeverLooserThanH1:
+    def test_thresholds_and_kills_are_at_least_as_demanding(self, pre: Preregistered) -> None:
+        parsed = load_thresholds(H4_DOC, require_match=True)  # refuses a looser family
+        assert looser_than_h1(parsed) == [] and parsed.family == "H4" and parsed.grid_points == 18
+        assert parsed.min_closed_trades == 500 and parsed.min_full_book_decision_days == 100
+        assert parsed.baseline_superiority == ("market_ew", "naive_momentum")
+        assert parsed.sharpe_difference_ci_excludes_zero_vs == "naive_momentum"
+        assert parsed.max_drawdown_p95_readings == ("usd_pnl_additive", "returns_on_equity_compounded")
+        for key in ("e2_gross_minus_net_sharpe_max", "e3_funding_share_of_gross_pnl_max"):
+            assert parsed.kill_levels[key] <= KILL_LEVELS[key]
+        assert parsed.kill_levels["e6_plateau_score_min"] >= KILL_LEVELS["e6_plateau_score_min"]
+        for key, value in GATE_CONSTANTS.items():
+            assert key in pre.thresholds, key
+            if isinstance(value, int | float) and not isinstance(value, bool):
+                assert isinstance(pre.thresholds[key], int | float)
+
+    def test_a_loosened_copy_is_refused(self, tmp_path: Path) -> None:
+        text = H4_DOC.read_text(encoding="utf-8")
+        assert "  min_closed_trades: 500\n" in text and "  e3_funding_share_of_gross_pnl_max: 0.5\n" in text
+        loose = tmp_path / "H4_loose.md"
+        loose.write_text(text.replace("  min_closed_trades: 500\n", "  min_closed_trades: 90\n"), encoding="utf-8")
+        with pytest.raises(GateError, match="loosens"):
+            load_thresholds(loose, require_match=True)
+        loose.write_text(
+            text.replace("  e3_funding_share_of_gross_pnl_max: 0.5\n", "  e3_funding_share_of_gross_pnl_max: 0.6\n"),
+            encoding="utf-8",
+        )
+        with pytest.raises(GateError, match="kill_levels.e3_funding_share_of_gross_pnl_max"):
+            load_thresholds(loose, require_match=True)
+
+
+class TestConfigurationFilesMatchTheDocument:
+    def test_momentum_yamls_carry_the_primary_configuration(self, pre: Preregistered) -> None:
+        p = pre.primary_params
+        for name, exit_key in (("rank_momentum", "exit_quantile_h4a"), ("rank_momentum_buffered", "exit_quantile_h4b")):
+            params = load_strategy(name, "default").params
+            assert params["decision_hour_utc"] == p["decision_hour_utc"]
+            assert _get(params, "signal", "lookback_days") == p["signal_lookback_days"] == 21
+            assert _get(params, "signal", "skip_days") == p["signal_skip_days"] == 1
+            assert _get(params, "universe", "top_n") == p["universe_top_n"]
+            assert _get(params, "universe", "trailing_days") == p["universe_trailing_days"]
+            assert _get(params, "universe", "min_history_days") == p["universe_min_history_days"]
+            assert _get(params, "universe", "min_window_obs") == p["universe_min_window_obs"]
+            assert _get(params, "legs", "entry_quantile") == p["entry_quantile"]
+            assert _get(params, "legs", "exit_quantile") == p[exit_key]
+            sizing = params["sizing"]
+            assert isinstance(sizing, Mapping)
+            assert sizing["gross_fraction"] == p["gross_fraction"]
+            assert sizing["min_notional_default_usd"] == p["min_notional_default_usd"]
+            vt = sizing["vol_target"]
+            assert isinstance(vt, Mapping) and vt["enabled"] is True
+            assert vt["sigma_target_annual"] == p["sigma_target_annual"]
+            assert vt["lookback_days"] == p["vol_lookback_days"]
+            assert vt["warmup_gross_fraction"] == p["warmup_gross_fraction"]
+            assert vt["annualisation_days"] == p["annualisation_days"]
+        # the universe and sizing blocks are H3's (the YAMLs copy them verbatim from rank_carry.yaml)
+        carry = load_strategy("rank_carry", "default").params
+        momentum = load_strategy("rank_momentum", "default").params
+        for key in ("universe", "sizing", "interval", "decision_hour_utc"):
+            assert momentum[key] == carry[key], key
+
+    def test_baseline_sizing_as_pre_registered(self, pre: Preregistered) -> None:
+        p = pre.primary_params
+        sizing = pre.family_block["baseline_sizing"]
+        assert isinstance(sizing, Mapping) and sizing["naive_momentum"] == "vol_target_0.05"
+        twin = load_strategy("naive_momentum", "default").params
+        assert _get(twin, "signal", "lookback_days") == 21 and _get(twin, "signal", "skip_days") == 1
+        for name in ("market_vol_targeted", "naive_carry", "naive_momentum"):
+            vt = _get(load_strategy(name, "default").params, "sizing", "vol_target")
+            assert isinstance(vt, Mapping) and vt["enabled"] is True
+            assert vt["sigma_target_annual"] == p["sigma_target_annual"]
+            assert vt["lookback_days"] == p["vol_lookback_days"]
+        for name in ("market_ew", "market_vol_targeted", "naive_carry", "naive_momentum"):
+            uni = load_strategy(name, "default").params["universe"]
+            assert isinstance(uni, Mapping) and uni["top_n"] == p["universe_top_n"]
+        ew = load_strategy("market_ew", "default").params
+        assert _get(ew, "sizing", "gross_fraction") == 1.0 and _get(ew, "sizing", "vol_target", "enabled") is False
+        btc = load_strategy("btc_buy_hold", "default").params
+        assert _get(btc, "sizing", "gross_fraction") == 0.10 and btc["symbol"] == "BTCUSDT"
+
+    def test_risk_envelope_file_equals_the_8_1_block_and_h3s(self, pre: Preregistered, h3: Preregistered) -> None:
+        h4 = pre.raw["h4"]
+        assert isinstance(h4, dict)
+        envelope, e45 = h4["envelope"], h4["envelope_e45"]
+        assert isinstance(envelope, dict) and isinstance(e45, dict)
+        assert envelope == h3.family_block["envelope"] and e45 == h3.family_block["envelope_e45"], "carried over"
+        source = h4["envelope_source"]
+        assert isinstance(source, dict) and source["file"] == "config/risk/h3.yaml" and source["dev_stage"] == "none"
+        limits = load_risk_limits(ROOT / "config" / "risk" / "h3.yaml")
+        assert limits.drawdown_halt_cooldown_hours == envelope["drawdown_halt_cooldown_hours"] == 48
+        for key in (
+            "max_position_notional_usd",
+            "max_order_notional_usd",
+            "min_order_notional_usd",
+            "max_leverage",
+            "max_daily_loss_pct",
+            "drawdown_halt_pct",
+            "drawdown_stop_pct",
+            "max_funding_rate_abs",
+            "max_realized_vol_multiple",
+            "per_asset_fraction_of_equity",
+            "net_drift_fraction_of_equity_max",
+            "btc_equivalent_exposure_fraction_max",
+            "liquidity_cap_fraction_of_median_daily_volume",
+        ):
+            assert Decimal(str(getattr(limits, key))) == Decimal(str(envelope[key])), key
+        for key in (
+            "stale_bar_intervals",
+            "beta_lookback_decisions",
+            "beta_min_pairs",
+            "delisting_missing_settlement_intervals",
+            "delisting_zero_volume_bars",
+        ):
+            assert getattr(limits, key) == envelope[key], key
+        assert set(PHASE2_RISK_LIMIT_KEYS) <= set(envelope) and set(envelope) <= set(limits.__slots__)
+        assert limits.phase2_keys_set == tuple(PHASE2_RISK_LIMIT_KEYS)
+
+    def test_execution_config_is_h3s_at_the_research_scale(self, pre: Preregistered) -> None:
+        research = SimConfig.from_yaml(ROOT / "config" / "execution" / "h3_research.yaml")
+        assert research.initial_equity_usd == Decimal(pre.initial_equity_usd)
+        assert research.taker_fee_rate == Decimal(str(pre.costs["taker_fee"]))
+        assert research.slippage_rate == Decimal(str(pre.costs["slippage"]))
+        assert research.participation_cap == Decimal(str(pre.costs["participation_cap"]))
+
+
+class TestTheDraftLockBindsH4:
+    """E-51 found that the registry guard did not restrict ``H4-dev`` while no document existed; the draft closes it."""
+
+    def test_the_guard_refuses_a_validation_read_and_admits_a_train_only_trial(self) -> None:
+        with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H4.md"):
+            guard_family_may_register("H4-dev", H4_DOC, reads_validation=True, trial_id="t")
+        with pytest.raises(UnfrozenPreregistrationError, match="freeze"):
+            guard_family_may_register("H4", H4_DOC, reads_validation=True)
+        guard_family_may_register("H4-dev", H4_DOC, reads_validation=False)
+        guard_family_may_register("H4", H4_DOC, reads_validation=False)
+
+    def test_the_harness_resolves_the_document_from_the_id_and_applies_the_lock(self, tmp_path: Path) -> None:
+        validation = Splits.load().get("validation")
+        ds, _ = h3_fixture_set(day0_ms=validation.start_ms)  # the fixture calendar inside the validation split
+        reg = write_h3_registry(tmp_path / "registry.csv", ds)
+        sim = SimConfig(initial_equity_usd=Decimal(10_000))
+        with TrialRegistry(tmp_path / "trials.db") as trials:
+            spec = set_spec(
+                ds,
+                reg,
+                strategy="rank_momentum",
+                trial_id="h4-validation",
+                hypothesis_id="H4-dev",
+                risk_limits=h3_test_limits(),
+                sim_config=sim,
+            )
+            bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "v", registry=trials)
+            assert bt.hypothesis_path == H4_DOC
+            with pytest.raises(UnfrozenPreregistrationError, match="DRAFT"):
+                bt.run()
+            assert trials.count_all(all_splits=True) == 0 and not (tmp_path / "v" / "runs").exists()
+            # the same strategy on a train-only window registers under H4-dev with reads_validation = 0
+            ds_train, _ = h3_fixture_set()
+            reg_train = write_h3_registry(tmp_path / "registry_train.csv", ds_train)
+            spec = set_spec(
+                ds_train,
+                reg_train,
+                strategy="rank_momentum",
+                trial_id="h4-train",
+                hypothesis_id="H4-dev",
+                risk_limits=h3_test_limits(),
+                sim_config=sim,
+            )
+            result = PortfolioBacktest(spec, ds_train, artifacts_dir=tmp_path / "t", registry=trials).run()
+            assert result.status == "completed"
+            row = trials.get("h4-train")
+            assert row is not None and row.reads_validation is False and row.hypothesis_id == "H4-dev"
+            assert trials.count("H4-dev") == 0 and trials.count("H4-dev", all_splits=True) == 1
+            assert trials.count_all() == 0, "a train-only trial never enters rule R1's count"
+
+    def test_a_draft_cannot_unlock_the_test_split(self, tmp_path: Path) -> None:
+        with pytest.raises(LockedTestSplitError, match="draft"):
+            check_test_unlock(True, H4_DOC, marker_path=tmp_path / "m.json", opening_token="x")
+        assert not (tmp_path / "m.json").exists()
+
+
+def _get(params: object, *keys: str) -> object:
+    node = params
+    for key in keys:
+        assert isinstance(node, Mapping), keys
+        node = node[key]
+    return node
