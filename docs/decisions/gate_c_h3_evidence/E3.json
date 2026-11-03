@@ -1,0 +1,90 @@
+{
+  "experiment": "E3",
+  "kill_criterion": "net funding received \u2264 0; or max(0, \u2212price PnL) / net funding > 0.5; or funding paid > 50% of gross PnL or paying at \u2265 50 % of the settlements",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E3",
+      "kill_criterion": "net funding received \u2264 0; or max(0, \u2212price PnL) / net funding > 0.5; or funding paid > 50% of gross PnL or paying at \u2265 50 % of the settlements",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Funding drag (restated: carry collected, price consumption, the paying side)",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ],
+      "values": {
+        "e3_consumption": 0.0,
+        "funding_paid_usd": 414.34422585999994,
+        "funding_received_usd": 2631.2715561199993,
+        "funding_share_of_gross": -0.8858029506297719,
+        "funding_share_of_net": 0.6109062460330348,
+        "labels": [],
+        "long_leg": {
+          "fees_usd": 301.8152984000004,
+          "funding_paid_usd": 363.7052233600011,
+          "funding_received_usd": 1720.9296424900042,
+          "funding_usd": 1357.224419130003,
+          "net_usd": 2020.055270484329,
+          "price_pnl_usd": 964.6461497543262
+        },
+        "net_funding_received_usd": 2216.9273302599995,
+        "paying_share": 0.269183750235095,
+        "price_pnl_usd": 2144.5086752724474,
+        "short_leg": {
+          "fees_usd": 430.7049043300002,
+          "funding_paid_usd": 50.63900250000008,
+          "funding_received_usd": 910.3419136300081,
+          "funding_usd": 859.702911130008,
+          "net_usd": 1608.8605323181291,
+          "price_pnl_usd": 1179.8625255181212
+        }
+      },
+      "variant": "rank_carry"
+    },
+    {
+      "id": "E3",
+      "kill_criterion": "net funding received \u2264 0; or max(0, \u2212price PnL) / net funding > 0.5; or funding paid > 50% of gross PnL or paying at \u2265 50 % of the settlements",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Funding drag (restated: carry collected, price consumption, the paying side)",
+      "trial_ids": [
+        "h3r2-h3b-1x"
+      ],
+      "values": {
+        "e3_consumption": 0.0,
+        "funding_paid_usd": 568.5529162300002,
+        "funding_received_usd": 2753.83933799,
+        "funding_share_of_gross": -0.6303860285900952,
+        "funding_share_of_net": 0.4556066293412445,
+        "labels": [],
+        "long_leg": {
+          "fees_usd": 247.05429030999971,
+          "funding_paid_usd": 496.10332736999885,
+          "funding_received_usd": 1692.637236830003,
+          "funding_usd": 1196.5339094600042,
+          "net_usd": 3558.4344221013334,
+          "price_pnl_usd": 2608.9548029513285
+        },
+        "net_funding_received_usd": 2185.28642176,
+        "paying_share": 0.2924078341013825,
+        "price_pnl_usd": 3186.032110973766,
+        "short_leg": {
+          "fees_usd": 327.8317916499994,
+          "funding_paid_usd": 72.44958885999996,
+          "funding_received_usd": 1061.2021011600045,
+          "funding_usd": 988.7525123000046,
+          "net_usd": 1237.9980286724428,
+          "price_pnl_usd": 577.0773080224377
+        }
+      },
+      "variant": "rank_carry_buffered"
+    }
+  ],
+  "title": "Funding drag (restated: carry collected, price consumption, the paying side)"
+}

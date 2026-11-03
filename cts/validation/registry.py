@@ -27,9 +27,12 @@ benchmark (``registered_trials_h1_audit.json``), the orchestrator's two probes o
 run) and the 34 train-only ``H3-dev`` development rows of the H3 calibration (``registered_trials_h3_dev.json``), both
 written at the H3 freeze (E-48, docs/decisions/h3_freeze.md D1, D3, D6), and the failed first decision-window trial
 of H3 (``registered_trials_h3_decision_2026-10-30.json``: ``h3-h3a-1x``, killed by the orchestrator for memory at
-36.6 % of the window, counted under rule R1, docs/HYPOTHESIS_H3_ERRATA.md E4). A fresh registry therefore starts at
-**40** validation-reading trials (rule R1's ``N``: 39 at the freeze plus that failed trial) and 75 rows across all
-splits, and every later family is deflated against them (docs/BACKTEST_PROTOCOL.md §5, the family-independent count).
+36.6 % of the window, counted under rule R1, docs/HYPOTHESIS_H3_ERRATA.md E4) and the 47 trials of H3's decision-window
+campaign of 2026-10-31 → 2026-11-03 (``registered_trials_h3_decision_2026-11-03.json``: 46 completed and the grid point
+killed at the desktop app's restart, errata E5; Gate C FAIL for both variants, docs/decisions/gate_c_h3.md). A fresh
+registry therefore starts at **87** validation-reading trials (rule R1's ``N``: 39 at the freeze, the failed first trial
+and the 47 of the campaign) and 122 rows across all splits, and every later family is deflated against them
+(docs/BACKTEST_PROTOCOL.md §5, the family-independent count).
 
 Concurrency: each :class:`TrialRegistry` instance owns one connection; several processes or
 threads may register at once (WAL mode, ``busy_timeout``, ``BEGIN IMMEDIATE`` around the

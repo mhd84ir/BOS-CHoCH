@@ -150,3 +150,68 @@ as §9 orders. On the record: the failed row must exist in every fresh registry,
 field, the error text included) to `config/registered_trials_h3_decision_2026-10-30.json`, imported at bootstrap like
 every `config/registered_trials_*.json`, so that a fresh registry's `count_all()` is 40 (75 rows across all splits);
 `docs/BACKTEST_PROTOCOL.md` §5 and the tests that pin the bootstrap count move with it.
+
+## E5 — 2026-11-02 — The tenth grid trial, `h3r2-grid-h3b-l3n30q30`, was killed with the orchestrator's session when the desktop app was restarted, at 33.4 % of its window; it counts under rule R1 and produced no reading
+
+**Pre-registered text (§9; §2).** "Decision-window grid, 18 points, for the first qualifying variant (section 2) | ≤ 18
+| only after E1–E5, E8, E9 passed; `N` = 87 → T2 at 0.05"; "Hard ceiling for H3, all purposes included | 80 | … the 14
+of slack are for crashed runs and retries, which count". §2: the grid "is a fragility measurement and never a
+selection". §9's campaign order: "… E5 (regimes, years) → the burn-in grid (E6 kill only) → the decision-window grid of
+one variant → E6/T7 → inverted runs (T10) → E7 (T1, T2, T11) → the gate".
+
+**What happened (the orchestrator, 2026-11-02; registry row `h3r2-grid-h3b-l3n30q30`, created 2026-11-02T20:57:41Z,
+closed 2026-11-02T21:19:41Z).** The second decision-window campaign (errata E4 records the first attempt) had been
+running since 2026-10-31T13:49Z from a clean detached checkout of `main` at `5627a20` (the merge of E-50) against the
+program registry and the program data store, with the trial prefix `h3r2`: the 28 base trials of §9 completed by
+2026-11-01T19:17Z, H3a failed E4 and H3b passed E1–E5, E8 and E9, so the runner spent the 18-point grid of H3b (§2: the
+grid of the first qualifying variant) from 2026-11-01T21:02Z. Nine grid points had completed when the Claude desktop
+app was restarted at about **21:11Z on 2026-11-02**. The campaign process was a child of the Claude Code session that
+had launched it and was killed with that session's process tree (the launcher's Bash task returned exit 144; the
+harness did not fail, the orchestrator did not decide anything, and the user had restarted the app to free the 8 GB
+machine's memory). The tenth grid trial, `h3r2-grid-h3b-l3n30q30` (`rank_carry_buffered`, lookback 3 days, `top_n` 30,
+entry quantile 30 %, exit 50 %, 1× costs, `reads_validation = 1`), had reached the bar closing
+**2022-07-13T19:59:59.999Z** — day 528 of the window's 1,581 decision days (33.4 %), inside H1's train split, nineteen
+months before the validation split begins — with 12,484 audit lines written (last `ts_ms` 1657673999999). A signal does
+not reach the harness's failure path (`cts/backtest/harness.py` marks a row `failed` only from `except Exception`), so
+the row was left `running`; on the user's word ("ادامه بده") the orchestrator closed it with
+`TrialRegistry.complete("h3r2-grid-h3b-l3n30q30", "failed", error=…)` at 21:19:41Z — the `error` column carries the time,
+the cause, the last bar, the audit count, the statement that nothing was read, the count under R1, the retry's id and
+this entry — and relaunched the campaign at the same second with the same arguments and the same prefix from the same
+checkout, this time in its own process session (`nohup` + `setsid`, parent `launchd`) so that no restart of the app or
+of the session can reach it. The runner's `--dry-run` before the relaunch reported "28 base trials (0 new, 0 adopted)",
+the 37 completed trials reused, 36 grid and 2 inverted trials still conditional, `count_all` 78
+(`docs/decisions/gate_c_h3_evidence/campaign_logs/dry_run_resume_2026-11-02.txt`). For real, it re-derived E0–E5, E8 and
+E9 from the reused artifacts with identical values, registered the retry **`h3r2-grid-h3b-l3n30q30-r2`** at 21:57:48Z
+(the same `params_json` and `config_hash` as the crashed row; completed 23:03:43Z, net Sharpe 1.432), ran the eight
+remaining grid points, evaluated E6 (KILL: four cliffs) and E7 (KILL: T2), spent no inverted run and finished at
+2026-11-03T06:48:53Z with `count_all` 87 (`docs/decisions/gate_c_h3.md`).
+
+**What was and was not read.** The crashed trial read the same data as every decision-window trial (the whole run
+window is loaded before the first bar, validation months included, which is why it carries `reads_validation = 1`) and
+produced no `metrics.json`, no statistic and no gate input; nothing of it entered `E6.json`, whose 18 points are the
+17 other grid rows and the retry. The orchestrator looked at the run directory's file sizes, at the last `per_bar.csv`
+row's close time and at the last audit line's timestamp, and reports no number from them.
+
+**Cause (operational, not code, data or configuration).** The campaign had been started as a background command of
+the Claude Code session (under `caffeinate -i`), which makes it a descendant of the session's process; the app's
+restart ended that tree. No harness, runner or configuration file was involved, and no fix to the code follows from it;
+the operational rule that follows is that a long campaign is launched in its own process session, detached from the
+session that starts it, as the relaunch was. The same restart could not have changed a simulated quantity: the
+simulation is deterministic and wall-clock-free, and the retry reproduces the crashed trial's configuration exactly.
+
+**Reason the trial stays in the registry.** Rule R1 has no exclusions, and §9 names crashed runs and retries as what
+the ceiling's slack is for, "which count". The row is kept with status `failed`, never removed or renamed; the retry
+is a new trial under a new id (`trial_id` is unique).
+
+**Measured effect.** On the gates: `N` at H3b's E7 and at the gate is **87** — §9's own figure for "the first grid" (39
++ 30 + 18), reached because the two crashed trials (E4's and this one) stand where the two unspent inverted runs would
+have stood; T2's threshold stayed at 0.05 (≤ 100). H3a's E7 was evaluated at the relaunch's re-analysis with `N` = 78
+(the rows that existed then), as `docs/decisions/gate_c_h3.md` §5 explains; a larger `N` could only raise its p-value.
+H3 has spent 48 of its 80 validation-reading trials; the slack for crashed runs and retries is now 32, unused. On H3's
+content: none — no quantity of the crashed trial exists, and the retry's Sharpe is a grid point like the other 17. On
+the record: the failed row, the retry and the 45 other rows of the campaign are exported as stored (every registry
+column, nothing stripped) to `config/registered_trials_h3_decision_2026-11-03.json`, imported at bootstrap like every
+`config/registered_trials_*.json`, so that a fresh registry's `count_all()` is 87 (122 rows across all splits) and
+rule R1's count does not depend on the checkout; `docs/BACKTEST_PROTOCOL.md` §5 and the tests that pin the bootstrap
+count move with it. The evidence of this entry is `docs/decisions/gate_c_h3_evidence/campaign_logs/` (both stdout logs,
+both dry runs, the watcher event timeline) and the row's `error` column.

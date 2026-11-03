@@ -1,0 +1,447 @@
+{
+  "actual_hours": 37944,
+  "baseline_sharpes": {
+    "btc_buy_hold": 0.28531887566677083,
+    "flat": 0.0,
+    "market_ew": 0.49960970734345417,
+    "market_vol_targeted": 0.1094690863008694,
+    "naive_carry": 0.4215357938913494
+  },
+  "closed_trades": 4479,
+  "diagnostic_sharpe_diff_cis": {
+    "market_ew": [
+      -0.3936588165787247,
+      2.3195038466792526
+    ]
+  },
+  "dsr_p_value": 0.5469851975509629,
+  "full_book_decision_days": 1445,
+  "funding_regime_sharpes": {
+    "HIGH_FUNDING": 2.067830779785976,
+    "LOW_FUNDING": 0.9276636651885845
+  },
+  "inverted_ci_lower": null,
+  "kills": {
+    "E1": {
+      "reasons": [],
+      "status": "pass",
+      "title": "Activity (T4 restated: full-book decision days and closed symbol-trades)",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ]
+    },
+    "E2": {
+      "reasons": [],
+      "status": "pass",
+      "title": "Cost domination (expectancy as a ratio of sums)",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ]
+    },
+    "E3": {
+      "reasons": [],
+      "status": "pass",
+      "title": "Funding drag (restated: carry collected, price consumption, the paying side)",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ]
+    },
+    "E4": {
+      "reasons": [
+        "Sharpe-difference CI vs donchian [-0.070, 2.172] includes 0"
+      ],
+      "status": "kill",
+      "title": "Baseline superiority",
+      "trial_ids": [
+        "h3r2-h3a-1x",
+        "h3r2-base-flat-1x",
+        "h3r2-base-market_ew-1x",
+        "h3r2-base-market_vol_targeted-1x",
+        "h3r2-base-naive_carry-1x",
+        "h3r2-base-btc_buy_hold-1x"
+      ]
+    },
+    "E5": {
+      "reasons": [],
+      "status": "pass",
+      "title": "Regime dependence (market regimes, funding regimes, calendar years)",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ]
+    },
+    "E6": {
+      "reasons": [],
+      "status": "skipped",
+      "title": "Parameter fragility (18-point grid)",
+      "trial_ids": []
+    },
+    "E7": {
+      "reasons": [
+        "T2: DSR p-value 0.5470 \u2265 0.05 with N = 78 validation-reading trials of every family (V from 37 trials, full_decision_window_validation_trials_all_families)",
+        "T10: inverted-signal run not available"
+      ],
+      "status": "kill",
+      "title": "Statistical significance",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ]
+    },
+    "E8": {
+      "reasons": [],
+      "status": "pass",
+      "title": "Concentration",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ]
+    },
+    "E9": {
+      "reasons": [],
+      "status": "pass",
+      "title": "Delisting dependence",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ]
+    }
+  },
+  "max_drawdown_p95_fraction": 0.14580279582322245,
+  "max_drawdown_p95_fraction_returns": 0.101357147788425,
+  "min_backtest_length_hours": 24621.93059764397,
+  "notes": {
+    "beta": {
+      "long_leg_versus_universe": {
+        "alpha_per_day": 5.835475155577353e-05,
+        "beta": 0.0018177339433401091,
+        "observations": 1580,
+        "r2": 0.0004413997786525403
+      },
+      "reference_symbol": "BTCUSDT",
+      "short_leg_versus_universe": {
+        "alpha_per_day": 6.727606529797468e-05,
+        "beta": 0.002502415520057869,
+        "observations": 1580,
+        "r2": 0.0007671070479249309
+      },
+      "versus_reference": {
+        "alpha_per_day": 0.0002066170826689259,
+        "beta": -0.004978118945471054,
+        "observations": 1580,
+        "r2": 0.003037745501543121
+      },
+      "versus_universe": {
+        "alpha_per_day": 0.00020310632205604025,
+        "beta": -0.004106992636562446,
+        "observations": 1580,
+        "r2": 0.00475791800138281
+      }
+    },
+    "calendar_years": {
+      "bars_by_year": {
+        "2021": 8016,
+        "2022": 8760,
+        "2023": 8760,
+        "2024": 8784,
+        "2025": 3624
+      },
+      "net_pnl_by_year": {
+        "2021": 2140.8078599169403,
+        "2022": 199.0850411995998,
+        "2023": 985.9378916190362,
+        "2024": 954.1430597132767,
+        "2025": -651.0580496464063
+      },
+      "positive_years": 4,
+      "sharpe_by_year": {
+        "2021": 4.577216457216969,
+        "2022": 0.3817456433619016,
+        "2023": 1.4056320858538345,
+        "2024": 1.3378173000856444,
+        "2025": -2.4287577488439123
+      },
+      "years": 5
+    },
+    "concentration": {
+      "effective_names": 77.10800596800692,
+      "net_without_top3_usd": 1851.7263435482473,
+      "one_sided": [
+        {
+          "held_bars": 22824,
+          "share_of_net": 0.15192380923146293,
+          "side": "long",
+          "symbol": "BNBUSDT"
+        }
+      ],
+      "top3_share_of_net": 0.489730144160897,
+      "top3_symbols": [
+        "TRBUSDT",
+        "SOLUSDT",
+        "BNBUSDT"
+      ]
+    },
+    "cost": {
+      "passed": true,
+      "passes_3x": true,
+      "passes_ratio": true,
+      "points": [
+        {
+          "closed_trades": 4479,
+          "fees_usd": 374.49385912,
+          "max_drawdown_fraction": 0.054298047753399144,
+          "multiplier": 0.5,
+          "net_return": 0.4239199762378748,
+          "sharpe": 1.659441425879611,
+          "slippage_usd": 183.75585729000002,
+          "trial_id": "h3r2-h3a-0.5x"
+        },
+        {
+          "closed_trades": 4479,
+          "fees_usd": 732.52020273,
+          "max_drawdown_fraction": 0.057478685124929305,
+          "multiplier": 1.0,
+          "net_return": 0.36289158028024465,
+          "sharpe": 1.4565368563516021,
+          "slippage_usd": 358.22325702000006,
+          "trial_id": "h3r2-h3a-1x"
+        },
+        {
+          "closed_trades": 4479,
+          "fees_usd": 1401.56057973,
+          "max_drawdown_fraction": 0.06255544470126391,
+          "multiplier": 2.0,
+          "net_return": 0.2536744596196682,
+          "sharpe": 1.0687390642890726,
+          "slippage_usd": 679.8640632500005,
+          "trial_id": "h3r2-h3a-2x"
+        },
+        {
+          "closed_trades": 4476,
+          "fees_usd": 2007.06233008,
+          "max_drawdown_fraction": 0.07682168639395004,
+          "multiplier": 3.0,
+          "net_return": 0.14788212165746828,
+          "sharpe": 0.6623145419804207,
+          "slippage_usd": 965.0239707200006,
+          "trial_id": "h3r2-h3a-3x"
+        }
+      ],
+      "ratio_2x_over_1x": 0.7337535329975086,
+      "ratio_threshold": 0.5,
+      "sharpe_1x": 1.4565368563516021,
+      "sharpe_2x": 1.0687390642890726,
+      "sharpe_3x": 0.6623145419804207,
+      "sharpe_3x_threshold": 0.0,
+      "sharpe_slope_per_multiplier": -0.3974908461024632
+    },
+    "decision_window_utc": {
+      "end": "2025-05-31T23:59:59.999Z",
+      "start": "2021-02-01T00:00:00.000Z"
+    },
+    "decomposition": {
+      "e3_consumption": 0.0,
+      "funding_share_of_net": 0.6109062460330348,
+      "long": {
+        "fees_usd": 301.8152984000004,
+        "funding_paid_usd": 363.7052233600011,
+        "funding_received_usd": 1720.9296424900042,
+        "funding_usd": 1357.224419130003,
+        "net_usd": 2020.055270484329,
+        "price_pnl_usd": 964.6461497543262
+      },
+      "net_funding_received_usd": 2216.9273302599995,
+      "net_usd": 3628.9158028024467,
+      "short": {
+        "fees_usd": 430.7049043300002,
+        "funding_paid_usd": 50.63900250000008,
+        "funding_received_usd": 910.3419136300081,
+        "funding_usd": 859.702911130008,
+        "net_usd": 1608.8605323181291,
+        "price_pnl_usd": 1179.8625255181212
+      },
+      "ties_to_the_cent": true
+    },
+    "delisting": {
+      "contribution_usd": -70.29187478256797,
+      "forced_closed_symbols": [
+        "BNXUSDT",
+        "LUNAUSDT",
+        "MATICUSDT"
+      ],
+      "net_without_usd": 3699.2076775850146,
+      "renames_in_run": [
+        [
+          "FRONTUSDT",
+          "(none)",
+          1724403599999
+        ],
+        [
+          "MATICUSDT",
+          "POLUSDT",
+          1726229700000
+        ],
+        [
+          "EOSUSDT",
+          "AUSDT",
+          1748419200000
+        ]
+      ],
+      "share_of_abs_net": -0.019369938186023703
+    },
+    "diagnostic_labels": [],
+    "document_is_draft": false,
+    "envelope": {
+      "beta_breaches": null,
+      "beta_scale_downs": null,
+      "btc_equivalent_fraction_max": 0.18784917039470003,
+      "capacity_limited": true,
+      "clipped_notional_usd": 166.42066486,
+      "clipped_share_of_traded": 9.087567233824333e-05,
+      "decisions_with_beta_record": 1581,
+      "decisions_with_net_drift_record": 1581,
+      "delisting_window_closes": 7.0,
+      "delisting_window_entries": 95.0,
+      "dust_skipped_notional_usd": 26537.07337372663,
+      "dust_skips": 5209,
+      "halts": 0.0,
+      "net_drift_breaches": null,
+      "net_drift_fraction_max": 0.09809674211332725,
+      "net_drift_trims": null,
+      "participation_cap_clips": 2,
+      "resumes": 0.0,
+      "skipped_below_min_notional": 5209.0,
+      "stopped": false
+    },
+    "exchange_step_sizes": true,
+    "expectancy_mean_of_ratios": 0.0051659053616509845,
+    "expectancy_ratio_of_sums": 0.004088288178414563,
+    "family_count": 39,
+    "first_kill": "E4",
+    "full_book": {
+      "decision_days": 1581,
+      "full_book_days": 1445,
+      "full_book_days_by_days_own_k": 1581,
+      "k": 6,
+      "leg_sizes": [
+        5,
+        6
+      ],
+      "rule": "exactly_k_per_leg"
+    },
+    "funding_regime_counts": {
+      "HIGH_FUNDING": 677,
+      "LOW_FUNDING": 904,
+      "UNKNOWN": 0
+    },
+    "halts": 0,
+    "hypothesis_id": "H3",
+    "n_trials_scope": "validation_reading_trials_all_families",
+    "reads_validation": true,
+    "resumes": 0,
+    "stopped": false,
+    "survived_early_kills": true,
+    "t9": {
+      "block_length": 16,
+      "drift_dependent": false,
+      "drift_threshold": 0.05,
+      "halts": 0,
+      "observed_fraction": 0.057478685124929305,
+      "reps": 2000,
+      "resumes": 0,
+      "returns_compounded_p50": 0.06065666772573307,
+      "returns_compounded_p95": 0.101357147788425,
+      "returns_compounded_p95_by_block": {
+        "168": 0.10277020008386113,
+        "24": 0.10072407230852728
+      },
+      "returns_compounded_p99": 0.12372498412505546,
+      "seed": 20261017,
+      "stops": 0,
+      "usd_additive": {
+        "block_length": 16,
+        "initial_equity_usd": 10000.0,
+        "observed_usd": 824.884897936905,
+        "p50_usd": 832.4508341294777,
+        "p95_fraction_of_capital": 0.14580279582322245,
+        "p95_usd": 1458.0279582322244,
+        "p99_usd": 1843.3246348205462,
+        "reps": 2000,
+        "seed": 20261017
+      },
+      "usd_additive_p95": 0.14580279582322245,
+      "usd_additive_p95_by_block": {
+        "168": 0.14351685597880437,
+        "24": 0.1418220780545593
+      },
+      "worst_reading_p95": 0.14580279582322245
+    },
+    "variance_scope": "full_decision_window_validation_trials_all_families",
+    "variance_trial_ids": [
+      "h3r2-h3a-1x",
+      "h3r2-h3b-1x",
+      "h3r2-base-flat-1x",
+      "h3r2-base-market_ew-1x",
+      "h3r2-base-market_vol_targeted-1x",
+      "h3r2-base-naive_carry-1x",
+      "h3r2-base-btc_buy_hold-1x",
+      "h3r2-h3a-0.5x",
+      "h3r2-h3b-0.5x",
+      "h3r2-base-flat-0.5x",
+      "h3r2-base-market_ew-0.5x",
+      "h3r2-base-market_vol_targeted-0.5x",
+      "h3r2-base-naive_carry-0.5x",
+      "h3r2-base-btc_buy_hold-0.5x",
+      "h3r2-h3a-2x",
+      "h3r2-h3b-2x",
+      "h3r2-base-flat-2x",
+      "h3r2-base-market_ew-2x",
+      "h3r2-base-market_vol_targeted-2x",
+      "h3r2-base-naive_carry-2x",
+      "h3r2-base-btc_buy_hold-2x",
+      "h3r2-h3a-3x",
+      "h3r2-h3b-3x",
+      "h3r2-base-flat-3x",
+      "h3r2-base-market_ew-3x",
+      "h3r2-base-market_vol_targeted-3x",
+      "h3r2-base-naive_carry-3x",
+      "h3r2-base-btc_buy_hold-3x",
+      "h3r2-grid-h3b-l1n20q20",
+      "h3r2-grid-h3b-l1n20q30",
+      "h3r2-grid-h3b-l1n30q20",
+      "h3r2-grid-h3b-l1n30q30",
+      "h3r2-grid-h3b-l1n40q20",
+      "h3r2-grid-h3b-l1n40q30",
+      "h3r2-grid-h3b-l3n20q20",
+      "h3r2-grid-h3b-l3n20q30",
+      "h3r2-grid-h3b-l3n30q20"
+    ],
+    "variant_label": "H3a",
+    "window_utc": {
+      "end": "2025-05-31T23:59:59.999Z",
+      "start": "2021-02-01T00:00:00.000Z"
+    }
+  },
+  "pbo": null,
+  "plateau_max_cliff_drop": null,
+  "plateau_score": null,
+  "regime_sharpes": {
+    "BEAR_HIGH_VOL": 2.126283627695566,
+    "BEAR_LOW_VOL": -0.004356444668926653,
+    "BULL_HIGH_VOL": 3.303792319933128,
+    "BULL_LOW_VOL": 4.535917759208802,
+    "SIDEWAYS": 1.1378778967042924
+  },
+  "sharpe": 1.4565368563516021,
+  "sharpe_by_multiplier": {
+    "0.5": 1.659441425879611,
+    "1.0": 1.4565368563516021,
+    "2.0": 1.0687390642890726,
+    "3.0": 0.6623145419804207
+  },
+  "sharpe_ci_lower": 0.4996568677385277,
+  "sharpe_ci_upper": 2.474899160471082,
+  "sharpe_diff_vs_donchian_ci": [
+    -0.07003057149509749,
+    2.1716573799303283
+  ],
+  "trial_count": 78,
+  "trial_id": "h3r2-h3a-1x",
+  "variant": "rank_carry"
+}

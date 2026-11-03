@@ -1,0 +1,111 @@
+{
+  "experiment": "E6",
+  "kill_criterion": "plateau score < 0.6 or any cliff > 30 %",
+  "killed_variants": [
+    "rank_carry_buffered"
+  ],
+  "results": [
+    {
+      "id": "E6",
+      "kill_criterion": "plateau score < 0.6 or any cliff > 30 %",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": false,
+      "status": "skipped",
+      "title": "Parameter fragility (18-point grid)",
+      "trial_ids": [],
+      "values": {
+        "reason": "E1\u2013E5, E8, E9 did not all pass"
+      },
+      "variant": "rank_carry"
+    },
+    {
+      "id": "E6",
+      "kill_criterion": "plateau score < 0.6 or any cliff > 30 % (acceptance T7: > 0.8)",
+      "kill_reasons": [
+        "4 cliff(s) larger than 30% of the maximum"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Parameter fragility (27-point grid)",
+      "trial_ids": [
+        "h3r2-grid-h3b-l1n20q20",
+        "h3r2-grid-h3b-l1n20q30",
+        "h3r2-grid-h3b-l1n30q20",
+        "h3r2-grid-h3b-l1n30q30",
+        "h3r2-grid-h3b-l1n40q20",
+        "h3r2-grid-h3b-l1n40q30",
+        "h3r2-grid-h3b-l3n20q20",
+        "h3r2-grid-h3b-l3n20q30",
+        "h3r2-grid-h3b-l3n30q20",
+        "h3r2-grid-h3b-l3n30q30-r2",
+        "h3r2-grid-h3b-l3n40q20",
+        "h3r2-grid-h3b-l3n40q30",
+        "h3r2-grid-h3b-l7n20q20",
+        "h3r2-grid-h3b-l7n20q30",
+        "h3r2-grid-h3b-l7n30q20",
+        "h3r2-grid-h3b-l7n30q30",
+        "h3r2-grid-h3b-l7n40q20",
+        "h3r2-grid-h3b-l7n40q30"
+      ],
+      "values": {
+        "best_point": [
+          7,
+          30,
+          20
+        ],
+        "cliffs": [
+          [
+            "1/30/20",
+            "3/30/20",
+            0.3373297926059778
+          ],
+          [
+            "1/30/30",
+            "1/40/30",
+            0.35075954716005175
+          ],
+          [
+            "3/30/20",
+            "3/40/20",
+            0.3645102261770887
+          ],
+          [
+            "7/30/20",
+            "7/40/20",
+            0.3140171086614382
+          ]
+        ],
+        "grid_points": 18,
+        "grid_sharpes": {
+          "1/20/20": 1.0871770877301339,
+          "1/20/30": 1.005182287215459,
+          "1/30/20": 1.2023171476682653,
+          "1/30/30": 1.2905698779941175,
+          "1/40/20": 0.8479196403377982,
+          "1/40/30": 0.6232273277212511,
+          "3/20/20": 1.420891489147284,
+          "3/20/30": 1.4669956233995296,
+          "3/30/20": 1.8441087279783244,
+          "3/30/30": 1.4316440367373093,
+          "3/40/20": 1.150604628354883,
+          "3/40/30": 0.9794256342915826,
+          "7/20/20": 1.3923267172712543,
+          "7/20/30": 1.6089113778379178,
+          "7/30/20": 1.9025641801514745,
+          "7/30/30": 1.746889816532549,
+          "7/40/20": 1.3051264772574889,
+          "7/40/30": 1.3390297293486642
+        },
+        "max_adjacent_drop": 0.3645102261770887,
+        "plateau_score": 0.6904398943293693,
+        "t7_passed": false
+      },
+      "variant": "rank_carry_buffered"
+    }
+  ],
+  "title": "Parameter fragility (18-point grid)"
+}

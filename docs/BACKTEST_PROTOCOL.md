@@ -136,9 +136,13 @@ holds the 34 train-only `H3-dev` rows of the H3 development history (the E-47 ca
 E-46 regenerated calibration and burn-in campaign; sheet item D3), none of which counts;
 `config/registered_trials_h3_decision_2026-10-30.json` holds the failed first decision-window trial of H3,
 `h3-h3a-1x`, killed by the orchestrator at 36.6 % of the window for memory on 2026-10-30, exported as stored and
-counted under rule R1 (`docs/HYPOTHESIS_H3_ERRATA.md` E4). A fresh registry therefore starts at **40**
-validation-reading trials (rule R1's `N`: 39 at the H3 freeze plus that failed trial; 75 rows across all splits)
-and the import is idempotent (task E-36). Automated tests
+counted under rule R1 (`docs/HYPOTHESIS_H3_ERRATA.md` E4); `config/registered_trials_h3_decision_2026-11-03.json` holds
+the 47 validation-reading trials of H3's decision-window campaign of 2026-10-31 → 2026-11-03 (prefix `h3r2`: the 28
+base trials, the 18-point grid of H3b, the grid point killed at the desktop app's restart and its retry — 46 `completed`,
+1 `failed`, every one counted; `docs/HYPOTHESIS_H3_ERRATA.md` E5), exported as stored with nothing stripped, the
+campaign whose gate is `docs/decisions/gate_c_h3.md` (FAIL for both variants). A fresh registry therefore starts at
+**87** validation-reading trials (rule R1's `N`: 39 at the H3 freeze, the failed first trial and the 47 of the campaign;
+122 rows across all splits) and the import is idempotent (task E-36). Automated tests
 exercise the harness on fixture data (including one committed month of validation data) against
 throwaway registries under `tmp`; they evaluate no configuration and record no number that could
 inform a selection, so they are not trials. The CLI default registry is `state/trials.db`;
@@ -255,6 +259,13 @@ deferred to Gate D and the single test-split opening), prints PASS/FAIL with eve
 unevaluated criterion and writes `artifacts/gate_report.json`. A criterion without an input is
 `not_evaluated` and blocks a PASS. Gate C = E0–E7 all passed and PASS for the primary
 configuration of at least one variant; the written decision is `docs/decisions/gate_c.md`.
+
+For family H3 the campaign is `scripts/experiments/run_h3_campaign.py` (E-46, E-50; `cts/research/campaign_h3.py`) in
+the order of `docs/HYPOTHESIS_H3.md` §9, with its restatements and its kill experiments E0–E9, and the same gate run with
+`--hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3`. The decision-window campaign ran 2026-10-31 → 2026-11-03 from
+a clean checkout of `5627a20` (47 trials, prefix `h3r2`); the written decision is `docs/decisions/gate_c_h3.md` — **FAIL
+for both variants** (H3a at E4 and E7, H3b at E6 and E7; `N` = 87) — with the evidence in
+`docs/decisions/gate_c_h3_evidence/` and the campaign's incidents in `docs/HYPOTHESIS_H3_ERRATA.md` E4 and E5.
 
 ## 8. Reproducibility (plan G.7)
 

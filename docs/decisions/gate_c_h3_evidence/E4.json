@@ -1,0 +1,94 @@
+{
+  "experiment": "E4",
+  "kill_criterion": "not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0",
+  "killed_variants": [
+    "rank_carry"
+  ],
+  "results": [
+    {
+      "id": "E4",
+      "kill_criterion": "not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0",
+      "kill_reasons": [
+        "Sharpe-difference CI vs donchian [-0.070, 2.172] includes 0"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Baseline superiority",
+      "trial_ids": [
+        "h3r2-h3a-1x",
+        "h3r2-base-flat-1x",
+        "h3r2-base-market_ew-1x",
+        "h3r2-base-market_vol_targeted-1x",
+        "h3r2-base-naive_carry-1x",
+        "h3r2-base-btc_buy_hold-1x"
+      ],
+      "values": {
+        "baseline_sharpes": {
+          "btc_buy_hold": 0.28531887566677083,
+          "flat": 0.0,
+          "market_ew": 0.49960970734345417,
+          "market_vol_targeted": 0.1094690863008694,
+          "naive_carry": 0.4215357938913494
+        },
+        "baseline_trial_ids": {
+          "btc_buy_hold": "h3r2-base-btc_buy_hold-1x",
+          "flat": "h3r2-base-flat-1x",
+          "market_ew": "h3r2-base-market_ew-1x",
+          "market_vol_targeted": "h3r2-base-market_vol_targeted-1x",
+          "naive_carry": "h3r2-base-naive_carry-1x"
+        },
+        "sharpe": 1.4565368563516021,
+        "sharpe_difference_ci_vs_donchian": [
+          -0.07003057149509749,
+          2.1716573799303283
+        ],
+        "sharpe_difference_point": 1.0350010624602528
+      },
+      "variant": "rank_carry"
+    },
+    {
+      "id": "E4",
+      "kill_criterion": "not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Baseline superiority",
+      "trial_ids": [
+        "h3r2-h3b-1x",
+        "h3r2-base-flat-1x",
+        "h3r2-base-market_ew-1x",
+        "h3r2-base-market_vol_targeted-1x",
+        "h3r2-base-naive_carry-1x",
+        "h3r2-base-btc_buy_hold-1x"
+      ],
+      "values": {
+        "baseline_sharpes": {
+          "btc_buy_hold": 0.28531887566677083,
+          "flat": 0.0,
+          "market_ew": 0.49960970734345417,
+          "market_vol_targeted": 0.1094690863008694,
+          "naive_carry": 0.4215357938913494
+        },
+        "baseline_trial_ids": {
+          "btc_buy_hold": "h3r2-base-btc_buy_hold-1x",
+          "flat": "h3r2-base-flat-1x",
+          "market_ew": "h3r2-base-market_ew-1x",
+          "market_vol_targeted": "h3r2-base-market_vol_targeted-1x",
+          "naive_carry": "h3r2-base-naive_carry-1x"
+        },
+        "sharpe": 1.8441087279783244,
+        "sharpe_difference_ci_vs_donchian": [
+          0.3129138373421934,
+          2.593009031186954
+        ],
+        "sharpe_difference_point": 1.422572934086975
+      },
+      "variant": "rank_carry_buffered"
+    }
+  ],
+  "title": "Baseline superiority"
+}

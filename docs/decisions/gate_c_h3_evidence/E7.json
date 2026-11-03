@@ -1,0 +1,220 @@
+{
+  "experiment": "E7",
+  "kill_criterion": "T1 CI lower bound \u2264 0, or T2 DSR p \u2265 threshold, or T10 inverted profitable, or T11 too short",
+  "killed_variants": [
+    "rank_carry",
+    "rank_carry_buffered"
+  ],
+  "results": [
+    {
+      "id": "E7",
+      "kill_criterion": "T1 CI lower bound \u2264 0, or T2 DSR p \u2265 threshold, or T10 inverted profitable, or T11 too short",
+      "kill_reasons": [
+        "T2: DSR p-value 0.5470 \u2265 0.05 with N = 78 validation-reading trials of every family (V from 37 trials, full_decision_window_validation_trials_all_families)",
+        "T10: inverted-signal run not available"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Statistical significance",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ],
+      "values": {
+        "actual_hours": 37944,
+        "deflation": {
+          "decision_window_utc": {
+            "end": "2025-05-31T23:59:59.999Z",
+            "start": "2021-02-01T00:00:00.000Z"
+          },
+          "family_count": 39,
+          "n_trials": 78,
+          "n_trials_scope": "validation_reading_trials_all_families",
+          "variance_scope": "full_decision_window_validation_trials_all_families",
+          "variance_sharpes": 37,
+          "variance_trial_ids": [
+            "h3r2-h3a-1x",
+            "h3r2-h3b-1x",
+            "h3r2-base-flat-1x",
+            "h3r2-base-market_ew-1x",
+            "h3r2-base-market_vol_targeted-1x",
+            "h3r2-base-naive_carry-1x",
+            "h3r2-base-btc_buy_hold-1x",
+            "h3r2-h3a-0.5x",
+            "h3r2-h3b-0.5x",
+            "h3r2-base-flat-0.5x",
+            "h3r2-base-market_ew-0.5x",
+            "h3r2-base-market_vol_targeted-0.5x",
+            "h3r2-base-naive_carry-0.5x",
+            "h3r2-base-btc_buy_hold-0.5x",
+            "h3r2-h3a-2x",
+            "h3r2-h3b-2x",
+            "h3r2-base-flat-2x",
+            "h3r2-base-market_ew-2x",
+            "h3r2-base-market_vol_targeted-2x",
+            "h3r2-base-naive_carry-2x",
+            "h3r2-base-btc_buy_hold-2x",
+            "h3r2-h3a-3x",
+            "h3r2-h3b-3x",
+            "h3r2-base-flat-3x",
+            "h3r2-base-market_ew-3x",
+            "h3r2-base-market_vol_targeted-3x",
+            "h3r2-base-naive_carry-3x",
+            "h3r2-base-btc_buy_hold-3x",
+            "h3r2-grid-h3b-l1n20q20",
+            "h3r2-grid-h3b-l1n20q30",
+            "h3r2-grid-h3b-l1n30q20",
+            "h3r2-grid-h3b-l1n30q30",
+            "h3r2-grid-h3b-l1n40q20",
+            "h3r2-grid-h3b-l1n40q30",
+            "h3r2-grid-h3b-l3n20q20",
+            "h3r2-grid-h3b-l3n20q30",
+            "h3r2-grid-h3b-l3n30q20"
+          ]
+        },
+        "dsr": {
+          "dsr": 0.45301480244903714,
+          "expected_max_sharpe_annual": 1.5134323730118913,
+          "expected_max_sharpe_period": 0.016170035240825664,
+          "kurtosis": 22.53857245001091,
+          "n_trials": 78,
+          "observations": 37944,
+          "p_value": 0.5469851975509629,
+          "passed": false,
+          "psr_vs_zero": 0.9987446695087531,
+          "sharpe_annual": 1.4565368563516021,
+          "sharpe_period": 0.015562143850468422,
+          "skew": -0.3119087497405311,
+          "threshold": 0.05,
+          "var_trial_sharpes_period": 4.384912980164957e-05
+        },
+        "inverted": null,
+        "min_backtest_length_hours": 24621.93059764397,
+        "registered_sharpes": 37,
+        "registry_count": 78,
+        "sharpe_ci": [
+          0.4996568677385277,
+          2.474899160471082
+        ],
+        "sharpe_ci_block": {
+          "automatic": 2.492714282386585,
+          "minimum": 16,
+          "selected": 16
+        },
+        "sharpe_ci_reported_from": "automatic"
+      },
+      "variant": "rank_carry"
+    },
+    {
+      "id": "E7",
+      "kill_criterion": "T1 CI lower bound \u2264 0, or T2 DSR p \u2265 threshold, or T10 inverted profitable, or T11 too short",
+      "kill_reasons": [
+        "T2: DSR p-value 0.2853 \u2265 0.05 with N = 87 validation-reading trials of every family (V from 46 trials, full_decision_window_validation_trials_all_families)",
+        "T10: inverted-signal run not available"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Statistical significance",
+      "trial_ids": [
+        "h3r2-h3b-1x"
+      ],
+      "values": {
+        "actual_hours": 37944,
+        "deflation": {
+          "decision_window_utc": {
+            "end": "2025-05-31T23:59:59.999Z",
+            "start": "2021-02-01T00:00:00.000Z"
+          },
+          "family_count": 48,
+          "n_trials": 87,
+          "n_trials_scope": "validation_reading_trials_all_families",
+          "variance_scope": "full_decision_window_validation_trials_all_families",
+          "variance_sharpes": 46,
+          "variance_trial_ids": [
+            "h3r2-h3a-1x",
+            "h3r2-h3b-1x",
+            "h3r2-base-flat-1x",
+            "h3r2-base-market_ew-1x",
+            "h3r2-base-market_vol_targeted-1x",
+            "h3r2-base-naive_carry-1x",
+            "h3r2-base-btc_buy_hold-1x",
+            "h3r2-h3a-0.5x",
+            "h3r2-h3b-0.5x",
+            "h3r2-base-flat-0.5x",
+            "h3r2-base-market_ew-0.5x",
+            "h3r2-base-market_vol_targeted-0.5x",
+            "h3r2-base-naive_carry-0.5x",
+            "h3r2-base-btc_buy_hold-0.5x",
+            "h3r2-h3a-2x",
+            "h3r2-h3b-2x",
+            "h3r2-base-flat-2x",
+            "h3r2-base-market_ew-2x",
+            "h3r2-base-market_vol_targeted-2x",
+            "h3r2-base-naive_carry-2x",
+            "h3r2-base-btc_buy_hold-2x",
+            "h3r2-h3a-3x",
+            "h3r2-h3b-3x",
+            "h3r2-base-flat-3x",
+            "h3r2-base-market_ew-3x",
+            "h3r2-base-market_vol_targeted-3x",
+            "h3r2-base-naive_carry-3x",
+            "h3r2-base-btc_buy_hold-3x",
+            "h3r2-grid-h3b-l1n20q20",
+            "h3r2-grid-h3b-l1n20q30",
+            "h3r2-grid-h3b-l1n30q20",
+            "h3r2-grid-h3b-l1n30q30",
+            "h3r2-grid-h3b-l1n40q20",
+            "h3r2-grid-h3b-l1n40q30",
+            "h3r2-grid-h3b-l3n20q20",
+            "h3r2-grid-h3b-l3n20q30",
+            "h3r2-grid-h3b-l3n30q20",
+            "h3r2-grid-h3b-l3n30q30-r2",
+            "h3r2-grid-h3b-l3n40q20",
+            "h3r2-grid-h3b-l3n40q30",
+            "h3r2-grid-h3b-l7n20q20",
+            "h3r2-grid-h3b-l7n20q30",
+            "h3r2-grid-h3b-l7n30q20",
+            "h3r2-grid-h3b-l7n30q30",
+            "h3r2-grid-h3b-l7n40q20",
+            "h3r2-grid-h3b-l7n40q30"
+          ]
+        },
+        "dsr": {
+          "dsr": 0.7146584974761068,
+          "expected_max_sharpe_annual": 1.5711163776039374,
+          "expected_max_sharpe_period": 0.016786351109125124,
+          "kurtosis": 15.798047678393669,
+          "n_trials": 87,
+          "observations": 37944,
+          "p_value": 0.28534150252389323,
+          "passed": false,
+          "psr_vs_zero": 0.9999360556479627,
+          "sharpe_annual": 1.8441087279783244,
+          "sharpe_period": 0.019703095857517644,
+          "skew": -0.12524006321513298,
+          "threshold": 0.05,
+          "var_trial_sharpes_period": 4.577044266204743e-05
+        },
+        "inverted": null,
+        "min_backtest_length_hours": 15858.370216760399,
+        "registered_sharpes": 46,
+        "registry_count": 87,
+        "sharpe_ci": [
+          0.8642595256197768,
+          2.8875422534059765
+        ],
+        "sharpe_ci_block": {
+          "automatic": 1.1640236606164671,
+          "minimum": 16,
+          "selected": 16
+        },
+        "sharpe_ci_reported_from": "automatic"
+      },
+      "variant": "rank_carry_buffered"
+    }
+  ],
+  "title": "Statistical significance"
+}

@@ -1,0 +1,164 @@
+{
+  "experiment": "E5",
+  "kill_criterion": "positive in only one market regime and below -0.5 in another; or positive in only one funding regime and below -0.5 in the other; or net PnL positive in fewer than 2 years",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E5",
+      "kill_criterion": "positive in only one market regime and below -0.5 in another; or positive in only one funding regime and below -0.5 in the other; or net PnL positive in fewer than 2 years",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Regime dependence (market regimes, funding regimes, calendar years)",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ],
+      "values": {
+        "calendar_years": {
+          "bars_by_year": {
+            "2021": 8016,
+            "2022": 8760,
+            "2023": 8760,
+            "2024": 8784,
+            "2025": 3624
+          },
+          "net_pnl_by_year": {
+            "2021": 2140.8078599169403,
+            "2022": 199.0850411995998,
+            "2023": 985.9378916190362,
+            "2024": 954.1430597132767,
+            "2025": -651.0580496464063
+          },
+          "positive_years": 4,
+          "sharpe_by_year": {
+            "2021": 4.577216457216969,
+            "2022": 0.3817456433619016,
+            "2023": 1.4056320858538345,
+            "2024": 1.3378173000856444,
+            "2025": -2.4287577488439123
+          },
+          "years": 5
+        },
+        "funding_regime_counts": {
+          "HIGH_FUNDING": 677,
+          "LOW_FUNDING": 904,
+          "UNKNOWN": 0
+        },
+        "funding_share_by_regime": {
+          "HIGH_FUNDING": 0.42823634830276197,
+          "LOW_FUNDING": 0.5717636516972381
+        },
+        "funding_sharpe_by_regime": {
+          "HIGH_FUNDING": 2.067830779785976,
+          "LOW_FUNDING": 0.9276636651885845
+        },
+        "market": {
+          "evaluable": true,
+          "labelled_regimes": 5,
+          "minimum_sharpe": -0.004356444668926653,
+          "nonnegative_count": 4,
+          "passed": true,
+          "share_by_regime": {
+            "BEAR_HIGH_VOL": 0.04106051022559561,
+            "BEAR_LOW_VOL": 0.030966687750368965,
+            "BULL_HIGH_VOL": 0.05676786843769766,
+            "BULL_LOW_VOL": 0.04235188699135568,
+            "SIDEWAYS": 0.828853046594982
+          },
+          "sharpe_by_regime": {
+            "BEAR_HIGH_VOL": 2.126283627695566,
+            "BEAR_LOW_VOL": -0.004356444668926653,
+            "BULL_HIGH_VOL": 3.303792319933128,
+            "BULL_LOW_VOL": 4.535917759208802,
+            "SIDEWAYS": 1.1378778967042924
+          },
+          "unknown_share": 0.0
+        },
+        "not_evaluable": [],
+        "t8_market_passed": true
+      },
+      "variant": "rank_carry"
+    },
+    {
+      "id": "E5",
+      "kill_criterion": "positive in only one market regime and below -0.5 in another; or positive in only one funding regime and below -0.5 in the other; or net PnL positive in fewer than 2 years",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Regime dependence (market regimes, funding regimes, calendar years)",
+      "trial_ids": [
+        "h3r2-h3b-1x"
+      ],
+      "values": {
+        "calendar_years": {
+          "bars_by_year": {
+            "2021": 8016,
+            "2022": 8760,
+            "2023": 8760,
+            "2024": 8784,
+            "2025": 3624
+          },
+          "net_pnl_by_year": {
+            "2021": 1980.4122524804952,
+            "2022": -30.108986515193465,
+            "2023": 1573.5985459393924,
+            "2024": 1599.4244936915002,
+            "2025": -326.8938548224287
+          },
+          "positive_years": 3,
+          "sharpe_by_year": {
+            "2021": 4.052519118097869,
+            "2022": -0.03237889178035309,
+            "2023": 2.3056545285227363,
+            "2024": 2.223980090518435,
+            "2025": -1.1078966016192935
+          },
+          "years": 5
+        },
+        "funding_regime_counts": {
+          "HIGH_FUNDING": 677,
+          "LOW_FUNDING": 904,
+          "UNKNOWN": 0
+        },
+        "funding_share_by_regime": {
+          "HIGH_FUNDING": 0.42823634830276197,
+          "LOW_FUNDING": 0.5717636516972381
+        },
+        "funding_sharpe_by_regime": {
+          "HIGH_FUNDING": 2.5371992534147716,
+          "LOW_FUNDING": 1.2513441299505406
+        },
+        "market": {
+          "evaluable": true,
+          "labelled_regimes": 5,
+          "minimum_sharpe": -2.9188659653216282,
+          "nonnegative_count": 4,
+          "passed": false,
+          "share_by_regime": {
+            "BEAR_HIGH_VOL": 0.04106051022559561,
+            "BEAR_LOW_VOL": 0.030966687750368965,
+            "BULL_HIGH_VOL": 0.05676786843769766,
+            "BULL_LOW_VOL": 0.04235188699135568,
+            "SIDEWAYS": 0.828853046594982
+          },
+          "sharpe_by_regime": {
+            "BEAR_HIGH_VOL": 2.6851756605848234,
+            "BEAR_LOW_VOL": -2.9188659653216282,
+            "BULL_HIGH_VOL": 4.353311431426674,
+            "BULL_LOW_VOL": 6.5972901816300045,
+            "SIDEWAYS": 1.48515662199753
+          },
+          "unknown_share": 0.0
+        },
+        "not_evaluable": [],
+        "t8_market_passed": false
+      },
+      "variant": "rank_carry_buffered"
+    }
+  ],
+  "title": "Regime dependence (market regimes, funding regimes, calendar years)"
+}

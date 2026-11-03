@@ -1,0 +1,276 @@
+# Orchestrator watcher events of the H3 decision campaign (UTC). Extracted from the scratch logs of the watcher scripts in
+# ../orchestrator_scripts/ (h3r2_watchdog.sh 2026-10-31, then h3r2_diskwatch.sh / h3r2_resumewatch.sh): every line that is
+# not a 30-second tick — launches, new registry rows, disk-low pauses, space-freed resumes, check-ins, the process end.
+# The ticks (rss / rows / free / swap every 30 s) stay in the scratch logs; the pauses were SIGSTOP / SIGCONT of the
+# campaign process by the orchestrator, which change no simulated quantity (the harness has no wall-clock dependence).
+## h3r2_watchdog_h3a.log
+13:49:32Z +0s pid=13112 rss=447MB swap=3806.06/4096.00 MB disk=18Gi audit_lines=0 last=- h3r2-h3a-1x=running h3r2_rows=1
+13:50:33Z +61s pid=13112 rss=553MB swap=3873.69/5120.00 MB disk=17Gi audit_lines=0 last=- h3r2-h3a-1x=running h3r2_rows=1
+13:51:33Z +121s pid=13112 rss=297MB swap=3908.06/5120.00 MB disk=17Gi audit_lines=1292 last= h3r2-h3a-1x=running h3r2_rows=1
+13:52:33Z +181s pid=13112 rss=470MB swap=4033.81/5120.00 MB disk=17Gi audit_lines=3236 last= h3r2-h3a-1x=running h3r2_rows=1
+13:53:33Z +241s pid=13112 rss=635MB swap=3985.81/5120.00 MB disk=17Gi audit_lines=5156 last= h3r2-h3a-1x=running h3r2_rows=1
+13:54:33Z +301s pid=13112 rss=583MB swap=4166.88/5120.00 MB disk=17Gi audit_lines=6288 last= h3r2-h3a-1x=running h3r2_rows=1
+13:55:33Z +361s pid=13112 rss=188MB swap=5875.81/7168.00 MB disk=15Gi audit_lines=7495 last= h3r2-h3a-1x=running h3r2_rows=1
+13:56:33Z +421s pid=13112 rss=654MB swap=5988.88/7168.00 MB disk=15Gi audit_lines=8479 last= h3r2-h3a-1x=running h3r2_rows=1
+13:57:34Z +482s pid=13112 rss=630MB swap=5645.06/7168.00 MB disk=14Gi audit_lines=9171 last= h3r2-h3a-1x=running h3r2_rows=1
+13:58:34Z +542s pid=13112 rss=203MB swap=6161.19/7168.00 MB disk=14Gi audit_lines=9837 last= h3r2-h3a-1x=running h3r2_rows=1
+13:59:34Z +602s pid=13112 rss=205MB swap=6107.38/7168.00 MB disk=14Gi audit_lines=10551 last= h3r2-h3a-1x=running h3r2_rows=1
+14:00:34Z +662s pid=13112 rss=178MB swap=6057.62/7168.00 MB disk=15Gi audit_lines=12031 last= h3r2-h3a-1x=running h3r2_rows=1
+14:01:35Z +723s pid=13112 rss=343MB swap=6519.25/7168.00 MB disk=14Gi audit_lines=12642 last= h3r2-h3a-1x=running h3r2_rows=1
+14:02:35Z +783s pid=13112 rss=135MB swap=6895.69/8192.00 MB disk=13Gi audit_lines=12883 last= h3r2-h3a-1x=running h3r2_rows=1
+14:03:37Z +845s pid=13112 rss=659MB swap=5357.25/6144.00 MB disk=15Gi audit_lines=13727 last= h3r2-h3a-1x=running h3r2_rows=1
+14:04:37Z +905s pid=13112 rss=688MB swap=5409.38/6144.00 MB disk=15Gi audit_lines=14614 last= h3r2-h3a-1x=running h3r2_rows=1
+14:05:37Z +965s pid=13112 rss=691MB swap=5681.62/6144.00 MB disk=15Gi audit_lines=15356 last= h3r2-h3a-1x=running h3r2_rows=1
+14:06:37Z +1025s pid=13112 rss=694MB swap=5497.56/6144.00 MB disk=15Gi audit_lines=16082 last= h3r2-h3a-1x=running h3r2_rows=1
+14:07:38Z +1086s pid=13112 rss=701MB swap=5345.56/6144.00 MB disk=15Gi audit_lines=17024 last= h3r2-h3a-1x=running h3r2_rows=1
+14:08:38Z +1146s pid=13112 rss=707MB swap=5341.00/6144.00 MB disk=15Gi audit_lines=17826 last= h3r2-h3a-1x=running h3r2_rows=1
+14:09:38Z +1206s pid=13112 rss=713MB swap=5311.25/6144.00 MB disk=15Gi audit_lines=18829 last= h3r2-h3a-1x=running h3r2_rows=1
+14:10:39Z +1267s pid=13112 rss=698MB swap=5271.25/6144.00 MB disk=15Gi audit_lines=19815 last= h3r2-h3a-1x=running h3r2_rows=1
+14:11:39Z +1327s pid=13112 rss=711MB swap=5198.88/6144.00 MB disk=15Gi audit_lines=20618 last= h3r2-h3a-1x=running h3r2_rows=1
+14:12:40Z +1388s pid=13112 rss=677MB swap=5181.00/6144.00 MB disk=15Gi audit_lines=21560 last= h3r2-h3a-1x=running h3r2_rows=1
+14:13:40Z +1448s pid=13112 rss=679MB swap=5190.12/6144.00 MB disk=15Gi audit_lines=22331 last= h3r2-h3a-1x=running h3r2_rows=1
+14:14:40Z +1508s pid=13112 rss=719MB swap=5216.88/6144.00 MB disk=15Gi audit_lines=23085 last= h3r2-h3a-1x=running h3r2_rows=1
+14:15:41Z +1569s pid=13112 rss=732MB swap=5200.25/6144.00 MB disk=15Gi audit_lines=23655 last= h3r2-h3a-1x=running h3r2_rows=1
+14:16:41Z +1629s pid=13112 rss=651MB swap=5188.44/6144.00 MB disk=15Gi audit_lines=24553 last= h3r2-h3a-1x=running h3r2_rows=1
+14:17:42Z +1690s pid=13112 rss=628MB swap=5209.50/6144.00 MB disk=15Gi audit_lines=25116 last= h3r2-h3a-1x=running h3r2_rows=1
+14:18:42Z +1750s pid=13112 rss=736MB swap=5227.31/6144.00 MB disk=15Gi audit_lines=25579 last= h3r2-h3a-1x=running h3r2_rows=1
+14:19:43Z +1811s pid=13112 rss=705MB swap=5219.12/6144.00 MB disk=15Gi audit_lines=25988 last= h3r2-h3a-1x=running h3r2_rows=1
+14:20:44Z +1872s pid=13112 rss=713MB swap=5256.44/6144.00 MB disk=15Gi audit_lines=26702 last= h3r2-h3a-1x=running h3r2_rows=1
+14:21:44Z +1932s pid=13112 rss=743MB swap=5283.62/6144.00 MB disk=15Gi audit_lines=27226 last= h3r2-h3a-1x=running h3r2_rows=1
+14:22:45Z +1993s pid=13112 rss=732MB swap=5203.81/6144.00 MB disk=15Gi audit_lines=27673 last= h3r2-h3a-1x=running h3r2_rows=1
+14:23:45Z +2053s pid=13112 rss=744MB swap=5225.31/6144.00 MB disk=15Gi audit_lines=28208 last= h3r2-h3a-1x=running h3r2_rows=1
+14:24:46Z +2114s pid=13112 rss=739MB swap=5277.00/6144.00 MB disk=15Gi audit_lines=28778 last= h3r2-h3a-1x=running h3r2_rows=1
+14:25:46Z +2174s pid=13112 rss=741MB swap=5275.94/6144.00 MB disk=15Gi audit_lines=29444 last= h3r2-h3a-1x=running h3r2_rows=1
+14:26:47Z +2235s pid=13112 rss=753MB swap=5227.94/6144.00 MB disk=15Gi audit_lines=29945 last= h3r2-h3a-1x=running h3r2_rows=1
+14:27:47Z +2295s pid=13112 rss=757MB swap=5226.12/6144.00 MB disk=15Gi audit_lines=30628 last= h3r2-h3a-1x=running h3r2_rows=1
+14:28:48Z +2356s pid=13112 rss=756MB swap=5542.56/6144.00 MB disk=15Gi audit_lines=31222 last= h3r2-h3a-1x=running h3r2_rows=1
+14:29:49Z +2417s pid=13112 rss=777MB swap=5505.06/6144.00 MB disk=15Gi audit_lines=31688 last= h3r2-h3a-1x=running h3r2_rows=1
+14:30:49Z +2477s pid=13112 rss=764MB swap=5409.06/6144.00 MB disk=15Gi audit_lines=32039 last= h3r2-h3a-1x=running h3r2_rows=1
+14:31:50Z +2538s pid=13112 rss=779MB swap=5428.81/6144.00 MB disk=15Gi audit_lines=32650 last= h3r2-h3a-1x=running h3r2_rows=1
+14:32:51Z +2599s pid=13112 rss=620MB swap=5421.81/6144.00 MB disk=15Gi audit_lines=33061 last= h3r2-h3a-1x=running h3r2_rows=1
+14:33:52Z +2660s pid=13112 rss=669MB swap=5385.56/6144.00 MB disk=15Gi audit_lines=33500 last= h3r2-h3a-1x=running h3r2_rows=1
+14:34:52Z +2720s pid=13112 rss=711MB swap=5375.38/6144.00 MB disk=15Gi audit_lines=34009 last= h3r2-h3a-1x=running h3r2_rows=1
+14:35:53Z +2781s pid=13112 rss=759MB swap=5452.94/6144.00 MB disk=15Gi audit_lines=34611 last= h3r2-h3a-1x=running h3r2_rows=1
+14:36:54Z +2842s pid=13112 rss=782MB swap=5420.94/6144.00 MB disk=15Gi audit_lines=35135 last= h3r2-h3a-1x=running h3r2_rows=1
+14:37:54Z +2902s pid=13112 rss=668MB swap=5331.56/6144.00 MB disk=15Gi audit_lines=35643 last= h3r2-h3a-1x=running h3r2_rows=1
+14:38:55Z +2963s pid=13112 rss=529MB swap=5225.81/6144.00 MB disk=15Gi audit_lines=35741 last= h3r2-h3a-1x=completed h3r2_rows=2
+14:38:55Z TRIAL h3r2-h3a-1x finished: completed
+## h3r2_watchdog.log
+14:39:35Z +0s pid=13112 rss=121MB swap=5294.62/6144.00 MB disk=15Gi audit_lines=0 last=- h3r2-h3b-1x=running h3r2_rows=2
+14:40:35Z +60s pid=13112 rss=446MB swap=5354.12/6144.00 MB disk=15Gi audit_lines=2398 last= h3r2-h3b-1x=running h3r2_rows=2
+14:41:35Z +120s pid=13112 rss=436MB swap=5330.12/6144.00 MB disk=15Gi audit_lines=4382 last= h3r2-h3b-1x=running h3r2_rows=2
+14:42:35Z +180s pid=13112 rss=643MB swap=5322.12/6144.00 MB disk=15Gi audit_lines=6430 last= h3r2-h3b-1x=running h3r2_rows=2
+14:43:35Z +240s pid=13112 rss=618MB swap=5349.12/6144.00 MB disk=15Gi audit_lines=7549 last= h3r2-h3b-1x=running h3r2_rows=2
+14:44:35Z +300s pid=13112 rss=661MB swap=5341.12/6144.00 MB disk=15Gi audit_lines=9151 last= h3r2-h3b-1x=running h3r2_rows=2
+14:45:36Z +361s pid=13112 rss=540MB swap=5388.56/6144.00 MB disk=15Gi audit_lines=10277 last= h3r2-h3b-1x=running h3r2_rows=2
+14:46:36Z +421s pid=13112 rss=584MB swap=5360.69/6144.00 MB disk=15Gi audit_lines=11153 last= h3r2-h3b-1x=running h3r2_rows=2
+14:47:36Z +481s pid=13112 rss=669MB swap=5336.69/6144.00 MB disk=14Gi audit_lines=12191 last= h3r2-h3b-1x=running h3r2_rows=2
+14:48:36Z +541s pid=13112 rss=682MB swap=5407.31/6144.00 MB disk=14Gi audit_lines=13280 last= h3r2-h3b-1x=running h3r2_rows=2
+14:49:36Z +601s pid=13112 rss=676MB swap=5391.31/6144.00 MB disk=14Gi audit_lines=14408 last= h3r2-h3b-1x=running h3r2_rows=2
+14:50:37Z +662s pid=13112 rss=630MB swap=5367.31/6144.00 MB disk=14Gi audit_lines=15207 last= h3r2-h3b-1x=running h3r2_rows=2
+14:51:37Z +722s pid=13112 rss=692MB swap=5351.31/6144.00 MB disk=14Gi audit_lines=16304 last= h3r2-h3b-1x=running h3r2_rows=2
+14:52:37Z +782s pid=13112 rss=700MB swap=5343.31/6144.00 MB disk=14Gi audit_lines=17076 last= h3r2-h3b-1x=running h3r2_rows=2
+14:53:38Z +843s pid=13112 rss=702MB swap=5356.44/6144.00 MB disk=14Gi audit_lines=17865 last= h3r2-h3b-1x=running h3r2_rows=2
+14:54:38Z +903s pid=13112 rss=706MB swap=5348.44/6144.00 MB disk=14Gi audit_lines=18581 last= h3r2-h3b-1x=running h3r2_rows=2
+14:55:38Z +963s pid=13112 rss=711MB swap=5332.44/6144.00 MB disk=14Gi audit_lines=19364 last= h3r2-h3b-1x=running h3r2_rows=2
+14:56:38Z +1023s pid=13112 rss=697MB swap=5332.44/6144.00 MB disk=14Gi audit_lines=20175 last= h3r2-h3b-1x=running h3r2_rows=2
+14:57:39Z +1084s pid=13112 rss=629MB swap=5316.44/6144.00 MB disk=14Gi audit_lines=20977 last= h3r2-h3b-1x=running h3r2_rows=2
+14:58:39Z +1144s pid=13112 rss=725MB swap=5443.00/6144.00 MB disk=14Gi audit_lines=21810 last= h3r2-h3b-1x=running h3r2_rows=2
+14:59:40Z +1205s pid=13112 rss=723MB swap=5440.12/6144.00 MB disk=14Gi audit_lines=22667 last= h3r2-h3b-1x=running h3r2_rows=2
+15:00:40Z +1265s pid=13112 rss=723MB swap=5486.88/6144.00 MB disk=14Gi audit_lines=23388 last= h3r2-h3b-1x=running h3r2_rows=2
+15:01:40Z +1325s pid=13112 rss=730MB swap=5486.88/6144.00 MB disk=14Gi audit_lines=24167 last= h3r2-h3b-1x=running h3r2_rows=2
+15:02:41Z +1386s pid=13112 rss=733MB swap=5462.88/6144.00 MB disk=14Gi audit_lines=24930 last= h3r2-h3b-1x=running h3r2_rows=2
+15:03:41Z +1446s pid=13112 rss=734MB swap=5438.88/6144.00 MB disk=14Gi audit_lines=25603 last= h3r2-h3b-1x=running h3r2_rows=2
+15:04:42Z +1507s pid=13112 rss=731MB swap=5438.88/6144.00 MB disk=14Gi audit_lines=26261 last= h3r2-h3b-1x=running h3r2_rows=2
+15:05:42Z +1567s pid=13112 rss=754MB swap=5422.88/6144.00 MB disk=14Gi audit_lines=26881 last= h3r2-h3b-1x=running h3r2_rows=2
+15:06:43Z +1628s pid=13112 rss=748MB swap=5414.88/6144.00 MB disk=14Gi audit_lines=27332 last= h3r2-h3b-1x=running h3r2_rows=2
+15:07:43Z +1688s pid=13112 rss=756MB swap=5406.88/6144.00 MB disk=14Gi audit_lines=28113 last= h3r2-h3b-1x=running h3r2_rows=2
+15:08:44Z +1749s pid=13112 rss=759MB swap=5390.88/6144.00 MB disk=14Gi audit_lines=28710 last= h3r2-h3b-1x=running h3r2_rows=2
+15:09:44Z +1809s pid=13112 rss=755MB swap=5390.88/6144.00 MB disk=14Gi audit_lines=29030 last= h3r2-h3b-1x=running h3r2_rows=2
+15:10:45Z +1870s pid=13112 rss=756MB swap=5390.88/6144.00 MB disk=14Gi audit_lines=29448 last= h3r2-h3b-1x=running h3r2_rows=2
+15:11:46Z +1931s pid=13112 rss=771MB swap=5374.88/6144.00 MB disk=14Gi audit_lines=29871 last= h3r2-h3b-1x=running h3r2_rows=2
+15:12:46Z +1991s pid=13112 rss=769MB swap=5366.88/6144.00 MB disk=14Gi audit_lines=30516 last= h3r2-h3b-1x=running h3r2_rows=2
+15:13:47Z +2052s pid=13112 rss=761MB swap=5366.88/6144.00 MB disk=14Gi audit_lines=30986 last= h3r2-h3b-1x=running h3r2_rows=2
+15:14:47Z +2112s pid=13112 rss=591MB swap=5358.88/6144.00 MB disk=14Gi audit_lines=31448 last= h3r2-h3b-1x=running h3r2_rows=2
+15:15:48Z +2173s pid=13112 rss=776MB swap=5350.88/6144.00 MB disk=14Gi audit_lines=31849 last= h3r2-h3b-1x=running h3r2_rows=2
+15:16:48Z +2233s pid=13112 rss=774MB swap=5342.88/6144.00 MB disk=14Gi audit_lines=32301 last= h3r2-h3b-1x=running h3r2_rows=2
+15:17:49Z +2294s pid=13112 rss=779MB swap=5326.88/6144.00 MB disk=14Gi audit_lines=32794 last= h3r2-h3b-1x=running h3r2_rows=2
+15:18:50Z +2355s pid=13112 rss=714MB swap=5332.00/6144.00 MB disk=14Gi audit_lines=33421 last= h3r2-h3b-1x=running h3r2_rows=2
+15:19:50Z +2415s pid=13112 rss=778MB swap=5332.00/6144.00 MB disk=14Gi audit_lines=33908 last= h3r2-h3b-1x=running h3r2_rows=2
+15:20:51Z +2476s pid=13112 rss=733MB swap=5332.00/6144.00 MB disk=14Gi audit_lines=34405 last= h3r2-h3b-1x=running h3r2_rows=2
+15:21:52Z +2537s pid=13112 rss=741MB swap=5308.00/6144.00 MB disk=14Gi audit_lines=34921 last= h3r2-h3b-1x=running h3r2_rows=2
+15:22:52Z +2597s pid=13112 rss=589MB swap=5343.00/6144.00 MB disk=14Gi audit_lines=35501 last= h3r2-h3b-1x=running h3r2_rows=2
+15:23:53Z +2658s pid=13112 rss=711MB swap=5389.12/6144.00 MB disk=14Gi audit_lines=35970 last= h3r2-h3b-1x=running h3r2_rows=2
+15:24:54Z +2719s pid=13112 rss=794MB swap=5477.75/6144.00 MB disk=14Gi audit_lines=36413 last= h3r2-h3b-1x=running h3r2_rows=2
+15:25:54Z +2779s pid=13112 rss=795MB swap=5469.75/6144.00 MB disk=14Gi audit_lines=36703 last= h3r2-h3b-1x=running h3r2_rows=2
+15:26:55Z +2840s pid=13112 rss=744MB swap=5469.75/6144.00 MB disk=14Gi audit_lines=37258 last= h3r2-h3b-1x=running h3r2_rows=2
+15:27:56Z +2901s pid=13112 rss=800MB swap=5469.75/6144.00 MB disk=14Gi audit_lines=37666 last= h3r2-h3b-1x=running h3r2_rows=2
+15:28:56Z +2961s pid=13112 rss=593MB swap=5461.75/6144.00 MB disk=14Gi audit_lines=38054 last= h3r2-h3b-1x=running h3r2_rows=2
+15:29:57Z +3022s pid=13112 rss=815MB swap=5309.75/6144.00 MB disk=14Gi audit_lines=38450 last= h3r2-h3b-1x=running h3r2_rows=2
+15:30:58Z +3083s pid=13112 rss=804MB swap=5301.75/6144.00 MB disk=14Gi audit_lines=38903 last= h3r2-h3b-1x=running h3r2_rows=2
+15:31:59Z +3144s pid=13112 rss=814MB swap=5293.75/6144.00 MB disk=14Gi audit_lines=39416 last= h3r2-h3b-1x=running h3r2_rows=2
+15:32:59Z +3204s pid=13112 rss=815MB swap=5293.75/6144.00 MB disk=14Gi audit_lines=39910 last= h3r2-h3b-1x=running h3r2_rows=2
+15:34:00Z +3265s pid=13112 rss=762MB swap=5293.75/6144.00 MB disk=14Gi audit_lines=40394 last= h3r2-h3b-1x=running h3r2_rows=2
+15:35:01Z +3326s pid=13112 rss=819MB swap=5293.75/6144.00 MB disk=14Gi audit_lines=40812 last= h3r2-h3b-1x=running h3r2_rows=2
+15:36:02Z +3387s pid=13112 rss=522MB swap=5269.75/6144.00 MB disk=14Gi audit_lines=40990 last= h3r2-h3b-1x=completed h3r2_rows=2
+15:36:02Z TRIAL h3r2-h3b-1x finished: completed
+## h3r2_gatewatch.log
+## h3r2_diskwatch.log
+15:52:00Z +781s NEW ROW(S): 4 h3r2 rows, running=h3r2-base-market_ew-1x, disk 14GiB
+16:17:05Z +2286s NEW ROW(S): 5 h3r2 rows, running=h3r2-base-market_vol_targeted-1x, disk 13GiB
+16:42:07Z +3788s NEW ROW(S): 6 h3r2 rows, running=h3r2-base-naive_carry-1x, disk 11GiB
+17:45:14Z +7575s NEW ROW(S): 7 h3r2 rows, running=h3r2-base-btc_buy_hold-1x, disk 12GiB
+17:59:15Z +8416s NEW ROW(S): 8 h3r2 rows, running=h3r2-h3a-0.5x, disk 11GiB
+18:40:14Z watcher restarted (user frees space; pause threshold 4 GiB)
+18:46:14Z +360s NEW ROW(S): 9 h3r2 rows, running=h3r2-h3b-0.5x, disk 10GiB
+19:47:21Z +4027s NEW ROW(S): 10 h3r2 rows, running=h3r2-base-flat-0.5x, disk 8GiB
+20:00:22Z +4808s NEW ROW(S): 11 h3r2 rows, running=h3r2-base-market_ew-0.5x, disk 7GiB
+20:21:24Z +6070s NEW ROW(S): 12 h3r2 rows, running=h3r2-base-market_vol_targeted-0.5x, disk 6GiB
+20:44:26Z +7452s NEW ROW(S): 13 h3r2 rows, running=h3r2-base-naive_carry-0.5x, disk 5GiB
+21:42:43Z NEW ROW count=13 running=h3r2-base-naive_carry-0.5x
+21:50:45Z NEW ROW count=14 running=h3r2-base-btc_buy_hold-0.5x
+21:55:16Z DISK LOW free=4072MiB < 4096MiB running=h3r2-base-btc_buy_hold-0.5x rows=14
+09:41:11Z NEW ROW count=14 running=h3r2-base-btc_buy_hold-0.5x
+09:41:11Z gzip: free=9.43 GiB
+09:49:13Z NEW ROW count=15 running=h3r2-h3a-2x
+09:49:13Z gzip: 2026-11-01T09:49:21Z h3r2-base-btc_buy_hold-0.5x audit.jsonl bytes=470788977 sha256=a3572189cda945946a11acf2a1fe286e3fe31a04db458fb2cb9eeff2a26214a0 -> audit.jsonl.gz bytes=41564503 gzip-6 6s verified
+09:49:13Z gzip: free=9.16 GiB
+10:49:09Z NEW ROW count=16 running=h3r2-h3b-2x
+10:49:09Z gzip: 2026-11-01T10:49:22Z h3r2-h3a-2x audit.jsonl bytes=532785038 sha256=b4c2b2a887e7921e99d7a19381f842cad2bd052efda816de1d9b44e2825bee7a -> audit.jsonl.gz bytes=44002963 gzip-6 9s verified
+10:49:09Z gzip: free=6.99 GiB
+11:01:56Z DISK LOW free=3947MiB < 4096MiB running=h3r2-h3b-2x rows=16
+11:32:15Z NEW ROW count=16 running=h3r2-h3b-2x
+11:32:15Z gzip: free=16.92 GiB
+12:30:59Z NEW ROW count=17 running=h3r2-base-flat-2x
+12:30:59Z gzip: 2026-11-01T12:31:08Z h3r2-h3b-2x audit.jsonl bytes=559399085 sha256=1f59e90cf13a35c70ece4208c2ad216a096b4af3928492ab2bc073444713f223 -> audit.jsonl.gz bytes=45324969 gzip-6 7s verified
+12:30:59Z gzip: free=16.21 GiB
+12:45:11Z NEW ROW count=18 running=h3r2-base-market_ew-2x
+12:45:11Z gzip: 2026-11-01T12:45:18Z h3r2-base-flat-2x audit.jsonl bytes=440558242 sha256=91ab8877d4d1a25727806a3552ec08c4df976bfdd5d181f5e7ac4eba9a906896 -> audit.jsonl.gz bytes=36205956 gzip-6 5s verified
+12:45:11Z gzip: free=15.51 GiB
+13:01:20Z NEW ROW count=19 running=h3r2-base-market_vol_targeted-2x
+13:01:20Z gzip: 2026-11-01T13:01:30Z h3r2-base-market_ew-2x audit.jsonl bytes=675092435 sha256=2a0fc9c206f6910ddb664f16277ec31aba03fb8ec1dbaa4343cd33f0aae63b0e -> audit.jsonl.gz bytes=46139090 gzip-6 7s verified
+13:01:20Z gzip: free=14.86 GiB
+13:24:03Z NEW ROW count=20 running=h3r2-base-naive_carry-2x
+13:24:03Z gzip: 2026-11-01T13:24:11Z h3r2-base-market_vol_targeted-2x audit.jsonl bytes=532087325 sha256=5dd73df1985dd7dd04199977669deff4671271d52737a35b716aa4f41b4f2405 -> audit.jsonl.gz bytes=46182985 gzip-6 5s verified
+13:24:03Z gzip: free=14.10 GiB
+14:25:22Z NEW ROW count=21 running=h3r2-base-btc_buy_hold-2x
+14:25:22Z gzip: 2026-11-01T14:25:30Z h3r2-base-naive_carry-2x audit.jsonl bytes=594671613 sha256=61142122a94dba1a53ce32cde58dbefff18ed44207f806c4cb47e0b90795beb5 -> audit.jsonl.gz bytes=47447270 gzip-6 6s verified
+14:25:22Z gzip: free=13.36 GiB
+14:32:31Z CHECK-IN after 10816s: rows=21 running=h3r2-base-btc_buy_hold-2x free=13137MiB rss=209MB
+14:33:08Z NEW ROW count=21 running=h3r2-base-btc_buy_hold-2x
+14:33:08Z gzip: free=12.76 GiB
+14:38:09Z NEW ROW count=22 running=h3r2-h3a-3x
+14:38:09Z gzip: 2026-11-01T14:38:16Z h3r2-base-btc_buy_hold-2x audit.jsonl bytes=470851958 sha256=f4a0ab7de25189584913e59b351d7d4f8b2395225a4c4aa431a0c9f229e5de6a -> audit.jsonl.gz bytes=41577680 gzip-6 5s verified
+14:38:09Z gzip: free=12.72 GiB
+15:22:53Z NEW ROW count=23 running=h3r2-h3b-3x
+15:22:53Z gzip: 2026-11-01T15:23:01Z h3r2-h3a-3x audit.jsonl bytes=532283568 sha256=e96af1d3a8a8d689cf4c62b40c07259a9ea1886448552df5e6cb034f20417bf3 -> audit.jsonl.gz bytes=43975877 gzip-6 6s verified
+15:22:53Z gzip: free=12.50 GiB
+16:20:10Z NEW ROW count=24 running=h3r2-base-flat-3x
+16:20:10Z gzip: 2026-11-01T16:20:18Z h3r2-h3b-3x audit.jsonl bytes=558706164 sha256=65dfe7ae730940ebf50559182b74a8d52da3320989c93455a4e8f1e3811740f9 -> audit.jsonl.gz bytes=45284836 gzip-6 6s verified
+16:20:10Z gzip: free=10.55 GiB
+16:33:20Z NEW ROW count=25 running=h3r2-base-market_ew-3x
+16:33:20Z gzip: 2026-11-01T16:33:26Z h3r2-base-flat-3x audit.jsonl bytes=440558242 sha256=afa2e6d90074ff90a0418212e66f6e4707d88521653fe698e4666223c304e171 -> audit.jsonl.gz bytes=36205956 gzip-6 5s verified
+16:33:20Z gzip: free=11.28 GiB
+16:48:28Z NEW ROW count=26 running=h3r2-base-market_vol_targeted-3x
+16:48:28Z gzip: 2026-11-01T16:48:39Z h3r2-base-market_ew-3x audit.jsonl bytes=675080412 sha256=9e28d0e57f38a5eea22400f7cde831e1fa2aa7dc91abd5172029ee6352026e7d -> audit.jsonl.gz bytes=46166739 gzip-6 8s verified
+16:48:28Z gzip: free=10.64 GiB
+17:18:49Z NEW ROW count=27 running=h3r2-base-naive_carry-3x
+17:18:49Z gzip: 2026-11-01T17:18:58Z h3r2-base-market_vol_targeted-3x audit.jsonl bytes=532889419 sha256=60080fde359c4d486a39a1d5b21bf8c971fb2dc19327efeacf44eaec4db21751 -> audit.jsonl.gz bytes=46291933 gzip-6 7s verified
+17:18:49Z gzip: free=12.88 GiB
+17:33:31Z CHECK-IN after 10823s: rows=27 running=h3r2-base-naive_carry-3x free=10138MiB rss=202MB
+17:34:06Z NEW ROW count=27 running=h3r2-base-naive_carry-3x
+17:34:06Z gzip: free=9.58 GiB
+18:56:11Z NEW ROW count=28 running=h3r2-base-btc_buy_hold-3x
+18:56:11Z gzip: 2026-11-01T18:56:22Z h3r2-base-naive_carry-3x audit.jsonl bytes=595794194 sha256=31b4d822f79dfd80fbe4e8f164de125d40108023d4834f2c16b89f6081707e59 -> audit.jsonl.gz bytes=47910402 gzip-6 8s verified
+18:56:11Z gzip: free=10.36 GiB
+19:17:05Z DISK LOW free=3410MiB < 4096MiB running= rows=28
+20:35:50Z NEW ROW count=28 running=
+20:35:50Z gzip: 2026-11-01T20:35:58Z h3r2-base-btc_buy_hold-3x audit.jsonl bytes=470902514 sha256=fedf0a8e42d7ab3438888cddfd52266ad40c5110a2c8abd05d7099211281c64c -> audit.jsonl.gz bytes=41584092 gzip-6 6s verified
+20:35:50Z gzip: free=7.69 GiB
+21:02:34Z NEW ROW count=29 running=h3r2-grid-h3b-l1n20q20
+21:02:34Z gzip: free=8.95 GiB
+22:03:16Z NEW ROW count=30 running=h3r2-grid-h3b-l1n20q30
+22:03:16Z gzip: 2026-11-01T22:03:28Z h3r2-grid-h3b-l1n20q20 audit.jsonl bytes=535474521 sha256=69807d5347852af8abbe0b028b89310b468dec26400a41d4f913ae4b04782e68 -> audit.jsonl.gz bytes=44144707 gzip-6 8s verified
+22:03:16Z gzip: free=8.03 GiB
+23:17:56Z NEW ROW count=31 running=h3r2-grid-h3b-l1n30q20
+23:17:56Z gzip: 2026-11-01T23:18:07Z h3r2-grid-h3b-l1n20q30 audit.jsonl bytes=566019680 sha256=d52353242c3529068b20228b67c334c3e3ab8bc2d5c2b9d8e62ae39834cb9a93 -> audit.jsonl.gz bytes=45581083 gzip-6 8s verified
+23:17:56Z gzip: free=7.83 GiB
+23:36:15Z CHECK-IN after 10825s: rows=31 running=h3r2-grid-h3b-l1n30q20 free=7757MiB rss=196MB
+23:37:03Z NEW ROW count=31 running=h3r2-grid-h3b-l1n30q20
+23:37:03Z gzip: free=17.45 GiB
+00:53:30Z NEW ROW count=32 running=h3r2-grid-h3b-l1n30q30
+00:53:30Z gzip: 2026-11-02T00:53:39Z h3r2-grid-h3b-l1n30q20 audit.jsonl bytes=578528138 sha256=9232416662ecc3f3b6c5c5d11569694e4f14e08ccf371445aeef594487e62c6b -> audit.jsonl.gz bytes=46157481 gzip-6 6s verified
+00:53:30Z gzip: free=13.42 GiB
+02:23:27Z NEW ROW count=33 running=h3r2-grid-h3b-l1n40q20
+02:23:27Z gzip: 2026-11-02T02:23:36Z h3r2-grid-h3b-l1n30q30 audit.jsonl bytes=621914893 sha256=f68b507c6f132e0cd9bd30129d52050385d0589716469f270fbb50263ca8dee6 -> audit.jsonl.gz bytes=48140802 gzip-6 6s verified
+02:23:27Z gzip: free=12.49 GiB
+02:37:09Z CHECK-IN after 10806s: rows=33 running=h3r2-grid-h3b-l1n40q20 free=12417MiB rss=760MB
+02:37:43Z NEW ROW count=33 running=h3r2-grid-h3b-l1n40q20
+02:37:43Z gzip: free=12.12 GiB
+03:51:28Z NEW ROW count=34 running=h3r2-grid-h3b-l1n40q30
+03:51:28Z gzip: 2026-11-02T03:51:37Z h3r2-grid-h3b-l1n40q20 audit.jsonl bytes=615888305 sha256=ca4ff8953419df7db926d20cb39c93e6f94697b1b7a63d9817b60433504df4de -> audit.jsonl.gz bytes=47804094 gzip-6 6s verified
+03:51:28Z gzip: free=11.70 GiB
+05:37:27Z NEW ROW count=35 running=h3r2-grid-h3b-l3n20q20
+05:37:27Z gzip: 2026-11-02T05:37:36Z h3r2-grid-h3b-l1n40q30 audit.jsonl bytes=666722701 sha256=b605076731b900c796e23814428cc6d5613ee7d9516e8d2dd58ee46b26a18c0b -> audit.jsonl.gz bytes=50078698 gzip-6 6s verified
+05:37:27Z gzip: free=12.41 GiB
+05:38:06Z CHECK-IN after 10823s: rows=35 running=h3r2-grid-h3b-l3n20q20 free=12708MiB rss=613MB
+05:38:31Z NEW ROW count=35 running=h3r2-grid-h3b-l3n20q20
+05:38:31Z gzip: free=12.41 GiB
+06:22:41Z NEW ROW count=36 running=h3r2-grid-h3b-l3n20q30
+06:22:41Z gzip: 2026-11-02T06:22:48Z h3r2-grid-h3b-l3n20q20 audit.jsonl bytes=521318735 sha256=1a5e7f924fcd46ac6f4ba2f5395a4548529dcf158060070b2cdc2d32471abf8f -> audit.jsonl.gz bytes=43526960 gzip-6 5s verified
+06:22:41Z gzip: free=11.60 GiB
+07:22:04Z NEW ROW count=37 running=h3r2-grid-h3b-l3n30q20
+07:22:04Z gzip: 2026-11-02T07:22:12Z h3r2-grid-h3b-l3n20q30 audit.jsonl bytes=549324980 sha256=b34b671ce191c5e27264ba04f4839e5b07b5c6533b10d22c98cfc8887e92efdd -> audit.jsonl.gz bytes=44855196 gzip-6 6s verified
+07:22:04Z gzip: free=10.18 GiB
+08:57:59Z CHECK-IN after 11968s: rows=37 running=h3r2-grid-h3b-l3n30q20 free=10880MiB rss=217MB
+11:06:04Z NEW ROW count=37 running=h3r2-grid-h3b-l3n30q20
+11:06:04Z gzip: free=9.24 GiB
+14:22:47Z CHECK-IN after 11803s: rows=37 running=h3r2-grid-h3b-l3n30q20 free=9411MiB rss=343MB
+19:39:34Z NEW ROW count=37 running=h3r2-grid-h3b-l3n30q20
+19:39:34Z gzip: free=9.13 GiB
+20:57:45Z NEW ROW count=38 running=h3r2-grid-h3b-l3n30q30
+20:57:45Z gzip: 2026-11-02T20:57:58Z h3r2-grid-h3b-l3n30q20 audit.jsonl bytes=560501157 sha256=57fe053e5c140fde9eca6912ac7439652f261c849f3acb9f433da109f22ef874 -> audit.jsonl.gz bytes=45394668 gzip-6 9s verified
+20:57:45Z gzip: free=8.39 GiB
+21:20:31Z NEW ROW count=38 running=
+21:20:31Z gzip: free=21.83 GiB
+21:58:06Z NEW ROW count=39 running=h3r2-grid-h3b-l3n30q30-r2
+21:58:06Z gzip: free=21.36 GiB
+23:03:44Z NEW ROW count=40 running=h3r2-grid-h3b-l3n40q20
+23:03:44Z gzip: 2026-11-02T23:03:53Z h3r2-grid-h3b-l3n30q30-r2 audit.jsonl bytes=592599198 sha256=e7c3a4b1957e6dc013cd2668375c6685e2fb1a3ab326a305bf8153df1585c942 -> audit.jsonl.gz bytes=46887570 gzip-6 6s verified
+23:03:44Z gzip: free=20.19 GiB
+00:10:01Z NEW ROW count=41 running=h3r2-grid-h3b-l3n40q30
+00:10:01Z gzip: 2026-11-03T00:10:09Z h3r2-grid-h3b-l3n40q20 audit.jsonl bytes=589832720 sha256=f9bc2ad0363939bf0316773b3641313dae5bf2279d85f10fbe05270c652c2f1d -> audit.jsonl.gz bytes=46733521 gzip-6 6s verified
+00:10:01Z gzip: free=19.43 GiB
+00:20:40Z CHECK-IN after 10809s: rows=41 running=h3r2-grid-h3b-l3n40q30 free=19598MiB rss=1107MB
+00:21:34Z NEW ROW count=41 running=h3r2-grid-h3b-l3n40q30
+00:21:34Z gzip: free=19.13 GiB
+01:29:13Z NEW ROW count=42 running=h3r2-grid-h3b-l7n20q20
+01:29:13Z gzip: 2026-11-03T01:29:21Z h3r2-grid-h3b-l3n40q30 audit.jsonl bytes=630698780 sha256=30e712b58115ca32552d87d0964a31cc4cac4720086954ca2575144788f2fb59 -> audit.jsonl.gz bytes=48569617 gzip-6 6s verified
+01:29:13Z gzip: free=18.65 GiB
+02:06:25Z NEW ROW count=43 running=h3r2-grid-h3b-l7n20q30
+02:06:25Z gzip: 2026-11-03T02:06:33Z h3r2-grid-h3b-l7n20q20 audit.jsonl bytes=513912291 sha256=59c249073dd74014ea2f9e0f64600b915668fcf7cea81d2e50f55fa882582df3 -> audit.jsonl.gz bytes=43222062 gzip-6 6s verified
+02:06:25Z gzip: free=17.94 GiB
+02:52:38Z NEW ROW count=44 running=h3r2-grid-h3b-l7n30q20
+02:52:38Z gzip: 2026-11-03T02:52:46Z h3r2-grid-h3b-l7n20q30 audit.jsonl bytes=538478579 sha256=076484f6d71982265bf113b1f810a2c7fd6fd2e2b1266b7a11a09e1429e96931 -> audit.jsonl.gz bytes=44383852 gzip-6 6s verified
+02:52:38Z gzip: free=17.20 GiB
+03:21:49Z CHECK-IN after 10815s: rows=44 running=h3r2-grid-h3b-l7n30q20 free=16781MiB rss=931MB
+03:22:20Z NEW ROW count=44 running=h3r2-grid-h3b-l7n30q20
+03:22:20Z gzip: free=16.39 GiB
+03:41:22Z NEW ROW count=45 running=h3r2-grid-h3b-l7n30q30
+03:41:22Z gzip: 2026-11-03T03:41:30Z h3r2-grid-h3b-l7n30q20 audit.jsonl bytes=546480311 sha256=d332841b202946f546119bfd3647c90800aa76b7df990747730c844ee279ae36 -> audit.jsonl.gz bytes=44758604 gzip-6 6s verified
+03:41:22Z gzip: free=16.52 GiB
+04:40:06Z NEW ROW count=46 running=h3r2-grid-h3b-l7n40q20
+04:40:06Z gzip: 2026-11-03T04:40:15Z h3r2-grid-h3b-l7n30q30 audit.jsonl bytes=576795567 sha256=054eed6c4a0447856a3ea49b0555c930d8c955c9cd8342f4eb577b2cf8df5895 -> audit.jsonl.gz bytes=46203269 gzip-6 6s verified
+04:40:06Z gzip: free=15.84 GiB
+05:38:22Z NEW ROW count=47 running=h3r2-grid-h3b-l7n40q30
+05:38:22Z gzip: 2026-11-03T05:38:30Z h3r2-grid-h3b-l7n40q20 audit.jsonl bytes=573207394 sha256=217148a21af259a9be69bb4584b44e3ce839ae9c8730a78e1ad1e6564bb8fd56 -> audit.jsonl.gz bytes=45991464 gzip-6 6s verified
+05:38:22Z gzip: free=15.10 GiB
+06:22:35Z CHECK-IN after 10815s: rows=47 running=h3r2-grid-h3b-l7n40q30 free=14566MiB rss=1018MB
+06:23:08Z NEW ROW count=47 running=h3r2-grid-h3b-l7n40q30
+06:23:08Z gzip: free=14.22 GiB
+06:49:12Z +1564s PROCESS GONE
+## h3r2_resumewatch.log
+00:56:50Z CHECK-IN after 10830s: stat=T free=4485MiB
+03:57:51Z CHECK-IN after 10829s: stat=T free=4435MiB
+06:58:14Z CHECK-IN after 10800s: stat=T free=4527MiB
+11:31:54Z SPACE FREED free=17369MiB >= 8192MiB stat=T
