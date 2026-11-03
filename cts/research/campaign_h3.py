@@ -1,4 +1,5 @@
-"""The H3 campaign runner (task E-46): §9 of docs/HYPOTHESIS_H3.md on symbol sets through the normal harness path.
+"""The portfolio-family campaign runner (task E-46, family-aware since E-52a): §9 of docs/HYPOTHESIS_H3.md — and of
+docs/HYPOTHESIS_H4.md — on symbol sets through the normal harness path.
 
 Every run is a registered trial of :mod:`cts.backtest.portfolio` (``run_set_from_store`` / ``PortfolioBacktest``):
 the family guards of ``cts/backtest/splits.py`` (a withdrawn family registers nothing; a draft family refuses any
@@ -32,6 +33,15 @@ records are read when :meth:`H3Campaign.analyze` or the E0 hand check needs them
 :class:`~cts.analytics.h3.H3RunAnalysis` with its metrics, intervals, strata, trades and diagnostics, and the released
 run. A later read of a released collection (the E0 funding identity, the fill count of E1) re-reads the file. Nothing
 in the outputs depends on this: every analysis is computed from a fully loaded run, in the same order as before.
+
+**Families (task E-52a).** Everything that was an H3 constant is a :class:`FamilySpec` resolved from the document's
+``hypothesis_family`` (:func:`family_spec_for`, cross-checked against the document's own block): the variants and their
+labels (H3a/H3b, H4a/H4b), the baselines, the baseline of E0's hand check and of the diagnostic CI, T6's comparison set
+(the document's ``thresholds``), the grid builder (the same override keys for both families — ``signal.lookback_days``,
+``universe.top_n``, ``legs.entry_quantile`` / ``exit_quantile`` — with ``exit = min(2 × entry, 0.5)`` for a strategy
+whose class says it is buffered), the inverted request (``params.invert_direction``, honoured by every portfolio
+strategy), the E3 reading (H3's restatement for H3, H1's for H4), the output directory ``experiments_<family>`` and
+the summary's wording. H3's outputs stay byte-identical to E-46/E-50's (checked with ``e49_compare.py``).
 """
 
 from __future__ import annotations
@@ -73,6 +83,7 @@ from cts.research.experiments import (
     e0_sanity,
     e1_activity_h3,
     e2_costs_h3,
+    e3_funding_h1_reading,
     e3_funding_h3,
     e4_baselines,
     e5_regimes_h3,
@@ -82,20 +93,74 @@ from cts.research.experiments import (
     e9_delisting,
     kills_for_gate,
 )
-from cts.strategies.catalog import load_strategy
+from cts.strategies.catalog import load_strategy, strategy_is_buffered
 from cts.validation.bootstrap import sharpe_difference_ci
 from cts.validation.families import family_of, hypothesis_document_for
 from cts.validation.gate import GateInputs, Thresholds, load_thresholds
 from cts.validation.hypothesis_doc import Preregistered, load_preregistered
 from cts.validation.registry import TrialRegistry
 
+#: E3's reading of a family (docs/HYPOTHESIS_H4.md §8.1 ``evaluation_rules.e3_reading``): H3's restatement (carry
+#: collected, price consumption, the paying side; the two ``e3_net_funding_received_min`` /
+#: ``e3_price_consumption_of_net_funding_max`` kill levels) or H1's (the paid share of gross PnL, the paying side)
+E3_READING_H3_RESTATED: Final[str] = "h3_restated"
+E3_READING_H1: Final[str] = "h1"
+H3_ONLY_E3_KEYS: Final[tuple[str, ...]] = ("e3_net_funding_received_min", "e3_price_consumption_of_net_funding_max")
+
+
+@dataclass(frozen=True, slots=True)
+class FamilySpec:
+    """What the campaign needs to know about a portfolio family beyond its document's §8.1 block (task E-52a).
+
+    The document carries the thresholds, the kill levels, the grid axes, the windows and the names of the strategies
+    and baselines; the spec carries the plan's labels and the roles the document's prose assigns (which baseline
+    E0's hand check runs on, which one the diagnostic CI is against, how E3 is read, which families' rows may be
+    adopted). :func:`family_spec_for` checks the two against each other before a trial is spent.
+    """
+
+    family: str
+    #: plan label → strategy, in the document's order (``h3a``/``h3b``, ``h4a``/``h4b``)
+    variants: Mapping[str, str]
+    #: strategy → the document's label (``H3a``, ``H4b``)
+    variant_labels: Mapping[str, str]
+    #: the baselines of the document's §5, in its order
+    baselines: tuple[str, ...]
+    e0_hand_check_baseline: str
+    diagnostic_ci_baseline: str
+    e3_reading: str
+    default_trial_prefix: str
+    #: families whose completed rows a label of this plan may be adopted from (H4 adopts H3's five baselines,
+    #: docs/HYPOTHESIS_H4.md §5 and §8.1 ``h4.baselines_adopted``); the campaign's own id is always admitted
+    adopt_from_families: tuple[str, ...] = ()
+
+    @property
+    def document_name(self) -> str:
+        return f"docs/HYPOTHESIS_{self.family}.md"
+
+    @property
+    def output_dir_name(self) -> str:
+        """``experiments_h3`` / ``experiments_h4`` under the artifacts directory."""
+        return f"experiments_{self.family.lower()}"
+
+    @property
+    def analysis_file_prefix(self) -> str:
+        """``h3_analysis_<label>.json`` / ``h4_analysis_<label>.json``."""
+        return f"{self.family.lower()}_analysis"
+
+
 H3A: Final[str] = "rank_carry"
 H3B: Final[str] = "rank_carry_buffered"
+H4A: Final[str] = "rank_momentum"
+H4B: Final[str] = "rank_momentum_buffered"
 #: label → strategy of the two variants (docs/HYPOTHESIS_H3.md §1.3)
 H3_VARIANTS: Final[Mapping[str, str]] = {"h3a": H3A, "h3b": H3B}
 H3_VARIANT_LABEL: Final[Mapping[str, str]] = {H3A: "H3a", H3B: "H3b"}
 #: the five baselines of §5, in the document's order
 H3_BASELINES: Final[tuple[str, ...]] = ("flat", "market_ew", "market_vol_targeted", "naive_carry", "btc_buy_hold")
+#: docs/HYPOTHESIS_H4.md §5: H3's five (adopted from the H3 decision campaign) and the ``naive_momentum`` twin
+H4_VARIANTS: Final[Mapping[str, str]] = {"h4a": H4A, "h4b": H4B}
+H4_VARIANT_LABEL: Final[Mapping[str, str]] = {H4A: "H4a", H4B: "H4b"}
+H4_BASELINES: Final[tuple[str, ...]] = (*H3_BASELINES, "naive_momentum")
 COST_RERUNS: Final[tuple[float, ...]] = (0.5, 2.0, 3.0)
 DEFAULT_TRIAL_PREFIX: Final[str] = "h3"
 DIAGNOSTIC_CI_BASELINE: Final[str] = "market_ew"
@@ -103,6 +168,69 @@ E0_HAND_CHECK_BASELINE: Final[str] = "btc_buy_hold"
 #: E0 (b): the funding identity is checked on BTCUSDT, ETHUSDT and the alt with the most in-position settlements
 E0_FUNDING_SYMBOLS: Final[tuple[str, ...]] = ("BTCUSDT", "ETHUSDT")
 HALF: Final[Decimal] = Decimal("0.5")
+
+H3_SPEC: Final[FamilySpec] = FamilySpec(
+    family="H3",
+    variants=H3_VARIANTS,
+    variant_labels=H3_VARIANT_LABEL,
+    baselines=H3_BASELINES,
+    e0_hand_check_baseline=E0_HAND_CHECK_BASELINE,
+    diagnostic_ci_baseline=DIAGNOSTIC_CI_BASELINE,
+    e3_reading=E3_READING_H3_RESTATED,
+    default_trial_prefix=DEFAULT_TRIAL_PREFIX,
+)
+H4_SPEC: Final[FamilySpec] = FamilySpec(
+    family="H4",
+    variants=H4_VARIANTS,
+    variant_labels=H4_VARIANT_LABEL,
+    baselines=H4_BASELINES,
+    e0_hand_check_baseline=E0_HAND_CHECK_BASELINE,
+    diagnostic_ci_baseline=DIAGNOSTIC_CI_BASELINE,
+    e3_reading=E3_READING_H1,
+    default_trial_prefix="h4",
+    adopt_from_families=("H3",),
+)
+FAMILY_SPECS: Final[Mapping[str, FamilySpec]] = {spec.family: spec for spec in (H3_SPEC, H4_SPEC)}
+
+
+def family_spec_for(pre: Preregistered) -> FamilySpec:
+    """The :class:`FamilySpec` of the document's family, checked against the document's own block.
+
+    Refused (:class:`~cts.research.experiments.ExperimentError`) when no spec exists for the family, when the block's
+    ``strategies`` or ``config_files.baselines`` name other strategies than the spec, when T6's comparison set or the
+    difference-CI baseline of ``thresholds`` is not among the baselines, or when the E3 reading and the kill levels
+    disagree (H3's restatement needs its two levels; H1's reading must not carry them unread).
+    """
+    spec = FAMILY_SPECS.get(pre.hypothesis_family)
+    if spec is None:
+        raise ExperimentError(
+            f"no campaign specification for family {pre.hypothesis_family!r} (known: {sorted(FAMILY_SPECS)})"
+        )
+    block = pre.family_block
+    strategies = block.get("strategies")
+    if isinstance(strategies, Mapping) and {str(k): str(v) for k, v in strategies.items()} != dict(spec.variants):
+        raise ExperimentError(
+            f"{spec.document_name} §8.1 names the variants {dict(strategies)}, the spec {dict(spec.variants)}"
+        )
+    files = block.get("config_files")
+    if isinstance(files, Mapping) and isinstance(files.get("baselines"), list):
+        named = tuple(Path(str(p)).stem for p in files["baselines"])
+        if named != spec.baselines:
+            raise ExperimentError(f"{spec.document_name} §8.1 names the baselines {named}, the spec {spec.baselines}")
+    superiority = pre.thresholds.get("baseline_superiority")
+    names = [str(b) for b in superiority] if isinstance(superiority, list) else []
+    names.append(str(pre.thresholds.get("sharpe_difference_ci_excludes_zero_vs")))
+    unknown = [b for b in names if b not in spec.baselines]
+    if unknown:
+        raise ExperimentError(f"{spec.document_name} §8.1 T6 names {unknown}, which are not baselines of the plan")
+    has_h3_keys = all(key in pre.kill_levels for key in H3_ONLY_E3_KEYS)
+    if spec.e3_reading == E3_READING_H3_RESTATED and not has_h3_keys:
+        raise ExperimentError(f"{spec.document_name} §8.1 lacks the kill levels of E3's restatement {H3_ONLY_E3_KEYS}")
+    if spec.e3_reading == E3_READING_H1 and any(key in pre.kill_levels for key in H3_ONLY_E3_KEYS):
+        raise ExperimentError(
+            f"{spec.document_name} §8.1 carries H3's E3 levels {H3_ONLY_E3_KEYS} but the family reads E3 as H1 does"
+        )
+    return spec
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,7 +274,8 @@ class H3CampaignConfig:
     hypothesis_id: str = "H3-dev"
     interval: str = "1h"
     warmup_bars: int = DEFAULT_WARMUP_BARS
-    trial_prefix: str = DEFAULT_TRIAL_PREFIX
+    #: the trial ids are ``<prefix>-<label>``; empty: the family's default (``h3`` / ``h4``)
+    trial_prefix: str = ""
     universe_source: str = ""
     screen_rule_id: str | None = None
     reps: int = 2_000
@@ -189,7 +318,8 @@ def _merge(base: Mapping[str, object], overrides: Mapping[str, object]) -> dict[
 
 
 class H3Campaign:
-    """Plans, registers and executes the H3 campaign of §9 on a symbol set; evaluates and writes the artifacts."""
+    """Plans, registers and executes a portfolio family's §9 campaign on a symbol set; evaluates and writes the
+    artifacts. The family (H3 or H4) is the document's; :attr:`spec` carries its plan (task E-52a)."""
 
     def __init__(
         self,
@@ -219,6 +349,10 @@ class H3Campaign:
             raise ExperimentError(
                 f"{config.hypothesis_path} governs family {self.pre.hypothesis_family}, not {config.hypothesis_id!r}"
             )
+        #: the family's plan (variants, baselines, roles, E3's reading), checked against the document's block
+        self.spec: FamilySpec = family_spec_for(self.pre)
+        if not config.trial_prefix:
+            config.trial_prefix = self.spec.default_trial_prefix
         # a looser document is refused here, before any trial is spent (plan G.6; cts/validation/gate.py)
         self.thresholds: Thresholds = load_thresholds(config.hypothesis_path, require_match=True)
         self.kill_levels: Mapping[str, float] = dict(self.thresholds.kill_levels)
@@ -259,22 +393,26 @@ class H3Campaign:
     # ---- the plan ---------------------------------------------------------------------------
 
     def planned_requests(self) -> list[H3RunRequest]:
-        """§9: the two decision runs, the five baselines, then the cost re-runs (variants first)."""
-        reqs = [H3RunRequest(f"{label}-1x", strategy, 1.0, "research") for label, strategy in H3_VARIANTS.items()]
-        reqs += [H3RunRequest(f"base-{b}-1x", b, 1.0, "baseline") for b in H3_BASELINES]
+        """§9: the decision runs (one per variant), the baselines, then the cost re-runs (variants first)."""
+        spec = self.spec
+        reqs = [H3RunRequest(f"{label}-1x", strategy, 1.0, "research") for label, strategy in spec.variants.items()]
+        reqs += [H3RunRequest(f"base-{b}-1x", b, 1.0, "baseline") for b in spec.baselines]
         for m in COST_RERUNS:
-            reqs += [H3RunRequest(f"{label}-{m:g}x", s, m, "cost_sensitivity") for label, s in H3_VARIANTS.items()]
+            reqs += [H3RunRequest(f"{label}-{m:g}x", s, m, "cost_sensitivity") for label, s in spec.variants.items()]
             if self.config.baseline_cost_reruns:
-                reqs += [H3RunRequest(f"base-{b}-{m:g}x", b, m, "cost_sensitivity") for b in H3_BASELINES]
+                reqs += [H3RunRequest(f"base-{b}-{m:g}x", b, m, "cost_sensitivity") for b in spec.baselines]
         return reqs
 
     def grid_requests(self, strategy: str) -> list[H3RunRequest]:
-        """The 18 points of §2 (lookback × top_n × leg quantile, docs §2); H3b: exit = min(2 × entry, 0.5)."""
-        label = H3_VARIANT_LABEL[strategy].lower()
+        """The 18 points of §2 (lookback × top_n × leg quantile); a buffered variant (H3b, H4b): exit = min(2 × entry,
+        0.5). The override keys are the same for both families (``signal.lookback_days``, ``universe.top_n``,
+        ``legs.entry_quantile`` / ``exit_quantile``); H4's ``signal.skip_days`` stays at the YAML's value."""
+        label = self.spec.variant_labels[strategy].lower()
+        buffered = strategy_is_buffered(strategy)
         out: list[H3RunRequest] = []
         for lookback, top_n, q_pct in self.pre.grid_points():
             entry = Decimal(q_pct) / Decimal(100)
-            exit_q = min(2 * entry, HALF) if strategy == H3B else entry
+            exit_q = min(2 * entry, HALF) if buffered else entry
             out.append(
                 H3RunRequest(
                     f"grid-{label}-l{lookback}n{top_n}q{q_pct}",
@@ -291,9 +429,10 @@ class H3Campaign:
         return out
 
     def inverted_request(self, strategy: str) -> H3RunRequest:
-        return H3RunRequest(
-            f"inv-{H3_VARIANT_LABEL[strategy].lower()}", strategy, 1.0, "inverted_signal", {"invert_direction": True}
-        )
+        """T10: the same configuration under ``params.invert_direction`` (every portfolio strategy flips its weights,
+        :class:`~cts.strategies.carry.PortfolioStrategyBase`; the strategy id gains ``+inverted``)."""
+        label = self.spec.variant_labels[strategy].lower()
+        return H3RunRequest(f"inv-{label}", strategy, 1.0, "inverted_signal", {"invert_direction": True})
 
     def strategy_config(self, req: H3RunRequest) -> StrategyConfig:
         base = load_strategy(req.strategy, "default")
@@ -321,11 +460,13 @@ class H3Campaign:
                 f"{trial_id!r} is {strategy} at {run.cost_multiplier:g}x, the plan's {label!r} is {req.strategy} at "
                 f"{req.cost_multiplier:g}x"
             )
-        if (row.window_start_ms, row.window_end_ms) != (
-            cfg.start_ms,
-            cfg.end_ms,
-        ) or row.hypothesis_id != cfg.hypothesis_id:
-            raise ExperimentError(f"{trial_id!r} was made on another window or family than this campaign's")
+        same_family = row.hypothesis_id == cfg.hypothesis_id
+        adoptable = same_family or family_of(row.hypothesis_id) in self.spec.adopt_from_families
+        if (row.window_start_ms, row.window_end_ms) != (cfg.start_ms, cfg.end_ms) or not adoptable:
+            raise ExperimentError(
+                f"{trial_id!r} was made on another window or family than this campaign's (adoptable families: "
+                f"{cfg.hypothesis_id!r}{''.join(f', {f!r}' for f in self.spec.adopt_from_families)})"
+            )
         if req.param_overrides:
             raise ExperimentError("only primary-configuration runs can be adopted")
         self.runs[label] = run
@@ -359,7 +500,7 @@ class H3Campaign:
             rows.append(
                 PlannedTrial(trial_id, req.strategy, req.cost_multiplier, req.purpose, _params_text(req), status, stage)
             )
-        for strategy in H3_VARIANTS.values():
+        for strategy in self.spec.variants.values():
             for req in self.grid_requests(strategy):
                 rows.append(
                     PlannedTrial(
@@ -394,7 +535,7 @@ class H3Campaign:
             if count + new > self.pre.trial_ceiling:
                 raise ExperimentError(
                     f"{count} validation-reading trials of {self.config.hypothesis_id} + {new} planned > ceiling "
-                    f"{self.pre.trial_ceiling} (docs/HYPOTHESIS_H3.md §9)"
+                    f"{self.pre.trial_ceiling} ({self.spec.document_name} §9)"
                 )
         return new
 
@@ -503,18 +644,19 @@ class H3Campaign:
             f"exchange_step_sizes={self.exchange_step_sizes}; registry count_all "
             f"{self.registry.count_all()} (rule R1), {cfg.hypothesis_id} {self.registry.count(cfg.hypothesis_id)}"
         )
-        decision = {label: req for label, req in zip(H3_VARIANTS, base_plan[:2], strict=False)}
+        variants = self.spec.variants
+        decision = {label: req for label, req in zip(variants, base_plan[: len(variants)], strict=False)}
         for req in decision.values():
             self.run(req)
         # E0 on the decision runs: the tie-out of the decomposition (raises on a mismatch) and the funding identity
         early: dict[str, list[ExperimentResult]] = {}
         survivors: list[str] = []
-        for label, strategy in H3_VARIANTS.items():
+        for label, strategy in variants.items():
             h = self.analyze(f"{label}-1x")
             self.results.append(self._e0_funding_identity(strategy, h))
             r2 = e2_costs_h3(strategy, h, self.kill_levels)
             r1 = e1_activity_h3(strategy, h, self.thresholds)
-            r3 = e3_funding_h3(strategy, h, self.kill_levels)
+            r3 = self._e3(strategy, h)
             r8 = e8_concentration(strategy, h, self.kill_levels)
             r9 = e9_delisting(strategy, h, self.kill_levels)
             early[label] = [r2, r1, r3, r8, r9]
@@ -525,7 +667,7 @@ class H3Campaign:
         if not survivors:
             if not cfg.spend_after_early_kill:
                 cfg.log("no variant survived E2, E1, E3, E8, E9: the baselines and the cost re-runs are not spent")
-                for label, strategy in H3_VARIANTS.items():
+                for label, strategy in variants.items():
                     self._gate_inputs_without_baselines(label, strategy, early[label])
                 self.release_runs()
                 return
@@ -535,9 +677,9 @@ class H3Campaign:
                     "on a window that reads the validation split"
                 )
             cfg.log("no variant survived the early kills; spend_after_early_kill: the remaining stages run anyway")
-        for req in base_plan[2:]:
+        for req in base_plan[len(variants) :]:
             self.run(req)
-        hand = self.runs[f"base-{E0_HAND_CHECK_BASELINE}-1x"]
+        hand = self.runs[f"base-{self.spec.e0_hand_check_baseline}-1x"]
         btc_rows = [r for r in hand.per_bar if r.symbol == self.pre.market_regime_symbol]
         e0 = e0_sanity(hand, btc_rows[-1].close_usd if btc_rows else math.nan)
         del btc_rows
@@ -547,8 +689,8 @@ class H3Campaign:
             raise ExperimentError("E0 failed on the buy-and-hold baseline: " + "; ".join(e0.kill_reasons))
         for req in base_plan:
             self.analyze(req.label)
-        baselines = {b: self.analyze(f"base-{b}-1x").analysis for b in H3_BASELINES}
-        for label, strategy in H3_VARIANTS.items():
+        baselines = {b: self.analyze(f"base-{b}-1x").analysis for b in self.spec.baselines}
+        for label, strategy in variants.items():
             h = self.analyze(f"{label}-1x")
             a = h.analysis
             r4, diff = e4_baselines(strategy, a, baselines, self.thresholds, reps=cfg.reps, seed=cfg.seed)
@@ -595,7 +737,7 @@ class H3Campaign:
                 plat = PlateauResult(None, None, {}, None, ())
                 r6 = ExperimentResult(
                     "E6",
-                    "Parameter fragility (18-point grid)",
+                    f"Parameter fragility ({len(self.pre.grid_points())}-point grid)",
                     strategy,
                     "skipped",
                     f"plateau score < {self.kill_levels['e6_plateau_score_min']:g} or any cliff > 30 %",
@@ -686,13 +828,19 @@ class H3Campaign:
             },
         )
 
+    def _e3(self, strategy: str, h: H3RunAnalysis) -> ExperimentResult:
+        """E3 as the family reads it: H3's restatement, or H1's reading for a family that does not collect carry."""
+        if self.spec.e3_reading == E3_READING_H3_RESTATED:
+            return e3_funding_h3(strategy, h, self.kill_levels)
+        return e3_funding_h1_reading(strategy, h, self.kill_levels)
+
     def _notes(
         self, label: str, strategy: str, h: H3RunAnalysis, results: Sequence[ExperimentResult]
     ) -> dict[str, object]:
         """The registered diagnostics of §8 the gate report carries over."""
         d, c, s = h.decomposition, h.concentration, h.delisting
         return {
-            "variant_label": H3_VARIANT_LABEL[strategy],
+            "variant_label": self.spec.variant_labels[strategy],
             "hypothesis_id": self.config.hypothesis_id,
             "window_utc": self.window_utc(),
             "reads_validation": self.reads_validation,
@@ -748,11 +896,12 @@ class H3Campaign:
         return out or None
 
     def _diagnostic_ci(self, a: RunAnalysis, baselines: Mapping[str, RunAnalysis]) -> dict[str, tuple[float, float]]:
-        other = baselines.get(DIAGNOSTIC_CI_BASELINE)
+        name = self.spec.diagnostic_ci_baseline
+        other = baselines.get(name)
         if other is None or a.returns.size != other.returns.size or a.returns.size < 10:
             return {}
         ci = sharpe_difference_ci(a.returns, other.returns, reps=self.config.reps, seed=self.config.seed)
-        return {DIAGNOSTIC_CI_BASELINE: (ci.lower, ci.upper)}
+        return {name: (ci.lower, ci.upper)}
 
     def _e0_funding_identity(self, strategy: str, h: H3RunAnalysis) -> ExperimentResult:
         """E0 (b)–(c): the decomposition ties to the cent (it raised otherwise) and every settlement's payment equals
@@ -819,12 +968,13 @@ class H3Campaign:
                 json.dumps(_jsonable(gi.to_dict()), indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8"
             )
             written[f"gate_inputs_{strategy}"] = path
+        prefix = self.spec.analysis_file_prefix
         for label, h in sorted(self.analyses.items()):
-            path = out_dir / f"h3_analysis_{label}.json"
+            path = out_dir / f"{prefix}_{label}.json"
             path.write_text(
                 json.dumps(_jsonable(h.to_dict()), indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8"
             )
-            written[f"h3_analysis_{label}"] = path
+            written[f"{prefix}_{label}"] = path
         runs_path = out_dir / "runs.json"
         runs_path.write_text(
             json.dumps(
@@ -855,7 +1005,7 @@ class H3Campaign:
     def summary_markdown(self) -> str:
         cfg = self.config
         lines = [
-            "# H3 campaign (docs/HYPOTHESIS_H3.md §9) — summary",
+            f"# {self.spec.family} campaign ({self.spec.document_name} §9) — summary",
             "",
             f"Family `{cfg.hypothesis_id}` on {len(cfg.symbols)} symbols, window {self.window_utc()['start']} → "
             f"{self.window_utc()['end']} (split `{cfg.split}`, reads_validation={self.reads_validation}, document "
@@ -871,7 +1021,7 @@ class H3Campaign:
             "| variant | first kill | E0 | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9 |",
             "|---|---|---|---|---|---|---|---|---|---|---|---|",
         ]
-        for strategy, short in H3_VARIANT_LABEL.items():
+        for strategy, short in self.spec.variant_labels.items():
             rs = {r.id: r for r in self.results if r.variant == strategy}
             first = next((r.id for r in sorted(rs.values(), key=lambda r: r.id) if r.killed), "—")
             cells = " | ".join(
@@ -899,7 +1049,7 @@ class H3Campaign:
             )
         lines += ["", "## Experiments", ""]
         for r in self.results:
-            tag = f" ({H3_VARIANT_LABEL.get(r.variant or '', r.variant)})" if r.variant else ""
+            tag = f" ({self.spec.variant_labels.get(r.variant or '', r.variant)})" if r.variant else ""
             lines.append(f"### {r.id}{tag} — {r.title}: **{r.status.upper()}**")
             lines.append("")
             lines.append(f"Kill criterion: {r.kill_criterion}")
@@ -929,14 +1079,27 @@ __all__ = [
     "COST_RERUNS",
     "DEFAULT_TRIAL_PREFIX",
     "DIAGNOSTIC_CI_BASELINE",
+    "E0_HAND_CHECK_BASELINE",
+    "E3_READING_H1",
+    "E3_READING_H3_RESTATED",
+    "FAMILY_SPECS",
     "H3A",
     "H3B",
     "H3_BASELINES",
+    "H3_SPEC",
     "H3_VARIANTS",
     "H3_VARIANT_LABEL",
+    "H4A",
+    "H4B",
+    "H4_BASELINES",
+    "H4_SPEC",
+    "H4_VARIANTS",
+    "H4_VARIANT_LABEL",
+    "FamilySpec",
     "H3Campaign",
     "H3CampaignConfig",
     "H3RunRequest",
     "PlannedTrial",
     "exchange_step_sizes_default",
+    "family_spec_for",
 ]

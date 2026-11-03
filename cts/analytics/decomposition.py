@@ -44,6 +44,7 @@ from cts.analytics.artifacts import ForcedCloseRecord, PerBarRecord, RunArtifact
 from cts.analytics.metrics import Trade, trades_by_symbol
 from cts.core.time import MS_PER_DAY, MS_PER_HOUR
 from cts.data.symbol_registry import NO_SUCCESSOR, Rename, SymbolRegistry
+from cts.strategies.catalog import strategy_is_buffered
 
 CENT: Final[float] = 0.005
 LONG: Final[str] = "long"
@@ -545,12 +546,14 @@ def full_book_decision_days(run: RunArtifacts, *, k: int | None = None, at_least
     The full size is the **designed** leg size ``k = ⌊q × N⌉`` of the pre-registered universe (6 for ``N = 30``,
     ``q = 0.20``): a day whose universe is thinner than ``N`` (the first weeks of the burn-in) has no full book, which
     is how the document's burn-in counts (156 of 184 for H3a) were made; the count under each day's own ``k`` is
-    reported alongside. H3a (``rank_carry``): exactly ``k`` names per leg; H3b (``rank_carry_buffered``): at least
-    ``k`` per leg. ``at_least`` defaults from the run's strategy; a baseline (no ``leg_size`` record) has no full book.
+    reported alongside. An unbuffered ranked book (``rank_carry`` H3a, ``rank_momentum`` H4a): exactly ``k`` names
+    per leg; a buffered one (``rank_carry_buffered`` H3b, ``rank_momentum_buffered`` H4b): at least ``k`` per leg.
+    ``at_least`` defaults from the run's strategy class (:func:`cts.strategies.catalog.strategy_is_buffered`); a
+    baseline (no ``leg_size`` record) has no full book.
     """
     decisions = [a for a in run.allocations if a.get("in_window")]
     if at_least is None:
-        at_least = run.strategy_id.startswith("rank_carry_buffered")
+        at_least = strategy_is_buffered(run.strategy_id)  # the strategy's ``buffered`` attribute (E-52a), not a name
     if k is None:
         k = designed_leg_size(run)
     full = full_own = 0
