@@ -1,0 +1,30 @@
+# H4b rank_momentum_buffered — H4a with the rank buffer of rank_carry_buffered: a name enters a leg inside the top /
+# bottom 20 % and leaves it only outside the top / bottom 40 %. The PLACEHOLDER values of docs/decisions/h4_proposal.md
+# §3 (task E-51), DRAFT until the H4 document (docs/HYPOTHESIS_H4.md, task E-52) fixes them; nothing here was tuned on
+# data. Every other value equals H4a's (rank_momentum.yaml), itself copied verbatim from rank_carry.yaml.
+# config_hash = canonical-JSON SHA-256 of this mapping (comments are not hashed).
+strategy: rank_momentum_buffered
+variant: default
+params:
+  interval: 1h
+  decision_hour_utc: 0
+  signal:
+    lookback_days: 21
+    skip_days: 1
+  universe:
+    top_n: 30
+    trailing_days: 30
+    min_history_days: 60
+    min_window_obs: 20
+  legs:
+    entry_quantile: 0.2           # enter a leg when in the top / bottom 20 % (long the top, short the bottom)
+    exit_quantile: 0.4            # leave it only when outside the top / bottom 40 % (the buffer)
+  sizing:
+    gross_fraction: 1.0
+    vol_target:
+      enabled: true
+      sigma_target_annual: 0.05
+      lookback_days: 30
+      warmup_gross_fraction: 0
+      annualisation_days: 365
+    min_notional_default_usd: 5

@@ -13,25 +13,35 @@ from cts.strategies.baselines.donchian import DonchianStrategy
 from cts.strategies.baselines.flat import FlatStrategy
 from cts.strategies.baselines.tsm import TimeSeriesMomentumStrategy
 from cts.strategies.bos_choch import BosChochStrategy
-from cts.strategies.carry import PORTFOLIO_STRATEGY_CLASSES, PortfolioStrategyBase
+from cts.strategies.carry import PORTFOLIO_STRATEGY_CLASSES as H3_STRATEGY_CLASSES
+from cts.strategies.carry import PortfolioStrategyBase
+from cts.strategies.momentum import MOMENTUM_STRATEGY_CLASSES
 
 STRATEGY_CLASSES: Final[Mapping[str, type[BaseStrategy]]] = {
     cls.strategy: cls
     for cls in (BosChochStrategy, BuyHoldStrategy, FlatStrategy, TimeSeriesMomentumStrategy, DonchianStrategy)
 }
 
+#: Every portfolio strategy by name: family H3 and its baselines (E-44, ``cts.strategies.carry``) and family H4
+#: (E-51, ``cts.strategies.momentum``); the two modules keep their own tables, this is their union.
+PORTFOLIO_STRATEGY_CLASSES: Final[Mapping[str, type[PortfolioStrategyBase]]] = {
+    **H3_STRATEGY_CLASSES,
+    **MOMENTUM_STRATEGY_CLASSES,
+}
+
 CONFIG_DIR: Final[Path] = Path(__file__).resolve().parents[2] / "config" / "strategies"
 
 
 def strategy_ids() -> tuple[str, ...]:
-    """Single-symbol ids, then the portfolio (E-44) ids; ``flat`` appears in both catalogs."""
+    """Single-symbol ids, then the portfolio (E-44, E-51) ids; ``flat`` appears in both catalogs."""
     single = tuple(f"{name}/{v}" for name, cls in STRATEGY_CLASSES.items() for v in cls.variants)
     portfolio = tuple(f"{name}/{v}" for name, cls in PORTFOLIO_STRATEGY_CLASSES.items() for v in cls.variants)
     return single + tuple(p for p in portfolio if p not in single)
 
 
 def is_portfolio_strategy(name: str) -> bool:
-    """True for a :class:`~cts.strategies.portfolio.PortfolioStrategy` of family H3 and its baselines (E-44).
+    """True for a :class:`~cts.strategies.portfolio.PortfolioStrategy`: family H3 and its baselines (E-44), family
+    H4 (E-51).
 
     A symbol-set run of such a strategy goes through the weights allocator; ``flat`` is in both catalogs
     and runs as a portfolio strategy on a set (the same result: no exposure).
