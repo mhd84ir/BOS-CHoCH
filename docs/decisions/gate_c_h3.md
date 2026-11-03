@@ -67,10 +67,27 @@ Hourly simple returns on the portfolio equity curve, 37,944 periods, 10,000 USD 
 | H3b `rank_carry_buffered` | **1.844** | [0.864, 2.888] | 1.993 / 1.513 / 1.209 | +47.96 % | 5.00 % | 3,269 | 1,565 of 1,581 | 574.89 / 280.55 / +2,185.29 | 45.6 % | — |
 | H3a `rank_carry` | **1.457** | [0.500, 2.475] | 1.659 / 1.069 / 0.662 | +36.29 % | 5.75 % | 4,479 | 1,445 of 1,581 | 732.52 / 358.22 / +2,216.93 | 61.1 % | — |
 | `naive_carry` | 0.422 | [−0.469, 1.322] | | +8.58 % | 11.67 % | 8,508 | 0 | | 102.4 % | — |
-| `market_ew` | 0.500 | [−0.485, 1.432] | | +39.70 % | 25.42 % | 737 | 0 | | −70.3 % | long-leg price, not carry; the long leg is a reversal of sold-off names |
+| `market_ew` | 0.500 | [−0.485, 1.432] | | +39.70 % | 25.42 % | 737 | 0 | | −70.3 % | long-leg price, not carry; the reversal label (mechanical for a long-only book, below); **permanently stopped in April 2021** (below) |
 | `market_vol_targeted` | 0.109 | [−0.779, 1.027] | | +1.85 % | 9.87 % | 743 | 0 | | −75.9 % | long-leg price, not carry; reversal of sold-off names; delisting-dependent |
 | `btc_buy_hold` | 0.285 | [−0.596, 1.167] | | +5.96 % | 12.48 % | 0 | 0 | | −90.4 % | long-leg price, not carry; concentrated |
 | `flat` | 0.000 | [0, 0] | | 0 | 0 | 0 | 0 | | — | — |
+
+**Halts and stops under the envelope (added 2026-11-03; the campaign's `h3_analysis_*.json` `envelope` blocks and the
+runs' audit logs).** Neither H3 variant was halted, flattened or stopped over the window. `market_ew`, the equal-weight
+long of the daily universe, was flattened by the 3 % daily-loss limit on 25 days between 2021-02-06 and 2021-04-23,
+halted by the 15 % drawdown rule four times — 2021-02-15 (16.0 %), 2021-02-23 (15.2 %), 2021-03-24 (17.1 %) and
+2021-04-18 (18.7 %), each resumed after the 48 h cooldown — and then **permanently stopped by the 25 % rule on
+2021-04-23T01:59Z** (`drawdown_stop:0.2538` from a peak equity of 18,730 USD; its last bar with a position is that
+close), so its net PnL for 2022, 2023, 2024 and 2025 is exactly 0 (`E5.json`'s calendar years for the baselines; the
+same at every cost level). Its Sharpe 0.500 and +39.7 % are therefore twelve weeks of the early-2021 alt rally followed by a flat book
+for four years, not a passive exposure held through the window; `market_vol_targeted` (volatility-targeted to the same
+σ as the H3 book) was never halted and is the passive exposure that did survive the envelope (Sharpe 0.109, +1.85 %,
+negative in 2022 and 2025). `naive_carry`, `btc_buy_hold` and `flat` were never halted. The registered label "the
+long leg is a reversal of sold-off names" on the two market baselines is **mechanical**: it fires on three or more names
+held on one side for ≥ 90 % of their bars, which every name of a long-only book is, so on these rows it carries no
+information about price reversal. None of this changes a verdict: T6 is evaluated against `naive_carry` (CI) and the
+Sharpes as computed over the whole window, as §8 prescribes, and `market_ew` enters only the diagnostic comparison; it is
+recorded because the headline table above would otherwise read as if the passive basket had been held for 4.3 years.
 
 Both variants collected carry: net funding received +2,185 USD (H3b) and +2,217 USD (H3a) with a **positive** price PnL
 beside it (+3,186 and +2,145 USD), so E3's consumption ratio is 0 and the book paid funding at 29 % / 27 % of the
@@ -207,7 +224,8 @@ p-value, and E4 kills H3a on its own.
   split is not opened; no paper-trading period is started (that path needed INCONCLUSIVE with T7 and T10 passing).
 * **No baseline inherits the protocol.** Every baseline's T1 interval includes 0 (`naive_carry` [−0.469, 1.322],
   `market_ew` [−0.485, 1.432], `market_vol_targeted` [−0.779, 1.027], `btc_buy_hold` [−0.596, 1.167]) and the three
-  non-carry baselines carry the registered label "long-leg price, not carry"; none passes the same gate.
+  non-carry baselines carry the registered label "long-leg price, not carry"; `market_ew` was permanently stopped by
+  the envelope in April 2021 (section 3); none passes the same gate.
 * **What the campaign did establish**, as pre-registered diagnostics and nothing more: the carry book collected carry
   on this universe (net funding received of about 2,200 USD on 10,000 with a positive price leg, E3), traded enough
   (T4), kept its drawdown inside the envelope (T9, max DD 5.0 % / 5.75 %), was not concentrated (E8) and did not lean on
