@@ -1,7 +1,10 @@
 # Proposal — the fourth family after H3 (2026-11-03)
 
-**Status: DRAFT for the user. Nothing here is pre-registered, no document exists, no run has been made, no code has
-been written; section 7 lists the decisions this proposal needs before any of that.** It is written the day H3 was
+**Status: items 1 and 2 of section 7 ACCEPTED by the user on 2026-11-03 ("start H4": spend validation-reading trials
+on a fourth family; cross-sectional momentum). Items 3–7 proceed as recommended and are confirmed in writing on the
+freeze sheet before anything is frozen, as H3's items 3 and 4 were (`docs/decisions/h3_freeze.md`). Nothing here is
+pre-registered; no document exists yet; no run has been made; E-51 (the strategies) starts on this decision.** It was
+written the day H3 was
 closed (`docs/decisions/gate_c_h3.md`, 2026-11-03) and follows `docs/decisions/next_family_proposal.md` (2026-10-18),
 whose section 2 named cross-sectional momentum "the second family on the same infrastructure".
 
