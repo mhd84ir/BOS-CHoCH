@@ -123,7 +123,7 @@ edited, deviations dated in [`docs/HYPOTHESIS_ERRATA.md`](docs/HYPOTHESIS_ERRATA
 | `simulator/` | the Pine-faithful structure engine (parity record: [`docs/PINE_PARITY.md`](docs/PINE_PARITY.md)) |
 | `cts/core`, `cts/config` | frozen contracts (`Bar`, `Signal`, `OrderIntent`, `ApprovedOrder`, `Fill`, …), YAML configuration with content hashes |
 | `cts/data` | Binance Vision ingestion → bronze → silver Parquet with quality flags, symbol registry, the locked test split ([`docs/DATA_NOTES.md`](docs/DATA_NOTES.md)) |
-| `cts/features`, `cts/strategies`, `cts/portfolio` | causal structure signals, the H1 variants and five baselines, the Phase-1 allocator; the H3 portfolio strategies (`strategies/carry.py`), the causal daily universe and the weights allocator (`portfolio/universe.py`, `portfolio/weights.py`) |
+| `cts/features`, `cts/strategies`, `cts/portfolio` | causal structure signals, the H1 variants and five baselines, the Phase-1 allocator; the H3 portfolio strategies (`strategies/carry.py`), the H4 momentum strategies (`strategies/momentum.py`), the causal daily universe and the weights allocator (`portfolio/universe.py`, `portfolio/weights.py`) |
 | `cts/risk`, `cts/execution` | the only minter of executable orders (approval ledger, audit), OMS and the bar-driven fill simulator ([`docs/RISK_POLICY.md`](docs/RISK_POLICY.md)) |
 | `cts/backtest` | event-loop harness, artifacts, CLI ([`docs/BACKTEST_PROTOCOL.md`](docs/BACKTEST_PROTOCOL.md)) |
 | `cts/validation`, `cts/analytics`, `cts/research` | trial registry, bootstrap, deflated Sharpe, gate, metrics, tear sheets, the kill experiments E0–E7 |
@@ -166,14 +166,24 @@ uv run python -m cts.backtest --strategy buy_hold --symbol ADAUSDT --symbol ATOM
 ```
 
 A **portfolio strategy** of family H3 (`rank_carry`, `rank_carry_buffered`) or one of its baselines
-(`market_ew`, `market_vol_targeted`, `naive_carry`, `btc_buy_hold`, `flat`) decides daily over the
+(`market_ew`, `market_vol_targeted`, `naive_carry`, `btc_buy_hold`, `flat`), or of family H4
+(`rank_momentum`, `rank_momentum_buffered` and their twin `naive_momentum`: cross-sectional price momentum on H3's
+universe, envelope and costs, task E-51 — **placeholder values** from `docs/decisions/h4_proposal.md` §3, no H4 document
+and no decision-window run yet), decides daily over the
 causal universe of the set and is sized by the weights allocator (`docs/BACKTEST_PROTOCOL.md` §10;
-every parameter is fixed by the H3 pre-registration `docs/HYPOTHESIS_H3.md` — **frozen on 2026-10-28 (E-48)**: its
+every H3 parameter is fixed by the H3 pre-registration `docs/HYPOTHESIS_H3.md` — **frozen on 2026-10-28 (E-48)**: its
 SHA-256 is in `config/preregistration_h3.json`, the user's decisions in `docs/decisions/h3_freeze.md`, deviations go to
 `docs/HYPOTHESIS_H3_ERRATA.md`; its burn-in calibration is `docs/HYPOTHESIS_H3_calibration/`):
 
 ```bash
 uv run python -m cts.backtest --strategy rank_carry --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H3-dev --purpose integration
+```
+
+The same burn-in run of an H4 strategy registers under `H4-dev` (train-only; until `docs/HYPOTHESIS_H4.md` is frozen
+nothing H4-shaped may read a bar after 2021-01-31, the day before the H4 decision window):
+
+```bash
+uv run python -m cts.backtest --strategy rank_momentum --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H4-dev --purpose integration
 ```
 
 `--exchange-step-sizes` (E-45) rounds fill quantities down to each symbol's exchange step size

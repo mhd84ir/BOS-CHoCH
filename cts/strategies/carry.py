@@ -287,23 +287,28 @@ class PortfolioStrategyBase(ABC):
 
 
 # --------------------------------------------------------------------------------------
-# H3a / H3b
+# ranked legs: the leg logic shared by H3a / H3b and (E-51) by H4a / H4b of cts.strategies.momentum
 # --------------------------------------------------------------------------------------
 
 
-class RankCarryStrategy(PortfolioStrategyBase):
-    """H3a ``rank_carry``: short the top quantile of the realised per-day funding rate, long the bottom one."""
+class RankedLegsStrategy(PortfolioStrategyBase):
+    """A ranked universe cut into a short leg and a long leg at the decision close.
 
-    strategy = "rank_carry"
+    The subclass supplies the signal (:meth:`_signals`) and says which end of the ranking it shorts
+    (:attr:`short_highest`: carry shorts the highest funding and longs the lowest; momentum, E-51, shorts the
+    lowest return and longs the highest — carry's rule on the negated signal, so ties resolve identically).
+    The quantile legs, the rank buffer, the dollar-neutral weights, the record and the leg state live here once.
+    """
+
     buffered: ClassVar[bool] = False
+    #: ``True``: the highest signal is ranked first and shorted (carry); ``False``: the lowest is (momentum)
+    short_highest: ClassVar[bool] = True
+    #: the record key of the per-symbol signal values, in rank order
+    signal_record_key: ClassVar[str] = "signal"
 
     def __init__(self, variant: str, params: Mapping[str, object] | None = None, *, source: str = "<memory>") -> None:
         super().__init__(variant, params, source=source)
         p = self._params
-        lookback_days = _dec(p, ("signal", "lookback_days"), Decimal(3), source)
-        if lookback_days <= ZERO:
-            raise ConfigError(f"{source}: params.signal.lookback_days must be > 0")
-        self.lookback_ms = int(lookback_days * MS_PER_DAY)
         self.entry_quantile = _dec(p, ("legs", "entry_quantile"), Decimal("0.2"), source)
         self.exit_quantile = _dec(p, ("legs", "exit_quantile"), self.entry_quantile, source)
         if not (ZERO < self.entry_quantile <= self.exit_quantile <= HALF):
@@ -319,21 +324,19 @@ class RankCarryStrategy(PortfolioStrategyBase):
     def legs(self) -> tuple[tuple[str, ...], tuple[str, ...]]:
         return self._short, self._long
 
-    def signals(self, view: CloseView, universe: Sequence[str]) -> tuple[dict[str, Decimal], dict[str, int]]:
-        """Per-day funding rate per universe symbol with a settlement in the window; the settlement counts too."""
-        out: dict[str, Decimal] = {}
-        counts: dict[str, int] = {}
-        for symbol in universe:
-            value, n = funding_rate_per_day(view.funding[symbol], view.close_time_ms, self.lookback_ms)
-            if value is not None:
-                out[symbol] = value
-                counts[symbol] = n
-        return out, counts
+    @abstractmethod
+    def _signals(self, view: CloseView, universe: Sequence[str]) -> tuple[dict[str, Decimal], dict[str, object]]:
+        """The signal of every universe symbol that has one (the others are not ranked), and extra record entries."""
+
+    def ranked(self, signals: Mapping[str, Decimal]) -> list[str]:
+        """The signalled names in **short-first** order, ties by name: highest signal first when the strategy
+        shorts the highest, lowest first otherwise (:func:`select_legs` shorts from the top, longs from the bottom)."""
+        return sorted(signals, key=lambda s: (-signals[s] if self.short_highest else signals[s], s))
 
     def _decide(self, view: CloseView) -> dict[str, Decimal]:
         universe = self._select_universe(view)
-        signals, counts = self.signals(view, universe.symbols)
-        ranked = sorted(signals, key=lambda s: (-signals[s], s))
+        signals, extra = self._signals(view, universe.symbols)
+        ranked = self.ranked(signals)
         shorts, longs = select_legs(
             ranked,
             self.entry_quantile,
@@ -350,8 +353,8 @@ class RankCarryStrategy(PortfolioStrategyBase):
             "leg_size": leg_size(len(ranked), self.entry_quantile),
             "short_leg": list(shorts),
             "long_leg": list(longs),
-            "signal_per_day": {s: str(signals[s]) for s in ranked},
-            "settlements_in_window": {s: counts[s] for s in ranked},
+            self.signal_record_key: {s: str(signals[s]) for s in ranked},
+            **extra,
         }
         return weights
 
@@ -365,6 +368,40 @@ class RankCarryStrategy(PortfolioStrategyBase):
             raise PortfolioStrategyError("legs must be lists")
         self._short = tuple(str(s) for s in short)
         self._long = tuple(str(s) for s in long)
+
+
+# --------------------------------------------------------------------------------------
+# H3a / H3b
+# --------------------------------------------------------------------------------------
+
+
+class RankCarryStrategy(RankedLegsStrategy):
+    """H3a ``rank_carry``: short the top quantile of the realised per-day funding rate, long the bottom one."""
+
+    strategy = "rank_carry"
+    signal_record_key = "signal_per_day"
+
+    def __init__(self, variant: str, params: Mapping[str, object] | None = None, *, source: str = "<memory>") -> None:
+        super().__init__(variant, params, source=source)
+        lookback_days = _dec(self._params, ("signal", "lookback_days"), Decimal(3), source)
+        if lookback_days <= ZERO:
+            raise ConfigError(f"{source}: params.signal.lookback_days must be > 0")
+        self.lookback_ms = int(lookback_days * MS_PER_DAY)
+
+    def signals(self, view: CloseView, universe: Sequence[str]) -> tuple[dict[str, Decimal], dict[str, int]]:
+        """Per-day funding rate per universe symbol with a settlement in the window; the settlement counts too."""
+        out: dict[str, Decimal] = {}
+        counts: dict[str, int] = {}
+        for symbol in universe:
+            value, n = funding_rate_per_day(view.funding[symbol], view.close_time_ms, self.lookback_ms)
+            if value is not None:
+                out[symbol] = value
+                counts[symbol] = n
+        return out, counts
+
+    def _signals(self, view: CloseView, universe: Sequence[str]) -> tuple[dict[str, Decimal], dict[str, object]]:
+        signals, counts = self.signals(view, universe)
+        return signals, {"settlements_in_window": counts}
 
 
 class RankCarryBufferedStrategy(RankCarryStrategy):
@@ -545,6 +582,7 @@ __all__ = [
     "PortfolioStrategyError",
     "RankCarryBufferedStrategy",
     "RankCarryStrategy",
+    "RankedLegsStrategy",
     "SingleSymbolPortfolioStrategy",
     "dollar_neutral_weights",
     "equal_weights",

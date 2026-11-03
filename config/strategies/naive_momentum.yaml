@@ -1,0 +1,28 @@
+# Baseline naive_momentum — the mechanistic twin of naive_carry on the H4 signal (docs/decisions/h4_proposal.md §3):
+# the sign of the 21-1 trailing return (positive → long, negative → short) on every name of the day's universe, equal
+# weights, no ranking, not dollar-neutral; sized through the same volatility target as rank_momentum so that the
+# comparison with H4a isolates the ranking. PLACEHOLDER values (task E-51), DRAFT until the H4 document
+# (docs/HYPOTHESIS_H4.md, task E-52) fixes them; nothing here was tuned on data. The universe, interval, decision hour
+# and sizing blocks are copied verbatim from naive_carry.yaml. config_hash = canonical-JSON SHA-256 of this mapping.
+strategy: naive_momentum
+variant: default
+params:
+  interval: 1h
+  decision_hour_utc: 0
+  signal:
+    lookback_days: 21
+    skip_days: 1
+  universe:
+    top_n: 30
+    trailing_days: 30
+    min_history_days: 60
+    min_window_obs: 20
+  sizing:
+    gross_fraction: 1.0
+    vol_target:
+      enabled: true
+      sigma_target_annual: 0.05
+      lookback_days: 30
+      warmup_gross_fraction: 0
+      annualisation_days: 365
+    min_notional_default_usd: 5

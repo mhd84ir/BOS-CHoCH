@@ -9,7 +9,8 @@ One ``--symbol`` (the default ``BTCUSDT``) runs the single-symbol harness exactl
 run the symbol-set harness of :mod:`cts.backtest.portfolio`: one portfolio book, one equity curve, the
 same strategy on every symbol. A **portfolio strategy** (family H3 and its baselines, E-44:
 ``rank_carry``, ``rank_carry_buffered``, ``market_ew``, ``market_vol_targeted``, ``naive_carry``,
-``btc_buy_hold``, ``flat``) always runs the set harness through the weights allocator, with the
+``btc_buy_hold``, ``flat``; family H4, E-51: ``rank_momentum``, ``rank_momentum_buffered``,
+``naive_momentum``) always runs the set harness through the weights allocator, with the
 per-symbol minimum notionals of the universe file; the research scale is the execution config's
 ``initial_equity_usd`` (``config/execution/h3_research.yaml``: 10,000 USD). Symbols missing from
 ``config/symbol_registry.csv`` get their listed window derived from the universe file (``--universe``,

@@ -3,7 +3,8 @@
 Ordering (reduce-only first), daily decisions only, dollar neutrality of the fills, min-notional skips,
 determinism (byte-identical reruns), look-ahead (a shifted future changes nothing before the shift), the
 baselines, and the CLI on a silver store built from the fixture. The E-43 golden check and its look-ahead
-tests live in ``tests/test_portfolio_harness.py`` and run unchanged.
+tests live in ``tests/test_portfolio_harness.py`` and run unchanged. E-51 adds the H4 strategies on the same
+fixture: the legs re-derived from the raw bars, a golden run, determinism, look-ahead on the bars alone.
 """
 
 from __future__ import annotations
@@ -25,6 +26,8 @@ from cts.core.types import ZERO, Bar
 from cts.data.binance_vision import Dataset
 from cts.data.symbol_registry import SymbolRegistry
 from cts.execution.sim import SimConfig
+from cts.strategies.carry import leg_size
+from cts.strategies.portfolio import day_start_ms
 from cts.validation.registry import TrialRegistry
 from tests.carry_fixtures import CARRY_SYMBOLS, DAY0_MS, carry_set, hourly_bars_with_daily_volume, market, settlements
 from tests.portfolio_helpers import write_bars, write_funding, write_registry
@@ -66,6 +69,10 @@ def strategy_config(name: str, **overrides: object) -> StrategyConfig:
     params: dict[str, object] = {"interval": "1h", "decision_hour_utc": 0, "universe": UNIVERSE, "sizing": TEST_SIZING}
     if name.startswith("rank_carry"):
         params["signal"] = {"lookback_days": 3}
+        params["legs"] = {"entry_quantile": 0.34, "exit_quantile": 0.5 if name.endswith("buffered") else 0.34}
+    if name.startswith("rank_momentum") or name == "naive_momentum":
+        params["signal"] = {"lookback_days": 21, "skip_days": 1}  # E-51: the proposal's 21-1 placeholder
+    if name.startswith("rank_momentum"):
         params["legs"] = {"entry_quantile": 0.34, "exit_quantile": 0.5 if name.endswith("buffered") else 0.34}
     if name in ("market_ew", "btc_buy_hold", "flat"):
         params["sizing"] = {**TEST_SIZING, "vol_target": {"enabled": False}}
@@ -206,14 +213,148 @@ class TestRankCarryRun:
         assert config["min_notional_usd"] == {"AAAUSDT": "1000000"}
 
 
+@pytest.fixture(scope="module")
+def momentum_run(
+    tmp_path_factory: pytest.TempPathFactory, fixture_set: tuple[MarketDataSet, dict[str, list[Bar]]]
+) -> tuple[PortfolioBacktest, PortfolioResult]:
+    bt, res = run(tmp_path_factory.mktemp("momentum"), fixture_set[0], "rank_momentum")
+    assert res.status == "completed" and res.fills
+    return bt, res
+
+
+def daily_closes_of(bars: list[Bar]) -> dict[int, Decimal]:
+    """Day start → the close of the day's last bar, straight from the raw fixture bars (no package code)."""
+    out: dict[int, Decimal] = {}
+    for bar in bars:
+        out[day_start_ms(bar.open_time_ms)] = bar.close  # bars arrive in order: the last one of the day wins
+    return out
+
+
+class TestRankMomentumRun:
+    """E-51: H4a through the harness on the carry fixture (random-walk prices rank the names)."""
+
+    def test_legs_are_the_trailing_return_quantiles_re_derived_from_the_raw_bars(
+        self,
+        momentum_run: tuple[PortfolioBacktest, PortfolioResult],
+        fixture_set: tuple[MarketDataSet, dict[str, list[Bar]]],
+    ) -> None:
+        _, res = momentum_run
+        closes = {s: daily_closes_of(bs) for s, bs in fixture_set[1].items()}
+        in_window = [a for a in res.allocations if a["in_window"]]
+        assert len(in_window) == 40
+        for a in in_window:
+            d = day_start_ms(a["decision_time_ms"])
+            assert a["signal_window"] == {"start_day_ms": d - 23 * MS_PER_DAY, "end_day_ms": d - 2 * MS_PER_DAY}
+            expected: dict[str, Decimal] = {}
+            for s in a["universe"]:
+                end, start = closes[s].get(d - 2 * MS_PER_DAY), closes[s].get(d - 23 * MS_PER_DAY)
+                if end is not None and start is not None:
+                    expected[s] = end / start - 1
+            k = leg_size(len(expected), D("0.34"))
+            assert a["ranked"] == len(expected) == 6 and a["leg_size"] == k == 2, a["decision_time_ms"]
+            assert a["no_signal"] == sorted(set(a["universe"]) - set(expected)) == []
+            assert a["trailing_return"] == {s: str(v) for s, v in expected.items()}
+            # the sign convention: the two highest returns are long, the two lowest short (carry shorts its top)
+            assert a["long_leg"] == sorted(expected, key=lambda s: (-expected[s], s))[:k]
+            assert a["short_leg"] == sorted(expected, key=lambda s: (expected[s], s))[:k]
+            assert a["names_long"] == a["names_short"] == 2
+            weights = {s: D(w) for s, w in a["weights"].items()}
+            assert all(weights[s] == D("0.25") for s in a["long_leg"])
+            assert all(weights[s] == D("-0.25") for s in a["short_leg"])
+
+    def test_decisions_at_the_decision_close_and_dollar_neutral_fills(
+        self, momentum_run: tuple[PortfolioBacktest, PortfolioResult]
+    ) -> None:
+        bt, res = momentum_run
+        strategy_decisions = [d for d in res.decisions if d.source == "strategy"]
+        assert strategy_decisions and all(_is_decision_close(d.decision_time_ms) for d in strategy_decisions)
+        first_day = min(f.fill.fill_time_ms for f in res.fills)
+        opening = [f for f in res.fills if f.fill.fill_time_ms == first_day and not f.reduce_only]
+        buys = sum((f.filled_notional_usd for f in opening if f.fill.side == "buy"), ZERO)
+        sells = sum((f.filled_notional_usd for f in opening if f.fill.side == "sell"), ZERO)
+        assert buys > 0 and sells > 0 and abs(buys - sells) / (buys + sells) < D("0.001")
+        assert all(f.fill.fill_time_ms % MS_PER_DAY == H for f in res.fills if f.strategy_id != "forced_close")
+        config = json.loads((bt.out_dir / "config.json").read_text())
+        assert config["portfolio_strategy"] is True and config["strategy"] == "rank_momentum"
+        metrics = res.compute_metrics()
+        assert metrics["allocation"]["decision_days"] == 40 and metrics["allocation"]["names_long_mean"] == "2"
+        assert D(str(metrics["turnover_per_day"])) > 0
+
+    def test_golden_fixture_run(self, momentum_run: tuple[PortfolioBacktest, PortfolioResult]) -> None:
+        """The fixture run's figures, pinned: a change here means the strategy, the allocator or the simulator moved.
+
+        Regenerate only after the E-51 re-derivation test above still passes and the cause is understood.
+        """
+        _, res = momentum_run
+        metrics = res.compute_metrics()
+        first = next(a for a in res.allocations if a["in_window"])
+        actual = {
+            "fills_decisions": (metrics["fills"], metrics["decisions"]),
+            "final_equity_usd": str(metrics["final_equity_usd"]),
+            "first_legs": (first["long_leg"], first["short_leg"]),
+        }
+        assert actual == GOLDEN_RANK_MOMENTUM
+
+
+#: The golden figures of ``rank_momentum`` on ``carry_set()`` under ``strategy_config`` (filled by the first run).
+GOLDEN_RANK_MOMENTUM: dict[str, object] = {
+    "fills_decisions": (183, 190),
+    "final_equity_usd": "10359.54862740948704000000002",
+    "first_legs": (["BBBUSDT", "AAAUSDT"], ["DDDUSDT", "HHHUSDT"]),
+}
+
+
 class TestDeterminismAndLookAhead:
-    def test_two_runs_are_byte_identical(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("name", ["rank_carry", "rank_momentum"])
+    def test_two_runs_are_byte_identical(self, tmp_path: Path, name: str) -> None:
         ds, _ = carry_set(days=95, start_day=70, hhh_end_day=95)
-        bt_a, res_a = run(tmp_path / "a", ds, "rank_carry", trial_id="a")
-        bt_b, res_b = run(tmp_path / "b", ds, "rank_carry", trial_id="b")
+        bt_a, res_a = run(tmp_path / "a", ds, name, trial_id="a")
+        bt_b, res_b = run(tmp_path / "b", ds, name, trial_id="b")
         assert res_a.fills and res_a.status == res_b.status == "completed"
-        for name in SET_RESULT_FILES:
-            assert (bt_a.out_dir / name).read_bytes() == (bt_b.out_dir / name).read_bytes(), name
+        for file in SET_RESULT_FILES:
+            assert (bt_a.out_dir / file).read_bytes() == (bt_b.out_dir / file).read_bytes(), file
+
+    def test_future_bars_change_no_momentum_decision_before_the_shift(self, tmp_path: Path) -> None:
+        """E-51: the daily close series is the signal's only input; permuting one symbol's bars after a decision
+        close changes nothing before it (closes, universe, legs, fills, equity) and does change the later legs."""
+        ds, bars = carry_set(days=100, start_day=70, hhh_end_day=100)
+        _, full = run(tmp_path / "full", ds, "rank_momentum_buffered", trial_id="full")
+        t_shift = DAY0_MS + 85 * MS_PER_DAY + H - 1  # the decision close of day 85
+        aaa = bars["AAAUSDT"]
+        t_index = next(i for i, b in enumerate(aaa) if b.close_time_ms == t_shift)
+        shuffled = shuffle_after(aaa, t_index, seed=21)
+        assert shuffled[-1].close != aaa[-1].close
+        other_ds = MarketDataSet.from_market_data(
+            [market(shuffled, md.funding, declared_hours=8) if s == "AAAUSDT" else md for s, md in ds.data.items()],
+            start_ms=ds.start_ms,
+            end_ms=ds.end_ms,
+            warmup_bars=ds.warmup_bars,
+            listed={s: (q.listed_from_ms, q.delisted_after_ms) for s, q in ds.quality.items()},
+        )
+        _, other = run(tmp_path / "other", other_ds, "rank_momentum_buffered", trial_id="other")
+
+        def prefix(r: PortfolioResult) -> tuple[object, ...]:
+            return (
+                [p for p in r.equity if p.close_time_ms <= t_shift],
+                [row for row in r.per_bar if row.close_time_ms <= t_shift],
+                [f for f in r.fills if f.fill.fill_time_ms <= t_shift],
+                [d for d in r.decisions if d.decision_time_ms <= t_shift],
+                [a for a in r.allocations if a["decision_time_ms"] <= t_shift],
+            )
+
+        assert prefix(full) == prefix(other)
+        assert full.fills and [d for d in full.decisions if d.decision_time_ms <= t_shift]
+        # the permutation starts with the 01:00 bar of day 85, so C(85) is the first changed daily close; with the
+        # skip day, the decision of day 86 still reads C(84) and the decision of day 87 is the first to read C(85)
+        later_full = [a["trailing_return"]["AAAUSDT"] for a in full.allocations if a["decision_time_ms"] > t_shift]
+        later_other = [a["trailing_return"]["AAAUSDT"] for a in other.allocations if a["decision_time_ms"] > t_shift]
+        assert later_full[:1] == later_other[:1], "day 86 reads C(84), a close before the shift"
+        assert later_full[1:] != later_other[1:], "from day 87 the signal reads C(85), a permuted close"
+        assert (
+            full.allocations[-1]["long_leg"] + full.allocations[-1]["short_leg"]
+            != (other.allocations[-1]["long_leg"] + other.allocations[-1]["short_leg"])
+            or full.allocations[-1]["weights"] != other.allocations[-1]["weights"]
+        )
 
     def test_future_funding_and_bars_change_nothing_before_the_shift(self, tmp_path: Path) -> None:
         ds, bars = carry_set(days=100, start_day=70, hhh_end_day=100)
@@ -251,7 +392,17 @@ class TestDeterminismAndLookAhead:
 
 
 class TestBaselineRuns:
-    @pytest.mark.parametrize("name", ["market_ew", "market_vol_targeted", "naive_carry", "rank_carry_buffered"])
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "market_ew",
+            "market_vol_targeted",
+            "naive_carry",
+            "rank_carry_buffered",
+            "naive_momentum",
+            "rank_momentum_buffered",
+        ],
+    )
     def test_baselines_complete_with_fills(
         self, tmp_path: Path, fixture_set: tuple[MarketDataSet, dict[str, list[Bar]]], name: str
     ) -> None:
@@ -270,11 +421,21 @@ class TestBaselineRuns:
             assert any(D(a["scale"]) < 1 for a in in_window), (
                 "the long basket's vol exceeds the 50 % target on some days"
             )
-        if name == "naive_carry":
+        if name in ("naive_carry", "naive_momentum"):
             assert any(a["names_short"] and a["names_long"] for a in in_window)
             assert all(
                 a["names_long"] + a["names_short"] == len(a["universe"]) - len(a["no_signal"]) for a in in_window
             )
+        if name == "naive_momentum":
+            for a in in_window:
+                returns = {s: D(v) for s, v in a["trailing_return"].items()}
+                assert a["long_leg"] == [s for s in a["universe"] if s in returns and returns[s] > 0]
+                assert a["short_leg"] == [s for s in a["universe"] if s in returns and returns[s] < 0]
+                n = a["names_long"] + a["names_short"]
+                assert all(abs(D(w)) == D(1) / n for w in a["weights"].values()), "equal weights, no ranking"
+        if name == "rank_momentum_buffered":
+            assert all(a["names_long"] >= 2 and a["names_short"] >= 2 for a in in_window), "at least k per leg"
+            assert any(a["names_long"] > 2 or a["names_short"] > 2 for a in in_window), "the buffer holds extra names"
 
     def test_btc_buy_hold_trades_once_and_flat_never(self, tmp_path: Path) -> None:
         bars = hourly_bars_with_daily_volume("BTCUSDT", 0, [5_000_000] * 10, start_price=30_000.0, seed=5)
@@ -314,7 +475,8 @@ class TestBaselineRuns:
                 assert res.decisions == [] and all(r.target_direction == "flat" for r in res.per_bar)
 
 
-def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path) -> None:
+@pytest.mark.parametrize("name", ["rank_carry", "rank_momentum"])
+def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path, name: str) -> None:
     ds, bars = carry_set(days=95, start_day=70, hhh_end_day=95)
     data_dir = tmp_path / "data"
     for symbol, md in ds.data.items():
@@ -326,10 +488,13 @@ def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path) -> None
     write_registry(registry, {s: (q.listed_from_ms, q.delisted_after_ms) for s, q in ds.quality.items()})
     listing = tmp_path / "symbols.txt"
     listing.write_text("\n".join(ds.symbols) + "\n", encoding="utf-8")
-    cfg = tmp_path / "rank_carry_test.yaml"
+    cfg = tmp_path / f"{name}_test.yaml"
+    # H4-dev: no docs/HYPOTHESIS_H4.md exists yet, so the family has no ceiling and the run registers as train-only
+    hypothesis_id = "H3-dev" if name == "rank_carry" else "H4-dev"
+    signal = "{lookback_days: 3}" if name == "rank_carry" else "{lookback_days: 21, skip_days: 1}"
     cfg.write_text(
-        "strategy: rank_carry\nvariant: default\nparams:\n  interval: 1h\n  decision_hour_utc: 0\n"
-        "  signal: {lookback_days: 3}\n"
+        f"strategy: {name}\nvariant: default\nparams:\n  interval: 1h\n  decision_hour_utc: 0\n"
+        f"  signal: {signal}\n"
         "  universe: {top_n: 6, trailing_days: 30, min_history_days: 60, min_window_obs: 20}\n"
         "  legs: {entry_quantile: 0.34, exit_quantile: 0.34}\n"
         "  sizing: {gross_fraction: 1.0, vol_target: {enabled: true, sigma_target_annual: 0.5, lookback_days: 5,"
@@ -370,23 +535,26 @@ def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path) -> None
             "--execution-config",
             str(H3_EXECUTION),
             "--hypothesis-id",
-            "H3-dev",
+            hypothesis_id,
             "--purpose",
             "integration",
             "--trial-id",
-            "cli-carry",
+            f"cli-{name}",
             "--quiet",
         ]
     )
     assert rc == 0
-    out = tmp_path / "art" / "runs" / "cli-carry"
+    out = tmp_path / "art" / "runs" / f"cli-{name}"
     metrics = json.loads((out / "metrics.json").read_text())
     assert metrics["run_kind"] == "symbol_set" and metrics["fills"] > 0 and metrics["allocation"]["decision_days"] == 25
     assert metrics["initial_equity_usd"] == "10000", "the research scale comes from the execution config"
     trial = json.loads((out / "trial.json").read_text())
     assert (
-        trial["hypothesis_id"] == "H3-dev" and trial["purpose"] == "integration" and trial["reads_validation"] is False
+        trial["hypothesis_id"] == hypothesis_id
+        and trial["purpose"] == "integration"
+        and trial["reads_validation"] is False
     )
+    assert json.loads((out / "config.json").read_text())["strategy"] == name
     assert read_jsonl(out / "allocations.jsonl")
     assert json.loads((out / "config.json").read_text())["portfolio_strategy"] is True
     assert H3_DEV_RISK.is_file()

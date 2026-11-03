@@ -480,11 +480,14 @@ remains for E-45/E-46/E-47. **Every parameter value in this stage is configurati
 proposal's placeholder values** (`config/strategies/*.yaml`, each file says so); nothing was tuned
 on data, and the pre-registration E-47 fixes the values. §1–§9 stay in force; one `--symbol` still
 runs the single-symbol harness unchanged (`tests/test_portfolio_harness.py::TestGoldenSingleSymbol`).
+**E-51 (2026-11-03)** added the causal daily close series to §10.1 and the three strategies of family
+H4 to §10.3 on this infrastructure, unchanged otherwise.
 
 ### 10.1 What a portfolio strategy sees (`cts/strategies/portfolio.py`)
 
-The `CloseView` of §9.2 gained two per-symbol series, both **bound to the close** so that nothing
-later is reachable, and both refused by the view's validation when bound after the close:
+The `CloseView` of §9.2 gained two per-symbol series in E-44 and a third in E-51, each **bound to the
+close** so that nothing later is reachable, and each refused by the view's validation when bound after
+the close:
 
 * `view.funding[symbol]` — the funding settlements known at the close: `last()`, `since(start)`
   (a trailing time-based window `(start, close]`) and `all()`, each settlement as
@@ -501,13 +504,25 @@ later is reachable, and both refused by the view's validation when bound after t
   an observation of zero. The research store has no daily klines for the union, which is why the
   harness derives the series from the bars it loaded; on the real train data the derived universe
   equals the E-42 screen's causal month lists in rank order (`tests/test_daily_universe.py`).
+* `view.daily_close[symbol]` (E-51, the price series of family H4) — the causal daily close series:
+  the **close of the last 1h bar of each UTC day**, on the same calendar of **completed days** as the
+  volume series (at the 00:00–01:00 close the latest observation is yesterday's close), one `Decimal`
+  per symbol-day and nothing per bar (the memory model of §11). `close_on(day)` answers the close of
+  exactly that completed day or `None`: days without a bar are not observations and are never
+  interpolated; a day of zero-volume placeholder bars inside a live history (an exchange outage; the
+  loader has cut a delisted symbol's tail, §9.3) is an observation of its frozen close, as it is an
+  observation of zero volume for the universe rule. The harness builds it in the same transient pass
+  over each symbol's bars as the volume series (`DailyCloseHistory` / `DailyCloseKnown` /
+  `DailyCloseAtClose`); views built without it (E-43 call sites, the single-symbol harness) carry an
+  empty accessor and are unchanged.
 
 `PortfolioStrategy.on_close(view)` returns **target weights** — signed fractions of equity at full
 scale, absolute sum at most 1, a weight of zero or an absent symbol meaning flat — or **`None`** to
 hold what the book has (no intents at that close). Causality is tested through the harness: what
-the view exposes at every close equals what the data knows at that instant, and flipping every
-settlement after an instant, or permuting a symbol's bars after it, changes no decision, fill,
-equity point or allocation before it (`tests/test_portfolio_view.py`,
+the view exposes at every close equals what the data knows at that instant (settlements, completed
+days, the last completed day's close), and flipping every settlement after an instant, or permuting
+a symbol's bars after it, changes no decision, fill, equity point or allocation before it — for the
+carry strategies and, on the bars alone, for the momentum strategies (`tests/test_portfolio_view.py`,
 `tests/test_portfolio_strategy_runs.py`).
 
 ### 10.2 The causal daily universe (`cts/portfolio/universe.py`)
@@ -524,12 +539,15 @@ union (fixture and real data). Because the history counts come from the loaded b
 warm-up must cover at least the 60-day minimum (the 2,400-bar warm-up of the integration runs,
 100 days, also warms the volatility target) for the universe to be exact at the window start.
 
-### 10.3 The strategies (`cts/strategies/carry.py`; catalog names in `strategy_ids()`)
+### 10.3 The strategies (`cts/strategies/carry.py`, `cts/strategies/momentum.py`; catalog names in `strategy_ids()`)
 
 Every strategy decides at the **decision close** — the close of the hourly bar that opened at
 `decision_hour_utc` (placeholder 0: the 00:00–01:00 UTC bar, so the 00:00 settlement is known and
 the fills happen at the 01:00 open, §1) — and answers `None` at every other close: positions are
-held between daily decisions, there are no intraday changes.
+held between daily decisions, there are no intraday changes. The quantile legs, the rank buffer, the
+dollar-neutral weights, the decision record and the leg state of every ranked strategy live once in
+`RankedLegsStrategy` (`carry.py`, factored out in E-51): a subclass supplies its signal and says which
+end of the ranking it shorts.
 
 * **`rank_carry` (H3a).** Signal per universe symbol: the **realised funding rate per day** over
   the trailing `signal.lookback_days` (placeholder 3) — `Σ rate_i / Σ interval_i` over the
@@ -560,6 +578,36 @@ held between daily decisions, there are no intraday changes.
   the book is not at the target inside the window, so a buy-and-hold trades once and `flat` never;
   `flat.yaml` is the untouched H1 file). On a set run the CLI routes every name of the portfolio
   catalog through the weights allocator (`cts.strategies.catalog.is_portfolio_strategy`).
+
+Family H4 (task E-51, `cts/strategies/momentum.py`; the placeholders of `docs/decisions/h4_proposal.md`
+§3, **DRAFT until `docs/HYPOTHESIS_H4.md` fixes them — no document, no pre-registration and no
+decision-window run exist as of E-51**; the universe, sizing, interval and decision hour of the three
+YAMLs are H3's, copied verbatim):
+
+* **`rank_momentum` (H4a).** Signal per universe symbol: the **close-to-close return over the
+  trailing `signal.lookback_days` completed UTC days ending `signal.skip_days` days before the
+  decision day** — with `d` the decision day and `C(k)` the close of the last 1h bar of completed
+  day `k` (`view.daily_close`), `C(d − 1 − skip) / C(d − 1 − skip − lookback) − 1`; at the
+  placeholders 21 and 1 (the classic "21-1": the most recent completed day `d − 1` is skipped),
+  `C(d − 2) / C(d − 23) − 1`. Both closes must be observed on exactly those days; a symbol with
+  either day missing has no signal, is not ranked and is recorded under `no_signal` (nothing is
+  interpolated); the decision day itself never enters the signal, whatever the decision hour;
+  `Decimal` arithmetic. The legs are `rank_carry`'s with the sign reversed: **long the top quantile,
+  short the bottom quantile** (`legs.entry_quantile` 0.2, `⌊q × n⌉` over the `n` ranked names, 6 of
+  30), equal dollar weight within a leg, legs of equal gross (`± ½ / n_leg`), dollar-neutral —
+  formally carry's leg rule on the negated signal (the lowest return is ranked first and shorted), so
+  ties resolve by name exactly as carry's do. The record carries `trailing_return` per ranked name and
+  `signal_window` (the two days read), beside the leg entries carry records.
+* **`rank_momentum_buffered` (H4b).** H4a with `rank_carry_buffered`'s rank buffer: a name enters a
+  leg inside the top/bottom `entry_quantile` (0.2) and leaves only outside the top/bottom
+  `exit_quantile` (0.4); the same configuration rules and the same leg state as H3b.
+* **`naive_momentum`** (the mechanistic twin, proposal §3). `naive_carry`'s conventions on the
+  momentum signal, kept to the letter: no ranking, long every universe name whose trailing return is
+  positive, short every one whose return is negative, equal weights `± 1 / n` over the `n` names
+  with a non-zero signal, **not dollar-neutral** (a return of exactly zero is no signal, as a zero
+  rate is for `naive_carry`); sized through the same volatility target as `rank_momentum` so the
+  comparison isolates the ranking. All three declare `hedged_book = True` (§10.4's E-45 limits apply),
+  as `naive_carry` does.
 
 ### 10.4 The weights allocator (`cts/portfolio/weights.py`)
 

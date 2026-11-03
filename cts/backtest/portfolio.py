@@ -124,6 +124,8 @@ from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import build_portfolio_strategy, build_strategy, is_portfolio_strategy
 from cts.strategies.portfolio import (
     CloseView,
+    DailyCloseAtClose,
+    DailyCloseHistory,
     DailyVolumeAtClose,
     DailyVolumeHistory,
     FundingAtClose,
@@ -983,14 +985,17 @@ class PortfolioBacktest:
         source = self._build_source(allocator)
         engine_config = engine_config_from_params(spec.strategy_config.params)
         symbols = data.symbols_with_bars
-        # the structure series and (E-44) the causal daily-volume series of every symbol, from one transient pass over
-        # its bars (E-49: the bars are columns; the Bar objects of this pass are dropped before the next symbol)
+        # the structure series, (E-44) the causal daily-volume series and (E-51) the causal daily-close series of every
+        # symbol, from one transient pass over its bars (E-49: the bars are columns; the Bar objects of this pass are
+        # dropped before the next symbol; the two daily series keep one value per symbol-day)
         series: dict[str, StructureSeries] = {}
         daily_volume_histories: dict[str, DailyVolumeHistory] = {}
+        daily_close_histories: dict[str, DailyCloseHistory] = {}
         for s in symbols:
             symbol_bars = list(data.data[s].bars)
             series[s] = compute_structure(symbol_bars, engine_config)
             daily_volume_histories[s] = DailyVolumeHistory.from_bars(s, symbol_bars)
+            daily_close_histories[s] = DailyCloseHistory.from_bars(s, symbol_bars)
             del symbol_bars
         regimes: dict[str, RegimeDetector] = {s: RegimeDetector() for s in symbols}
         # E-44: the funding series of the view, built once per symbol and bound to each close below
@@ -1199,6 +1204,7 @@ class PortfolioBacktest:
                     funding=FundingAtClose(funding_histories, close),
                     daily_quote_volume=DailyVolumeAtClose(daily_volume_histories, close),
                     delisting_window=frozenset() if monitor is None else monitor.active(),
+                    daily_close=DailyCloseAtClose(daily_close_histories, close),
                 )
                 decisions = source.on_close(view)
                 if in_window:

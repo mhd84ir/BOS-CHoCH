@@ -356,8 +356,13 @@ class TestCatalog:
             "market_vol_targeted/default",
             "naive_carry/default",
             "btc_buy_hold/default",
+            # the H4 catalog of E-51 (``cts.strategies.momentum``)
+            "rank_momentum/default",
+            "rank_momentum_buffered/default",
+            "naive_momentum/default",
         }
         assert is_portfolio_strategy("rank_carry") and is_portfolio_strategy("flat")
+        assert is_portfolio_strategy("rank_momentum") and is_portfolio_strategy("naive_momentum")
         assert not is_portfolio_strategy("buy_hold") and not is_portfolio_strategy("bos_choch")
 
     @pytest.mark.parametrize("path", sorted(CONFIG_DIR.glob("*.yaml")), ids=lambda p: p.stem)
