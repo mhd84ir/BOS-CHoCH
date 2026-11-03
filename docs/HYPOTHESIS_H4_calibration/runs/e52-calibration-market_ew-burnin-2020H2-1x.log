@@ -1,0 +1,21 @@
+trial e52-calibration-market_ew-burnin-2020H2-1x: market_ew/default on 237 symbols 1h train
+artifacts: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/runs/e52-calibration-market_ew-burnin-2020H2-1x
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 283224,
+  "fills": 1609,
+  "closed_trades": 596,
+  "forced_closes": 0,
+  "final_equity_usd": "8891.743172659623430360000000",
+  "net_pnl_usd": "-1108.256827340376569640000000",
+  "net_return": "-0.110825682734037656964000",
+  "fees_usd": "172.36549558",
+  "funding_usd": "455.11050775",
+  "max_drawdown_fraction": "0.2507031618236524574550483321",
+  "rejected_decisions": 4090,
+  "capacity_limited": true,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}

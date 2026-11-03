@@ -1,0 +1,21 @@
+trial e52-calibration-rank_momentum-burnin-2020H2-sigma03: rank_momentum/default on 237 symbols 1h train
+artifacts: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/runs/e52-calibration-rank_momentum-burnin-2020H2-sigma03
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 283224,
+  "fills": 1111,
+  "closed_trades": 377,
+  "forced_closes": 1,
+  "final_equity_usd": "10400.15795837651671506400000",
+  "net_pnl_usd": "400.15795837651671506400000",
+  "net_return": "0.04001579583765167150640",
+  "fees_usd": "21.57410023",
+  "funding_usd": "-49.00008334",
+  "max_drawdown_fraction": "0.02387453107814789423442396501",
+  "rejected_decisions": 276,
+  "capacity_limited": true,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}
