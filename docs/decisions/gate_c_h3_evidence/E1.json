@@ -1,0 +1,58 @@
+{
+  "experiment": "E1",
+  "kill_criterion": "< 100 full-book decision days or < 500 closed symbol-trades",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E1",
+      "kill_criterion": "< 100 full-book decision days or < 500 closed symbol-trades",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Activity (T4 restated: full-book decision days and closed symbol-trades)",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ],
+      "values": {
+        "closed_symbol_trades": 4479,
+        "closed_trades_book": 4479,
+        "decision_days": 1581,
+        "designed_leg_size": 6,
+        "fills": 15260,
+        "full_book_decision_days": 1445,
+        "full_book_decision_days_by_days_own_k": 1581,
+        "full_book_rule": "exactly_k_per_leg",
+        "halted": false
+      },
+      "variant": "rank_carry"
+    },
+    {
+      "id": "E1",
+      "kill_criterion": "< 100 full-book decision days or < 500 closed symbol-trades",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Activity (T4 restated: full-book decision days and closed symbol-trades)",
+      "trial_ids": [
+        "h3r2-h3b-1x"
+      ],
+      "values": {
+        "closed_symbol_trades": 3269,
+        "closed_trades_book": 3269,
+        "decision_days": 1581,
+        "designed_leg_size": 6,
+        "fills": 20290,
+        "full_book_decision_days": 1565,
+        "full_book_decision_days_by_days_own_k": 1581,
+        "full_book_rule": "at_least_k_per_leg",
+        "halted": false
+      },
+      "variant": "rank_carry_buffered"
+    }
+  ],
+  "title": "Activity (T4 restated: full-book decision days and closed symbol-trades)"
+}

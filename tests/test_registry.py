@@ -236,8 +236,9 @@ class TestPreregistrationAndHistory:
 
     def test_bootstrap_registry(self, tmp_path: Path) -> None:
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            # 39: the 37 Stage 4 rows, the audit's benchmark and probe-h1-val (the orchestrator's 2026-10-24 probe)
-            assert reg.preregistration("H1") is not None and reg.count("H1") == 39 and reg.count_all() == 40
+            # 39: the 37 Stage 4 rows, the audit's benchmark and probe-h1-val (the orchestrator's 2026-10-24 probe);
+            # 87 across families: h3-h3a-1x (errata E4) and the 47 rows of H3's decision-window campaign (Gate C of H3)
+            assert reg.preregistration("H1") is not None and reg.count("H1") == 39 and reg.count_all() == 87
             reg.register(_record("new"))
             assert reg.count("H1") == 40
         with bootstrap_registry(tmp_path / "t.db") as reg:
@@ -245,8 +246,9 @@ class TestPreregistrationAndHistory:
             out = reg.export_json(tmp_path / "export.json")
             payload = json.loads(out.read_text())
             # 40 H1 rows + the 35 train-only H3-dev rows (34 development rows and probe-h3dev-train) + the failed
-            # first H3 decision-window trial h3-h3a-1x (errata E4, 2026-10-30)
-            assert len(payload["trials"]) == 76 and payload["preregistration"][0]["hypothesis_id"] == "H1"
+            # first H3 decision-window trial h3-h3a-1x (errata E4, 2026-10-30) + the 47 rows of H3's decision-window
+            # campaign (Gate C of H3, 2026-11-03)
+            assert len(payload["trials"]) == 76 + 47 and payload["preregistration"][0]["hypothesis_id"] == "H1"
             # E-48: the H3 record (config/preregistration_h3.json) is imported next to H1's
             assert [p["hypothesis_id"] for p in payload["preregistration"]] == ["H1", "H3"]
         with bootstrap_registry(tmp_path / "probes-only.db", registered_trials_paths=[]) as reg:
@@ -263,6 +265,8 @@ class TestRestoredH1Trials:
     PROBES = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_orchestrator_probes_2026-10-24.json")
     #: errata E4 (2026-10-30): the failed first decision-window trial h3-h3a-1x, exported as stored, counted under R1
     H3_DECISION = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_h3_decision_2026-10-30.json")
+    #: Gate C of H3 (docs/decisions/gate_c_h3.md, 2026-11-03): the 47 trials of the decision-window campaign, as stored
+    H3_DECISION_CAMPAIGN = DEFAULT_REGISTERED_TRIALS_H1_PATH.with_name("registered_trials_h3_decision_2026-11-03.json")
     DECISION_WINDOW = {"start": "2021-02-01T00:00:00.000Z", "end": "2025-05-31T23:59:59.999Z"}
     CALIBRATION = Path(__file__).resolve().parent.parent / "docs" / "HYPOTHESIS_H3_calibration"
     BURN_IN_END_MS = 1_612_137_599_999  # 2021-01-31T23:59:59.999Z
@@ -275,6 +279,7 @@ class TestRestoredH1Trials:
             DEFAULT_REGISTERED_TRIALS_H1_PATH,
             self.AUDIT,
             self.H3_DECISION,
+            self.H3_DECISION_CAMPAIGN,
             self.H3_DEV,
             self.PROBES,
         ]
@@ -326,11 +331,12 @@ class TestRestoredH1Trials:
         assert Splits.load().overlapping(r.window_start_ms, r.window_end_ms) == ("validation",)
         assert r.metrics is not None and r.metrics["halted"] is False and float(r.metrics["net_return"]) > 0.6
 
-    def test_fresh_bootstrap_counts_40_and_refuses_a_tampered_record(self, tmp_path: Path) -> None:
+    def test_fresh_bootstrap_counts_87_and_refuses_a_tampered_record(self, tmp_path: Path) -> None:
         """E-48 (D1): probe-h1-val, the orchestrator's one-day validation probe of 2026-10-24, is the 39th row;
-        errata E4 (2026-10-30): the failed first decision-window trial of H3 is the 40th."""
+        errata E4 (2026-10-30): the failed first decision-window trial of H3 is the 40th; Gate C of H3 (2026-11-03):
+        the 47 trials of the decision-window campaign make it 87."""
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all() == 40 and reg.count("H1") == 39 and reg.count("H2") == 0
+            assert reg.count_all() == 87 and reg.count("H1") == 39 and reg.count("H2") == 0
             assert [t.trial_id for t in reg.trials("H1")][:3] == [
                 "historical-probe-buy-hold",
                 "historical-probe-leg_following",
@@ -392,11 +398,12 @@ class TestRestoredH1Trials:
 
     def test_fresh_bootstrap_holds_the_development_history_outside_the_count(self, tmp_path: Path) -> None:
         """E-48 (§13 item 2): 35 train-only H3-dev rows, none reading validation; since errata E4 (2026-10-30) the
-        one H3 row that reads validation is the failed first decision-window trial, so count_all() is 40."""
+        failed first decision-window trial reads validation, and since Gate C of H3 (2026-11-03) so do the 47 trials
+        of the decision-window campaign, so count_all() is 87 and the H3 rows are 48."""
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all() == 40 and reg.count_all(all_splits=True) == 39 + 34 + 1 + 1
+            assert reg.count_all() == 87 and reg.count_all(all_splits=True) == 39 + 34 + 1 + 1 + 47
             assert reg.count("H3-dev") == 0 and reg.count("H3-dev", all_splits=True) == 35
-            assert reg.count("H3") == 1 and reg.count("H3", all_splits=True) == 1
+            assert reg.count("H3") == 48 and reg.count("H3", all_splits=True) == 48
             dev_rows = [t for t in reg.trials() if t.hypothesis_id == "H3-dev"]
             assert len(dev_rows) == 35 and not any(t.reads_validation for t in dev_rows)
             assert all(
@@ -404,12 +411,14 @@ class TestRestoredH1Trials:
                 for t in dev_rows
                 if t.trial_id != "probe-h3dev-train"
             )
-            (h3,) = reg.trials("H3")
-            assert h3.trial_id == "h3-h3a-1x" and h3.reads_validation and h3.status == "failed"
+            h3 = reg.trials("H3")
+            assert len(h3) == 48 and all(t.reads_validation for t in h3)
+            assert h3[0].trial_id == "h3-h3a-1x" and h3[0].status == "failed", "the first attempt, errata E4"
+            assert all(t.trial_id.startswith("h3r2-") for t in h3[1:]), "then the 47 rows of the campaign, in order"
             families = [t.hypothesis_id for t in reg.trials(reads_validation=True)]
-            assert len(families) == 40 and families.count("H1") == 39 and families.count("H3") == 1
+            assert len(families) == 87 and families.count("H1") == 39 and families.count("H3") == 48
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all(all_splits=True) == 75, "the import is idempotent"
+            assert reg.count_all(all_splits=True) == 122, "the import is idempotent"
 
     def test_h3_decision_file_holds_the_failed_first_decision_window_trial(self, tmp_path: Path) -> None:
         """Errata E4 (2026-10-30): h3-h3a-1x, killed by the orchestrator at 36.6 % of the window; counted under R1."""
@@ -424,7 +433,55 @@ class TestRestoredH1Trials:
         assert r.window_start_ms is not None and r.window_end_ms is not None
         assert Splits.load().overlapping(r.window_start_ms, r.window_end_ms) == ("train", "validation")
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count("H3") == 1 and reg.count_all() == 40 and reg.get("h3-h3a-1x") is not None
+            assert reg.count("H3") == 48 and reg.count_all() == 87 and reg.get("h3-h3a-1x") is not None
+
+    def test_h3_decision_campaign_file_holds_the_47_trials_of_gate_c(self, tmp_path: Path) -> None:
+        """Gate C of H3 (docs/decisions/gate_c_h3.md, 2026-11-03): the 47 validation-reading trials of the
+        decision-window campaign (prefix h3r2) as stored — the 28 base trials, the 18-point grid of H3b, the grid point
+        killed at the desktop app's restart (errata E5) and its retry — every one counted under rule R1."""
+        records = load_historical_trials(self.H3_DECISION_CAMPAIGN)
+        assert len(records) == 47 and all(r.trial_id.startswith("h3r2-") for r in records)
+        assert all(r.hypothesis_id == "H3" and r.reads_validation and r.split == "train+validation" for r in records)
+        assert all(r.git_sha == "5627a2078d953611168d3e6177d613feb04928db" for r in records), "the merge of E-50, clean"
+        assert all(r.symbol == "set[237]" and r.warmup_bars == 8760 and r.interval == "1h" for r in records)
+        assert all(r.notes["window_utc"] == self.DECISION_WINDOW for r in records)
+        assert all(r.window_start_ms is not None and r.window_end_ms is not None for r in records)
+        first = records[0]
+        assert Splits.load().overlapping(first.window_start_ms, first.window_end_ms) == ("train", "validation")
+        statuses = {s: sum(1 for r in records if r.status == s) for s in {r.status for r in records}}
+        assert statuses == {"completed": 46, "failed": 1}
+        purposes = {p: sum(1 for r in records if r.purpose == p) for p in {r.purpose for r in records}}
+        assert purposes == {"research": 2, "baseline": 5, "cost_sensitivity": 21, "plateau": 19}
+        assert {r.strategy for r in records} == {
+            "rank_carry",
+            "rank_carry_buffered",
+            "flat",
+            "market_ew",
+            "market_vol_targeted",
+            "naive_carry",
+            "btc_buy_hold",
+        }
+        assert {r.cost_multiplier for r in records} == {"0.5", "1.0", "2.0", "3.0"}
+        (failed,) = [r for r in records if r.status == "failed"]
+        assert failed.trial_id == "h3r2-grid-h3b-l3n30q30" and failed.metrics_json is None and failed.metrics is None
+        assert failed.error is not None and "2026-11-02T21:11Z" in failed.error
+        assert "HYPOTHESIS_H3_ERRATA" in failed.error and "h3r2-grid-h3b-l3n30q30-r2" in failed.error
+        retry = next(r for r in records if r.trial_id == "h3r2-grid-h3b-l3n30q30-r2")
+        assert retry.status == "completed" and retry.purpose == "plateau"
+        assert retry.params_json == failed.params_json and retry.config_hash == failed.config_hash
+        completed = [r for r in records if r.status == "completed"]
+        assert all(r.metrics is not None and "sharpe_naive" in r.metrics for r in completed), "the statistics are kept"
+        assert all("per_symbol" in r.metrics for r in completed if r.metrics is not None), "as stored: nothing stripped"
+        by_id = {r.trial_id: r for r in records}
+        assert by_id["h3r2-h3b-1x"].metrics["sharpe_naive"] == pytest.approx(1.8441087279783244)
+        assert by_id["h3r2-h3a-1x"].metrics["sharpe_naive"] == pytest.approx(1.4565368563516021)
+        centre, primary = by_id["h3r2-grid-h3b-l3n30q20"], by_id["h3r2-h3b-1x"]
+        assert centre.config_hash == primary.config_hash, "the grid's centre point is the primary configuration"
+        assert centre.metrics["sharpe_naive"] == primary.metrics["sharpe_naive"], "and reproduced its Sharpe exactly"
+        assert len({r.data_manifest_hash for r in records}) == 1 and len({r.risk_config_hash for r in records}) == 1
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            assert reg.count("H3") == 48 and reg.count_all() == 87 and reg.count_all(all_splits=True) == 122
+            assert reg.trials(status="running") == [] and reg.get("h3r2-grid-h3b-l3n30q30-r2") is not None
 
 
 class TestHypothesisDocument:

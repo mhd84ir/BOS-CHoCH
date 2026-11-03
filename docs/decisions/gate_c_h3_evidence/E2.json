@@ -1,0 +1,60 @@
+{
+  "experiment": "E2",
+  "kill_criterion": "net Sharpe \u2264 0, or gross \u2212 net Sharpe > 0.5, or \u03a3 net PnL \u00f7 \u03a3 entry notional of the closed symbol-trades < 0.12%",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E2",
+      "kill_criterion": "net Sharpe \u2264 0, or gross \u2212 net Sharpe > 0.5, or \u03a3 net PnL \u00f7 \u03a3 entry notional of the closed symbol-trades < 0.12%",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Cost domination (expectancy as a ratio of sums)",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ],
+      "values": {
+        "expectancy_mean_of_ratios": 0.0051659053616509845,
+        "expectancy_ratio_of_sums": 0.004088288178414563,
+        "expectancy_usd": 0.8051273799496426,
+        "fees_usd": 732.52020273,
+        "gross_minus_net": 0.4269594367582694,
+        "gross_sharpe": 1.8834962931098715,
+        "net_sharpe": 1.4565368563516021,
+        "round_trip_cost_fraction": 0.0012000000000000001,
+        "slippage_usd": 358.22325702000006,
+        "turnover_per_year": 42.27860121363569
+      },
+      "variant": "rank_carry"
+    },
+    {
+      "id": "E2",
+      "kill_criterion": "net Sharpe \u2264 0, or gross \u2212 net Sharpe > 0.5, or \u03a3 net PnL \u00f7 \u03a3 entry notional of the closed symbol-trades < 0.12%",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Cost domination (expectancy as a ratio of sums)",
+      "trial_ids": [
+        "h3r2-h3b-1x"
+      ],
+      "values": {
+        "expectancy_mean_of_ratios": 0.010028399531437951,
+        "expectancy_ratio_of_sums": 0.00822310138211169,
+        "expectancy_usd": 1.483811435193664,
+        "fees_usd": 574.88608196,
+        "gross_minus_net": 0.32072029361684273,
+        "gross_sharpe": 2.164829021595167,
+        "net_sharpe": 1.8441087279783244,
+        "round_trip_cost_fraction": 0.0012000000000000001,
+        "slippage_usd": 280.55236686999973,
+        "turnover_per_year": 33.18049019404461
+      },
+      "variant": "rank_carry_buffered"
+    }
+  ],
+  "title": "Cost domination (expectancy as a ratio of sums)"
+}

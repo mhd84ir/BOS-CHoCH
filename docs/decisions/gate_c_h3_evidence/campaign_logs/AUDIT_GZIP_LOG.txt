@@ -1,0 +1,51 @@
+# h3r2 decision campaign: audit.jsonl of completed runs compressed in place after the run (disk pressure, user's decision 2026-11-01).
+# audit.jsonl is written only by cts/risk/audit.py during its run; nothing in cts/analytics, cts/validation/gate.py or
+# cts/research/campaign_h3.py reads or lists it (checked at 5627a20). Each line: UTC time, trial, original bytes and SHA-256,
+# compressed bytes, and 'verified' when gunzip -c reproduced the SHA-256 before the original was removed.
+2026-11-01T09:38:02Z h3r2-base-btc_buy_hold-1x audit.jsonl bytes=470779615 sha256=bfa3356a41f7dc91c106bbde8e97b820ce5e1e01ffdce7e4783d10fecdd44832 -> audit.jsonl.gz bytes=41566031 gzip-6 6s verified
+2026-11-01T09:38:09Z h3r2-base-flat-0.5x audit.jsonl bytes=440593496 sha256=ba6f5f36afdcbf0e7292caeb3c3efa87b895445c9a175bbee135f6f13e2322e3 -> audit.jsonl.gz bytes=36216653 gzip-6 5s verified
+2026-11-01T09:38:15Z h3r2-base-flat-1x audit.jsonl bytes=440558242 sha256=cc69a374a5451a2d22427f1c0dcd511df212c76f140701b70a7da0e63625b62e -> audit.jsonl.gz bytes=36205958 gzip-6 5s verified
+2026-11-01T09:38:27Z h3r2-base-market_ew-0.5x audit.jsonl bytes=676611983 sha256=5d4b2bd4d1e0e5ae7c1b0cdbb755da08359c7aba3ad22e98c6d3b5b19358b11c -> audit.jsonl.gz bytes=46343193 gzip-6 8s verified
+2026-11-01T09:38:36Z h3r2-base-market_ew-1x audit.jsonl bytes=676471190 sha256=e7a5eac81b189229d917a58c48c885ac32d9b90b19c16344441c0e423686ebd3 -> audit.jsonl.gz bytes=46325715 gzip-6 7s verified
+2026-11-01T09:38:46Z h3r2-base-market_vol_targeted-0.5x audit.jsonl bytes=530424165 sha256=4cc3426208e1f139797bf9f6268ef170edd6140739748b1c768dc8d621f53d8d -> audit.jsonl.gz bytes=45979247 gzip-6 7s verified
+2026-11-01T09:38:54Z h3r2-base-market_vol_targeted-1x audit.jsonl bytes=530651084 sha256=fc953c8fbcfea858e28426dca830a9846a49d8ec8bcf8205780898339daa2a2b -> audit.jsonl.gz bytes=46001457 gzip-6 6s verified
+2026-11-01T09:39:05Z h3r2-base-naive_carry-0.5x audit.jsonl bytes=595665847 sha256=6da27eb3cc542ca2621278c25eeb9ea1f81eb3b505c973c50831c00da0dd72eb -> audit.jsonl.gz bytes=47475309 gzip-6 7s verified
+2026-11-01T09:39:13Z h3r2-base-naive_carry-1x audit.jsonl bytes=595411613 sha256=9acc508f3c1a2c207421401bf3af09baa58c527c1e3c952334422a1203bda212 -> audit.jsonl.gz bytes=47487322 gzip-6 6s verified
+2026-11-01T09:39:21Z h3r2-h3a-0.5x audit.jsonl bytes=534026717 sha256=157bc44dc43da6b1f1a330c49ec21ca6f24efad9e684b6a89f4b7edbeff8a725 -> audit.jsonl.gz bytes=44072670 gzip-6 6s verified
+2026-11-01T09:39:30Z h3r2-h3a-1x audit.jsonl bytes=533572600 sha256=9b4543408bf9eb7e62ab2717acee0761134fc3a12427e905ad626fe0e14a5588 -> audit.jsonl.gz bytes=44055012 gzip-6 7s verified
+2026-11-01T09:39:44Z h3r2-h3b-0.5x audit.jsonl bytes=560302360 sha256=e9050fc946fe85fa601e7c8657c5117b82270bf66f26f0d629279a90c825bf82 -> audit.jsonl.gz bytes=45375209 gzip-6 9s verified
+2026-11-01T09:39:53Z h3r2-h3b-1x audit.jsonl bytes=560050267 sha256=6a65ed2222ab968f35de697eed275fcea7ed7e20a9c8da38bd54e71e77117816 -> audit.jsonl.gz bytes=45361389 gzip-6 7s verified
+2026-11-01T09:49:21Z h3r2-base-btc_buy_hold-0.5x audit.jsonl bytes=470788977 sha256=a3572189cda945946a11acf2a1fe286e3fe31a04db458fb2cb9eeff2a26214a0 -> audit.jsonl.gz bytes=41564503 gzip-6 6s verified
+2026-11-01T10:49:22Z h3r2-h3a-2x audit.jsonl bytes=532785038 sha256=b4c2b2a887e7921e99d7a19381f842cad2bd052efda816de1d9b44e2825bee7a -> audit.jsonl.gz bytes=44002963 gzip-6 9s verified
+2026-11-01T12:31:08Z h3r2-h3b-2x audit.jsonl bytes=559399085 sha256=1f59e90cf13a35c70ece4208c2ad216a096b4af3928492ab2bc073444713f223 -> audit.jsonl.gz bytes=45324969 gzip-6 7s verified
+2026-11-01T12:45:18Z h3r2-base-flat-2x audit.jsonl bytes=440558242 sha256=91ab8877d4d1a25727806a3552ec08c4df976bfdd5d181f5e7ac4eba9a906896 -> audit.jsonl.gz bytes=36205956 gzip-6 5s verified
+2026-11-01T13:01:30Z h3r2-base-market_ew-2x audit.jsonl bytes=675092435 sha256=2a0fc9c206f6910ddb664f16277ec31aba03fb8ec1dbaa4343cd33f0aae63b0e -> audit.jsonl.gz bytes=46139090 gzip-6 7s verified
+2026-11-01T13:24:11Z h3r2-base-market_vol_targeted-2x audit.jsonl bytes=532087325 sha256=5dd73df1985dd7dd04199977669deff4671271d52737a35b716aa4f41b4f2405 -> audit.jsonl.gz bytes=46182985 gzip-6 5s verified
+2026-11-01T14:25:30Z h3r2-base-naive_carry-2x audit.jsonl bytes=594671613 sha256=61142122a94dba1a53ce32cde58dbefff18ed44207f806c4cb47e0b90795beb5 -> audit.jsonl.gz bytes=47447270 gzip-6 6s verified
+2026-11-01T14:38:16Z h3r2-base-btc_buy_hold-2x audit.jsonl bytes=470851958 sha256=f4a0ab7de25189584913e59b351d7d4f8b2395225a4c4aa431a0c9f229e5de6a -> audit.jsonl.gz bytes=41577680 gzip-6 5s verified
+2026-11-01T15:23:01Z h3r2-h3a-3x audit.jsonl bytes=532283568 sha256=e96af1d3a8a8d689cf4c62b40c07259a9ea1886448552df5e6cb034f20417bf3 -> audit.jsonl.gz bytes=43975877 gzip-6 6s verified
+2026-11-01T16:20:18Z h3r2-h3b-3x audit.jsonl bytes=558706164 sha256=65dfe7ae730940ebf50559182b74a8d52da3320989c93455a4e8f1e3811740f9 -> audit.jsonl.gz bytes=45284836 gzip-6 6s verified
+2026-11-01T16:33:26Z h3r2-base-flat-3x audit.jsonl bytes=440558242 sha256=afa2e6d90074ff90a0418212e66f6e4707d88521653fe698e4666223c304e171 -> audit.jsonl.gz bytes=36205956 gzip-6 5s verified
+2026-11-01T16:48:39Z h3r2-base-market_ew-3x audit.jsonl bytes=675080412 sha256=9e28d0e57f38a5eea22400f7cde831e1fa2aa7dc91abd5172029ee6352026e7d -> audit.jsonl.gz bytes=46166739 gzip-6 8s verified
+2026-11-01T17:18:58Z h3r2-base-market_vol_targeted-3x audit.jsonl bytes=532889419 sha256=60080fde359c4d486a39a1d5b21bf8c971fb2dc19327efeacf44eaec4db21751 -> audit.jsonl.gz bytes=46291933 gzip-6 7s verified
+2026-11-01T18:56:22Z h3r2-base-naive_carry-3x audit.jsonl bytes=595794194 sha256=31b4d822f79dfd80fbe4e8f164de125d40108023d4834f2c16b89f6081707e59 -> audit.jsonl.gz bytes=47910402 gzip-6 8s verified
+2026-11-01T20:35:58Z h3r2-base-btc_buy_hold-3x audit.jsonl bytes=470902514 sha256=fedf0a8e42d7ab3438888cddfd52266ad40c5110a2c8abd05d7099211281c64c -> audit.jsonl.gz bytes=41584092 gzip-6 6s verified
+2026-11-01T22:03:28Z h3r2-grid-h3b-l1n20q20 audit.jsonl bytes=535474521 sha256=69807d5347852af8abbe0b028b89310b468dec26400a41d4f913ae4b04782e68 -> audit.jsonl.gz bytes=44144707 gzip-6 8s verified
+2026-11-01T23:18:07Z h3r2-grid-h3b-l1n20q30 audit.jsonl bytes=566019680 sha256=d52353242c3529068b20228b67c334c3e3ab8bc2d5c2b9d8e62ae39834cb9a93 -> audit.jsonl.gz bytes=45581083 gzip-6 8s verified
+2026-11-02T00:53:39Z h3r2-grid-h3b-l1n30q20 audit.jsonl bytes=578528138 sha256=9232416662ecc3f3b6c5c5d11569694e4f14e08ccf371445aeef594487e62c6b -> audit.jsonl.gz bytes=46157481 gzip-6 6s verified
+2026-11-02T02:23:36Z h3r2-grid-h3b-l1n30q30 audit.jsonl bytes=621914893 sha256=f68b507c6f132e0cd9bd30129d52050385d0589716469f270fbb50263ca8dee6 -> audit.jsonl.gz bytes=48140802 gzip-6 6s verified
+2026-11-02T03:51:37Z h3r2-grid-h3b-l1n40q20 audit.jsonl bytes=615888305 sha256=ca4ff8953419df7db926d20cb39c93e6f94697b1b7a63d9817b60433504df4de -> audit.jsonl.gz bytes=47804094 gzip-6 6s verified
+2026-11-02T05:37:36Z h3r2-grid-h3b-l1n40q30 audit.jsonl bytes=666722701 sha256=b605076731b900c796e23814428cc6d5613ee7d9516e8d2dd58ee46b26a18c0b -> audit.jsonl.gz bytes=50078698 gzip-6 6s verified
+2026-11-02T06:22:48Z h3r2-grid-h3b-l3n20q20 audit.jsonl bytes=521318735 sha256=1a5e7f924fcd46ac6f4ba2f5395a4548529dcf158060070b2cdc2d32471abf8f -> audit.jsonl.gz bytes=43526960 gzip-6 5s verified
+2026-11-02T07:22:12Z h3r2-grid-h3b-l3n20q30 audit.jsonl bytes=549324980 sha256=b34b671ce191c5e27264ba04f4839e5b07b5c6533b10d22c98cfc8887e92efdd -> audit.jsonl.gz bytes=44855196 gzip-6 6s verified
+2026-11-02T20:57:58Z h3r2-grid-h3b-l3n30q20 audit.jsonl bytes=560501157 sha256=57fe053e5c140fde9eca6912ac7439652f261c849f3acb9f433da109f22ef874 -> audit.jsonl.gz bytes=45394668 gzip-6 9s verified
+2026-11-02T23:03:53Z h3r2-grid-h3b-l3n30q30-r2 audit.jsonl bytes=592599198 sha256=e7c3a4b1957e6dc013cd2668375c6685e2fb1a3ab326a305bf8153df1585c942 -> audit.jsonl.gz bytes=46887570 gzip-6 6s verified
+2026-11-03T00:10:09Z h3r2-grid-h3b-l3n40q20 audit.jsonl bytes=589832720 sha256=f9bc2ad0363939bf0316773b3641313dae5bf2279d85f10fbe05270c652c2f1d -> audit.jsonl.gz bytes=46733521 gzip-6 6s verified
+2026-11-03T01:29:21Z h3r2-grid-h3b-l3n40q30 audit.jsonl bytes=630698780 sha256=30e712b58115ca32552d87d0964a31cc4cac4720086954ca2575144788f2fb59 -> audit.jsonl.gz bytes=48569617 gzip-6 6s verified
+2026-11-03T02:06:33Z h3r2-grid-h3b-l7n20q20 audit.jsonl bytes=513912291 sha256=59c249073dd74014ea2f9e0f64600b915668fcf7cea81d2e50f55fa882582df3 -> audit.jsonl.gz bytes=43222062 gzip-6 6s verified
+2026-11-03T02:52:46Z h3r2-grid-h3b-l7n20q30 audit.jsonl bytes=538478579 sha256=076484f6d71982265bf113b1f810a2c7fd6fd2e2b1266b7a11a09e1429e96931 -> audit.jsonl.gz bytes=44383852 gzip-6 6s verified
+2026-11-03T03:41:30Z h3r2-grid-h3b-l7n30q20 audit.jsonl bytes=546480311 sha256=d332841b202946f546119bfd3647c90800aa76b7df990747730c844ee279ae36 -> audit.jsonl.gz bytes=44758604 gzip-6 6s verified
+2026-11-03T04:40:15Z h3r2-grid-h3b-l7n30q30 audit.jsonl bytes=576795567 sha256=054eed6c4a0447856a3ea49b0555c930d8c955c9cd8342f4eb577b2cf8df5895 -> audit.jsonl.gz bytes=46203269 gzip-6 6s verified
+2026-11-03T05:38:30Z h3r2-grid-h3b-l7n40q20 audit.jsonl bytes=573207394 sha256=217148a21af259a9be69bb4584b44e3ce839ae9c8730a78e1ad1e6564bb8fd56 -> audit.jsonl.gz bytes=45991464 gzip-6 6s verified
+2026-11-03T06:50:49Z h3r2-grid-h3b-l7n40q30 audit.jsonl bytes=609949342 sha256=86e3b8ee3c422d043c2962c19f464346494beada2e478c7a3af29989a9dc2803 -> audit.jsonl.gz bytes=47701060 gzip-6 6s verified
+2026-11-03T06:50:51Z h3r2-grid-h3b-l3n30q30 audit.jsonl bytes=103777790 sha256=a93503c7bff9920c5578e8e32fff9b69d2adb837afab5f84923ce3d87272da56 -> audit.jsonl.gz bytes=6955055 gzip-6 1s verified (partial log of the run killed at the app restart, row failed; compressed after the campaign ended, nothing writes it any more)

@@ -1,0 +1,172 @@
+{
+  "experiment": "E0",
+  "kill_criterion": "the reconstruction does not tie to metrics.json to the cent, or a payment \u2260 position \u00d7 mark \u00d7 rate",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E0",
+      "kill_criterion": "the reconstruction does not tie to metrics.json to the cent, or a payment \u2260 position \u00d7 mark \u00d7 rate",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Harness sanity on the decision run (decomposition tie-out, funding identity)",
+      "trial_ids": [
+        "h3r2-h3a-1x"
+      ],
+      "values": {
+        "funding_identity_mismatches": 0,
+        "hand_recomputation": "two settlements per named symbol from the raw funding file: the operator's step (\u00a78 E0 (b))",
+        "settlements_checked": 63804,
+        "symbols_named": {
+          "BNBUSDT": 2853,
+          "BTCUSDT": 1701,
+          "ETHUSDT": 1187
+        },
+        "tie_outs": [
+          {
+            "computed": 2144.5086752724474,
+            "difference": 4.547473508864641e-13,
+            "quantity": "gross_pnl_usd",
+            "recorded": 2144.508675272447,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 2216.9273302599995,
+            "difference": -4.547473508864641e-13,
+            "quantity": "funding_usd",
+            "recorded": 2216.92733026,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 732.5202027299999,
+            "difference": -1.1368683772161603e-13,
+            "quantity": "fees_usd",
+            "recorded": 732.52020273,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 2631.2715561199993,
+            "difference": -4.547473508864641e-13,
+            "quantity": "funding_received_usd",
+            "recorded": 2631.27155612,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 414.34422585999994,
+            "difference": -5.684341886080802e-14,
+            "quantity": "funding_paid_usd",
+            "recorded": 414.34422586,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 3628.9158028024467,
+            "difference": 0.0,
+            "quantity": "net_pnl_usd",
+            "recorded": 3628.9158028024467,
+            "ties_to_the_cent": true
+          }
+        ]
+      },
+      "variant": "rank_carry"
+    },
+    {
+      "id": "E0",
+      "kill_criterion": "the reconstruction does not tie to metrics.json to the cent, or a payment \u2260 position \u00d7 mark \u00d7 rate",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Harness sanity on the decision run (decomposition tie-out, funding identity)",
+      "trial_ids": [
+        "h3r2-h3b-1x"
+      ],
+      "values": {
+        "funding_identity_mismatches": 0,
+        "hand_recomputation": "two settlements per named symbol from the raw funding file: the operator's step (\u00a78 E0 (b))",
+        "settlements_checked": 86800,
+        "symbols_named": {
+          "BNBUSDT": 3515,
+          "BTCUSDT": 2565,
+          "ETHUSDT": 1847
+        },
+        "tie_outs": [
+          {
+            "computed": 3186.032110973766,
+            "difference": 0.0,
+            "quantity": "gross_pnl_usd",
+            "recorded": 3186.032110973766,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 2185.28642176,
+            "difference": 0.0,
+            "quantity": "funding_usd",
+            "recorded": 2185.28642176,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 574.88608196,
+            "difference": 0.0,
+            "quantity": "fees_usd",
+            "recorded": 574.88608196,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 2753.83933799,
+            "difference": 0.0,
+            "quantity": "funding_received_usd",
+            "recorded": 2753.83933799,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 568.5529162300002,
+            "difference": 1.1368683772161603e-13,
+            "quantity": "funding_paid_usd",
+            "recorded": 568.55291623,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 4796.432450773766,
+            "difference": -9.094947017729282e-13,
+            "quantity": "net_pnl_usd",
+            "recorded": 4796.4324507737665,
+            "ties_to_the_cent": true
+          }
+        ]
+      },
+      "variant": "rank_carry_buffered"
+    },
+    {
+      "id": "E0",
+      "kill_criterion": "PnL mismatch > 0.01 % of capital, or funding \u2260 \u03a3 rate \u00d7 notional, or look-ahead tests red",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Infrastructure sanity (buy-and-hold hand check)",
+      "trial_ids": [
+        "h3r2-base-btc_buy_hold-1x"
+      ],
+      "values": {
+        "fills": 5,
+        "final_equity_usd": 10596.33139583,
+        "funding_events": 4742,
+        "funding_paid_usd": 539.04432056,
+        "funding_quality_flags": [
+          "mark_missing",
+          "ok"
+        ],
+        "gap_fraction_of_capital": 1.8189894035458566e-16,
+        "hand_calculated_equity_usd": 10596.331395829999,
+        "lookahead_tests": "tests/test_lookahead.py, tests/test_determinism.py (CI)",
+        "trial_id": "h3r2-base-btc_buy_hold-1x"
+      },
+      "variant": null
+    }
+  ],
+  "title": "Harness sanity on the decision run (decomposition tie-out, funding identity)"
+}

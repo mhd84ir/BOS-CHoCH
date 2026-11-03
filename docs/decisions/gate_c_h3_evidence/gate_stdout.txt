@@ -1,0 +1,49 @@
+family H3: 2 variant(s); restatements {'min_full_book_decision_days': 100, 'funding_regime_nonnegative_min_count': 1, 'funding_regime_sharpe_floor': -0.5, 'max_drawdown_p95_readings': ['usd_pnl_additive', 'returns_on_equity_compounded']}
+rank_carry: FAIL (trial h3r2-h3a-1x, registry count 78)
+  T1 pass  bootstrap 95 % CI for Sharpe, lower bound: [0.500, 2.475] (point 1.457) | threshold > 0
+  T4 pass  activity: full-book decision days and closed symbol-trades: full-book days 1445, closed symbol-trades 4479 | threshold ≥ 100 full-book days and ≥ 500 closed symbol-trades
+  T5 pass  cost sensitivity: Sharpe 1× 1.457, 2× 1.069, 3× 0.662 | threshold Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0
+  T8 pass  regime slices (UNKNOWN excluded), market and funding families: BEAR_HIGH_VOL 2.13, BEAR_LOW_VOL -0.00, BULL_HIGH_VOL 3.30, BULL_LOW_VOL 4.54, SIDEWAYS 1.14; funding HIGH_FUNDING 2.07, LOW_FUNDING 0.93 | threshold Sharpe ≥ 0 in ≥ 3 of 5 regimes, none below -0.5; funding regimes: Sharpe ≥ -0.5 in both and ≥ 0 in at least 1
+  T9 pass  max-drawdown bootstrap 95th percentile: (a1) USD PnL 14.58%, (a2) returns compounded 10.14% of capital | threshold < 25% of capital under both readings (USD PnL additive; returns on equity compounded)
+  T11 pass  minimum backtest length: 24,622 h | threshold ≤ 37944 h (actual validation length)
+  E1 pass  Activity (T4 restated: full-book decision days and closed symbol-trades): passed | threshold must not fire
+  E2 pass  Cost domination (expectancy as a ratio of sums): passed | threshold must not fire
+  E3 pass  Funding drag (restated: carry collected, price consumption, the paying side): passed | threshold must not fire
+  E5 pass  Regime dependence (market regimes, funding regimes, calendar years): passed | threshold must not fire
+  E8 pass  Concentration: passed | threshold must not fire
+  E9 pass  Delisting dependence: passed | threshold must not fire
+  T2 FAIL  deflated Sharpe p-value: 0.5470 | threshold < 0.05 (N = 78 validation-reading trials of every family; rule: ≤ 100 → 0.05, > 100 → 0.01)
+  T3 NOT_APPLICABLE  PBO (CSCV, S = 16): – | threshold < 0.3
+  T6 FAIL  baseline superiority: Sharpe 1.457 vs market_ew 0.500, naive_carry 0.422; diff CI vs naive_carry [-0.070, 2.172]; diagnostic diff CI vs market_ew [-0.394, 2.320] | threshold net Sharpe above market_ew and naive_carry; 95 % CI of the Sharpe difference vs naive_carry excludes 0 (difference CI includes 0)
+  T7 NOT_EVALUATED  plateau score and cliffs over the 18-point grid: – | threshold > 0.8; no adjacent drop > 30% of the neighbourhood max
+  T10 NOT_EVALUATED  inverted-signal sanity: – | threshold inverted CI lower bound must not exceed 0
+  T12 DEFERRED  walk-forward (Gate D): – | threshold SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive
+  T13 DEFERRED  test split (opened once): – | threshold net Sharpe > 0 and above market_ew and flat
+  E4 FAIL  Baseline superiority: fired | threshold must not fire (Sharpe-difference CI vs donchian [-0.070, 2.172] includes 0)
+  E6 NOT_EVALUATED  Parameter fragility (18-point grid): skipped | threshold must not fire
+  E7 FAIL  Statistical significance: fired | threshold must not fire (T2: DSR p-value 0.5470 ≥ 0.05 with N = 78 validation-reading trials of every family (V from 37 trials, full_decision_window_validation_trials_all_families); T10: inverted-signal run not available)
+rank_carry_buffered: FAIL (trial h3r2-h3b-1x, registry count 87)
+  T1 pass  bootstrap 95 % CI for Sharpe, lower bound: [0.864, 2.888] (point 1.844) | threshold > 0
+  T4 pass  activity: full-book decision days and closed symbol-trades: full-book days 1565, closed symbol-trades 3269 | threshold ≥ 100 full-book days and ≥ 500 closed symbol-trades
+  T5 pass  cost sensitivity: Sharpe 1× 1.844, 2× 1.513, 3× 1.209 | threshold Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0
+  T6 pass  baseline superiority: Sharpe 1.844 vs market_ew 0.500, naive_carry 0.422; diff CI vs naive_carry [0.313, 2.593]; diagnostic diff CI vs market_ew [-0.040, 2.707] | threshold net Sharpe above market_ew and naive_carry; 95 % CI of the Sharpe difference vs naive_carry excludes 0
+  T9 pass  max-drawdown bootstrap 95th percentile: (a1) USD PnL 12.44%, (a2) returns compounded 8.79% of capital | threshold < 25% of capital under both readings (USD PnL additive; returns on equity compounded)
+  T11 pass  minimum backtest length: 15,858 h | threshold ≤ 37944 h (actual validation length)
+  E1 pass  Activity (T4 restated: full-book decision days and closed symbol-trades): passed | threshold must not fire
+  E2 pass  Cost domination (expectancy as a ratio of sums): passed | threshold must not fire
+  E3 pass  Funding drag (restated: carry collected, price consumption, the paying side): passed | threshold must not fire
+  E4 pass  Baseline superiority: passed | threshold must not fire
+  E5 pass  Regime dependence (market regimes, funding regimes, calendar years): passed | threshold must not fire
+  E8 pass  Concentration: passed | threshold must not fire
+  E9 pass  Delisting dependence: passed | threshold must not fire
+  T2 FAIL  deflated Sharpe p-value: 0.2853 | threshold < 0.05 (N = 87 validation-reading trials of every family; rule: ≤ 100 → 0.05, > 100 → 0.01)
+  T3 NOT_APPLICABLE  PBO (CSCV, S = 16): – | threshold < 0.3
+  T7 FAIL  plateau score and cliffs over the 18-point grid: score 0.690, max adjacent drop 0.365 | threshold > 0.8; no adjacent drop > 30% of the neighbourhood max
+  T8 FAIL  regime slices (UNKNOWN excluded), market and funding families: BEAR_HIGH_VOL 2.69, BEAR_LOW_VOL -2.92, BULL_HIGH_VOL 4.35, BULL_LOW_VOL 6.60, SIDEWAYS 1.49; funding HIGH_FUNDING 2.54, LOW_FUNDING 1.25 | threshold Sharpe ≥ 0 in ≥ 3 of 5 regimes, none below -0.5; funding regimes: Sharpe ≥ -0.5 in both and ≥ 0 in at least 1 (market-regime rule fails)
+  T10 NOT_EVALUATED  inverted-signal sanity: – | threshold inverted CI lower bound must not exceed 0
+  T12 DEFERRED  walk-forward (Gate D): – | threshold SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive
+  T13 DEFERRED  test split (opened once): – | threshold net Sharpe > 0 and above market_ew and flat
+  E6 FAIL  Parameter fragility (27-point grid): fired | threshold must not fire (4 cliff(s) larger than 30% of the maximum)
+  E7 FAIL  Statistical significance: fired | threshold must not fire (T2: DSR p-value 0.2853 ≥ 0.05 with N = 87 validation-reading trials of every family (V from 46 trials, full_decision_window_validation_trials_all_families); T10: inverted-signal run not available)
+GATE C: FAIL
+report: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h3-decision-run2/artifacts/experiments_h3/gate_report.json

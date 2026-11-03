@@ -429,12 +429,19 @@ def test_cli_argument_errors(tmp_path: Path) -> None:
     rc = cli.main(["--strategy", "flat", "--split", "test", *common])
     assert rc == 3, "the test split is locked"
     with TrialRegistry(tmp_path / "t.db") as registry:  # bootstrapped (the restored rows), nothing new registered
-        # the research rows: H1's two decision runs and, since errata E4 (2026-10-30), H3's failed first decision run
+        # the research rows: H1's two decision runs, H3's failed first decision run (errata E4, 2026-10-30) and the two
+        # decision runs of H3's campaign (Gate C of H3, 2026-11-03)
         assert [t.trial_id for t in registry.trials("H1", purpose="research")] == ["s4-h1a-1x", "s4-h1b-1x"]
-        assert [t.trial_id for t in registry.trials(purpose="research")] == ["s4-h1a-1x", "s4-h1b-1x", "h3-h3a-1x"]
+        assert [t.trial_id for t in registry.trials(purpose="research")] == [
+            "s4-h1a-1x",
+            "s4-h1b-1x",
+            "h3-h3a-1x",
+            "h3r2-h3a-1x",
+            "h3r2-h3b-1x",
+        ]
         # 39: the 37 Stage 4 rows, the audit's benchmark and probe-h1-val (the orchestrator's 2026-10-24 probe);
-        # 40 across families with h3-h3a-1x (rule R1)
-        assert registry.count("H1") == 39 and registry.count_all() == 40 and registry.trials(status="running") == []
+        # 87 across families with h3-h3a-1x and the 47 rows of H3's decision-window campaign (rule R1)
+        assert registry.count("H1") == 39 and registry.count_all() == 87 and registry.trials(status="running") == []
 
 
 @needs_data

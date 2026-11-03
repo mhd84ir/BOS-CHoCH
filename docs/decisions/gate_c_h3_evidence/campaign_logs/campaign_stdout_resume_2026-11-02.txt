@@ -1,0 +1,74 @@
+resume launch 2026-11-02T21:19:41Z from /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h3-decision-run2 HEAD=5627a20 prefix=h3r2 detached
+family H3 (frozen document) on 237 symbols, window 2021-02-01T00:00:00.000Z → 2025-05-31T23:59:59.999Z (train+validation; reads_validation=True), warm-up 8760 bars; 28 base trials (0 new, 0 adopted), 36 grid and 2 inverted trials conditional on survival; exchange step sizes on (219 symbols with a step); registry count_all 78 (rule R1), H3 39 / ceiling 80
+28 base runs planned, 0 new trials; window {'start': '2021-02-01T00:00:00.000Z', 'end': '2025-05-31T23:59:59.999Z'} reads_validation=True document_draft=False exchange_step_sizes=True; registry count_all 78 (rule R1), H3 39
+run h3r2-grid-h3b-l3n30q30-r2: rank_carry_buffered/default 1x purpose=plateau
+run h3r2-grid-h3b-l3n40q20: rank_carry_buffered/default 1x purpose=plateau
+run h3r2-grid-h3b-l3n40q30: rank_carry_buffered/default 1x purpose=plateau
+run h3r2-grid-h3b-l7n20q20: rank_carry_buffered/default 1x purpose=plateau
+run h3r2-grid-h3b-l7n20q30: rank_carry_buffered/default 1x purpose=plateau
+run h3r2-grid-h3b-l7n30q20: rank_carry_buffered/default 1x purpose=plateau
+run h3r2-grid-h3b-l7n30q30: rank_carry_buffered/default 1x purpose=plateau
+run h3r2-grid-h3b-l7n40q20: rank_carry_buffered/default 1x purpose=plateau
+run h3r2-grid-h3b-l7n40q30: rank_carry_buffered/default 1x purpose=plateau
+E0: artifacts/experiments_h3/E0.json
+E2: artifacts/experiments_h3/E2.json
+E1: artifacts/experiments_h3/E1.json
+E3: artifacts/experiments_h3/E3.json
+E8: artifacts/experiments_h3/E8.json
+E9: artifacts/experiments_h3/E9.json
+E4: artifacts/experiments_h3/E4.json
+E5: artifacts/experiments_h3/E5.json
+E6: artifacts/experiments_h3/E6.json
+E7: artifacts/experiments_h3/E7.json
+gate_inputs_rank_carry: artifacts/experiments_h3/gate_inputs_rank_carry.json
+gate_inputs_rank_carry_buffered: artifacts/experiments_h3/gate_inputs_rank_carry_buffered.json
+h3_analysis_base-btc_buy_hold-0.5x: artifacts/experiments_h3/h3_analysis_base-btc_buy_hold-0.5x.json
+h3_analysis_base-btc_buy_hold-1x: artifacts/experiments_h3/h3_analysis_base-btc_buy_hold-1x.json
+h3_analysis_base-btc_buy_hold-2x: artifacts/experiments_h3/h3_analysis_base-btc_buy_hold-2x.json
+h3_analysis_base-btc_buy_hold-3x: artifacts/experiments_h3/h3_analysis_base-btc_buy_hold-3x.json
+h3_analysis_base-flat-0.5x: artifacts/experiments_h3/h3_analysis_base-flat-0.5x.json
+h3_analysis_base-flat-1x: artifacts/experiments_h3/h3_analysis_base-flat-1x.json
+h3_analysis_base-flat-2x: artifacts/experiments_h3/h3_analysis_base-flat-2x.json
+h3_analysis_base-flat-3x: artifacts/experiments_h3/h3_analysis_base-flat-3x.json
+h3_analysis_base-market_ew-0.5x: artifacts/experiments_h3/h3_analysis_base-market_ew-0.5x.json
+h3_analysis_base-market_ew-1x: artifacts/experiments_h3/h3_analysis_base-market_ew-1x.json
+h3_analysis_base-market_ew-2x: artifacts/experiments_h3/h3_analysis_base-market_ew-2x.json
+h3_analysis_base-market_ew-3x: artifacts/experiments_h3/h3_analysis_base-market_ew-3x.json
+h3_analysis_base-market_vol_targeted-0.5x: artifacts/experiments_h3/h3_analysis_base-market_vol_targeted-0.5x.json
+h3_analysis_base-market_vol_targeted-1x: artifacts/experiments_h3/h3_analysis_base-market_vol_targeted-1x.json
+h3_analysis_base-market_vol_targeted-2x: artifacts/experiments_h3/h3_analysis_base-market_vol_targeted-2x.json
+h3_analysis_base-market_vol_targeted-3x: artifacts/experiments_h3/h3_analysis_base-market_vol_targeted-3x.json
+h3_analysis_base-naive_carry-0.5x: artifacts/experiments_h3/h3_analysis_base-naive_carry-0.5x.json
+h3_analysis_base-naive_carry-1x: artifacts/experiments_h3/h3_analysis_base-naive_carry-1x.json
+h3_analysis_base-naive_carry-2x: artifacts/experiments_h3/h3_analysis_base-naive_carry-2x.json
+h3_analysis_base-naive_carry-3x: artifacts/experiments_h3/h3_analysis_base-naive_carry-3x.json
+h3_analysis_grid-h3b-l1n20q20: artifacts/experiments_h3/h3_analysis_grid-h3b-l1n20q20.json
+h3_analysis_grid-h3b-l1n20q30: artifacts/experiments_h3/h3_analysis_grid-h3b-l1n20q30.json
+h3_analysis_grid-h3b-l1n30q20: artifacts/experiments_h3/h3_analysis_grid-h3b-l1n30q20.json
+h3_analysis_grid-h3b-l1n30q30: artifacts/experiments_h3/h3_analysis_grid-h3b-l1n30q30.json
+h3_analysis_grid-h3b-l1n40q20: artifacts/experiments_h3/h3_analysis_grid-h3b-l1n40q20.json
+h3_analysis_grid-h3b-l1n40q30: artifacts/experiments_h3/h3_analysis_grid-h3b-l1n40q30.json
+h3_analysis_grid-h3b-l3n20q20: artifacts/experiments_h3/h3_analysis_grid-h3b-l3n20q20.json
+h3_analysis_grid-h3b-l3n20q30: artifacts/experiments_h3/h3_analysis_grid-h3b-l3n20q30.json
+h3_analysis_grid-h3b-l3n30q20: artifacts/experiments_h3/h3_analysis_grid-h3b-l3n30q20.json
+h3_analysis_grid-h3b-l3n30q30: artifacts/experiments_h3/h3_analysis_grid-h3b-l3n30q30.json
+h3_analysis_grid-h3b-l3n40q20: artifacts/experiments_h3/h3_analysis_grid-h3b-l3n40q20.json
+h3_analysis_grid-h3b-l3n40q30: artifacts/experiments_h3/h3_analysis_grid-h3b-l3n40q30.json
+h3_analysis_grid-h3b-l7n20q20: artifacts/experiments_h3/h3_analysis_grid-h3b-l7n20q20.json
+h3_analysis_grid-h3b-l7n20q30: artifacts/experiments_h3/h3_analysis_grid-h3b-l7n20q30.json
+h3_analysis_grid-h3b-l7n30q20: artifacts/experiments_h3/h3_analysis_grid-h3b-l7n30q20.json
+h3_analysis_grid-h3b-l7n30q30: artifacts/experiments_h3/h3_analysis_grid-h3b-l7n30q30.json
+h3_analysis_grid-h3b-l7n40q20: artifacts/experiments_h3/h3_analysis_grid-h3b-l7n40q20.json
+h3_analysis_grid-h3b-l7n40q30: artifacts/experiments_h3/h3_analysis_grid-h3b-l7n40q30.json
+h3_analysis_h3a-0.5x: artifacts/experiments_h3/h3_analysis_h3a-0.5x.json
+h3_analysis_h3a-1x: artifacts/experiments_h3/h3_analysis_h3a-1x.json
+h3_analysis_h3a-2x: artifacts/experiments_h3/h3_analysis_h3a-2x.json
+h3_analysis_h3a-3x: artifacts/experiments_h3/h3_analysis_h3a-3x.json
+h3_analysis_h3b-0.5x: artifacts/experiments_h3/h3_analysis_h3b-0.5x.json
+h3_analysis_h3b-1x: artifacts/experiments_h3/h3_analysis_h3b-1x.json
+h3_analysis_h3b-2x: artifacts/experiments_h3/h3_analysis_h3b-2x.json
+h3_analysis_h3b-3x: artifacts/experiments_h3/h3_analysis_h3b-3x.json
+runs: artifacts/experiments_h3/runs.json
+summary: artifacts/experiments_h3/summary.md
+registry_export: artifacts/experiments_h3/registry_export.json
+registry count_all after the campaign: 87
