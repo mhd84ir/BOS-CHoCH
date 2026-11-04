@@ -490,6 +490,17 @@ class TestExecution:
         adopted = h4.adopt("base-market_ew-1x", ew.trial_id)
         assert adopted.trial_id == ew.trial_id
         assert next(r for r in h4.plan() if r.trial_id == ew.trial_id).status == "adopted"
+        # analysing an adopted row of another family leaves it as stored: the bootstrap restores those rows from their
+        # committed file and refuses one whose content differs, so a write here would refuse every later bootstrap
+        stored = c.registry.get(ew.trial_id)
+        assert stored is not None and h4.other_family_rows == {ew.trial_id}
+        h4.analyze("base-market_ew-1x")
+        assert c.registry.get(ew.trial_id) == stored, "not even updated_utc moves"
+        assert c.registry.import_historical([stored]) == 0, "the re-import of the bootstrap accepts it"
+        # a row of the campaign's own family still takes the statistics (rule R2)
+        own = c.registry.get(c.runs["h4a-1x"].trial_id)
+        assert own is not None and own.metrics is not None and "sharpe_naive" in own.metrics
+        assert not c.other_family_rows
         with pytest.raises(ExperimentError, match="another window or family"):
             h3.adopt("base-naive_carry-1x", c.runs["base-naive_carry-1x"].trial_id)  # H3 adopts nothing from H4
         with pytest.raises(ExperimentError, match="is market_ew at 1x, the plan's 'h4a-1x' is rank_momentum"):

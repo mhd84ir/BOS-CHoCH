@@ -587,7 +587,9 @@ section 8.1 `h4.baselines_adopted.mechanism`; a label may adopt a completed row 
 costs and window, `cts/research/campaign_h3.py` `adopt_from_families`), which loads the adopted run's artifacts
 (`.claude/worktrees/h3-decision-run2/artifacts/runs/`, kept on the machine until the H4 campaign has ended, sheet D5; its
 `per_bar.csv` and `audit.jsonl` gzipped, which `RunArtifacts` reads transparently since the freeze, same content, tested;
-`docs/decisions/gate_c_h3.md` §6) under the campaign's artifacts directory; `new_reads: 0`. What the adopted rows showed is disclosed in section 0 and
+`docs/decisions/gate_c_h3.md` §6) under the campaign's artifacts directory; `new_reads: 0`. The adopted rows stay exactly
+as committed: the runner reads them and never writes to a row of another family (the bootstrap restores those rows from
+their file and refuses one whose content differs; tested). What the adopted rows showed is disclosed in section 0 and
 known to the family before its first run; that is the price of adopting them, and it is paid in the open.
 
 **T6 for H4** compares the net Sharpe with **`market_ew`** (passive exposure to the universe) and with **`naive_momentum`**

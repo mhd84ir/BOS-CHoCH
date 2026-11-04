@@ -283,7 +283,8 @@ H4-dev` therefore resolves `docs/HYPOTHESIS_H4.md`, the prefix `h4`, the documen
 `artifacts/experiments_h4/` without further flags; the H3 campaign's outputs are byte-identical to E-46/E-50's
 (`docs/HYPOTHESIS_H4_calibration/byte_identity_e52.txt`, the E-50 method of §11.7). An H4 plan may adopt H3's baseline
 rows (`--adopt base-flat-1x=h3r2-base-flat-1x`, …; `docs/HYPOTHESIS_H4.md` §5): the same strategy, costs and window,
-no new read. The gate inputs read a non-finite float the campaign wrote as a string (`"inf"`, T11's minimum backtest
+no new read; since E-53 the runner analyses such a row without writing to it (`H3Campaign.other_family_rows`), because the
+bootstrap restores it from its committed file and refuses a row whose content differs, `updated_utc` included. The gate inputs read a non-finite float the campaign wrote as a string (`"inf"`, T11's minimum backtest
 length for a variant whose Sharpe is not positive) back as a float; before E-52a that crashed `acceptance_gate.py`.
 **The H4 freeze (E-53, `docs/decisions/h4_freeze.md` A2):** H4b fired E6 on the family's burn-in grid and spends no
 validation-reading trial, so §8.1 `h4.strategies` and `H4_SPEC.variants` name H4a alone and the plan is one decision run,

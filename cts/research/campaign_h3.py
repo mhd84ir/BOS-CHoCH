@@ -380,6 +380,9 @@ class H3Campaign:
         self.gate_inputs: dict[str, GateInputs] = {}
         self.reused: list[str] = []
         self.executed: list[str] = []
+        #: adopted rows of another family (H4's twenty H3 baselines): restored at bootstrap from that family's committed
+        #: file, which refuses a row whose content differs, so they are read and never written to
+        self.other_family_rows: set[str] = set()
 
     # ---- the window and the guards ---------------------------------------------------------
 
@@ -482,6 +485,8 @@ class H3Campaign:
             raise ExperimentError("only primary-configuration runs can be adopted")
         self.runs[label] = run
         self.reused.append(trial_id)
+        if not same_family:
+            self.other_family_rows.add(trial_id)
         return run
 
     def _free_trial_id(self, req: H3RunRequest) -> tuple[str, RunArtifacts | None, str]:
@@ -634,7 +639,8 @@ class H3Campaign:
             h = analyze_h3_run(run, **self.analysis_settings())  # type: ignore[arg-type]
             self.analyses[label] = h
             metrics = {**dict(run.metrics), **h.analysis.metrics.to_dict()}
-            self.registry.update_metrics(run.trial_id, metrics)  # the statistics join the registry row (rule R2)
+            if run.trial_id not in self.other_family_rows:
+                self.registry.update_metrics(run.trial_id, metrics)  # the statistics join the registry row (rule R2)
             run.release()
         return self.analyses[label]
 
