@@ -31,6 +31,7 @@ from cts.backtest.splits import (
 from cts.config.loader import PHASE2_RISK_LIMIT_KEYS, load_risk_limits
 from cts.execution.sim import SimConfig
 from cts.strategies.catalog import load_strategy
+from cts.strategies.momentum import FUNDING_REGIME_LOOKBACK_DAYS
 from cts.validation.families import governing_paths
 from cts.validation.gate import GATE_CONSTANTS, KILL_LEVELS, GateError, load_thresholds, looser_than_h1
 from cts.validation.hypothesis_doc import Preregistered, load_preregistered, trial_ceiling_for
@@ -131,7 +132,16 @@ class TestParsesAndGoverns:
         )
         burn_in = pre.raw["burn_in_window"]
         assert isinstance(burn_in, dict) and burn_in["role"] == "calibration_only" and burn_in["warmup_bars"] == 2400
-        assert pre.costs == h3.costs and pre.regime == h3.regime and pre.funding_regime == h3.funding_regime
+        assert pre.costs == h3.costs
+        ours = {k: v for k, v in pre.regime.items() if k != "funding_regime"}
+        assert ours == {k: v for k, v in h3.regime.items() if k != "funding_regime"}
+        assert pre.funding_regime is not None and h3.funding_regime is not None
+        h4_funding, h3_funding = dict(pre.funding_regime), dict(h3.funding_regime)
+        # the sheet's B6: the key names the statistic of a momentum run, H3 §1.2's quantity at a lookback fixed in code
+        assert h4_funding.pop("statistic") == "universe_median_funding_rate_per_day_3d"
+        assert h4_funding.pop("signal_lookback_days") == 3 == FUNDING_REGIME_LOOKBACK_DAYS
+        assert h3_funding.pop("statistic") == "universe_median_signal_per_day"
+        assert h4_funding == h3_funding, "the trailing window, the minimum and the labels are H3's"
         assert pre.calendar_years == (2021, 2022, 2023, 2024, 2025) and pre.market_regime_symbol == "BTCUSDT"
         assert pre.instrument.startswith(h3.instrument.split(" (")[0])
         assert (
@@ -230,6 +240,18 @@ class TestNeverLooserThanH1:
             assert key in pre.thresholds, key
             if isinstance(value, int | float) and not isinstance(value, bool):
                 assert isinstance(pre.thresholds[key], int | float)
+
+    def test_the_parser_does_not_read_the_statistics_name(self, tmp_path: Path) -> None:
+        """The sheet's B6: the key is documentation; the labels depend on the trailing window and the minimum only."""
+        text = H4_DOC.read_text(encoding="utf-8")
+        name = "    statistic: universe_median_funding_rate_per_day_3d\n"
+        assert text.count(name) == 1
+        other = tmp_path / "H4_other_statistic.md"
+        other.write_text(text.replace(name, "    statistic: anything_else\n"), encoding="utf-8")
+        parsed, theirs = load_thresholds(H4_DOC, require_match=True), load_thresholds(other, require_match=True)
+        assert parsed == theirs
+        funding = load_preregistered(other).funding_regime
+        assert funding is not None and funding["trailing_days"] == 365 and funding["min_observations"] == 250
 
     def test_a_loosened_copy_is_refused(self, tmp_path: Path) -> None:
         text = H4_DOC.read_text(encoding="utf-8")

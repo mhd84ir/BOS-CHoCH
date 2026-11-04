@@ -1047,7 +1047,8 @@ regime:
   gate_rule: none
   market_regime_symbol: BTCUSDT
   funding_regime:
-    statistic: universe_median_signal_per_day
+    statistic: universe_median_funding_rate_per_day_3d
+    signal_lookback_days: 3
     trailing_days: 365
     min_observations: 250
     labels: [HIGH_FUNDING, LOW_FUNDING]
