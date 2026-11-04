@@ -1,38 +1,39 @@
 # Pre-registration — hypothesis family H4 (cross-sectional price momentum across Binance USDⓈ-M perpetuals)
 
-**Status: DRAFT (E-52a skeleton and E-52b prose, 2026-11-04) — NOT FROZEN.** `registered_utc` is **unset** in section
-8.1 (`"DRAFT"`); no `config/preregistration_h4.json` exists; no tag; no decision-window run has been made and no bar of
+**Status: FROZEN (E-53, 2026-11-04).** `registered_utc` is set in section 8.1; the SHA-256 of this committed file and its
+commit are recorded in `config/preregistration_h4.json`, which the registry imports at bootstrap next to H1's and H3's
+records, and the tag `h4-frozen` marks the record's commit after the merge. The user's written decisions are
+`docs/decisions/h4_freeze.md` (answered on 2026-11-04). No decision-window run has been made at the freeze and no bar of
 the validation split (2024-02-01 →) or the test split (2025-06-01 →) has been read by any H4 strategy, universe or
 signal. Every number in this document is either fixed a priori with its reasoning, carried over from `docs/HYPOTHESIS_H3.md`
 with the section that carries it named, or measured on the burn-in window 2020-02-01 → 2021-01-31 (train data only) by the
 runs of section 12, whose scripts, captured outputs and registry rows are in `docs/HYPOTHESIS_H4_calibration/` (E-52a);
 **no number measured there is evidence of anything**. The document governs H4 runs (`cts/validation/families.py`:
-`--hypothesis-id H4` and `H4-dev` resolve to this file, its ceiling of section 9 binds from the first run); while it is
-a draft the lock of section 6 (`cts/backtest/splits.py::guard_family_may_register`) admits train-only `H4-dev` trials and
-refuses, in code, any validation-reading H4 trial; the family-aware campaign runner (`cts/research/campaign_h3.py`,
-`scripts/experiments/run_h3_campaign.py --hypothesis-id H4-dev`) takes its variants, baselines, grid, E3 reading and
+`--hypothesis-id H4` and `H4-dev` resolve to this file, its ceiling of section 9 binds from the first run) and, since the
+freeze, admits validation-reading trials under `H4`; the test split stays locked (section 6). The family-aware campaign
+runner (`cts/research/campaign_h3.py`, `scripts/experiments/run_h3_campaign.py --hypothesis-id H4`) takes its variants, baselines, grid, E3 reading and
 campaign order from here. Every value of section 8.1 is the proposal's a-priori design (`docs/decisions/h4_proposal.md`
-§3: items 1–2 of its §7 accepted by the user on 2026-11-03, items 3–7 proceeding as recommended); nothing is tuned on
+§3: items 1–2 of its §7 accepted by the user on 2026-11-03, items 3–7 decided on 2026-11-04); nothing is tuned on
 data, and the burn-in window is the only data this family has looked at.
 
-**Decisions pending the user (the freeze sheet `docs/decisions/h4_freeze.md`, drafted by E-52b, answered item by item at
-the freeze, E-53; proposal §7 items 3–7 and what the burn-in found):** σ_target carried over at 5 % with its measured
-consequence at the research scale (section 3.2, section 12.5 item 1); the budget shape, including what the burn-in grid
-already shows for H4b (section 2, section 9); adopting H3's five baseline rows and adding the `naive_momentum` twin with
-its ±1/n convention (section 5); the primary configuration's principle and the grid axes, the primary lookback 21 being
-off the grid (section 2); what INCONCLUSIVE unlocks — Option A as recommended (section 11); the mechanism by which the
-funding regime of section 4.2 is labelled for a momentum run (E-52c); and, with the power statement and the burn-in
-facts in front of the user, the confirmation that validation-reading trials are spent on H4 at all (section 0's prior,
-section 9's budget). Until the sheet is answered nothing below is frozen; the sheet records which texts replace which
-pending blocks.
+**The user's decisions (the freeze sheet `docs/decisions/h4_freeze.md`, drafted by E-52b, answered on 2026-11-04 "all as
+recommended"; proposal §7 items 3–7 and what the burn-in found):** σ_target carried over at 5 %, the 10,000 USD research
+scale and `config/risk/h3.yaml` unchanged, with the measured consequence stated (section 3.2, section 3.3, section 7;
+sheet A1); the rule stands on the burn-in grid, so H4b is killed before any decision-window trial and the campaign is
+H4a and the twin, 27 trials at most (section 2, section 9; A2); H3's twenty baseline rows adopted and the
+`naive_momentum` twin added with its ±1/n convention (section 5; A3); Option A for an INCONCLUSIVE outcome (section 11;
+A4); the primary configuration's principle and the grid axes kept, the primary lookback 21 being off the grid knowingly
+(section 2; A5); the mechanism by which the funding regime of section 4.2 is labelled for a momentum run (A6); and, with
+the power statement and the burn-in facts in front of the user, the confirmation that validation-reading trials are
+spent on H4 (section 0's prior, section 9's budget; A7).
 
-**At the freeze (section 13 has the checklist):** E-52c (the funding regime of section 4.2 computed for a momentum run,
-with H3's analytics byte-identical) is merged; the user has answered the sheet; `registered_utc` is set, the SHA-256 of
+**At the freeze (section 13 has the checklist; every item was green on 2026-11-04):** the funding regime of section 4.2 computed for a momentum run, with
+H3's analytics byte-identical, is merged (PR #23); the user has answered the sheet; `registered_utc` is set, the SHA-256 of
 the committed file is recorded in `config/preregistration_h4.json`, the registry imports it next to H1's and H3's
 records, the 83 train-only `H4-dev` rows of section 0 are imported into the program registry, and the tag `h4-frozen`
-follows the merge. Only then may the first decision-window run be registered. Sections 1–12 are never edited after the
-freeze; implementation deviations go to `docs/HYPOTHESIS_H4_ERRATA.md` (created at the freeze if the sheet asks for an
-entry), dated and measured, as `docs/HYPOTHESIS_H3_ERRATA.md` does for H3. Thresholds are never loosened for H4 (plan
+follows the merge. Only now may the first decision-window run be registered. Sections 1–12 are never edited after the
+freeze; implementation deviations go to `docs/HYPOTHESIS_H4_ERRATA.md` (created at the first such deviation: the sheet
+asks for no entry at the freeze, D3), dated and measured, as `docs/HYPOTHESIS_H3_ERRATA.md` does for H3. Thresholds are never loosened for H4 (plan
 G.6; `cts/validation/gate.py::looser_than_h1` refuses this file if any H1 criterion or kill level is looser); a family
 that cannot meet them is a failed hypothesis.
 
@@ -75,7 +76,7 @@ scale, section 3.2; the envelope's actions, section 7; the activity and concentr
 because the family is designed after the decision window has been read by two earlier families and the provenance has
 to be disclosed exactly (below), because the deflation count starts at 87 and the power statement of section 8 is
 therefore different from H3's, and because every decision the proposal left to the user (§7 items 3–7) is written here
-with its options and the burn-in facts that bear on it, pending the freeze sheet.
+with the burn-in facts that bear on it and what the user decided on 2026-11-04 (`docs/decisions/h4_freeze.md`).
 
 **Provenance disclosure.** H4 is the fourth family of the program and the second portfolio family on H3's
 infrastructure (`docs/decisions/next_family_proposal.md` §2 named cross-sectional momentum "the second family on the
@@ -118,12 +119,12 @@ spread stays near 0.5 and **2.75** at the realised spread of 0.63 (section 8's p
 hashes, and imported into the program registry at the freeze (`docs/decisions/h4_freeze.md` Part D): the two E-51
 integration runs of 2026-11-03 (`e51-rank_momentum-burnin`, `e51-rank_momentum_buffered-burnin`; code `9291a6a`,
 `config/risk/h3_dev.yaml`, 2020-08-01 → 2021-01-31T23:59:59.999Z, warm-up 2,400 bars; registered in the E-51 worktree's
-registry, their trial records preserved with the E-51 hand-over outside the repository, `purpose = integration`) and the
-81 rows of E-52a (the eleven calibration runs of section 12.1 and the 70 trials of the burn-in campaign of section 12.2,
+registry, exported from it into `config/registered_trials_h4_dev.json`, `purpose = integration`; sheet D1) and the 81
+rows of E-52a (the eleven calibration runs of section 12.1 and the 70 trials of the burn-in campaign of section 12.2,
 `docs/HYPOTHESIS_H4_calibration/registry_rows_e52.json` and `registry_rows_e52_campaign.json`; every row `H4-dev`,
 `reads_validation = 0`, window end 2021-01-31T23:59:59.999Z, `count_all` 87 before and after). The burn-in window is
 the only data this document has looked at; no H4 strategy, universe or signal has read a bar after
-2021-01-31T23:59:59.999Z, and since E-52a the draft lock of section 6 refuses a validation read in code
+2021-01-31T23:59:59.999Z, and from E-52a until the freeze the draft lock of section 6 refused a validation read in code
 (`tests/test_h4_preregistration.py`).
 
 **What the burn-in already shows, stated before any decision-window run (section 12).** On six months of 2020 with the
@@ -134,9 +135,9 @@ of net); the realised drawdown is 4.0 %; 35 % of the attempted orders were dust 
 correlated-exposure factor of section 7.4 scaled the book down six times. On the twelve-month burn-in campaign, three
 names (VET, ADA, LINK) are **74 % of H4a's net and 76 % of H4b's**, which would fail the pre-registered E8 kill of section
 8 were it the decision window; the Sharpe-difference interval against the twin includes 0 (E4); the funding family of T8
-could not be labelled (section 4.2, E-52c); and H4b's burn-in grid has **one cliff of 30.4 % of the grid maximum**, which
-under section 2's rule is a kill of H4b on the burn-in (section 2, section 9, section 12.5 item 4; put to the user on the
-sheet). Six months with a standard error of about 1.4 on an annualised Sharpe, or twelve with about 1.0, carry no
+was not labelled on that campaign, which predates the mechanism of section 4.2; and H4b's burn-in grid has **one cliff of
+30.4 % of the grid maximum**, which under section 2's rule is a kill of H4b on the burn-in (section 2, section 9, section
+12.5 item 4; the user confirmed the rule on the sheet, A2). Six months with a standard error of about 1.4 on an annualised Sharpe, or twelve with about 1.0, carry no
 information about edge, and nothing in the campaign's kills or passes is read as evidence.
 
 **The honest prior** (proposal §5). (a) Published evidence on cross-sectional crypto momentum is strongest for 2017–2020
@@ -149,13 +150,15 @@ signal turns the book over 20 times a year on the burn-in against H3a's 42 on th
 reading (section 8) and is a genuine risk for H4. On the burn-in the book *received* on net (+83 USD on six months, +120
 on twelve, paying at 42 % of its in-position settlements) — mechanics of a period whose funding levels were not the
 decision window's. (d) Concentration: momentum legs hold the names that moved most, so E8 is a real kill for H4, not a
-formality; the burn-in's 74 % says how real. (e) A FAIL at E2, E1 or E3 after the two decision runs costs 2 trials and
-leaves `N` = 89 for whatever comes next; a full campaign that ends INCONCLUSIVE costs 30 to 32 and leaves `N` at 117 to
-119. **With this prior stated, the user accepted on 2026-11-03 to spend validation-reading trials on a fourth family and
-chose cross-sectional momentum (proposal §7 items 1–2); the decision is confirmed in writing on the freeze sheet with
-the power statement and section 12 in front of the user** (`docs/decisions/h4_freeze.md` Part A), as H3's was
-(`docs/decisions/h3_freeze.md` A4): the two decision runs first, with E0, E2, E1, E3, E8 and E9 evaluated on them before
-anything else is spent, accepting that every decision-window trial raises rule R1's count permanently.
+formality; the burn-in's 74 % says how real. (e) A FAIL at E2, E1 or E3 after the one decision run costs 1 trial and
+leaves `N` = 88 for whatever comes next; a full campaign that ends INCONCLUSIVE costs 26 or 27 and leaves `N` at 113 or
+114. **With this prior stated, the user accepted on 2026-11-03 to spend validation-reading trials on a fourth family and
+chose cross-sectional momentum (proposal §7 items 1–2), and on 2026-11-04, with the power statement and section 12 in
+front of them, confirmed it in writing: proceed** (`docs/decisions/h4_freeze.md` A7), as H3's was
+(`docs/decisions/h3_freeze.md` A4): at most 27 validation-reading trials, `N` from 87 to at most 114 after a full
+campaign and 88 after an early FAIL, T2 at 0.01 at every evaluable gate; the decision run first, with E0, E2, E1, E3, E8
+and E9 evaluated on it before anything else is spent, accepting that every decision-window trial raises rule R1's count
+permanently.
 
 ---
 
@@ -246,7 +249,10 @@ configuration requires `entry < exit ≤ 0.5` for H4b and `exit = entry` for H4a
 (proposal §3): on the six-month burn-in it cut the turnover from 5.0 % to 3.3 % of equity per day and the names changing
 legs per decision from 4.22 to 2.32, at the price of 8.1 / 8.4 names per leg (5 to 12) instead of 5.85, and of 215
 closed symbol-trades instead of 382 on six months (317 instead of 568 on twelve; `outputs_e52.txt` (B),
-`campaign_e52.txt` E1) — the activity count T4 restates (section 1.5) is what the buffer trades against.
+`campaign_e52.txt` E1) — the activity count T4 restates (section 1.5) is what the buffer trades against. **H4b fired E6 on
+the burn-in grid and spends no validation-reading trial** (section 2, section 9; sheet A2): this paragraph, section 8.1
+`config_files.h4b`, `primary_params.exit_quantile_h4b` and `config/strategies/rank_momentum_buffered.yaml` stay as the
+frozen record of the killed variant, and every burn-in number of H4b below is that record.
 
 Why 20 %: proposal §3's quintile, for the reason H3 §1.3 gives — six names per leg are enough for the book to be a
 basket rather than a bet on two names, and few enough that the signal's extremes drive it; 30 % is a grid point, never
@@ -292,9 +298,10 @@ of burn-in put H4b below T4's 500 symbol-trades, a count that scales with the wi
 `lookback_days 21`, `skip_days 1`, `top_n 30`, `entry_quantile 0.20`, `exit_quantile 0.20` (H4a) / `0.40` (H4b),
 `decision_hour_utc 0`, `sigma_target_annual 0.05`, `vol lookback_days 30`, `warmup_gross_fraction 0`,
 `gross_fraction 1.0`, `min_notional_default_usd 5`, as in `config/strategies/rank_momentum.yaml` and
-`rank_momentum_buffered.yaml` (a test asserts the YAML values equal section 8.1 `primary_params`; the YAML headers
-still say "PLACEHOLDER" and "DRAFT", which the freeze reword without changing a value — the `config_hash` hashes the
-mapping, not the comments).
+`rank_momentum_buffered.yaml` (a test asserts the YAML values equal section 8.1 `primary_params`; the YAML headers were
+reworded at the freeze to name this document without changing a value — the `config_hash` hashes the mapping, not the
+comments, and the hashes of section 12 stand; sheet B9). H4b's values are the frozen record of the variant the burn-in
+grid killed (below); the primary configuration the campaign runs is H4a's.
 
 **Fragility grid (E6, T7; never used to choose a configuration).** The Cartesian product
 `lookback_days ∈ {7, 14, 28} × top_n ∈ {20, 30, 40} × entry quantile ∈ {20 %, 30 %}` = **18 points per variant**,
@@ -315,10 +322,11 @@ score and the cliffs of T7 are measured on a neighbourhood that does not contain
 is a fragility measurement in a strict sense (the primary's own Sharpe does not enter the mean or the maximum); no grid
 point reproduces the primary run, so the determinism check the H3 campaign got for free (its centre point equal to the
 decision run to the last digit, `docs/decisions/gate_c_h3.md` §5) is unavailable; and the burn-in grid of E-52a was run
-on these axes (section 12.2). **The freeze sheet decides** (`docs/decisions/h4_freeze.md`, item 7 of proposal §7):
-keep the axes as they are, or change them before any decision-window run (for example `{14, 21, 28}`), in which case
-the burn-in grid is re-run as calibration (36 train-only trials, nothing counted) and section 12.2 is re-written.
-Nothing seen on the decision window can inform that choice, since nothing has been.
+on these axes (section 12.2). **The user kept the axes on 2026-11-04, knowingly** (`docs/decisions/h4_freeze.md` A5,
+item 7 of proposal §7): the plateau is measured around the primary and not at it. The axes were fixed in the proposal
+before any run; changing them after the burn-in grid had been seen, with H4b's cliff on the 28-day lookback in view,
+would have been a change of the fragility measurement informed by the measurement. Nothing seen on the decision window
+informed that choice, since nothing has been.
 
 **Where the grid runs (section 9).** First on the **burn-in** (36 train-only trials, not counted): a cliff there — an
 adjacent-point drop larger than 30 % of the grid's maximum net Sharpe, or a plateau score below 0.6 — kills the variant
@@ -329,10 +337,10 @@ section 12.2: `run_h3_campaign.py --window burn_in --hypothesis-id H4-dev --grid
 it** (one cliff: from (14, 20, 20) to (28, 20, 20) the net Sharpe falls by 30.4 % of the grid maximum; plateau score
 0.884). A re-run of the burn-in grid at the same axes, code, configuration and data reproduces these files byte for byte
 (`docs/BACKTEST_PROTOCOL.md` §11.7, `byte_identity_e52.txt`), so the result is known: **under this section's rule H4b is
-killed on the burn-in before any decision-window trial is spent on it.** Section 9 and section 12.5 record it and the
-freeze sheet puts it to the user together with the axes: the rule stands (H4b spends no validation-reading trial;
-H4a alone proceeds), or the axes change and the burn-in grid is re-run. Then on the **decision window** for a variant
-that has passed E1–E5, E8 and E9, 18 counted trials, from which T7 is evaluated; the plateau score is the mean over the
+killed on the burn-in before any decision-window trial is spent on it.** The user confirmed on 2026-11-04 that the rule
+stands and that this grid is the family's burn-in grid of section 9 (sheet A2, B4): H4b spends no validation-reading
+trial and H4a alone proceeds; section 9 and section 12.5 record it. Then on the **decision window** for H4a once it has
+passed E1–E5, E8 and E9, 18 counted trials, from which T7 is evaluated; the plateau score is the mean over the
 18 Sharpes divided by their maximum (the whole grid is the neighbourhood, as `docs/BACKTEST_PROTOCOL.md` §7 reads H1's
 27-point grid); a cliff is an adjacent-point drop larger than 30 % of that maximum, adjacency along one axis. Moving to
 a grid point because it looked better is a selection, is not allowed inside H4, and would require a new family with PBO
@@ -364,12 +372,12 @@ same target gives a smaller factor: **`f` 0.126** (H4a) and 0.148 (H4b) on avera
 books, and a gross exposure of **12.3 %** of equity on average (maximum 27.3 %) against 18.3 %. Section 3.2 states what
 follows from that at the research scale.
 
-### 3.2 σ_target = 5 % annualised, carried over from H3 §3.2 (proposal §7 item 5; pending the freeze sheet)
+### 3.2 σ_target = 5 % annualised, carried over from H3 §3.2 (proposal §7 item 5; decided by the user on 2026-11-04)
 
-> **Pending the user's decision (`docs/decisions/h4_freeze.md`, item 5 of proposal §7).** The working value of this
-> document, of the strategy YAMLs and of every run in section 12 is **5 %**, H3's; the recommendation is to carry it over
-> unchanged. The consequence measured below is stated so that the decision is made with it in view; whatever the user
-> decides replaces this block at the freeze.
+> **Decided by the user on 2026-11-04 (`docs/decisions/h4_freeze.md` A1, option (i)): σ_target 5 %**, H3's, the value of
+> the strategy YAMLs and of every run in section 12, carried over unchanged with the 10,000 USD research scale of section
+> 3.3 and the envelope of section 7. The decision was made with the consequence measured below in view: 35 % of the
+> attempted orders at the research scale are dust.
 
 **Why 5 % is the a-priori value for H4 as it was for H3.** `docs/HYPOTHESIS_H3.md` §3.2 derives σ_target from two
 bounds that depend on the decision window (4.332 years), the 15 % halt and the 25 % T9 budget and on nothing about the
@@ -405,9 +413,9 @@ maximum drawdown over the window is 20.9 %, above the 15 % halt, and the p95 is 
 every run. On the twelve-month burn-in campaign the drawdown bootstrap of T9 (section 8) gives **6.49 % (a1) / 5.82 %
 (a2)** of capital for H4a and 6.34 % / 5.76 % for H4b against the 25 % budget, with observed drawdowns of 3.99 % and
 3.56 % and no halt (`gate_report_e52_burnin.json`, `t9`). **5 % is fixed by the bounds, and 3 % and 8 % are not
-pre-registered alternatives**; the sheet's item is whether to carry the value over with the dust share stated here, to
-change it before the freeze (which re-opens this section's rationale and the record of section 12), or to act on the
-dust through the research scale instead (section 3.3).
+pre-registered alternatives**; the user carried the value over with the dust share stated here (sheet A1), and neither
+changed it before the freeze nor acted on the dust through the research scale (section 3.3). The dust is a research-scale
+artefact that the records carry and the drift cap of section 7.3 bounds.
 
 ### 3.3 The research scale — 10,000 USD (H3's research setting, carried over)
 
@@ -429,8 +437,8 @@ the references of section 12 reproduce as run) — and the participation cap alr
 2020 liquidity (section 3.5). The scale is the other lever on the dust of section 3.2: a larger research scale raises
 every per-name notional in proportion, but its effect on the dust share is not measured, and it changes the USD values
 of section 7.2 (`max_position_notional_usd 1500` and `max_order_notional_usd 1500` are 15 % of 10,000), hence
-`config/risk/h3.yaml` and its hash — a different envelope file, which proposal §7 item 5 recommends against. The sheet
-names it as an option and recommends against it.
+`config/risk/h3.yaml` and its hash — a different envelope file, which proposal §7 item 5 recommends against. The user
+kept the scale on 2026-11-04 (sheet A1, option (i): a research setting, not a capital allocation).
 
 ### 3.4 Rebalance deltas below the minimum: skipped, recorded, and the drift that implies
 
@@ -480,7 +488,7 @@ decision runs (`docs/decisions/gate_c_h3.md` §4); on the twelve-month burn-in c
 variant is pre-registered for H4 (a dollar-neutral momentum book has no a-priori reason to stand aside in any regime;
 H1's gate rule was a breakout rule's).
 
-### 4.2 Funding regime (H3 §4.2, unchanged in definition; computed for a momentum run by E-52c)
+### 4.2 Funding regime (H3 §4.2, unchanged in definition; computed for a momentum run from `funding_per_day`)
 
 At every decision close, the **universe median of the realised funding rate per day over the trailing 3 days** — the
 statistic of `docs/HYPOTHESIS_H3.md` §1.2, `Σ_i rate_i / Σ_i interval_i` over the settlements of `(c − 3 d, c]` with the
@@ -495,7 +503,7 @@ universe was rich or thin relative to the past year, the same quantity H3 was st
 family reads the two families on the same regimes. For an H3 run the statistic equals the universe median of its own
 `signal_per_day` record, which is how E-46 computed it.
 
-**(E-52c) How an H4 run obtains `m_d`.** A momentum strategy has no funding signal and records nothing a carry record
+**How an H4 run obtains `m_d`** (confirmed by the user on 2026-11-04, sheet A6). A momentum strategy has no funding signal and records nothing a carry record
 calls `signal_per_day`; the quantity the regime measures is a property of the universe, not of the strategy's signal.
 So at every decision close each of `rank_momentum`, `rank_momentum_buffered` and `naive_momentum` records, under
 `funding_per_day` in `allocations.jsonl`, the realised funding rate per day of H3 §1.2 (`Σ rate_i / Σ interval_i`,
@@ -511,26 +519,29 @@ the reference `rank_carry` run carry the same value sets, `m_d` and labels on al
 `docs/HYPOTHESIS_H4_calibration/funding_regime_t8.txt`); the analytics (`cts/analytics/regimes.py::funding_regime`) read
 `signal_per_day` where a record has it and `funding_per_day` otherwise, and say which (`median_key`, written in the
 analysis output of an H4 run only; the H3 analysis JSON is unchanged and the H3 campaign byte-identical,
-`byte_identity_t8.txt`). **(E-52c) Causality.** `funding_per_day` is computed from `view.funding`, the per-symbol
+`byte_identity_t8.txt`). **Causality.** `funding_per_day` is computed from `view.funding`, the per-symbol
 accessor bound to the decision close, through which a settlement after the close is unreachable by construction, so
 decision `d`'s value — and its label, which uses only decisions at or before `d` — cannot depend on anything settled
 after `d`'s close (a test changes the rate of a settlement eight hours after a decision close and checks that every
 record through that decision is byte-identical and that the next day's value moves); the warm-up decisions of a run
 (`in_window = false`) supply the trailing year, as for H3; the recorded value enters no weight — the momentum book is
-unchanged by it. (Branch `claude/t8-funding-regime` at `af323bf`, merged before the freeze, section 13;
-`docs/BACKTEST_PROTOCOL.md` §10.3, §10.7.)
+unchanged by it. (Merged in PR #23 on 2026-11-04, section 13; `docs/BACKTEST_PROTOCOL.md` §10.3, §10.7. Section 8.1
+names the statistic `universe_median_funding_rate_per_day_3d` with `signal_lookback_days: 3` beside it, sheet B6: H3's key
+said `universe_median_signal_per_day`, and for a momentum run this quantity is not the family's signal; the parser reads
+neither, and the trailing window, the minimum and the labels equal H3's, tested.)
 
 Burn-in: the regime was `UNKNOWN` at every decision of every `H4-dev` run of section 12, for two reasons stated apart.
-Before E-52c an H4 run recorded no funding quantity at all, so the E-46 analytics could label nothing whatever the
-window: the burn-in campaign's E5 is `not_evaluable` on its funding family ("0 labelled regime(s)", `campaign_e52.txt`),
-which blocks a PASS mechanically (H3's freeze item C8) — the structural reason E-52c exists (section 12.5 item 7). And
-the count rule binds on the calibration window with or without the record: with the 2,400-bar warm-up the six-month
-window has **224 universe days** in all (the first 60 warm-up days have an empty universe), so fewer than 250 trailing
-observations exist at any decision — the E-52c real run on it has 0 labelled days and 223 observations at the last
+When the burn-in campaign ran, an H4 run recorded no funding quantity at all, so the E-46 analytics could label nothing
+whatever the window: the campaign's E5 is `not_evaluable` on its funding family ("0 labelled regime(s)",
+`campaign_e52.txt`), which would have blocked a PASS mechanically (H3's freeze item C8) — the structural reason for the
+mechanism above (section 12.5 item 7). And the count rule binds on the calibration window with or without the record:
+with the 2,400-bar warm-up the six-month window has **224 universe days** in all (the first 60 warm-up days have an empty
+universe), so fewer than 250 trailing observations exist at any decision — the real run
+`t8-rank_momentum-burnin-2020H2-1x` on it has 0 labelled days and 223 observations at the last
 decision, exactly as H3's runs on the same calendar had (`docs/BACKTEST_PROTOCOL.md` §10.7 E-46 item 3). The first
 in-window label needs at least 250 universe days of warm-up behind it: the decision window's 8,760-bar warm-up gives
 2021-02-01 about 335 (H3 §4.2's figure), so every in-window day of a decision-window run is labelled; on the section 8.1
-burn-in window the 250th universe day falls around early November 2020 (E-52c's estimate), so a burn-in reading of the
+burn-in window the 250th universe day falls around early November 2020 (that session's estimate), so a burn-in reading of the
 funding family would label only the last weeks of that window and none of the six-month runs. T8 and E5 use both
 regime families (section 8); the calendar years of section 4.3 need neither.
 
@@ -547,10 +558,11 @@ positive "years" that says nothing about the rule.
 
 ## 5. Baselines (the five H3 baseline rows adopted, plus the `naive_momentum` twin; same harness, same universe rule, same costs, same window, same envelope)
 
-> **Pending the user's decision (`docs/decisions/h4_freeze.md`, item 4 of proposal §7).** The working design, recommended:
-> the twenty H3 baseline rows are **adopted** and `naive_momentum` is **added** as one new baseline trial at 1× with its
-> three cost re-runs, keeping `naive_carry`'s ±1/n convention (E-51 design choice 6). The sheet records the alternatives
-> (re-run the five baselines, 20 trials; no twin, T6 against `market_ew` and `market_vol_targeted`; a dollar-neutral twin).
+> **Decided by the user on 2026-11-04 (`docs/decisions/h4_freeze.md` A3, option (i)):** the twenty H3 baseline rows are
+> **adopted**, nothing new read, and `naive_momentum` is **added** as one new baseline trial at 1× with its three cost
+> re-runs, keeping `naive_carry`'s ±1/n convention (E-51 design choice 6); T6 compares with `market_ew` and
+> `naive_momentum`, the difference CI against the twin. Not chosen: re-running the five baselines (20 trials), no twin
+> (T6 against `market_ew` and `market_vol_targeted`), a dollar-neutral twin.
 
 | id | Rule (decision at the close of section 1.4; fills at the next open) | Sizing under the H3 envelope | Source of the rows |
 |---|---|---|---|
@@ -567,14 +579,18 @@ from a clean checkout of `5627a20` on the section 8.1 decision window with the 8
 section 1.1, `config/risk/h3.yaml` (`50a66f00…`), `config/execution/h3_research.yaml` at the four multipliers, the
 exchange step sizes on and the program data store (`6a65117b…`) — every input an H4 decision run uses, since the
 baselines have no signal of the family. Re-running them would register 20 more validation-reading trials under rule R1
-for files the harness reproduces byte for byte: every change to `cts/` since `5627a20` (E-51, E-52a; E-52c pending)
-carries a byte-identity check of the H3 campaign's outputs (`docs/HYPOTHESIS_H4_calibration/byte_identity_e52.txt`,
+for files the harness reproduces byte for byte: every change to `cts/` since `5627a20` (E-51, E-52a, the funding regime
+of PR #23, E-53) carries a byte-identity check of the H3 campaign's outputs
+(`docs/HYPOTHESIS_H4_calibration/byte_identity_e52.txt`, `byte_identity_t8.txt`, `byte_identity_e53.txt`;
 `docs/BACKTEST_PROTOCOL.md` §11.7), and the freeze checklist of section 13 requires that chain to be unbroken through the
 H4 tag. The mechanism is the campaign runner's `--adopt` (`run_h3_campaign.py --adopt base-flat-1x=h3r2-base-flat-1x …`,
 section 8.1 `h4.baselines_adopted.mechanism`; a label may adopt a completed row of family H3 with the same strategy,
 costs and window, `cts/research/campaign_h3.py` `adopt_from_families`), which loads the adopted run's artifacts
-(`.claude/worktrees/h3-decision-run2/artifacts/runs/`, kept on the machine, audits gzipped; `docs/decisions/gate_c_h3.md`
-§6) under the campaign's artifacts directory; `new_reads: 0`. What the adopted rows showed is disclosed in section 0 and
+(`.claude/worktrees/h3-decision-run2/artifacts/runs/`, kept on the machine until the H4 campaign has ended, sheet D5; its
+`per_bar.csv` and `audit.jsonl` gzipped, which `RunArtifacts` reads transparently since the freeze, same content, tested;
+`docs/decisions/gate_c_h3.md` §6) under the campaign's artifacts directory; `new_reads: 0`. The adopted rows stay exactly
+as committed: the runner reads them and never writes to a row of another family (the bootstrap restores those rows from
+their file and refuses one whose content differs; tested). What the adopted rows showed is disclosed in section 0 and
 known to the family before its first run; that is the price of adopting them, and it is paid in the open.
 
 **T6 for H4** compares the net Sharpe with **`market_ew`** (passive exposure to the universe) and with **`naive_momentum`**
@@ -583,18 +599,17 @@ known to the family before its first run; that is the price of adopting them, an
 `t6_comparison_set`, `diagnostic_ci_baseline`). `market_vol_targeted` and `naive_carry` stay in the campaign as the
 comparable-risk passive exposure and as the record of what carry did on the same window, and are not T6 comparators.
 
-**The twin's convention, stated** (E-51 design choice 6; pending the sheet). `naive_momentum` is `naive_carry`'s rule on
+**The twin's convention, stated** (E-51 design choice 6; sheet A3). `naive_momentum` is `naive_carry`'s rule on
 the momentum signal and keeps its two conventions: equal weights `± 1 / n` over the signalled names, **not
 dollar-neutral** — the book is net long when more names rose than fell. On the six-month burn-in it held 17.6 names long
 and 11.8 short on average (1 to 30 long, 0 to 29 short), its signed basket's σ̂ was 0.647 (closer to the market's 0.90
 than to the ranked book's 0.43), its factor 0.085 and its gross 8.2 % of equity; it made +2.69 % (Sharpe 0.92) with 3,943
 dust skips of 6,026 attempted orders (65 %), and it is not a full-book strategy for T4 (`outputs_e52.txt` (A), (B)). The
-alternative the sheet names is a dollar-neutral twin (legs of equal gross; a three-line change in
+alternative the sheet named is a dollar-neutral twin (legs of equal gross; a three-line change in
 `NaiveMomentumStrategy._decide` plus one test, E-51 hand-over), which would differ from H4a in the ranking alone but
 would no longer be the "sign rule without the ranking" that `naive_carry` was for H3 and that proposal §3 describes
-("equal weights, no ranking"); the recommendation is to keep the convention, with its consequence named: on a window
-where most names rose, the twin's return carries the universe's direction, which is part of what the ranked book is
-required to beat.
+("equal weights, no ranking"); the user kept the convention, with its consequence named: on a window where most names
+rose, the twin's return carries the universe's direction, which is part of what the ranked book is required to beat.
 
 Lookbacks (the universe history, the signal's 23 days, the volatility estimator, the regime warm-ups) may use bars
 before the window start; nothing is fitted. Volatility matching to 20 % annualised is applied ex post to each equity
@@ -627,32 +642,32 @@ warm-up to be present from the first in-window day.
 **Single-opening rule (program-wide; `docs/BACKTEST_PROTOCOL.md` §5, E-38).** The test split is opened exactly once, for
 exactly one configuration, by whichever family first passes its validation criteria; after that opening no family opens
 it again (`config/test_split_opened.json`; H3 did not open it, `docs/decisions/gate_c_h3.md`). Within H4 the candidate
-is chosen by the H1 rule: the variant (H4a or H4b, primary configuration) with the higher decision-window DSR among
-those that passed every criterion of section 8. If neither passes, the test split is not opened for H4. On the test
+under the H1 rule is the one variant of the campaign, H4a at the primary configuration, if it passed every criterion of
+section 8 (H4b being killed on the burn-in, section 9). If it did not, the test split is not opened for H4. On the test
 split T13 applies (section 8). Mechanics: the loader and the harness refuse any window touching the split unless
 `--unlock-test` is passed **and** this document exists **and is frozen** (`registered_utc` set; a draft cannot unlock,
 `cts/backtest/splits.py::document_is_draft`, tested for this file) and, at Stage 5, its hash equals
 `config/preregistration_h4.json`.
 
-**The split lock of every H4 run before the freeze — enforced in code, not only by policy.** While this document is a
-draft (`registered_utc` unset), both harnesses refuse, before registration, any trial under `H4` or `H4-dev` whose
+**The split lock of every H4 run before the freeze — enforced in code, not only by policy.** While this document was a
+draft (`registered_utc` unset), both harnesses refused, before registration, any trial under `H4` or `H4-dev` whose
 window intersects the validation split (`cts/backtest/splits.py::guard_family_may_register`,
 `UnfrozenPreregistrationError`, named after the document and the freeze; `tests/test_h4_preregistration.py` runs a
-fixture inside the validation split against it and asserts that no row and no run directory is written); train-only
-windows are admitted. E-51 found that the guard did not restrict `H4-dev` while no document existed (a train-only read
+fixture inside the validation split against a draft copy of this file and asserts that no row and no run directory is
+written); train-only windows were admitted. E-51 found that the guard did not restrict `H4-dev` while no document existed (a train-only read
 of 2021–2024 would have registered without complaint, E-51 hand-over item 5); the E-52a skeleton closed it, and both
 E-51 runs end 2021-01-31T23:59:59.999Z by the window-end discipline. So no window end later than 2024-01-31T23:59:59.999Z
-is possible before the freeze, and for calibration none later than 2021-01-31T23:59:59.999Z by this document's rule;
+was possible before the freeze, and for calibration none later than 2021-01-31T23:59:59.999Z by this document's rule;
 the freeze checklist still asserts that every one of the 83 `H4-dev` rows has `reads_validation = 0` and that window
 end. A withdrawn family's document governs nothing and the harnesses refuse every trial under it (`WithdrawnFamilyError`).
 
 ---
 ## 7. Risk envelope (H3's `config/risk/h3.yaml`, carried over unchanged; proposal §7 item 5)
 
-> **Pending the user's decision (`docs/decisions/h4_freeze.md`, item 5 of proposal §7, with σ_target).** The envelope is
-> H3's complete file, carried over unchanged; the recommendation is to keep it. What is new is that one of its limits —
-> the correlated-exposure factor of section 7.4 — **acted on the momentum book on the burn-in**, which the sheet states
-> as a fact to be confirmed, not as a reason to change a value.
+> **Decided by the user on 2026-11-04 (`docs/decisions/h4_freeze.md` A1, option (i), with σ_target).** The envelope is
+> H3's complete file, carried over unchanged. What is new is that one of its limits — the correlated-exposure factor of
+> section 7.4 — **acted on the momentum book on the burn-in**, which the user confirmed as a stated fact, not as a reason
+> to change a value: the envelope doing what it was calibrated to do, recorded on every decision.
 
 Every value below is pre-registered in `docs/HYPOTHESIS_H3.md` §7, hashed into every H4 trial through
 `config/risk/h3.yaml` (hash `50a66f00…`; the file equals the `h4.envelope` block of section 8.1, which equals H3's
@@ -748,8 +763,8 @@ BTC is as small as carry's (+0.002, R² 0.001, for H4a on the twelve months; +0.
 −0.003 / −0.002; `gate_report_e52_burnin.json`, `beta`) — the per-decision 30-pair betas are not the ex-post β ≈ 0, as
 H3 §7.4 already says. The rule therefore **will act on some decision-window days** of an H4 run, more often than it
 did for H3; every scale-down is recorded (`allocations.jsonl` `beta_exposure`, `metrics.json` `beta_breaches` /
-`beta_scale_downs`) and the gate reads the count as a registered output (section 8). The value is unchanged (the sheet
-confirms it): a scale-down keeps the weights, so it changes how much of the book is held, not what the book is. Keys in
+`beta_scale_downs`) and the gate reads the count as a registered output (section 8). The value is unchanged (sheet A1,
+C3): a scale-down keeps the weights, so it changes how much of the book is held, not what the book is. Keys in
 `h3.yaml`: `btc_equivalent_exposure_fraction_max 0.10`, `beta_lookback_decisions 30`, `beta_min_pairs 20`.
 
 ### 7.5 Liquidity cap per order (E-45)
@@ -826,7 +841,7 @@ it for this file and that every other threshold equals H3's).
 | T5 | cost sensitivity | Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0 | as H1 |
 | T6 | baseline superiority | net Sharpe above **`market_ew`** and above **`naive_momentum`**; the bootstrap 95 % CI of the Sharpe difference versus **`naive_momentum`** excludes 0 | H3's restatement with H4's comparators: the passive exposure to the same universe and the mechanistic twin without the ranking; the CI is against the twin, as H1's was against Donchian and H3's against `naive_carry`, so that the ranking itself is what must be distinguishable. The CI versus `market_ew` is reported as a diagnostic |
 | T7 | plateau score over the 18-point decision-window grid of the variant | > 0.8, no adjacent drop > 30 % of the grid maximum | as H1 on H4's grid (section 2; the primary is not a grid point, stated there) |
-| T8 | regime slices (`UNKNOWN` excluded) | market regimes: Sharpe ≥ 0 in ≥ 3 of 5, none below −0.5; **and** funding regimes: Sharpe ≥ −0.5 in both and ≥ 0 in at least one | H3's restatement: H1's rule on the BTC classifier plus the funding family of section 4.2, strictly more demanding; the funding family is evaluable for a momentum run only through E-52c (section 4.2, section 13) and blocks a PASS until it is |
+| T8 | regime slices (`UNKNOWN` excluded) | market regimes: Sharpe ≥ 0 in ≥ 3 of 5, none below −0.5; **and** funding regimes: Sharpe ≥ −0.5 in both and ≥ 0 in at least one | H3's restatement: H1's rule on the BTC classifier plus the funding family of section 4.2, strictly more demanding; the funding family is evaluable for a momentum run through the `funding_per_day` record (section 4.2) and blocks a PASS where it is not |
 | T9 | max-drawdown bootstrap 95th percentile | **below 25 % of capital under both readings of the paragraph below** | H3's restatement: H1's USD reading *and* the returns reading |
 | T10 | inverted-signal sanity | the direction-inverted variant's CI lower bound must not be > 0 | as H1 (short the top quantile, long the bottom; `params.invert_direction`, H3's freeze item C11) |
 | T11 | minimum backtest length (Bailey–López de Prado) with R1's `N` | ≤ 37,944 h (the decision window) | as H1 |
@@ -847,8 +862,8 @@ such trial before its own decision runs and pre-registered a fallback, **H4 has 
 the 46 completed H3 decision-window rows share the window (the 47th, the crashed grid trial, records no Sharpe), and
 their realised spread is **sd 0.63 per year** (from 0.00 for `flat` to 1.99 for the best 0.5× re-run;
 `power_dsr_h4_e52b.txt` (C), computed from the committed row file; `docs/decisions/gate_c_h3.md` §5 reports the same
-0.63 at H3b's E7). Every H4 decision-window trial joins the set and moves `V` — the two decision runs and their
-re-runs, the twin, the grid points; a grid of 18 points around a Sharpe near 2.5 would raise it — and the gate inputs
+0.63 at H3b's E7). Every H4 decision-window trial joins the set and moves `V` — the decision run and its re-runs, the
+twin, the grid points; a grid of 18 points around a Sharpe near 2.5 would raise it — and the gate inputs
 record the trial ids behind the `V` they used (`variance_trial_ids`). The fallback of H3 §8 (all validation-reading
 Sharpes, never a PASS) is retained in the evaluation rules for completeness (section 8.1 `dsr_variance_fallback`) and
 cannot be reached for H4 while the H3 rows exist.
@@ -915,35 +930,36 @@ names' per-symbol nets, their signed sum (E9's `contribution`), its share of |ne
 pairs of the run. Pre-stated interpretation: a positive share above the E9 level is "delisting-dependent" and fires the
 kill; a negative contribution fires nothing; a PASS carries the share in its label.
 
-*Other registered outputs.* The funding-regime labels per decision day (section 4.2, through E-52c) and the per-year
+*Other registered outputs.* The funding-regime labels per decision day (section 4.2) and the per-year
 table (section 4.3); `capacity_limited`, the clipped notional and its share of the traded notional (section 3.5; 11.7 %
 on the twelve-month burn-in for H4a, a number to watch on the decision window); the net-drift and BTC-equivalent
 exposure series of section 7.3–7.4 with the number of decisions at which each limit acted (**the scale-down count is
 expected to be non-zero for H4**, section 7.4); the dust skips and their total (section 3.4); the halts, resumes and
 stops; the ex-post β of the daily portfolio return to BTC and to the equal-weight universe, per leg and in total.
 
-### What these thresholds can and cannot detect on this window (power statement, a priori; `N` = 87 at the draft, > 100 at every gate evaluation that follows a grid)
+### What these thresholds can and cannot detect on this window (power statement, a priori; `N` = 87 at the freeze, > 100 at every gate evaluation that follows a grid)
 
 The decision window has 37,944 hourly bars (4.33 years). The standard error of an annualised Sharpe on it is about
 √(8,760 / 37,944) ≈ **0.48** (iid approximation; H1's and H3's bootstrap widths were consistent with it). Before any H4
 decision-window run, recomputed from `cts/validation/dsr.py` with rule R2's realised `V` and H3b's decision-window
 moments (skew −0.13, kurtosis 15.8 as `sample_moments` reports it; the normal case differs in the second decimal) —
-`docs/HYPOTHESIS_H4_calibration/power_dsr_h4.py`, `power_dsr_h4_e52b.txt`; the H3 document's figures at N = 72 and 119
-are reproduced exactly as the check, and so is proposal §1's table:
+`docs/HYPOTHESIS_H4_calibration/power_dsr_h4.py`, `power_dsr_h4_e53.txt` (E-52b's `power_dsr_h4_e52b.txt` with the
+decided budget's counts added, every other line unchanged); the H3 document's figures at N = 72 and 119 are reproduced
+exactly as the check, and so is proposal §1's table:
 
 | Criterion | Net annualised Sharpe the variant needs on the decision window |
 |---|---|
 | T1 (CI lower bound > 0) | above ≈ **0.94** |
 | T2 at **N = 87** (no new trial; p < 0.05) | ≈ 2.03 if the full-window spread is sd 0.50, **≈ 2.36 at the realised sd 0.63**, 3.28 at sd 1.00 |
-| T2 at **N = 99** (87 + the 12 trials of a campaign without a grid; p < 0.05) | 2.06 / **2.38** / 3.32 — a count no gate evaluation that can PASS ever sees, since T7 needs the grid |
+| T2 at **N = 95** (87 + the 8 trials of a campaign without a grid; p < 0.05) | 2.05 / **2.38** / 3.31 — a count no gate evaluation that can PASS ever sees, since T7 needs the grid |
 | T2 at **N = 101** (the first count above 100; **p < 0.01**) | 2.39 / **2.72** / 3.66 |
-| T2 at **N = 117** (87 + 30, one grid; p < 0.01) | 2.41 / **2.75** / 3.71 |
-| T2 at **N = 119** (87 + the maximum of section 9; p < 0.01) | 2.42 / **2.75** / 3.72 |
+| T2 at **N = 113** (87 + 26, one grid; p < 0.01) | 2.41 / **2.74** / 3.70 |
+| T2 at **N = 114** (87 + the maximum of section 9; p < 0.01) | 2.41 / **2.74** / 3.70 |
 | T2 at N = 135 (for reference; p < 0.01) | 2.44 / 2.78 / 3.76 |
-| T11 (MinBTL ≤ 37,944 h) | above ≈ **1.19** at N = 87, 1.21 at 99, 1.24 at 117, 1.25 at 119 |
+| T11 (MinBTL ≤ 37,944 h) | above ≈ **1.19** at N = 87, 1.21 at 95, 1.24 at 113 and 114 |
 | no deflation at all (PSR against 0) | above 0.79 |
 
-The expected maximum Sharpe of `N` unskilled trials at the realised spread is 1.57 at N = 87 and 1.64 at N = 117; H3b's
+The expected maximum Sharpe of `N` unskilled trials at the realised spread is 1.57 at N = 87 and 1.63 at N = 114; H3b's
 1.84, the best decision-window result the program has produced, failed T2 at N = 87 (p = 0.285) and would fail it at
 every count above. T2 is therefore the tallest hurdle under any count, and higher for H4 than it was for H3: **a PASS
 needs a net Sharpe of about 2.4 to 2.75 on 4.3 years** unless the H4 trials themselves disperse less than the H3 rows
@@ -957,7 +973,7 @@ standard error ≈ 1.4; 2.7 and 2.5 on twelve, standard error ≈ 1.0; the burn-
 
 ```yaml
 hypothesis_family: H4
-registered_utc: "DRAFT"
+registered_utc: "2026-11-04T21:54:49Z"
 instrument: Binance USDT-margined perpetuals, causal daily top-30 by trailing-30-day median quote volume (section 1.1; H3's universe unchanged)
 decision_split: train+validation
 decision_window: {start: "2021-02-01T00:00:00.000Z", end: "2025-05-31T23:59:59.999Z", hours: 37944, days: 1581}
@@ -1047,19 +1063,20 @@ regime:
   gate_rule: none
   market_regime_symbol: BTCUSDT
   funding_regime:
-    statistic: universe_median_signal_per_day
+    statistic: universe_median_funding_rate_per_day_3d
+    signal_lookback_days: 3
     trailing_days: 365
     min_observations: 250
     labels: [HIGH_FUNDING, LOW_FUNDING]
   calendar_years: [2021, 2022, 2023, 2024, 2025]
 trial_budget:
   e0_sanity: 0
-  variants_at_defaults: 2
+  variants_at_defaults: 1
   baselines: 1
   baselines_adopted: 5
-  cost_sensitivity_reruns_max: 9
-  cost_sensitivity_reruns_detail: {decision_runs: 6, naive_momentum: 3, adopted_baselines: 0}
-  inverted_signal_max: 2
+  cost_sensitivity_reruns_max: 6
+  cost_sensitivity_reruns_detail: {decision_runs: 3, naive_momentum: 3, adopted_baselines: 0}
+  inverted_signal_max: 1
   regime_gated_variants_max: 0
   timeframe_trials_max: 0
   grid_points_per_variant: 18
@@ -1067,16 +1084,16 @@ trial_budget:
   grid_split: burn_in_then_decision_window
   grid_decision_window_variants_first: 1
   grid_decision_window_variants_max: 1
-  planned_total: 12
-  planned_total_with_one_grid: 30
-  maximum: 32
+  planned_total: 8
+  planned_total_with_one_grid: 26
+  maximum: 27
   ceiling: 60
   count_all_at_draft: 87
-  n_at_gate: {without_grid: 99, with_one_grid: 117, maximum: 119}
+  n_at_gate: {without_grid: 95, with_one_grid: 113, maximum: 114}
   t2_threshold_at_gate: 0.01
 test_split_rule: once_single_configuration_higher_validation_dsr
 h4:
-  strategies: {h4a: rank_momentum, h4b: rank_momentum_buffered}
+  strategies: {h4a: rank_momentum}
   config_files:
     h4a: config/strategies/rank_momentum.yaml
     h4b: config/strategies/rank_momentum_buffered.yaml
@@ -1088,8 +1105,8 @@ h4:
   signal: {definition: close_to_close_return_over_lookback_completed_days_ending_skip_days_before_decision_day, formula: "C(d - 1 - skip) / C(d - 1 - skip - lookback) - 1", lookback_days: 21, skip_days: 1, series: causal_daily_close_of_each_completed_utc_day, missing_day: not_ranked_recorded_no_signal, decision_day_in_signal: never, placeholder_day: observation_of_the_frozen_close}
   legs: {leg_size: floor_q_times_ranked_n, weights: dollar_neutral_half_over_leg_size, long_leg: top_quantile_highest_return, short_leg: bottom_quantile_lowest_return, rule: rank_carry_on_the_negated_signal, both_empty_when_either_empty: true, h4b_membership: strategy_state}
   sizing: {gross_target: equity_x_gross_fraction_x_min_1_sigma_target_over_sigma_hat, sigma_hat: unit_gross_basket_returns_between_decisions, warmup_rule: no_exposure, rebalance_threshold_usd: max_exchange_minimum_10, min_notional_source: config/symbol_universe.csv}
-  sigma_target: {value: 0.05, source: carried_over_from_docs/HYPOTHESIS_H3.md_section_3.2, status: proposal_section_7_item_5_pending_freeze_sheet}
-  research_scale_usd: {value: 10000, status: carried_over_from_h3_decided_by_user_2026-10-28, kind: research_setting_not_capital_allocation}
+  sigma_target: {value: 0.05, source: carried_over_from_docs/HYPOTHESIS_H3.md_section_3.2, status: decided_by_user_2026-11-04}
+  research_scale_usd: {value: 10000, status: decided_by_user_2026-11-04, source: carried_over_from_h3_decided_by_user_2026-10-28, kind: research_setting_not_capital_allocation}
   baseline_sizing: {market_ew: full_gross_no_vol_target, market_vol_targeted: vol_target_0.05, naive_carry: vol_target_0.05, naive_momentum: vol_target_0.05, btc_buy_hold: fixed_fraction_0.10, flat: none}
   baselines_adopted:
     from_family: H3
@@ -1103,7 +1120,7 @@ h4:
   t6_comparison_set: [market_ew, naive_momentum]
   diagnostic_ci_baseline: market_ew
   e0_hand_check_baseline: btc_buy_hold
-  envelope_source: {file: config/risk/h3.yaml, carried_over_from: H3, status: proposal_section_7_item_5_pending_freeze_sheet, dev_stage: none}
+  envelope_source: {file: config/risk/h3.yaml, carried_over_from: H3, status: decided_by_user_2026-11-04, dev_stage: none}
   envelope:
     max_position_notional_usd: 1500
     max_order_notional_usd: 1500
@@ -1150,10 +1167,10 @@ h4:
     e3_reading: h1
     campaign_order: [E0, decision_runs, E2, E1, E3, E8, E9, baselines, cost_reruns, E4, E5, grid_burn_in, grid_decision_window_one_variant, E6, inverted, E7, gate]
   decisions_pending_user:
+    decided_utc: "2026-11-04"
     record: docs/decisions/h4_freeze.md
-    status: pending
     accepted_2026-11-03: {spend_validation_reading_trials_on_a_fourth_family: proposal_7_1, family: proposal_7_2_cross_sectional_momentum}
-    pending: {budget_shape: proposal_7_3, adopt_h3_baselines_and_add_twin: proposal_7_4, sigma_target: proposal_7_5, inconclusive_unlock: proposal_7_6_option_a, primary_configuration_principle: proposal_7_7, naive_momentum_convention: e51_design_choice_6}
+    decided: {sigma_target_scale_envelope: keep_0.05_10000_h3_yaml, budget_shape: h4a_and_twin_27_at_most_h4b_killed_on_the_burn_in_grid, adopt_h3_baselines_and_add_twin: twenty_rows_adopted_twin_added, naive_momentum_convention: plus_minus_one_over_n_not_dollar_neutral, inconclusive_unlock: option_a_paper_12m, primary_configuration_principle: keep_primary_and_grid_axes_primary_off_grid, funding_regime_mechanism: universe_median_funding_rate_per_day_3d, spend_validation_reading_trials: proceed}
   warmup_bars: {decision_window_runs: 8760, calibration_runs: 2400}
 ```
 
@@ -1161,64 +1178,63 @@ h4:
 
 ## 9. Enumerated trial budget and campaign order
 
-> **Pending the user's decision (`docs/decisions/h4_freeze.md`, item 3 of proposal §7).** The working budget, recommended
-> by the proposal: two variants, the twin, one decision-window grid, at most two inverted runs. The sheet puts next to
-> it what section 2 found — H4b fires E6 on the burn-in grid as it stands — and the one-variant budget that follows if
-> the rule is left to act.
+> **Decided by the user on 2026-11-04 (`docs/decisions/h4_freeze.md` A2, option (i); item 3 of proposal §7).** The rule
+> stands: H4b fired E6 on the burn-in grid and spends no validation-reading trial, so the campaign is one variant, H4a,
+> plus the `naive_momentum` twin, one decision-window grid and at most one inverted run: **27 trials at most**, `N` ≤ 114.
 
 **Validation-reading trials (every decision-window run; counted in `N` under R1 and against the H4 ceiling; section
 8.1 `trial_budget`):**
 
 | Item | Count | Spent when |
 |---|---:|---|
-| H4a and H4b at the primary configuration, 1× | 2 | first; **E0, E2, E1, E3, E8 and E9 are evaluated on these two runs before anything else is spent** (E0's hand check on `btc_buy_hold` is already done on the adopted row, section 8) |
+| H4a at the primary configuration, 1× | 1 | first; **E0, E2, E1, E3, E8 and E9 are evaluated on this run before anything else is spent** (E0's hand check on `btc_buy_hold` is already done on the adopted row, section 8) |
 | Baselines adopted from H3 (section 5): `flat`, `market_ew`, `market_vol_targeted`, `naive_carry`, `btc_buy_hold` at 0.5×, 1×, 2×, 3× | 0 (20 rows adopted) | with the baselines step; **no new read** (`baselines_adopted 5`, `new_reads 0`) |
-| `naive_momentum` (the twin), 1× | 1 | only if at least one variant survives E1–E3, E8, E9 (`baselines 1`) |
-| Cost-sensitivity re-runs at 0.5×, 2×, 3× of the two decision runs and of the twin | ≤ 9 | with the baselines (`cost_sensitivity_reruns_max 9`: 6 + 3; 0 for the adopted rows, whose re-runs exist) |
-| **Planned total without a grid** | **12** | `N` at the gate: 87 + 12 = **99** ≤ 100 → T2 at 0.05 — a count only a FAIL can end at (a PASS or an INCONCLUSIVE needs T7, hence the grid) |
-| Decision-window grid, 18 points, for the first qualifying variant (section 2) | ≤ 18 | only after E1–E5, E8, E9 passed and the burn-in grid did not kill; `N` = 117 > 100 → **T2 at 0.01 for every H4 gate evaluation that follows** |
-| Inverted-signal runs (T10) | ≤ 2 | one per variant that reached E7 alive (`inverted_signal_max 2`) |
-| **Planned total with one grid** | **30** | `N` = 117 |
-| **Maximum** | **32** | `N` = 119; the grid of a second variant is **not** budgeted (`grid_decision_window_variants_max 1`; proposal §7 item 3: 26 to 30 new trials) |
-| **Hard ceiling for H4, all purposes included** | **60** | the registry refuses the 61st validation-reading H4 trial (`trial_budget.ceiling`; `cts/validation/hypothesis_doc.py::trial_ceiling_for`, which binds from the first run, draft or not); the 28 of slack are for crashed runs and retries, which count |
+| `naive_momentum` (the twin), 1× | 1 | only if H4a survives E1–E3, E8, E9 (`baselines 1`) |
+| Cost-sensitivity re-runs at 0.5×, 2×, 3× of the decision run and of the twin | ≤ 6 | with the baselines (`cost_sensitivity_reruns_max 6`: 3 + 3; 0 for the adopted rows, whose re-runs exist) |
+| **Planned total without a grid** | **8** | `N` at the gate: 87 + 8 = **95** ≤ 100 → T2 at 0.05 — a count only a FAIL can end at (a PASS or an INCONCLUSIVE needs T7, hence the grid) |
+| Decision-window grid, 18 points, for H4a (section 2) | ≤ 18 | only after E1–E5, E8, E9 passed; the burn-in grid did not kill H4a; `N` = 113 > 100 → **T2 at 0.01 for every H4 gate evaluation that follows** |
+| Inverted-signal run (T10) | ≤ 1 | if H4a reached E7 alive (`inverted_signal_max 1`) |
+| **Planned total with one grid** | **26** | `N` = 113 |
+| **Maximum** | **27** | `N` = 114 (`grid_decision_window_variants_max 1`; `grid_total 36` in section 8.1 records the burn-in grid as run on the two variants, train-only, of which this budget spends none) |
+| **Hard ceiling for H4, all purposes included** | **60** | the registry refuses the 61st validation-reading H4 trial (`trial_budget.ceiling`; `cts/validation/hypothesis_doc.py::trial_ceiling_for`, which binds from the first run, draft or not); the 33 of slack are for crashed runs and retries, which count |
 
-**Why T2 is at 0.01 for H4 and the count 99 is only nominal.** The campaign order below evaluates E7 after the grid and
-the inverted runs, so the count at which T2 is first read for a surviving variant is at least 87 + 12 + 18 + 1 = 118 — above
-100 whatever the shape of the campaign; and a variant killed before the grid is never read on T2. Section 8.1 records
-`n_at_gate` as 99 / 117 / 119 and `t2_threshold_at_gate 0.01`; a campaign that tried to stay at or below 100 (one
-variant, a 9-point grid, no inverted run: 13 trials, zero slack) is possible on paper and not recommended (proposal §7
-item 3: one crash moves the threshold anyway). An early FAIL at E2, E1 or E3 costs H4 two validation-reading trials and
-leaves `N` = 89 for every later family; an INCONCLUSIVE after a full campaign leaves 117 to 119.
+**Why T2 is at 0.01 for H4 and the count 95 is only nominal.** The campaign order below evaluates E7 after the grid and
+the inverted run, so the count at which T2 is first read for a surviving variant is 87 + 8 + 18 + 1 = 114 — above 100
+whatever the shape of the campaign; and a variant killed before the grid is never read on T2 (sheet B8). Section 8.1
+records `n_at_gate` as 95 / 113 / 114 and `t2_threshold_at_gate 0.01`; a campaign that tried to stay at or below 100 (a
+9-point grid, no inverted run: 13 trials, zero slack) is possible on paper and not recommended (proposal §7 item 3: one
+crash moves the threshold anyway). An early FAIL at E2, E1 or E3 costs H4 one validation-reading trial and leaves `N` = 88
+for every later family; an INCONCLUSIVE after a full campaign leaves 113 or 114.
 
-**What the burn-in grid already decided (section 2, section 12.2; pending the sheet).** The burn-in grid of this
-family has been run: H4a passes E6 on it, H4b fires it (one cliff of 30.4 % of the grid maximum). Under section 2's
-rule — a cliff on the burn-in grid kills the variant — H4b spends no validation-reading trial: the budget becomes one
-variant plus the twin, **1 + 1 + 6 + 18 + 1 = 27 at most** (`N` ≤ 114), and the first row of the table above has one
-entry. The sheet asks the user to confirm that reading (recommended: the rule was pre-registered in H3's text, the grid
-was run exactly as section 9 prescribes from a clean checkout under the frozen envelope, and a re-run reproduces it
-byte for byte) or to change the axes before the freeze, in which case the burn-in grid is re-run and this paragraph
-is rewritten. A third reading — the E-52a grid as development only, the burn-in grid re-run at its step of the
-campaign order after H4b's decision-window trials — is on the sheet for completeness: it spends up to four
-validation-reading trials on a variant whose burn-in grid is already known to kill it, and the sheet recommends
-against it.
+**What the burn-in grid already decided: the family's first pre-registered kill (section 2, section 12.2; sheet A2,
+B4).** The burn-in grid of this family has been run: H4a passes E6 on it, H4b fires it (one cliff of 30.4 % of the grid
+maximum, from (14, 20, 20) at 2.58 to (28, 20, 20) at 1.77 against the maximum 2.67). Under section 2's rule — a cliff on
+the burn-in grid kills the variant — H4b spends no validation-reading trial: the budget is one variant plus the twin,
+**1 + 1 + 6 + 18 + 1 = 27 at most** (`N` ≤ 114), and the first row of the table above has one entry. The user confirmed
+that reading on 2026-11-04: the rule was pre-registered in H3's text, the grid was run exactly as this section prescribes
+from a clean checkout under the frozen envelope, and a re-run reproduces it byte for byte. Not chosen: changing the axes
+before the freeze and re-running the burn-in grid (a change of the grid made after seeing it, section 2), and reading the
+E-52a grid as development only, which would have spent up to four validation-reading trials on a variant whose burn-in
+grid is already known to kill it. The kill is recorded, not recomputed: section 8.1 `strategies` and the campaign plan
+name H4a alone (`H4_SPEC`, cross-checked by `family_spec_for`), the campaign's summary states this kill in its wording,
+and `config_files.h4b`, `primary_params.exit_quantile_h4b` and the YAML stay the frozen record.
 
 **Train-only trials (registered, `reads_validation = 0`, not counted in `N` or against the ceiling):** the two E-51
 integration runs, the eleven calibration runs of section 12.1 and the 70 trials of the burn-in campaign of section 12.2
-(made; the 36 burn-in grid points among them), every one of them imported at the freeze (section 0; sheet Part D); a
-re-run of the burn-in grid if the axes change; any further `H4-dev` development run, which is in the registry before
+(made; the 36 burn-in grid points among them), every one of them imported at the freeze
+(`config/registered_trials_h4_dev.json`; section 0; sheet D1, D2); any further `H4-dev` development run, which is in the registry before
 it starts, like any trial, and ends no later than 2021-01-31T23:59:59.999Z.
 
 **Campaign order (binding; section 8.1 `campaign_order`, H3's; a run spent out of order is a protocol violation
-recorded in the errata and still counted):** E0 → the two decision runs (or the one, above) → E2 → E1 → E3 → E8 → E9 →
-baselines (adopted) and the twin with its cost re-runs, the decision runs' cost re-runs → E4 (T6) → E5 (regimes, years)
-→ the burn-in grid (E6 kill only; already evaluated, section 2) → the decision-window grid of one variant → E6/T7 →
-inverted runs (T10) → E7 (T1, T2, T11) → the gate (`scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H4.md
+recorded in the errata and still counted):** E0 → the decision run of H4a → E2 → E1 → E3 → E8 → E9 → baselines (adopted)
+and the twin with its cost re-runs, the decision run's cost re-runs → E4 (T6) → E5 (regimes, years) → the burn-in grid
+(E6 kill only; already evaluated, section 2) → the decision-window grid of H4a → E6/T7 → the inverted run (T10) → E7 (T1, T2, T11) → the gate (`scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H4.md
 --hypothesis-id H4`). The runner executes this order from the document (`scripts/experiments/run_h3_campaign.py
 --window decision --hypothesis-id H4 --adopt …`, `--dry-run` first; `docs/BACKTEST_PROTOCOL.md` §7), from a clean
 checkout of the tagged commit, in its own process session, against the program registry of the main checkout, with
-the 4 GiB free-disk pause rule and the audit-log compression of the H3 campaign (`docs/decisions/gate_c_h3.md` §6). A
-full-window run of 237 symbols took 37 to 106 minutes on this machine in the H3 campaign and wrote about 0.6 GB; 27
-to 32 runs are 25 to 35 hours of computation. What INCONCLUSIVE means and unlocks is section 11.
+the 4 GiB free-disk pause rule and the audit-log compression of the H3 campaign (`docs/decisions/gate_c_h3.md` §6; sheet
+D4). A full-window run of 237 symbols took 37 to 106 minutes on this machine in the H3 campaign and wrote about 0.6 GB;
+the 27 runs at most are about 25 hours of computation. What INCONCLUSIVE means and unlocks is section 11.
 
 ---
 
@@ -1261,11 +1277,11 @@ evaluated against H3's gate and none passed it (`docs/decisions/gate_c_h3.md` §
 twin's trials are registered when they are run. Stop expanding the family search once two mechanistically different
 strategies pass acceptance.
 
-> **What INCONCLUSIVE unlocks — pending the user's decision (`docs/decisions/h4_freeze.md`, item 6 of proposal §7).**
-> Recommended, and the working text of this document: **Option A carried over from `docs/HYPOTHESIS_H3.md` §11 as the
-> user decided it for H3 on 2026-10-28** (`docs/decisions/h3_freeze.md` A2; an amendment to plan K.1). An INCONCLUSIVE
-> outcome **with T1 passing** (bootstrap CI above zero on 4.3 years) unlocks **paper trading at the research scale** of
-> the INCONCLUSIVE variant with the higher decision-window DSR, as a pre-registered way to accumulate genuinely
+> **What INCONCLUSIVE unlocks — decided by the user on 2026-11-04 (`docs/decisions/h4_freeze.md` A4; item 6 of proposal
+> §7): Option A, in force, carried over from `docs/HYPOTHESIS_H3.md` §11 as the user decided it for H3 on 2026-10-28**
+> (`docs/decisions/h3_freeze.md` A2; an amendment to plan K.1). An INCONCLUSIVE outcome **with T1 passing** (bootstrap CI
+> above zero on 4.3 years) unlocks **paper trading at the research scale** of the INCONCLUSIVE variant, H4a being the one
+> variant of the campaign (section 9), as a pre-registered way to accumulate genuinely
 > out-of-sample evidence: the same harness in paper mode on live data at 10,000 USD notional, the frozen configuration,
 > envelope and costs, every fill and settlement recorded as a trial of purpose `paper`, for a pre-registered minimum of
 > **12 months** before any reading; the test split stays locked (the paper period is after it); **no live path** (the
@@ -1278,8 +1294,8 @@ strategies pass acceptance.
 > outcome occurs; no live path exists. Why A for H4 in particular (proposal §7 item 6): with T2 at 0.01 it is the only
 > path on which the family's most likely good outcome produces evidence.
 >
-> *Option B (H1 §11 / H2 §11: INCONCLUSIVE closes the family) is the alternative the sheet names; whichever the user
-> chooses replaces this block at the freeze, and section 8.1 `decisions_pending_user` records it.*
+> *Option B (the previous rule, H1 §11 / H2 §11: INCONCLUSIVE closes the family) was not chosen; section 8.1
+> `decisions_pending_user` records the decision.*
 
 ---
 ## 12. Calibration record (burn-in only; written before the freeze; part of the frozen text)
@@ -1407,8 +1423,8 @@ train-only inputs prints FAIL for both (`gate_report_e52_burnin.json`), as any g
 = 87 would. Two cosmetic wordings inherited from H1's functions appear in the machine output, as they did in
 `docs/decisions/gate_c_h3.md` §6 item 6: E6's title "27-point grid" (`e6_plateau`; the grid has 18 points, which the
 record states) and E4's kill reason "vs donchian" (`e4_baselines`; the comparator is the document's `naive_momentum`,
-which the gate's T6 line prints). Neither changes a value; the freeze may reword them (a code change with a
-byte-identity check) or accept them.
+which the gate's T6 line prints). Neither changes a value; they are accepted at the freeze as H3's gate accepted them
+(sheet B5), and the H4 campaign's output carries them too.
 
 ### 12.3 The envelope pre-flight (section 7; every run under the complete `config/risk/h3.yaml`)
 
@@ -1437,7 +1453,8 @@ flag, section 3.3).
 
 Section 3.2 (the σ_target bounds carried over), 3.3 (the scale arithmetic at the measured factor) and the power
 statement of section 8 are the script's (A), (B), (C) at `N` = 87 / 99 / 100 / 101 / 117 / 119 / 135, captured in
-`power_dsr_h4_e52b.txt` (E-52b, from `main` `13d2041`); the Monte Carlo of the drawdown factors uses 20,000 daily-step
+`power_dsr_h4_e52b.txt` (E-52b, from `main` `13d2041`), and at the decided budget's 95 / 113 / 114 as well in
+`power_dsr_h4_e53.txt` (E-53; every other line of the output unchanged); the Monte Carlo of the drawdown factors uses 20,000 daily-step
 paths with seed 20261017 and reproduces H3's factors; the DSR requirements use `cts/validation/dsr.py` with H3b's
 decision-window moments read from `docs/decisions/gate_c_h3_evidence/E7.json` (skew −0.13, kurtosis 15.8) and a
 normal, and differ by at most 0.01 between the two; rule R2's realised `V` is computed from
@@ -1448,24 +1465,24 @@ The proposal's §1 table and the H3 document's figures at `N` = 72 and 119 are r
 
 1. **σ_target and the dust.** At H3's 5 % the momentum basket (σ̂ 0.43) runs at a scale factor of **0.126**, a leg name
    is about 105 USD, and **35 % of the attempted orders are dust** below the exchange minimum (45 % at 3 %, 25 % at 8 %;
-   8 % lies outside both a-priori bounds). Carrying 5 % over is a choice with this known mechanical consequence;
-   section 3.2 states it either way (proposal §7 item 5; sheet A1).
+   8 % lies outside both a-priori bounds). Carrying 5 % over is a choice with this known mechanical consequence,
+   made by the user with it in view (section 3.2; proposal §7 item 5; sheet A1).
 2. **The correlated-exposure factor acts on the momentum book**: 6 scale-downs on each primary run over six months
    (BTC-equivalent exposure 11.3 % / 13.5 % against the 10 % cap), where H3's pre-flight had none; it will act on the
    decision window and every action is recorded (section 7.4; sheet A1, with the envelope).
 3. **The primary lookback 21 is not a grid point** of {7, 14, 28}; the consequences are in section 2 (proposal §7 item
    7; sheet A5).
 4. **The burn-in grid fires E6 for H4b** (one cliff of 30.4 % of the maximum, (14, 20, 20) → (28, 20, 20)) and passes for
-   H4a (0.806; 22.9 %). Under section 2's rule H4b is killed on the burn-in before any decision-window trial (section
-   9; proposal §7 item 3; sheet A2).
+   H4a (0.806; 22.9 %). Under section 2's rule H4b is killed on the burn-in before any decision-window trial, the
+   family's first pre-registered kill, confirmed by the user (section 9; proposal §7 item 3; sheet A2).
 5. **The twin keeps `naive_carry`'s convention** (±1/n over the signalled names, not dollar-neutral): 17.6 long / 11.8
    short names on the burn-in, σ̂ 0.65, 65 % dust (section 5; proposal §7 item 4; sheet A3).
 6. **`market_ew` under the complete envelope is halted, resumed and permanently stopped** on six months of 2020 as it
    was on the decision window; the passive full-gross long of this universe does not survive this envelope on any
    window the program has run (sections 0, 5, 7.1).
 7. **T8's funding family was not evaluable for a momentum run** with the E-46 analytics (no funding quantity in the
-   record; every decision `UNKNOWN` whatever the window), which blocks a PASS mechanically; E-52c (branch
-   `claude/t8-funding-regime`, `af323bf`) makes every momentum strategy record `funding_per_day` at the fixed 3-day
+   record; every decision `UNKNOWN` whatever the window), which would have blocked a PASS mechanically; PR #23 makes
+   every momentum strategy record `funding_per_day` at the fixed 3-day
    lookback and the analytics label from it, with H3 byte-identical (`byte_identity_t8.txt`); on the six-month
    calibration window the regime stays `UNKNOWN` for the count reason alone (224 universe days < 250,
    `funding_regime_t8.txt`), with the 8,760-bar warm-up it is labelled from 2021-02-01 (section 4.2; sheet A6).
@@ -1477,7 +1494,7 @@ The proposal's §1 table and the H3 document's figures at `N` = 72 and 119 are r
 10. **The participation cap clipped 11.7 % of H4a's traded notional** on the twelve-month window (the thin first half of
     2020; 15 clips on the six months from August): `capacity_limited` is a registered output and a number to watch.
 11. **E0 ties on every run**, baselines included, with 0 funding-identity mismatches; the E-46 analytics read an H4 run
-    unchanged apart from the full-book rule (E-52a) and the funding regime (E-52c).
+    unchanged apart from the full-book rule (E-52a) and the funding regime (PR #23).
 12. **`LENDUSDT`** is force-closed from a short in every momentum run (+1.4 % of |net| on twelve months); the delisting
     window never opened (the same timing H3 §12.3 found).
 13. **The burn-in campaign's E7** (T2 p = 0.13 / 0.18 at `N` = 87) is the E7 arithmetic on twelve months of train data
@@ -1493,16 +1510,17 @@ The proposal's §1 table and the H3 document's figures at `N` = 72 and 119 are r
 Nothing below changes H1 or H3 behaviour: `docs/HYPOTHESIS.md`, `docs/HYPOTHESIS_H3.md`, `config/preregistration.json`,
 `config/preregistration_h3.json`, `config/risk/phase1.yaml`, `config/risk/h3.yaml`, the H3 strategy YAMLs, every
 `config/registered_trials_*.json` and every H1 and H3 artifact hash stay byte-identical, and the H1 and H3 tests keep
-passing unchanged; every code change on the H3 path carries a byte-identity check of the H3 campaign
-(`docs/BACKTEST_PROTOCOL.md` §11.7; `byte_identity_e52.txt`). Task numbers continue the plan's E-series.
+passing, unchanged apart from the pins item 1 of the checklist names; every code change on the H3 path carries a
+byte-identity check of the H3 campaign (`docs/BACKTEST_PROTOCOL.md` §11.7; `byte_identity_e52.txt`, `byte_identity_t8.txt`,
+`byte_identity_e53.txt`). Task numbers continue the plan's E-series.
 
 | Task | Change | Done when |
 |---|---|---|
 | **E-51 the momentum strategies** — **done 2026-11-03** (branch `claude/e51-momentum`, merged as PR #19, `72f3cb3`) | `cts/strategies/portfolio.py` (the causal daily close series, `view.daily_close`), `cts/strategies/carry.py` (`RankedLegsStrategy` factored out of `RankCarryStrategy`, carry unchanged), `cts/strategies/momentum.py` (`rank_momentum`, `rank_momentum_buffered`, `naive_momentum`, `MomentumSignal`, `trailing_return`), the three YAMLs with the proposal's placeholders, `docs/BACKTEST_PROTOCOL.md` §10.1 and §10.3 | tests on fixtures: the legs re-derived from raw bars on every decision day, causality on the bars alone, determinism, a golden run, the catalog (912 passed at the merge); the two train-only integration runs disclosed in section 0 |
 | **E-52a the draft skeleton, the family-aware runner, the burn-in record** — **done 2026-11-04** (branch `claude/e52a-h4-draft`, merged as PR #22, `13d2041`) | this document as a skeleton with the complete section 8.1 block; `cts/research/campaign_h3.py` (`FamilySpec`, `family_spec_for`, cross-family adoption, the H4 labels and E3 reading), `cts/research/experiments.py::e3_funding_h1_reading`, `cts/analytics/decomposition.py` (the full-book rule from the class), `cts/validation/gate.py` (`"inf"` read back), `scripts/experiments/run_h3_campaign.py` (defaults from the id's family); `docs/HYPOTHESIS_H4_calibration/` (the eleven runs, the campaign, the byte identity); `docs/BACKTEST_PROTOCOL.md` §7, §10.7 | `tests/test_h4_preregistration.py` (17), `tests/test_campaign_h4.py` (13); the full suite 944 passed at the merge; the H3 campaign byte-identical |
-| **E-52b the prose of this document and the draft of the freeze sheet** — **this document** (branch `claude/e52b-h4-prose` on `13d2041`) | sections 0–13 written from the record, no placeholder left, the section 8.1 block byte-identical to E-52a's; `docs/decisions/h4_freeze.md` drafted (the decisions with their facts, options and recommendations; nothing decided); `docs/HYPOTHESIS_H4_calibration/power_dsr_h4.py` and `power_dsr_h4_e52b.txt`; no code, no data read, no run | `tests/test_h4_preregistration.py` and `tests/test_campaign_h4.py` green (30 tests), the two assertions of the former that pinned the skeleton state — every section carrying the E-52a placeholder, and `docs/decisions/h4_freeze.md` not existing — changed on this branch in a commit of their own, on the orchestrator's decision of 2026-11-04, to assert the written document (a status line starting "DRAFT (", no placeholder left, the heading structure unchanged) and the existing sheet with its DRAFT status; nothing else in `tests/` touched; `ruff` on the script and the test |
-| **E-52c the funding regime for a momentum run** — **done 2026-11-04 on branch `claude/t8-funding-regime` (`af323bf`; no PR as of this document; merged before the freeze, checklist item 1)** | `cts/strategies/momentum.py` (`FUNDING_REGIME_LOOKBACK_DAYS = 3`, `universe_funding_per_day`, the `funding_per_day` record of the three momentum strategies at every decision), `cts/analytics/regimes.py` (`MEDIAN_KEYS`: `signal_per_day` first, `funding_per_day` otherwise; `median_key` in the H4 analysis output only); `docs/HYPOTHESIS_H4_calibration/funding_regime_t8.txt` (the real-run record), `funding_regime_counts.py`, `byte_identity_t8.txt`; `docs/BACKTEST_PROTOCOL.md` §10.3, §10.7; section 4.2 of this document states the mechanism from its hand-over (the sentences marked "(E-52c)", whose marks the freeze drops once the branch is merged) | `tests/test_funding_regime_h4.py` (14) and `tests/test_campaign_h4.py` (+1): a carry run and a momentum run on the same fixture carry identical `m_d` and labels, the causality test, both labels on the 272-day fixture; the full suite 959 passed at `af323bf`; the H3 campaign byte-identical; the burn-in campaign's E5 no longer `not_evaluable` for the structural reason (the count reason remains on the six-month window, section 4.2) |
-| **E-53 the freeze** | the user's written decisions in `docs/decisions/h4_freeze.md` copied into sections 0, 2, 3.2, 5, 9 and 11 (the pending blocks replaced), with any re-made calibration run and the re-written section 12 if σ_target, the scale or the grid axes change; the YAML headers reworded from "PLACEHOLDER / DRAFT" to "fixed by `docs/HYPOTHESIS_H4.md`" without changing a value (the `config_hash` is of the mapping; section 12's hashes must be unchanged); `registered_utc` set; `config/preregistration_h4.json` with the SHA-256 and the commit, imported by the registry at bootstrap; `config/registered_trials_h4_dev.json` with the 83 train-only rows (the two E-51 rows exported from the E-51 worktree's `state/trials.db`, the 81 of E-52a from the two export files; built as `docs/HYPOTHESIS_H3_calibration/build_registered_trials_e48.py` did); `docs/HYPOTHESIS_H4_ERRATA.md` if the sheet asks for an entry; the proposed section 8.1 changes of the E-52b hand-over, if accepted (the funding regime's `statistic` key naming the 3-day funding rate rather than H3's `signal_per_day`); the power statement re-run at the count of the freeze if it moved; tag `h4-frozen` on the record's commit after the merge; the `--dry-run` of the campaign | the checklist below is green, each item naming its evidence |
+| **E-52b the prose of this document and the draft of the freeze sheet** — **done 2026-11-04** (branch `claude/e52b-h4-prose`, merged as PR #24) | sections 0–13 written from the record, no placeholder left, the section 8.1 block byte-identical to E-52a's; `docs/decisions/h4_freeze.md` drafted (the decisions with their facts, options and recommendations; nothing decided); `docs/HYPOTHESIS_H4_calibration/power_dsr_h4.py` and `power_dsr_h4_e52b.txt`; no code, no data read, no run | `tests/test_h4_preregistration.py` and `tests/test_campaign_h4.py` green (30 tests), the two assertions of the former that pinned the skeleton state — every section carrying the E-52a placeholder, and `docs/decisions/h4_freeze.md` not existing — changed on this branch in a commit of their own, on the orchestrator's decision of 2026-11-04, to assert the written document (a status line starting "DRAFT (", no placeholder left, the heading structure unchanged) and the existing sheet with its DRAFT status; nothing else in `tests/` touched; `ruff` on the script and the test |
+| **E-52c the funding regime for a momentum run** — **done 2026-11-04** (branch `claude/t8-funding-regime`, merged as PR #23) | `cts/strategies/momentum.py` (`FUNDING_REGIME_LOOKBACK_DAYS = 3`, `universe_funding_per_day`, the `funding_per_day` record of the three momentum strategies at every decision), `cts/analytics/regimes.py` (`MEDIAN_KEYS`: `signal_per_day` first, `funding_per_day` otherwise; `median_key` in the H4 analysis output only); `docs/HYPOTHESIS_H4_calibration/funding_regime_t8.txt` (the real-run record), `funding_regime_counts.py`, `byte_identity_t8.txt`; `docs/BACKTEST_PROTOCOL.md` §10.3, §10.7; section 4.2 of this document states the mechanism | `tests/test_funding_regime_h4.py` (14) and `tests/test_campaign_h4.py` (+1): a carry run and a momentum run on the same fixture carry identical `m_d` and labels, the causality test, both labels on the 272-day fixture; the full suite 959 passed at `af323bf`; the H3 campaign byte-identical; the burn-in campaign's E5 no longer `not_evaluable` for the structural reason (the count reason remains on the six-month window, section 4.2) |
+| **E-53 the freeze** — **implemented 2026-11-04** (branch `claude/intelligent-albattani-fbb85f` on `7064fc3`; every edit of this document traces to an item of the sheet) | the user's written decisions in `docs/decisions/h4_freeze.md` copied into sections 0, 2, 3.2, 3.3, 4.2, 5, 7, 9 and 11, the pending blocks replaced, nothing re-made since σ_target, the scale and the grid axes stand; the plan of H4a and the twin in the runner (`H4_SPEC.variants`, section 8.1 `strategies`, `trial_budget`; sheet A2); `<name>.gz` read transparently where the plain file of a run is absent (`cts/backtest/result.py::open_artifact_text`, `RunArtifacts`; D5); an adopted row of another family left as stored (`H3Campaign.other_family_rows`, found at the freeze: the bootstrap refuses a restored row that differs); the section 8.1 key of the funding regime renamed (B6); the YAML headers reworded without changing a value (B9); `registered_utc` set; `config/preregistration_h4.json` with the SHA-256 and the commit, imported by the registry at bootstrap; `config/registered_trials_h4_dev.json` with the 83 train-only rows (D1, D2; `build_registered_trials_e53.py`); the power statement at the decided counts (`power_dsr_h4_e53.txt`; `N` at the freeze did not move, 87); no errata file, the sheet asking for no entry (D3); `docs/BACKTEST_PROTOCOL.md` §5, §7, §8, §10, §10.7; README; the `--dry-run` of the campaign on a copy of the program registry (`dry_run_e53.txt`); tag `h4-frozen` on the record's commit after the merge, the orchestrator's | the checklist below is green, each item naming its evidence |
 
 **Freeze checklist (all true before the first decision-window H4 trial):**
 
@@ -1510,36 +1528,66 @@ passing unchanged; every code change on the H3 path carries a byte-identity chec
    (`docs/HYPOTHESIS.md`, `docs/HYPOTHESIS_H3.md`, `config/preregistration*.json`, `config/risk/phase1.yaml`,
    `config/risk/h3.yaml`, `config/registered_trials_*.json`, the H3 strategy YAMLs) against `main` at `13d2041` empty;
    the chain of byte-identity checks of the H3 campaign unbroken from `5627a20` (the adopted rows' code) through the
-   commit to be tagged.
+   commit to be tagged. — **Done:** the mechanism merged as PR #23 (`1674a19`). On the freeze branch at `4fe49a8`,
+   the CI commands run locally: `ruff check .`, `ruff format --check .`, `mypy` clean, the whole suite **971 passed, 3 skipped** with
+   `CTS_DATA_DIR` the shared store (read only); the CI workflow itself runs on the pull request. `git diff main --
+   docs/HYPOTHESIS.md docs/HYPOTHESIS_H3.md config/preregistration.json config/preregistration_h3.json
+   config/registered_trials_h1*.json config/registered_trials_h3_*.json config/risk/` empty, and with them the
+   orchestrator's probes file, `docs/HYPOTHESIS_H2.md`, both errata files, `docs/decisions/gate_c*.md`, the H3 strategy
+   YAMLs and `config/execution/`; those files on `main` `7064fc3` equal `13d2041`'s. The tests: the bootstrap's new rows
+   move the pins of `tests/test_registry.py` and `tests/test_harness.py` that count every row across all splits (122 →
+   205; `count_all()` stays 87), and the record of this family moves the three assertions of
+   `tests/test_h3_preregistration.py` that said H3 is the one family frozen after H1 (the record's commit; they now
+   assert H3's record first, H1 and H3 first in the import order, the idempotence); no assertion about H3 itself changes.
+   The chain: `byte_identity_e52.txt`, `byte_identity_t8.txt` and `byte_identity_e53.txt`, the last one the H3 campaign
+   from a clean checkout of `main` `7064fc3` and of `9973bfb`, the code commit of this freeze: 28 campaign files and 13 run
+   directories identical; `git diff 9973bfb -- cts scripts` stays empty through the record's commit.
 2. `count_all()` on a fresh registry equals **87** and every row with `hypothesis_id` `H4` or `H4-dev` has
    `reads_validation = 0` and a window end no later than 2021-01-31T23:59:59.999Z: the 83 development rows of
    `config/registered_trials_h4_dev.json` (the two E-51 integration runs; the eleven calibration runs of section 12.1
-   with their hashes; the 70 trials of the burn-in campaign of section 12.2) and no other.
+   with their hashes; the 70 trials of the burn-in campaign of section 12.2) and no other. — **Done:**
+   `tests/test_h4_preregistration.py` on a fresh bootstrap: `count_all()` 87, 205 rows across all splits (122 + 83),
+   `count("H4-dev")` 0 and 83 across the splits, no row under `H4`, every `H4-dev` row completed, train-only and ending
+   2021-01-31T23:59:59.999Z, E-45's stripping applied; bootstrapping twice adds nothing.
 3. The values of sections 2, 3, 5 and 7 agree in three places each: the prose, the 8.1 block, and the YAML files named
    in `h4.config_files` (`tests/test_h4_preregistration.py`); `load_thresholds(docs/HYPOTHESIS_H4.md, require_match=True)`
    passes (not looser than H1 on any criterion or kill level); `family_spec_for` accepts the block
-   (`tests/test_campaign_h4.py`); the H3 strategy YAMLs equal H3's `primary_params` still.
+   (`tests/test_campaign_h4.py`); the H3 strategy YAMLs equal H3's `primary_params` still. — **Done:** both test files on
+   this text; `load_thresholds(docs/HYPOTHESIS_H4.md, require_match=True)` returns family H4 with 18 grid points,
+   `family_spec_for` returns the variant `h4a: rank_momentum`, the six baselines and adoption from H3, run by hand as well;
+   the H3 YAMLs byte-identical to `main` (item 1), `tests/test_h3_preregistration.py` on them.
 4. The pre-flight: every run of section 12 under the complete `config/risk/h3.yaml` with every action of a 7.1–7.6
-   limit counted (section 12.3) — **done in E-52a**, provided the user keeps σ_target, the research scale and the
-   envelope; if any of them changes at the freeze, the affected calibration runs are re-made and section 12 re-written
-   before `registered_utc` is set. If the grid axes change, the burn-in grid is re-run (36 train-only trials) and
-   sections 2, 9 and 12.2 re-written.
+   limit counted (section 12.3) — **Done in E-52a** (section 12.3's table; `outputs_e52.txt`). The user kept σ_target, the
+   research scale, the envelope and the grid axes (sheet A1, A5), so nothing is re-made: `config/risk/h3.yaml` is
+   byte-identical (item 1) and its hash `50a66f00…` is the one every run of section 12 carries.
 5. No `TRADIFI_PERPETUAL` row of `config/symbol_universe.csv` has a listing inside the decision window (H3's freeze item
-   5; the universe loader excludes the kind by its `contract_type` field since E-48, `tests/test_symbol_universe.py`).
+   5; the universe loader excludes the kind by its `contract_type` field since E-48, `tests/test_symbol_universe.py`). —
+   **Done:** H3's check re-run on the file: 212 rows, the earliest onboard date 2025-12-11, none at or before
+   2025-05-31T23:59:59.999Z, none in `symbols()` (`tests/test_h3_preregistration.py`, `tests/test_symbol_universe.py`).
 6. The user has read section 0, section 8's power statement and section 12 and has decided, in writing in
    `docs/decisions/h4_freeze.md`: σ_target and the research scale (3.2, 3.3); the budget shape and the reading of H4b's
    burn-in E6 (2, 9); the baselines' adoption and the twin's convention (5); what INCONCLUSIVE unlocks (11, Option A or
    B); the primary configuration's principle and the grid axes (2); the T8 mechanism of E-52c (4.2); the disclosures
    and registry decisions of the sheet's Part D; and to spend validation-reading trials on H4 with the prior of section
-   0 stated — nothing is frozen on silence.
+   0 stated — nothing is frozen on silence. — **Done:** `docs/decisions/h4_freeze.md`, answered on 2026-11-04 ("all as
+   recommended", recorded by the orchestrator): A1 (i) keep 5 %, the scale and the envelope; A2 (i) the rule stands, 27
+   trials at most; A3 (i) adopt and add the twin; A4 Option A; A5 (i) keep the axes; A6 (i) the mechanism; A7 proceed;
+   Part C confirmed whole; D1 and D2 register the 83 rows, D3 no errata entry, D4 the campaign as described, D5 the
+   artifacts kept, D6 the run directories kept.
 7. `registered_utc` set; SHA-256 of the committed file recorded in `config/preregistration_h4.json` with the commit; the
    registry's `import_preregistration` accepts it; tag `h4-frozen`; `check_test_unlock` with this document and record
    passes `require_hash=True` on a scratch marker (and is not run against the real one). After this point sections 1–12
-   are never edited.
+   are never edited. — **Done at the freeze:** `registered_utc` in section 8.1 of this commit;
+   `config/preregistration_h4.json` written in the commit that follows it, naming this commit and the SHA-256 of this
+   file; `tests/test_h4_preregistration.py` pins the SHA-256 to the file, imports the record into a fresh registry (H1, H3,
+   H4; idempotent; an edited document refused) and runs `check_test_unlock(require_hash=True)` against a scratch marker;
+   the tag `h4-frozen` is made on the record's commit after the merge (`git tag -a h4-frozen <commit>`).
 8. The YAML headers of `config/strategies/rank_momentum.yaml`, `rank_momentum_buffered.yaml` and `naive_momentum.yaml`
    reworded as fixed by this document, their `config_hash` unchanged (`35c82254…`, `4fc7cf79…`, `84fd6255…`, the
-   hashes of section 12).
+   hashes of section 12). — **Done:** computed before and after the rewording, identical;
+   `tests/test_h4_preregistration.py` pins them against `outputs_e52.txt`.
 9. The two skeleton assertions of `tests/test_h4_preregistration.py` (section 13, E-52b row) assert the written
    document and the existing sheet — **done on the E-52b branch**; at the freeze the status assertion becomes
    "FROZEN" and the sheet assertion "DECIDED", as `tests/test_h3_preregistration.py` asserts for H3; the H4 tests green
-   on the frozen file.
+   on the frozen file. — **Done in this commit**, the draft lock's tests moved to a draft copy of this file as E-48 did
+   for H3.

@@ -33,6 +33,10 @@ changed, neither of which alters a value:
   re-reads the files); the campaign runner releases a trial's artifacts as soon as its analysis is made, so its
   footprint no longer grows with the number of finished trials. A run built from records in memory (the tests'
   hand-built runs) keeps them: ``release`` leaves it alone.
+
+**Compressed files (sheet D5 of the H4 freeze).** ``per_bar.csv``, ``equity.csv`` and every ``*.jsonl`` are read from
+``<name>.gz`` when the plain file is absent (:func:`cts.backtest.result.open_artifact_text`), with the same content, so
+a finished run's large files can be gzipped; nothing changes for a plain file, which wins when both exist.
 """
 
 from __future__ import annotations
@@ -49,7 +53,7 @@ from typing import Final, overload
 import numpy as np
 from numpy.typing import NDArray
 
-from cts.backtest.result import read_jsonl
+from cts.backtest.result import artifact_file_exists, open_artifact_text, read_jsonl
 
 FloatArray = NDArray[np.float64]
 
@@ -232,7 +236,7 @@ class PerBarTable(Sequence[PerBarRecord]):
         quantity, equity, close = array("d"), array("d"), array("d")
         symbol, strategy, regime, target = _Codes(), _Codes(), _Codes(), _Codes()
         try:
-            with p.open(encoding="utf-8", newline="") as fh:
+            with open_artifact_text(p, newline="") as fh:
                 reader = csv.reader(fh)
                 header = next(reader, None)
                 if header is not None:
@@ -255,7 +259,7 @@ class PerBarTable(Sequence[PerBarRecord]):
                         equity.append(float(row[i_equity]))
                         text = row[i_close] if i_close is not None else ""
                         close.append(float(text) if text else _NAN)
-        except OSError as exc:
+        except (OSError, EOFError) as exc:
             raise ArtifactsError(f"cannot read {p}: {exc}") from exc
         return cls(
             close_time=np.frombuffer(close_time, dtype=np.int64) if len(close_time) else np.zeros(0, dtype=np.int64),
@@ -715,7 +719,7 @@ class RunArtifacts:
     def load_decisions(self) -> list[dict[str, object]]:
         """``decisions.jsonl`` (every risk decision; large, hence on demand); ``[]`` when absent."""
         path = self.path / "decisions.jsonl"
-        return list(read_jsonl(path)) if path.is_file() else []
+        return list(read_jsonl(path)) if artifact_file_exists(path) else []
 
     @property
     def strategy_id(self) -> str:
@@ -819,13 +823,13 @@ def _read_funding(p: Path) -> list[FundingRecord]:
 
 
 def _count_structure_events(p: Path) -> int:
-    if not (p / "structure_events.jsonl").is_file():
+    if not artifact_file_exists(p / "structure_events.jsonl"):
         return 0
     return sum(1 for e in read_jsonl(p / "structure_events.jsonl") if e.get("event") != "ZONE_VIOLATED")
 
 
 def _read_allocations(p: Path) -> list[dict[str, object]]:
-    return list(read_jsonl(p / "allocations.jsonl")) if (p / "allocations.jsonl").is_file() else []
+    return list(read_jsonl(p / "allocations.jsonl")) if artifact_file_exists(p / "allocations.jsonl") else []
 
 
 def _read_forced_closes(p: Path) -> list[ForcedCloseRecord]:
@@ -841,12 +845,14 @@ def _read_forced_closes(p: Path) -> list[ForcedCloseRecord]:
             fee_usd=None if e.get("fee_usd") is None else float(str(e["fee_usd"])),
             cancelled_orders=_count(e.get("cancelled_orders")),
         )
-        for e in (read_jsonl(p / "forced_closes.jsonl") if (p / "forced_closes.jsonl").is_file() else [])
+        for e in (read_jsonl(p / "forced_closes.jsonl") if artifact_file_exists(p / "forced_closes.jsonl") else [])
     ]
 
 
 def _read_delisting_windows(p: Path) -> list[dict[str, object]]:
-    return list(read_jsonl(p / "delisting_windows.jsonl")) if (p / "delisting_windows.jsonl").is_file() else []
+    return (
+        list(read_jsonl(p / "delisting_windows.jsonl")) if artifact_file_exists(p / "delisting_windows.jsonl") else []
+    )
 
 
 def _count(value: object) -> int:
@@ -865,9 +871,9 @@ def _read_json(path: Path) -> dict[str, object]:
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
     try:
-        with path.open(encoding="utf-8", newline="") as fh:
+        with open_artifact_text(path, newline="") as fh:
             return list(csv.DictReader(fh))
-    except OSError as exc:
+    except (OSError, EOFError) as exc:
         raise ArtifactsError(f"cannot read {path}: {exc}") from exc
 
 

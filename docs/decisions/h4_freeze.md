@@ -1,6 +1,6 @@
-# Decision sheet — the H4 freeze (E-53) — DRAFT for the user (2026-11-04, E-52b)
+# Decision sheet — the H4 freeze (E-53) — DECIDED (2026-11-04)
 
-**Status: DRAFT — decisions recorded 2026-11-04 (the user: all as recommended, items A1–A7, B, C and D answered below); the sheet becomes DECIDED at the freeze (E-53), when the test that pins this status line moves with it.** This sheet lists every decision the freeze of `docs/HYPOTHESIS_H4.md` waits on,
+**Status: DECIDED — decisions recorded 2026-11-04 (the user: all as recommended, items A1–A7, B, C and D answered below); executed at the freeze (E-53; "Executed" at the end of this sheet).** This sheet lists every decision the freeze of `docs/HYPOTHESIS_H4.md` waits on,
 with the facts on record, the options, the document's working text where it names one, and a recommendation. It was
 drafted by the E-52b session from the record of `docs/HYPOTHESIS_H4_calibration/` (E-52a, train-only) and the proposal
 (`docs/decisions/h4_proposal.md`; items 1–2 of its §7 accepted by the user on 2026-11-03, items 3–7 "as recommended,
@@ -432,3 +432,63 @@ names an exception:
 *Drafted by the E-52b session on 2026-11-04 from the merged state of `main` (`13d2041`, E-52a in) and the proposal.
 Every number above is quoted from the documents and evidence files named in the index; none is new analysis; no run
 was made and no data read.*
+
+---
+
+## Executed (the E-53 session, 2026-11-04; branch `claude/intelligent-albattani-fbb85f` on `main` `7064fc3`)
+
+One line per item: what was done and the commit that did it. Every change to `docs/HYPOTHESIS_H4.md` is in `1904732`, `0edde41`
+(§8.1 only), `3e14964`, `9973bfb` (one sentence of §5), `ce185e9` and `fb4f44d`; the record that pins `fb4f44d` is `402f953`;
+nothing in the document changes after it. Nothing here read the decision window: the only runs are the H3 byte-identity campaigns (train-only, scratch registry).
+
+- **A1 — executed `3e14964`:** §3.2's and §7's pending blocks replaced by the decision, §3.3 follows; §8.1 `sigma_target`,
+  `research_scale_usd`, `envelope_source` `status: decided_by_user_2026-11-04`; nothing re-made.
+- **A2 — executed `1904732` (runner, §8.1), `3e14964` (prose):** `H4_SPEC.variants` and §8.1 `h4.strategies` name H4a alone,
+  `family_spec_for` refuses an `h4b` entry; `trial_budget` 1 variant, 8 / 26 / 27, `n_at_gate` 95 / 113 / 114, ceiling 60;
+  `grid_total 36` left as the record of the burn-in grid (§9 says so); `FamilySpec.summary_notes` states the burn-in kill in the
+  campaign's summary, recomputed nowhere; §2, §9, §12.5 item 4 record the family's first pre-registered kill;
+  `config_files.h4b`, `primary_params.exit_quantile_h4b` and the YAML kept. §8's power statement at N = 95 / 113 / 114
+  (`power_dsr_h4.py`, `power_dsr_h4_e53.txt`; E-52b's lines unchanged).
+- **A3 — executed `3e14964`:** §5's pending block replaced; the adopted labels resolve (`tests/test_campaign_h4.py`,
+  `dry_run_e53.txt`).
+- **A4 — executed `3e14964`:** §11 Option A in force; Option B recorded as not chosen.
+- **A5 — executed `3e14964`:** §2 states the axes kept knowingly.
+- **A6 — executed `3e14964`:** §4.2 without the "(E-52c)" marks, PR #23 named; the mechanism itself merged earlier.
+- **A7 — executed `3e14964`:** §0's prior paragraph carries the decision to proceed; §13 item 6.
+- **Part B:** the table's Decision column carries no per-row entry; the status line above ("all as recommended, items A1–A7, B, C
+  and D") is what was executed. B1–B4, B7, B8, B10 confirmed as worded (`docs/BACKTEST_PROTOCOL.md` §10.7, `27b8175`, §2, §9 where
+  the document names them, `3e14964`). **B5**, the one row that names options without a recommendation, was taken as **accept**: the
+  wordings "27-point grid" and "vs donchian" stay in the machine output, as H3's gate accepted them; no code changed for it (§12.2).
+  **B6 — executed `0edde41`:** `statistic: universe_median_funding_rate_per_day_3d` with `signal_lookback_days: 3`; the parser
+  reads neither (tested). **B9 — executed `8ebb62e`:** the three headers reworded, the three `config_hash` values computed before
+  and after and identical (`35c82254…`, `4fc7cf79…`, `84fd6255…`), and `bebdeed` moves E-51's assertion on the headers.
+- **Part C — confirmed whole** (`27b8175`, one line in the protocol §10.7); nothing changed.
+- **D1, D2 — executed `867660e`:** `config/registered_trials_h4_dev.json`, 83 rows; a fresh registry: `count_all()` 87, 205 rows
+  across all splits, `H4-dev` 0 / 83, idempotent; builder `build_registered_trials_e53.py`.
+- **D3 — nothing to do:** §12's paragraph suffices; no errata file.
+- **D4 — nothing to do here:** the campaign is the orchestrator's, after the tag; `dry_run_e53.txt` is the rehearsal on a copy.
+- **D5 — executed `6309a77`:** `RunArtifacts`, `PerBarTable`, `read_jsonl` and the excess reader of `cts/analytics/h3.py` read
+  `<name>.gz` when the plain file is absent (`cts/backtest/result.py::open_artifact_text`, `artifact_file_exists`), the plain file
+  wins, a truncated `.gz` is an error; the analysis of a gzipped fixture run is byte-identical (`tests/test_run_artifacts_gz.py`);
+  read-only smoke on the H3 campaign: `h3r2-base-flat-1x` loads its 5,652,096 rows from the `.gz`, all 47 directories have one.
+- **D6 — nothing to do here:** the E-52a directories stay until the orchestrator has verified §12.
+- **D7 — executed `fb4f44d`:** FROZEN / DECIDED, the pre-freeze lock's tests on a draft copy of the document.
+- **Part E — executed:** steps 1–2 above; step 3 in `ce185e9` (§13's Done lines) with `4fe49a8` (the byte identity, the suite); step
+  4 in `fb4f44d` (`registered_utc` 2026-11-04T21:54:49Z) and `402f953` (`config/preregistration_h4.json`, SHA-256
+  `f5641c3da0598fc6fc895a9b1ba019df191878423da749321da7fe1899cc0b8e` of the document at `fb4f44d`; imported at bootstrap;
+  `check_test_unlock(require_hash=True)` on a scratch marker only; `N` did not move, so `power_dsr_h4.py` needs no further run); the
+  tag `h4-frozen` and step 5 are the orchestrator's after the merge.
+- **Not on this sheet, found while rehearsing the campaign — executed `9973bfb`:** `H3Campaign.analyze` wrote back to every run it
+  analysed, adopted rows included, and `update_metrics` moves `updated_utc`, so analysing one `h3r2-base-*` row made every later
+  `bootstrap_registry` of the program registry refuse with "registered with different content" (shown on a scratch copy of the
+  registry; it would have stopped a resume after a crash, every CLI run and the next family). The runner now reads an adopted row
+  of another family and leaves it as stored (`other_family_rows`); a row of the campaign's own family still takes the statistics;
+  unreachable for H3, which adopts from no family; §5 says so; the fix is in the code the byte identity compared.
+- **A departure from the brief to review:** `402f953` changes three assertions of `tests/test_h3_preregistration.py`, which the
+  brief wanted untouched, because the record's existence falsifies them whatever else is done: each pinned H3 as the one family
+  frozen after H1 (`preregistration_record_files() == [H3_RECORD]`, the import list `["H1", "H3"]`, its length 2). They now assert
+  H3's record first, H1 and H3 first in the import order, the idempotence; no assertion about H3 itself changes, `fb4f44d` leaves the
+  file untouched, and §13 item 1 says so.
+- **Checks at the record's commit:** `ruff check .`, `ruff format --check .`, `mypy` clean; the whole suite 974 passed, 3 skipped.
+  `git diff 9973bfb -- cts scripts` empty, so `byte_identity_e53.txt` covers the code being frozen. A first pass of the freeze
+  commits, made before `9973bfb`, was discarded unpublished; its record named another SHA and nothing refers to it.

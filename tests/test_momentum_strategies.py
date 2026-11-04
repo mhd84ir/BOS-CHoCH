@@ -333,7 +333,7 @@ class TestCatalogAndConfigs:
             assert PORTFOLIO_STRATEGY_CLASSES[name].hedged_book is True, "dollar-neutral books and their twin: hedged"
 
     @pytest.mark.parametrize("name", MOMENTUM_NAMES)
-    def test_committed_yaml_is_the_proposal_placeholder_copied_from_the_carry_file(self, name: str) -> None:
+    def test_committed_yaml_is_the_proposal_value_copied_from_the_carry_file(self, name: str) -> None:
         cfg = load_strategy(name)
         strat = build_portfolio_strategy(cfg)
         assert strat.strategy_id == f"{name}/default" and isinstance(strat, MOMENTUM_STRATEGY_CLASSES[name])
@@ -343,11 +343,13 @@ class TestCatalogAndConfigs:
         assert isinstance(twin, dict)
         for key in ("interval", "decision_hour_utc", "universe", "sizing"):
             assert params[key] == twin[key], f"{name}: the {key} block is the H3 file's, verbatim"
-        assert params["signal"] == {"lookback_days": 21, "skip_days": 1}, "the proposal's 21-1 placeholder"
+        assert params["signal"] == {"lookback_days": 21, "skip_days": 1}, "the proposal's 21-1 signal"
         if name.startswith("rank_momentum"):
             assert params["legs"] == {"entry_quantile": 0.2, "exit_quantile": 0.4 if name.endswith("buffered") else 0.2}
         else:
             assert "legs" not in params
         text = (ROOT / "config" / "strategies" / f"{name}.yaml").read_text(encoding="utf-8")
-        assert "docs/decisions/h4_proposal.md" in text and "DRAFT" in text and "PLACEHOLDER" in text.upper()
+        # the H4 freeze (sheet B9): the headers name the document that fixes the values; no value changed
+        assert "docs/decisions/h4_proposal.md" in text and "docs/HYPOTHESIS_H4.md" in text
+        assert "DRAFT" not in text and "PLACEHOLDER" not in text.upper()
         assert "tuned on data" in text

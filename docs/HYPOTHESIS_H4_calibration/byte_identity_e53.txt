@@ -1,0 +1,59 @@
+# E-53, the H4 freeze (2026-11-04): H3 byte identity (the E-50 method, docs/BACKTEST_PROTOCOL.md §11.7) — the §12 six-month campaign
+# (docs/HYPOTHESIS_H3_calibration/e49_runs.sh campaign12: --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400,
+# config/risk/h3_dev.yaml, --no-baseline-cost-reruns --spend-after-early-kill, 13 train-only H3-dev trials each) run from a clean
+# detached checkout of main 7064fc3 (prefix e53ref) and of the freeze branch at 9973bfb (prefix e53cand2; the last code commit, with the
+# sheet's A2 in the runner, D5's transparent .gz reads, B6, B9 and the adopted rows left as stored), against the same scratch registry (this
+# worktree's state/trials.db, bootstrapped by a dry run first; count_all 87 before and after every campaign) and the same data store (read
+# only), compared with docs/HYPOTHESIS_H3_calibration/e49_compare.py. Nothing reads the validation split. Wall: reference 989.28 s /
+# 316 MB max RSS (shared the machine with another campaign and the test suite); candidate 1051.28 s / 345 MB. A first candidate from
+# 8ebb62e, before the adopted-row commit, was identical to the same reference as well (prefix e53cand; its outputs are in the worktree).
+#
+# What the identity covers: H3_SPEC, its plan and its summary (FamilySpec.summary_notes is empty for H3) and every reader of a run's plain
+# files (open_artifact_text takes the plain file when it exists); the adopted-row branch is unreachable for H3, which adopts from no family. `git diff 9973bfb -- cts scripts` stays
+# empty through the record's commit.
+# Result: every file identical.
+
+## campaign outputs (experiments_h3_*: E0–E9, both gate_inputs, the 13 h3_analysis files, runs.json, summary.md, registry_export.json)
+identical: artifacts/byteid/experiments_h3_e53ref-12 vs artifacts/byteid/experiments_h3_e53cand2-12
+files compared: 28
+
+## the 13 run directories, pairwise (every result file; audit.jsonl and trial.json without their volatile fields)
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-base-btc_buy_hold-1x vs e53cand2-campaign12-base-btc_buy_hold-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-base-flat-1x vs e53cand2-campaign12-base-flat-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-base-market_ew-1x vs e53cand2-campaign12-base-market_ew-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-base-market_vol_targeted-1x vs e53cand2-campaign12-base-market_vol_targeted-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-base-naive_carry-1x vs e53cand2-campaign12-base-naive_carry-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-h3a-0.5x vs e53cand2-campaign12-h3a-0.5x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-h3a-1x vs e53cand2-campaign12-h3a-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-h3a-2x vs e53cand2-campaign12-h3a-2x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-h3a-3x vs e53cand2-campaign12-h3a-3x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-h3b-0.5x vs e53cand2-campaign12-h3b-0.5x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-h3b-1x vs e53cand2-campaign12-h3b-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-h3b-2x vs e53cand2-campaign12-h3b-2x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e53ref-campaign12-h3b-3x vs e53cand2-campaign12-h3b-3x

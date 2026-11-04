@@ -141,8 +141,11 @@ the 47 validation-reading trials of H3's decision-window campaign of 2026-10-31 
 base trials, the 18-point grid of H3b, the grid point killed at the desktop app's restart and its retry — 46 `completed`,
 1 `failed`, every one counted; `docs/HYPOTHESIS_H3_ERRATA.md` E5), exported as stored with nothing stripped, the
 campaign whose gate is `docs/decisions/gate_c_h3.md` (FAIL for both variants). A fresh registry therefore starts at
-**87** validation-reading trials (rule R1's `N`: 39 at the H3 freeze, the failed first trial and the 47 of the campaign;
-122 rows across all splits) and the import is idempotent (task E-36). Automated tests
+**87** validation-reading trials (rule R1's `N`: 39 at the H3 freeze, the failed first trial and the 47 of the campaign)
+and, since the H4 freeze, **205 rows across all splits**: the 122 above and the 83 train-only `H4-dev` rows of
+`config/registered_trials_h4_dev.json` (`docs/decisions/h4_freeze.md` D1, D2; the two E-51 integration runs and the 81 of
+E-52a, E-45's stripping convention, outside the count). `config/preregistration_h4.json` is imported next to H1's and
+H3's records and verified against `docs/HYPOTHESIS_H4.md`. The import is idempotent (task E-36). Automated tests
 exercise the harness on fixture data (including one committed month of validation data) against
 throwaway registries under `tmp`; they evaluate no configuration and record no number that could
 inform a selection, so they are not trials. The CLI default registry is `state/trials.db`;
@@ -269,7 +272,7 @@ for both variants** (H3a at E4 and E7, H3b at E6 and E7; `N` = 87) — with the 
 
 **The runner is family-aware since E-52a (2026-11-04).** Everything that was an H3 constant of `cts/research/campaign_h3.py`
 is a `FamilySpec` resolved from the document's `hypothesis_family` and cross-checked against the document's own §8.1
-block (`family_spec_for`): the variants and their labels (H3a/H3b, H4a/H4b), the baselines, the baseline of E0's hand
+block (`family_spec_for`): the variants and their labels (H3a/H3b; H4a alone since the H4 freeze, below), the baselines, the baseline of E0's hand
 check (`btc_buy_hold`) and of the diagnostic CI (`market_ew`), T6's comparison set (the document's `thresholds`), the
 grid builder (the same override keys for both families, `exit = min(2 × entry, 0.5)` for a strategy whose class says it
 is buffered — `cts.strategies.catalog.strategy_is_buffered`, which the full-book rule of the analytics uses too), the
@@ -280,14 +283,24 @@ H4-dev` therefore resolves `docs/HYPOTHESIS_H4.md`, the prefix `h4`, the documen
 `artifacts/experiments_h4/` without further flags; the H3 campaign's outputs are byte-identical to E-46/E-50's
 (`docs/HYPOTHESIS_H4_calibration/byte_identity_e52.txt`, the E-50 method of §11.7). An H4 plan may adopt H3's baseline
 rows (`--adopt base-flat-1x=h3r2-base-flat-1x`, …; `docs/HYPOTHESIS_H4.md` §5): the same strategy, costs and window,
-no new read. The gate inputs read a non-finite float the campaign wrote as a string (`"inf"`, T11's minimum backtest
+no new read; since E-53 the runner analyses such a row without writing to it (`H3Campaign.other_family_rows`), because the
+bootstrap restores it from its committed file and refuses a row whose content differs, `updated_utc` included. The gate inputs read a non-finite float the campaign wrote as a string (`"inf"`, T11's minimum backtest
 length for a variant whose Sharpe is not positive) back as a float; before E-52a that crashed `acceptance_gate.py`.
+**The H4 freeze (E-53, `docs/decisions/h4_freeze.md` A2):** H4b fired E6 on the family's burn-in grid and spends no
+validation-reading trial, so §8.1 `h4.strategies` and `H4_SPEC.variants` name H4a alone and the plan is one decision run,
+the twin at 1×, three re-runs of each, the 18-point grid and at most one inverted run, **27 trials at most** with the twenty
+H3 rows adopted; the kill is not recomputed: `FamilySpec.summary_notes` states it in the campaign's summary, and an
+`h4b` entry back in the document is refused by `family_spec_for`. H3's spec and outputs are untouched
+(`docs/HYPOTHESIS_H4_calibration/byte_identity_e53.txt`).
 
 ## 8. Reproducibility (plan G.7)
 
 `uv.lock` pins every dependency. Every run writes `artifacts/runs/<trial_id>/` with
 `config.json` (strategy, risk and execution configuration with their hashes), `equity.csv`,
-`per_bar.csv` (with the bar close), `fills.jsonl` (with slippage), `decisions.jsonl`,
+`per_bar.csv` (with the bar close; a finished run's `per_bar.csv`, `equity.csv` and `*.jsonl` may be gzipped, and
+`cts/backtest/result.py::open_artifact_text` reads `<name>.gz` when the plain file is absent, the same content, the plain
+file winning when both exist; the H3 decision campaign's directories rely on it, sheet D5 of the H4 freeze), `fills.jsonl`
+(with slippage), `decisions.jsonl`,
 `structure_events.jsonl`, `funding.jsonl`, `rejected_excess.jsonl`, `liquidations.jsonl`,
 `metrics.json`, `audit.jsonl` and the per-run approval and OMS databases; the result files are
 deterministic (two runs on the same inputs are byte-identical, `tests/test_determinism.py`), the
@@ -503,7 +516,7 @@ trial), made the campaign runner family-aware (§7) and recorded the H4 burn-in 
 `docs/HYPOTHESIS_H4_calibration/` (§10.7); the prose of the document is E-52b's, the freeze E-53's. **2026-11-04**
 (branch `claude/t8-funding-regime`): the momentum strategies record the universe's `funding_per_day` so that the
 funding regime of H3 §4.2 is computable for an H4 run (§10.3, §10.7); H3's outputs are byte-identical
-(`docs/HYPOTHESIS_H4_calibration/byte_identity_t8.txt`).
+(`docs/HYPOTHESIS_H4_calibration/byte_identity_t8.txt`). **E-53 (2026-11-04)** froze `docs/HYPOTHESIS_H4.md` (§7, §10.7).
 
 ### 10.1 What a portfolio strategy sees (`cts/strategies/portfolio.py`)
 
@@ -601,11 +614,10 @@ end of the ranking it shorts.
   `flat.yaml` is the untouched H1 file). On a set run the CLI routes every name of the portfolio
   catalog through the weights allocator (`cts.strategies.catalog.is_portfolio_strategy`).
 
-Family H4 (task E-51, `cts/strategies/momentum.py`; the placeholders of `docs/decisions/h4_proposal.md`
-§3, **DRAFT until `docs/HYPOTHESIS_H4.md` is frozen — since E-52a the document exists as a draft skeleton
-whose §8.1 block fixes these values and governs `H4` / `H4-dev` (the draft lock admits train-only trials
-and refuses a validation read; ceiling 60); no pre-registration record and no decision-window run exist**;
-the universe, sizing, interval and decision hour of the three YAMLs are H3's, copied verbatim):
+Family H4 (task E-51, `cts/strategies/momentum.py`; the values of `docs/decisions/h4_proposal.md` §3, **fixed by
+`docs/HYPOTHESIS_H4.md`, frozen at E-53 with its record `config/preregistration_h4.json`; ceiling 60; H4b was killed on the
+burn-in grid and spends no validation-reading trial, its YAML the frozen record**; the universe, sizing, interval and
+decision hour of the three YAMLs are H3's, copied verbatim):
 
 * **`rank_momentum` (H4a).** Signal per universe symbol: the **close-to-close return over the
   trailing `signal.lookback_days` completed UTC days ending `signal.skip_days` days before the
@@ -925,6 +937,13 @@ evaluated on them before anything else is spent.
   of warm-up behind it (H3 §4.2's "68 % of the year"); the lookback of the regime is §1.2's 3 days, fixed, whatever
   `signal.lookback_days` of the H4 document says. The H4 document's §4.2 text (E-52b) states how an H4 run's `m_d` is
   obtained, the fixed lookback and the causality argument; the sentences are in the session's hand-over note.
+* **E-53 — done (2026-11-04; the H4 freeze, nothing read).** The user's decisions of `docs/decisions/h4_freeze.md` copied
+  into `docs/HYPOTHESIS_H4.md`; the interpretations **B1–B10 and C1–C14 confirmed at the freeze** as the sheet words them
+  (B5 accepted: the wordings "27-point grid" and "vs donchian" stay in the machine output, as for H3's gate; B6: §8.1 names
+  the statistic `universe_median_funding_rate_per_day_3d`; B9: the three YAML headers reworded, their `config_hash`
+  unchanged); the plan of §7 at 27 trials; the transparent `.gz` reads of §8 (D5); the 83 train-only rows of §5 (D1, D2);
+  `config/preregistration_h4.json`. The H3 campaign stays byte-identical (`byte_identity_e53.txt`, the method of §11.7). The
+  tag `h4-frozen` and the campaign (`--dry-run` first, `dry_run_e53.txt` on a copy of the program registry) follow the merge.
 
 ### 10.8 Measured (2026-10-23, this Mac, Python 3.13, real train data; `purpose = integration`, `hypothesis_id = H3-dev`)
 

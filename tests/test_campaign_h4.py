@@ -1,7 +1,8 @@
-"""E-52a: the family-aware campaign runner on family H4 (docs/HYPOTHESIS_H4.md, a draft) over the carry fixture — the
-spec resolved from the document and cross-checked against it, the plan and its ids, the 18-point grid with the H4b
-exit rule, the draft lock surfaced, E3 under H1's reading, the full-book rule from the strategy class, the inverted
-run, cross-family adoption, the outputs and the gate on them; and that H3 resolves to the same plan as before.
+"""E-52a: the family-aware campaign runner on family H4 (docs/HYPOTHESIS_H4.md) over the carry fixture — the spec
+resolved from the document and cross-checked against it, the plan and its ids (E-53, the sheet's A2: H4a and the twin,
+27 trials at most, no H4b trial), the 18-point grid, the draft lock surfaced, E3 under H1's reading, the full-book rule
+from the strategy class, the inverted run, cross-family adoption of the twenty H3 rows, the outputs and the gate on
+them; and that H3 resolves to the same plan as before.
 2026-11-04: the funding regime of an H4 run is read from the universe's ``funding_per_day`` the momentum strategies
 record, so E5's funding rule and T8's second family are evaluable (on this 110-day fixture they stay unlabelled for the
 document's 250-observation minimum alone, as H3's do; ``tests/test_funding_regime_h4.py`` runs the long fixture)."""
@@ -47,7 +48,7 @@ from cts.research.campaign_h3 import (
 from cts.research.experiments import ExperimentError, e3_funding, e3_funding_h1_reading, e3_funding_h3
 from cts.validation.gate import GateInputs, load_thresholds
 from cts.validation.hypothesis_doc import load_preregistered
-from cts.validation.registry import TrialRegistry
+from cts.validation.registry import TrialRecord, TrialRegistry
 from tests.h3_helpers import h3_fixture_set, run_h3, write_h3_registry
 from tests.test_portfolio_strategy_runs import h3_test_limits
 
@@ -88,6 +89,57 @@ def _campaign(root: Path, registry: TrialRegistry, **kw: object) -> H3Campaign:
     )
 
 
+def _register_h3_baseline_rows(root: Path, registry: TrialRegistry, c: H3Campaign) -> dict[str, str]:
+    """The twenty ``h3r2-base-*`` rows as a registry and an artifacts directory hold them (the headers only: adoption
+    reads the row and the lazy part of the run), under family H3 on the campaign's window."""
+    columns = "close_time_ms,equity_usd,cash_usd,fees_usd,funding_usd,realized_usd,unrealized_usd\n"
+    adopted: dict[str, str] = {}
+    for baseline in H3_BASELINES:
+        for m in (0.5, 1.0, 2.0, 3.0):
+            label, trial_id = f"base-{baseline}-{m:g}x", f"h3r2-base-{baseline}-{m:g}x"
+            registry.register(
+                TrialRecord(
+                    trial_id=trial_id,
+                    created_utc="2026-11-01T00:00:00.000Z",
+                    hypothesis_id="H3",
+                    strategy=baseline,
+                    variant="default",
+                    params_json="{}",
+                    config_hash="0" * 64,
+                    data_manifest_hash="0" * 64,
+                    git_sha="0" * 40,
+                    split="train",
+                    cost_multiplier=str(m),
+                    purpose="baseline",
+                    status="running",
+                    reads_validation=False,
+                    symbol="SET",
+                    window_start_ms=c.config.start_ms,
+                    window_end_ms=c.config.end_ms,
+                )
+            )
+            registry.complete(trial_id, "completed", metrics={"sharpe_naive": 0.0})
+            run_dir = root / "artifacts" / "runs" / trial_id
+            run_dir.mkdir(parents=True)
+            (run_dir / "metrics.json").write_text('{"initial_equity_usd": 10000}', encoding="utf-8")
+            (run_dir / "config.json").write_text(
+                json.dumps({"strategy": baseline, "cost_multiplier": str(m)}), encoding="utf-8"
+            )
+            (run_dir / "equity.csv").write_text(columns, encoding="utf-8")
+            adopted[label] = trial_id
+    return adopted
+
+
+def draft_copy_of_h4(tmp_path: Path) -> Path:
+    """The H4 document with ``registered_utc`` set back to ``DRAFT``: the pre-freeze state, for the refusal test."""
+    text = re.sub(
+        r"^registered_utc: .*$", 'registered_utc: "DRAFT"', H4_DOC.read_text(encoding="utf-8"), count=1, flags=re.M
+    )
+    doc = tmp_path / "HYPOTHESIS_H4_draft.md"
+    doc.write_text(text, encoding="utf-8")
+    return doc
+
+
 def _copy(tmp_path: Path, doc: Path, name: str, *pairs: tuple[str, str]) -> Path:
     text = doc.read_text(encoding="utf-8")
     for old, new in pairs:
@@ -108,11 +160,12 @@ class TestFamilySpec:
         assert h3.e0_hand_check_baseline == E0_HAND_CHECK_BASELINE == "btc_buy_hold"
         assert h3.diagnostic_ci_baseline == DIAGNOSTIC_CI_BASELINE == "market_ew"
         assert h3.e3_reading == E3_READING_H3_RESTATED and h3.default_trial_prefix == DEFAULT_TRIAL_PREFIX == "h3"
-        assert h3.adopt_from_families == () and h3.output_dir_name == "experiments_h3"
+        assert h3.adopt_from_families == () and h3.output_dir_name == "experiments_h3" and h3.summary_notes == ()
         assert h3.analysis_file_prefix == "h3_analysis" and h3.document_name == "docs/HYPOTHESIS_H3.md"
-        # H4's: the proposal's
-        assert h4.variants == H4_VARIANTS == {"h4a": "rank_momentum", "h4b": "rank_momentum_buffered"}
-        assert h4.variant_labels == {H4A: "H4a", H4B: "H4b"} and h4.baselines == H4_BASELINES
+        # H4's: the proposal's, with H4b killed on the burn-in grid (the sheet's A2)
+        assert h4.variants == H4_VARIANTS == {"h4a": "rank_momentum"}
+        assert h4.variant_labels == {H4A: "H4a"} and h4.baselines == H4_BASELINES
+        assert len(h4.summary_notes) == 1 and H4B in h4.summary_notes[0] and "30.4 %" in h4.summary_notes[0]
         assert h4.baselines == (*H3_BASELINES, "naive_momentum")
         assert h4.e0_hand_check_baseline == "btc_buy_hold" and h4.diagnostic_ci_baseline == "market_ew"
         assert h4.e3_reading == E3_READING_H1 and h4.default_trial_prefix == "h4" and h4.adopt_from_families == ("H3",)
@@ -127,7 +180,20 @@ class TestFamilySpec:
             family_spec_for(
                 load_preregistered(
                     _copy(
-                        tmp_path, H4_DOC, "v.md", ("strategies: {h4a: rank_momentum,", "strategies: {h4a: rank_carry,")
+                        tmp_path, H4_DOC, "v.md", ("strategies: {h4a: rank_momentum}", "strategies: {h4a: rank_carry}")
+                    )
+                )
+            )
+        with pytest.raises(
+            ExperimentError, match="names the variants"
+        ):  # the killed variant cannot come back unnoticed
+            family_spec_for(
+                load_preregistered(
+                    _copy(
+                        tmp_path,
+                        H4_DOC,
+                        "v2.md",
+                        ("strategies: {h4a: rank_momentum}", f"strategies: {{h4a: rank_momentum, h4b: {H4B}}}"),
                     )
                 )
             )
@@ -182,29 +248,24 @@ class TestPlan:
     def test_the_h4_plan_and_its_ids(self, tmp_path: Path) -> None:
         with TrialRegistry(tmp_path / "trials.db") as registry:
             c = _campaign(tmp_path, registry)
-            assert c.spec is H4_SPEC and c.pre.hypothesis_family == "H4" and c.document_is_draft
+            assert c.spec is H4_SPEC and c.pre.hypothesis_family == "H4" and not c.document_is_draft
             plan = c.plan()
         base = [r for r in plan if r.status != "conditional"]
-        assert [r.trial_id for r in base[:8]] == ["t-h4a-1x", "t-h4b-1x", *(f"t-base-{b}-1x" for b in H4_BASELINES)]
-        assert "t-base-naive_momentum-1x" in [r.trial_id for r in base] and len(base) == 2 + 6 + 6
-        assert [r.strategy for r in base[:2]] == [H4A, H4B] and all(r.status == "new" for r in base)
+        assert [r.trial_id for r in base[:7]] == ["t-h4a-1x", *(f"t-base-{b}-1x" for b in H4_BASELINES)]
+        assert "t-base-naive_momentum-1x" in [r.trial_id for r in base] and len(base) == 1 + 6 + 3
+        assert base[0].strategy == H4A and all(r.status == "new" for r in base)
+        assert not any("h4b" in r.trial_id or r.strategy == H4B for r in plan), "H4b spends no trial (the sheet's A2)"
         grid = [r for r in plan if r.stage == "grid"]
-        assert len(grid) == 36 and len({r.trial_id for r in grid}) == 36
+        assert len(grid) == 18 and len({r.trial_id for r in grid}) == 18
         assert {json.loads(r.params)["signal"]["lookback_days"] for r in grid} == {7, 14, 28}
         assert {json.loads(r.params)["universe"]["top_n"] for r in grid} == {20, 30, 40}
         assert all("skip_days" not in json.loads(r.params)["signal"] for r in grid), "skip_days stays the YAML's 1"
-        h4b = [r for r in grid if r.strategy == H4B]
-        q30 = json.loads(next(r.params for r in h4b if "q30" in r.trial_id))
-        q20 = json.loads(next(r.params for r in h4b if "q20" in r.trial_id))
-        assert q30["legs"] == {"entry_quantile": 0.3, "exit_quantile": 0.5}, "exit = min(2 × entry, 0.5)"
-        assert q20["legs"] == {"entry_quantile": 0.2, "exit_quantile": 0.4}
         assert all(
             json.loads(r.params)["legs"]["exit_quantile"] == json.loads(r.params)["legs"]["entry_quantile"]
             for r in grid
-            if r.strategy == H4A
         )
-        assert "t-grid-h4b-l28n40q30" in [r.trial_id for r in grid]
-        assert [r.trial_id for r in plan if r.stage == "inverted"] == ["t-inv-h4a", "t-inv-h4b"]
+        assert "t-grid-h4a-l28n40q30" in [r.trial_id for r in grid]
+        assert [r.trial_id for r in plan if r.stage == "inverted"] == ["t-inv-h4a"]
         inv = c.inverted_request(H4A)
         assert inv.param_overrides == {"invert_direction": True} and inv.purpose == "inverted_signal"
 
@@ -212,17 +273,41 @@ class TestPlan:
         with TrialRegistry(tmp_path / "trials.db") as registry:
             c = _campaign(tmp_path, registry, trial_prefix="", baseline_cost_reruns=True)
             assert c.config.trial_prefix == "h4" and c.plan()[0].trial_id == "h4-h4a-1x"
-            assert len(c.planned_requests()) == 2 + 6 + 3 * 8 and c.pre.trial_ceiling == 60
-            assert len(c.grid_requests(H4B)) == 18
+            assert len(c.planned_requests()) == 1 + 6 + 3 * 7 and c.pre.trial_ceiling == 60
+            assert len(c.grid_requests(H4A)) == 18
         with TrialRegistry(tmp_path / "trials2.db") as registry, pytest.raises(ExperimentError, match="governs family"):
             _campaign(tmp_path, registry, hypothesis_id="H3-dev")
 
+    def test_with_the_twenty_h3_rows_adopted_the_plan_spends_27_trials_at_most(self, tmp_path: Path) -> None:
+        """The sheet's A2 and A3: H4a at 1×, the twin at 1×, three re-runs of each, the 18-point grid, one inverted run;
+        the five H3 baselines at the four multipliers are adopted, so the labels resolve and nothing new is read."""
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            c = _campaign(tmp_path, registry, trial_prefix="", baseline_cost_reruns=True)
+            adopted = _register_h3_baseline_rows(tmp_path, registry, c)
+            for label, trial_id in adopted.items():
+                c.adopt(label, trial_id)
+            plan = c.plan()
+            assert c.budget_check(c.planned_requests()) == 8
+        assert len(adopted) == 20 and len(plan) == 20 + 27 and len(c.planned_requests()) == 28
+        resolved = {r.trial_id: r for r in plan if r.status == "adopted"}
+        assert set(resolved) == set(adopted.values()), "every adopted label stands on its h3r2-base row"
+        spent = [r for r in plan if r.status != "adopted"]
+        assert len(spent) == 27 and not any(r.purpose == "baseline" and r.strategy in H3_BASELINES for r in spent)
+        assert [r.trial_id for r in spent[:2]] == ["h4-h4a-1x", "h4-base-naive_momentum-1x"]
+        assert sum(r.stage == "cost" for r in spent) == 6
+        assert sum(r.stage == "grid" for r in spent) == 18 and sum(r.stage == "inverted" for r in spent) == 1
+        assert not any("h4b" in r.trial_id or r.strategy == H4B for r in plan)
+        budget = c.pre.trial_budget
+        assert len(spent) == budget["maximum"] and sum(r.status == "new" for r in spent) == budget["planned_total"]
+
     def test_a_validation_reading_window_is_refused_by_the_harness_under_the_draft(self, tmp_path: Path) -> None:
-        """E-51 reported that nothing restricted H4-dev without a document; the draft closes it — through the runner."""
+        """E-51 reported that nothing restricted H4-dev without a document; the draft closed it — through the runner
+        (on a draft copy since the freeze)."""
         validation = Splits.load().get("validation")
         ds, _ = h3_fixture_set(day0_ms=validation.start_ms)
         reg = write_h3_registry(tmp_path / "registry.csv", ds)
-        assert document_is_draft(H4_DOC)
+        draft = draft_copy_of_h4(tmp_path)
+        assert document_is_draft(draft) and not document_is_draft(H4_DOC)
         config = H3CampaignConfig(
             artifacts_dir=tmp_path / "artifacts",
             registry_path=tmp_path / "trials.db",
@@ -230,7 +315,7 @@ class TestPlan:
             start_ms=ds.start_ms,
             end_ms=ds.end_ms,
             split="validation",
-            hypothesis_path=H4_DOC,
+            hypothesis_path=draft,
             hypothesis_id="H4-dev",
             warmup_bars=ds.warmup_bars,
             reps=REPS,
@@ -248,7 +333,7 @@ class TestPlan:
                 splits=Splits.load(),
             )
             assert c.reads_validation and c.document_is_draft
-            with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H4.md"):
+            with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H4"):
                 c.execute()
             assert registry.count_all(all_splits=True) == 0, "nothing was registered"
 
@@ -270,7 +355,8 @@ class TestExecution:
         assert ids[:1] == ["E0"] and ids.index("E2") < ids.index("E1") < ids.index("E3") < ids.index("E8") < ids.index(
             "E9"
         )
-        assert {r.variant for r in c.results if r.id == "E0"} >= {H4A, H4B}
+        assert {r.variant for r in c.results if r.id == "E0"} >= {H4A}
+        assert H4B not in {r.variant for r in c.results} and not any("h4b" in label for label in c.runs)
         for key in ("E0", "E1", "E2", "E3", "E4", "E5", "E7", "E8", "E9", "runs", "summary", "registry_export"):
             assert key in written and written[key].is_file()
         assert all(k.startswith("h4_analysis_") for k in written if "analysis" in k)
@@ -279,10 +365,11 @@ class TestExecution:
         assert c.registry.count_all() == 0 and c.registry.count("H4-dev") == 0, "train-only: nothing counted"
         assert all(json.loads(t.notes_json)["exchange_step_sizes"] is False for t in c.registry.trials())
         assert all(t.hypothesis_id == "H4-dev" and not t.reads_validation for t in c.registry.trials())
-        assert set(c.runs) >= {"h4a-1x", "h4b-1x", "base-naive_momentum-1x", "base-market_ew-1x", "inv-h4a", "inv-h4b"}
+        assert set(c.runs) >= {"h4a-1x", "base-naive_momentum-1x", "base-market_ew-1x", "inv-h4a"}
         summary = written["summary"].read_text()
         assert summary.startswith("# H4 campaign (docs/HYPOTHESIS_H4.md §9) — summary")
-        assert "H4a `rank_momentum`" in summary and "H4b `rank_momentum_buffered`" in summary
+        assert "H4a `rank_momentum`" in summary and "| H4b" not in summary, "no row for the killed variant"
+        assert H4_SPEC.summary_notes[0] in summary, "the burn-in kill is stated from the document, not recomputed"
         assert "H3 campaign" not in summary and "rank_carry" not in summary
         for strategy, gi in c.gate_inputs.items():
             assert gi.variant == strategy and gi.notes["variant_label"] == H4_SPEC.variant_labels[strategy]
@@ -298,7 +385,7 @@ class TestExecution:
     ) -> None:
         root, c, _written = executed
         e3s = [r for r in c.results if r.id == "E3"]
-        assert len(e3s) == 2
+        assert len(e3s) == 1
         for r in e3s:
             assert r.title.startswith("Funding drag (H1's reading") and r.values["reading"] == "h1"
             assert "paying_share_min" in r.values and r.values["paying_share_min"] == 0.5
@@ -318,7 +405,7 @@ class TestExecution:
             )
             assert restated.id == "E3", "H3's restatement still evaluates; the H4 campaign does not use it"
         e4s = [r for r in c.results if r.id == "E4"]
-        assert len(e4s) == 2
+        assert len(e4s) == 1
         for r in e4s:
             assert set(r.values["baseline_sharpes"]) == set(H4_BASELINES)
             assert c.thresholds.baseline_superiority == ("market_ew", "naive_momentum")
@@ -327,14 +414,16 @@ class TestExecution:
             assert diff is None or len(diff) == 2
 
     def test_the_full_book_rule_comes_from_the_strategy_class(
-        self, executed: tuple[Path, H3Campaign, dict[str, Path]]
+        self, executed: tuple[Path, H3Campaign, dict[str, Path]], tmp_path: Path
     ) -> None:
         root, c, _written = executed
         assert c.analyses["h4a-1x"].full_book.rule == "exactly_k_per_leg"
-        assert c.analyses["h4b-1x"].full_book.rule == "at_least_k_per_leg", "H4b is buffered (E-51 item 3)"
         assert c.analyses["base-market_ew-1x"].full_book.rule == "no_legs"
-        assert c.analyses["inv-h4b"].full_book.rule == "at_least_k_per_leg", "the +inverted id is parsed"
-        run = RunArtifacts.load(c.runs["h4b-1x"].path)
+        assert c.analyses["inv-h4a"].full_book.rule == "exactly_k_per_leg", "the +inverted id is parsed"
+        # H4b is no variant of the plan (the sheet's A2); its class still says it is buffered (E-51 item 3)
+        ds, _ = h3_fixture_set()
+        bt, _ = run_h3(tmp_path, ds, H4B, trial_id="h4b-rule", hypothesis_id="H4-dev")
+        run = RunArtifacts.load(bt.out_dir)
         assert run.strategy_id.startswith("rank_momentum_buffered/")
         assert full_book_decision_days(run).rule == "at_least_k_per_leg"
         assert full_book_decision_days(run, at_least=False).rule == "exactly_k_per_leg"
@@ -343,7 +432,7 @@ class TestExecution:
         self, executed: tuple[Path, H3Campaign, dict[str, Path]]
     ) -> None:
         root, c, _written = executed
-        for label, inv_label in (("h4a-1x", "inv-h4a"), ("h4b-1x", "inv-h4b")):
+        for label, inv_label in (("h4a-1x", "inv-h4a"),):
             plain, inverted = c.runs[label], c.runs[inv_label]
             # config.json records the configured id (no suffix, as for H3); the override and the records carry the flag
             assert inverted.strategy_id == plain.strategy_id and "invert_direction" not in plain.config["params"]
@@ -358,7 +447,7 @@ class TestExecution:
                 s: -Decimal(w) for s, w in first["weights"].items()
             }
         e7 = [r for r in c.results if r.id == "E7"]
-        assert len(e7) == 2 and all("inverted" in json.dumps(r.values) for r in e7)
+        assert len(e7) == 1 and all("inverted" in json.dumps(r.values) for r in e7)
 
     def test_the_funding_regime_of_an_h4_run_is_read_from_the_universe_record(
         self, executed: tuple[Path, H3Campaign, dict[str, Path]]
@@ -367,7 +456,7 @@ class TestExecution:
         strategies now record the universe's funding per day and the analytics read it, so the only thing that keeps
         this fixture unlabelled is the document's 250-observation minimum — exactly as for the H3 campaign on it."""
         root, c, written = executed
-        for label in ("h4a-1x", "h4b-1x", "base-naive_momentum-1x", "inv-h4a"):
+        for label in ("h4a-1x", "base-naive_momentum-1x", "inv-h4a"):
             fr = c.analyses[label].funding_regime
             assert fr.median_key == "funding_per_day" and fr.min_observations == 250
             observed = [d for d in fr.decisions if d.universe_median_signal_per_day is not None]
@@ -377,14 +466,14 @@ class TestExecution:
             fr = c.analyses[label].funding_regime
             assert fr.median_key == "signal_per_day" and "median_key" not in fr.to_dict(), "no observation: H3's shape"
         e5 = {r.variant: r for r in c.results if r.id == "E5"}
-        assert set(e5) == {H4A, H4B}
+        assert set(e5) == {H4A}
         for r in e5.values():
             assert r.status in ("kill", "not_evaluable"), "the years rule may kill on one calendar year"
             assert any(note.startswith("funding regimes: 0 labelled") for note in r.values["not_evaluable"])
             assert not any("funding" in reason for reason in r.kill_reasons)
             assert r.values["funding_regime_counts"][UNKNOWN] > 0
         # the same runs label both regimes once the minimum fits the fixture
-        for label in ("h4a-1x", "h4b-1x"):
+        for label in ("h4a-1x", "base-naive_momentum-1x"):
             short = funding_regime(RunArtifacts.load(c.runs[label].path), min_observations=5)
             assert short.counts()[UNKNOWN] == 0 and short.median_key == "funding_per_day"
             labelled = {d.label for d in short.decisions} - {UNKNOWN}
@@ -413,6 +502,17 @@ class TestExecution:
         adopted = h4.adopt("base-market_ew-1x", ew.trial_id)
         assert adopted.trial_id == ew.trial_id
         assert next(r for r in h4.plan() if r.trial_id == ew.trial_id).status == "adopted"
+        # analysing an adopted row of another family leaves it as stored: the bootstrap restores those rows from their
+        # committed file and refuses one whose content differs, so a write here would refuse every later bootstrap
+        stored = c.registry.get(ew.trial_id)
+        assert stored is not None and h4.other_family_rows == {ew.trial_id}
+        h4.analyze("base-market_ew-1x")
+        assert c.registry.get(ew.trial_id) == stored, "not even updated_utc moves"
+        assert c.registry.import_historical([stored]) == 0, "the re-import of the bootstrap accepts it"
+        # a row of the campaign's own family still takes the statistics (rule R2)
+        own = c.registry.get(c.runs["h4a-1x"].trial_id)
+        assert own is not None and own.metrics is not None and "sharpe_naive" in own.metrics
+        assert not c.other_family_rows
         with pytest.raises(ExperimentError, match="another window or family"):
             h3.adopt("base-naive_carry-1x", c.runs["base-naive_carry-1x"].trial_id)  # H3 adopts nothing from H4
         with pytest.raises(ExperimentError, match="is market_ew at 1x, the plan's 'h4a-1x' is rank_momentum"):
@@ -529,16 +629,32 @@ class TestCli:
             ]
         )
         out = capsys.readouterr().out
-        assert rc == 0 and "family H4-dev (draft document)" in out and "reads_validation=False" in out
-        assert "h4-h4a-1x" in out and "h4-base-naive_momentum-1x" in out and "h4-grid-h4b-l28n40q30" in out
-        assert "h4-inv-h4a" in out and "14 base trials" in out and "/ ceiling 60" in out
+        assert rc == 0 and "family H4-dev (frozen document)" in out and "reads_validation=False" in out
+        assert "h4-h4a-1x" in out and "h4-base-naive_momentum-1x" in out and "h4-grid-h4a-l28n40q30" in out
+        assert "h4-inv-h4a" in out and "10 base trials" in out and "/ ceiling 60" in out and "h4b" not in out
         assert "exchange step sizes off" in out and "rank_carry" not in out
-        # a validation-reading window under the draft: the dry run lists the plan and says the harness will refuse it
+        # a validation-reading window: the frozen document admits it; under a draft copy the dry run says the harness
+        # will refuse it
         rc2 = campaign_cli.main(
             [*common, "--hypothesis-id", "H4-dev", "--start", "2024-02-01", "--end", "2024-02-10T23:59:59.999Z"]
         )
         out2 = capsys.readouterr().out
-        assert rc2 == 0 and "reads_validation=True" in out2 and "the harness will refuse" in out2
+        assert rc2 == 0 and "reads_validation=True" in out2 and "the harness will refuse" not in out2
+        rc2 = campaign_cli.main(
+            [
+                *common,
+                "--hypothesis-id",
+                "H4-dev",
+                "--hypothesis",
+                str(draft_copy_of_h4(tmp_path)),
+                "--start",
+                "2024-02-01",
+                "--end",
+                "2024-02-10T23:59:59.999Z",
+            ]
+        )
+        out2 = capsys.readouterr().out
+        assert rc2 == 0 and "(draft document)" in out2 and "the harness will refuse" in out2
         # --hypothesis naming another family's document than the id's is refused
         rc3 = campaign_cli.main([*common, "--hypothesis-id", "H4-dev", "--hypothesis", str(H3_DOC)])
         err = capsys.readouterr().err

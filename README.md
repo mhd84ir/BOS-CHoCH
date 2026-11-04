@@ -168,8 +168,8 @@ uv run python -m cts.backtest --strategy buy_hold --symbol ADAUSDT --symbol ATOM
 A **portfolio strategy** of family H3 (`rank_carry`, `rank_carry_buffered`) or one of its baselines
 (`market_ew`, `market_vol_targeted`, `naive_carry`, `btc_buy_hold`, `flat`), or of family H4
 (`rank_momentum`, `rank_momentum_buffered` and their twin `naive_momentum`: cross-sectional price momentum on H3's
-universe, envelope and costs, task E-51 — **placeholder values** from `docs/decisions/h4_proposal.md` §3, no H4 document
-and no decision-window run yet), decides daily over the
+universe, envelope and costs, task E-51 — values fixed by `docs/HYPOTHESIS_H4.md`, **frozen at E-53**, no decision-window
+run yet), decides daily over the
 causal universe of the set and is sized by the weights allocator (`docs/BACKTEST_PROTOCOL.md` §10;
 every H3 parameter is fixed by the H3 pre-registration `docs/HYPOTHESIS_H3.md` — **frozen on 2026-10-28 (E-48)**: its
 SHA-256 is in `config/preregistration_h3.json`, the user's decisions in `docs/decisions/h3_freeze.md`, deviations go to
@@ -179,8 +179,8 @@ SHA-256 is in `config/preregistration_h3.json`, the user's decisions in `docs/de
 uv run python -m cts.backtest --strategy rank_carry --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H3-dev --purpose integration
 ```
 
-The same burn-in run of an H4 strategy registers under `H4-dev` (train-only; until `docs/HYPOTHESIS_H4.md` is frozen
-nothing H4-shaped may read a bar after 2021-01-31, the day before the H4 decision window):
+The same burn-in run of an H4 strategy registers under `H4-dev` (train-only; every run made before `docs/HYPOTHESIS_H4.md`
+was frozen ends on 2021-01-31, the day before the H4 decision window, and those 83 rows are in the registry at bootstrap):
 
 ```bash
 uv run python -m cts.backtest --strategy rank_momentum --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H4-dev --purpose integration
@@ -211,10 +211,12 @@ uv run python scripts/experiments/run_h3_campaign.py --window decision --hypothe
 uv run python scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3 --experiments-dir artifacts/experiments_h3
 ```
 
-The runner is family-aware (E-52a): `--hypothesis-id H4-dev` resolves `docs/HYPOTHESIS_H4.md` (a DRAFT skeleton whose
-§8.1 block governs the family: train-only runs admitted, validation reads refused until the freeze), the `h4` trial
+The runner is family-aware (E-52a): `--hypothesis-id H4` or `H4-dev` resolves `docs/HYPOTHESIS_H4.md` (**frozen at E-53**:
+SHA-256 in `config/preregistration_h4.json`, the user's decisions in `docs/decisions/h4_freeze.md`), the `h4` trial
 prefix, the document's risk and execution files (H3's, carried over) and `artifacts/experiments_h4/`; the H4 plan
-has the variants H4a `rank_momentum` / H4b `rank_momentum_buffered`, six baselines (H3's five plus `naive_momentum`),
+has one variant, H4a `rank_momentum` (H4b `rank_momentum_buffered` was killed on the burn-in grid and spends no
+validation-reading trial), six baselines (H3's five, whose twenty rows are adopted with `--adopt`, plus the new
+`naive_momentum`), 27 trials at most,
 the 18-point grid `lookback {7, 14, 28} × top_n {20, 30, 40} × quantile {20 %, 30 %}` and E3 under H1's reading. The
 burn-in record of E-52a is `docs/HYPOTHESIS_H4_calibration/` (nothing there is evidence of anything):
 

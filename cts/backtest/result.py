@@ -29,6 +29,7 @@ summarised from the rows, so :func:`compute_metrics` reads the same either way.
 from __future__ import annotations
 
 import csv
+import gzip
 import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -574,9 +575,24 @@ def write_jsonl(path: Path, records: Iterable[Mapping[str, object]]) -> None:
             fh.write("\n")
 
 
+def artifact_file_exists(path: Path) -> bool:
+    """A run's ``per_bar.csv`` / ``*.jsonl`` file is there, plain or compressed as ``<name>.gz`` (sheet D5 of the H4
+    freeze: the H3 decision campaign's ``per_bar.csv`` and ``audit.jsonl`` were gzipped after the campaign)."""
+    return path.is_file() or path.with_name(path.name + ".gz").is_file()
+
+
+def open_artifact_text(path: Path, *, newline: str | None = None) -> IO[str]:
+    """Open a run's text file for reading: the plain file when it exists (nothing changes for it), else ``<name>.gz``
+    with the same content; with neither, the plain file's ``FileNotFoundError``."""
+    compressed = path.with_name(path.name + ".gz")
+    if not path.is_file() and compressed.is_file():
+        return gzip.open(compressed, "rt", encoding="utf-8", newline=newline)
+    return path.open(encoding="utf-8", newline=newline)
+
+
 def read_jsonl(path: Path) -> list[dict[str, object]]:
     out: list[dict[str, object]] = []
-    with path.open(encoding="utf-8") as fh:
+    with open_artifact_text(path) as fh:
         for line in fh:
             if line.strip():
                 loaded = json.loads(line)
@@ -595,8 +611,10 @@ __all__ = [
     "PerBarRow",
     "PerBarSummary",
     "SymbolBarSummary",
+    "artifact_file_exists",
     "compute_metrics",
     "dec_text",
+    "open_artifact_text",
     "per_bar_fields",
     "per_bar_summary_of",
     "read_jsonl",
