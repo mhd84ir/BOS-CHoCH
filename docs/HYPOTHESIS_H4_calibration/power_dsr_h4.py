@@ -13,9 +13,11 @@ Nothing here reads market data: the inputs are the window length, the registry's
 its two decision runs (``docs/decisions/gate_c_h3_evidence/E7.json``: the sample skewness and the non-excess kurtosis
 of H3b's hourly returns on the whole decision window, which ``cts/validation/dsr.py::sample_moments`` reports), and the
 scale factor the burn-in measured for the momentum basket (``outputs_e52.txt``: ``f`` mean 0.126 at σ_target 5 %). The N
-values are 87 (the count at the draft), 99 (87 + the 12 trials of a campaign without a grid), 100 / 101 (the
-threshold's step), 117 (87 + 30, one grid), 119 (87 + the maximum of §9) and 135 (the proposal's last row); the
-H3 document's figures at N = 72 and 119 under a normal are reproduced as the check (``power_dsr_h3_e48.txt``).
+values are 87 (the count at the freeze), 95 (87 + the 8 trials of the decided campaign without a grid), 100 / 101 (the
+threshold's step), 113 (87 + 26, one grid), 114 (87 + the maximum of §9, 27; the sheet's A2) and 135 (the proposal's
+last row), with 99, 117 and 119 (the two-variant budget of the draft) kept so that ``power_dsr_h4_e52b.txt`` stays
+comparable; the H3 document's figures at N = 72 and 119 under a normal are reproduced as the check
+(``power_dsr_h3_e48.txt``). ``power_dsr_h4_e53.txt`` is this script's output at the freeze (E-53).
 """
 
 from __future__ import annotations
@@ -47,7 +49,7 @@ SCALE = 10_000.0
 #: e52-calibration-rank_momentum-burnin-2020H2-1x) and at the two sensitivities
 F_MEASURED = {"σ 3 %": 0.075, "σ 5 % (carried over)": 0.126, "σ 8 %": 0.201}
 E7_H3 = Path("docs/decisions/gate_c_h3_evidence/E7.json")
-N_VALUES = (87, 99, 100, 101, 117, 119, 135)
+N_VALUES = (87, 95, 99, 100, 101, 113, 114, 117, 119, 135)
 H3_CHECK_N = (72, 119)
 
 print(f"decision window {WINDOW_START} → {WINDOW_END}: {DAYS} days = {HOURS} hours = {T_YEARS:.3f} years")

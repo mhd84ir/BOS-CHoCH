@@ -187,7 +187,7 @@ class TestParsesAndGoverns:
         assert isinstance(rules, Mapping) and rules["e3_reading"] == "h1"
         assert rules["campaign_order"] == load_preregistered(H3_DOC).family_block["evaluation_rules"]["campaign_order"]  # type: ignore[index]
 
-    def test_the_family_block_names_the_strategies_baselines_and_pending_decisions(self, pre: Preregistered) -> None:
+    def test_the_family_block_names_the_strategies_baselines_and_decisions(self, pre: Preregistered) -> None:
         block = pre.family_block
         assert block["strategies"] == {"h4a": "rank_momentum"}, "H4b was killed on the burn-in grid (sheet A2)"
         files = block["config_files"]
@@ -206,23 +206,34 @@ class TestParsesAndGoverns:
         assert isinstance(adopted, Mapping) and adopted["from_family"] == "H3" and adopted["new_reads"] == 0
         assert adopted["strategies"] == baselines[:5] and adopted["trial_prefix"] == "h3r2-base"
         assert (ROOT / str(adopted["record"])).is_file()
-        pending = block["decisions_pending_user"]
-        assert isinstance(pending, Mapping) and pending["status"] == "pending"
-        assert pending["record"] == "docs/decisions/h4_freeze.md"
+        decisions = block["decisions_pending_user"]
+        assert isinstance(decisions, Mapping) and decisions["decided_utc"] == "2026-11-04"
+        assert decisions["record"] == "docs/decisions/h4_freeze.md" and "pending" not in decisions
         sheet = ROOT / "docs" / "decisions" / "h4_freeze.md"
         assert sheet.is_file(), "drafted by E-52b; answered at the freeze (E-53)"
         assert sheet.read_text(encoding="utf-8").splitlines()[2].startswith("**Status: DRAFT"), "nothing decided yet"
-        assert set(pending["pending"]) == {  # type: ignore[arg-type]
+        decided = decisions["decided"]
+        assert isinstance(decided, Mapping) and decided["spend_validation_reading_trials"] == "proceed"
+        assert decided["inconclusive_unlock"] == "option_a_paper_12m"
+        assert set(decided) == {
+            "sigma_target_scale_envelope",
             "budget_shape",
             "adopt_h3_baselines_and_add_twin",
-            "sigma_target",
+            "naive_momentum_convention",
             "inconclusive_unlock",
             "primary_configuration_principle",
-            "naive_momentum_convention",
+            "funding_regime_mechanism",
+            "spend_validation_reading_trials",
         }
         sigma = block["sigma_target"]
         assert isinstance(sigma, Mapping) and sigma["value"] == 0.05 == pre.primary_params["sigma_target_annual"]
-        assert "pending" in str(sigma["status"])
+        scale, envelope = block["research_scale_usd"], block["envelope_source"]
+        assert isinstance(scale, Mapping) and scale["value"] == 10000 == pre.initial_equity_usd
+        assert isinstance(envelope, Mapping) and envelope["file"] == "config/risk/h3.yaml"
+        for status in (sigma["status"], scale["status"], envelope["status"]):
+            assert status == "decided_by_user_2026-11-04"
+        text = H4_DOC.read_text(encoding="utf-8")
+        assert "Pending the user" not in text and "pending the user" not in text and "(E-52c)" not in text
 
 
 class TestNeverLooserThanH1:
