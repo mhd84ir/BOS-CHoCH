@@ -1,0 +1,1125 @@
+{
+  "consistency": {
+    "consistent": true,
+    "incomplete_runs": [],
+    "orphan_runs": [],
+    "registered_trials": 229,
+    "registered_validation_trials": 0,
+    "run_directories": 81
+  },
+  "family": "H4",
+  "gate_c": "FAIL",
+  "hypothesis": "docs/HYPOTHESIS_H4.md",
+  "hypothesis_id": "H4",
+  "kill_levels": {
+    "e2_expectancy_ratio_of_sums_min": 0.0012,
+    "e2_gross_minus_net_sharpe_max": 0.5,
+    "e3_funding_share_of_gross_pnl_max": 0.5,
+    "e3_paying_settlement_share_min": 0.5,
+    "e5_min_positive_calendar_years": 2.0,
+    "e6_plateau_score_min": 0.6,
+    "e8_net_pnl_without_top3_min": 0.0,
+    "e8_top3_share_of_net_pnl_max": 0.5,
+    "e9_forced_closed_share_of_net_max": 0.25,
+    "e9_net_pnl_without_forced_closed_min": 0.0
+  },
+  "restatements": {
+    "funding_regime_nonnegative_min_count": 1,
+    "funding_regime_sharpe_floor": -0.5,
+    "max_drawdown_p95_readings": [
+      "usd_pnl_additive",
+      "returns_on_equity_compounded"
+    ],
+    "min_full_book_decision_days": 100
+  },
+  "thresholds": {
+    "baseline_superiority": [
+      "market_ew",
+      "naive_momentum"
+    ],
+    "cost_sharpe_2x_over_1x_ge": 0.5,
+    "cost_sharpe_3x_gt": 0.0,
+    "dsr_p_value_lt_when_count_gt_100": 0.01,
+    "dsr_p_value_lt_when_count_le_100": 0.05,
+    "inverted_signal_ci_lower_bound_must_not_exceed": 0.0,
+    "max_drawdown_p95_lt_fraction_of_capital": 0.25,
+    "min_closed_trades": 500,
+    "pbo_lt": 0.3,
+    "plateau_max_cliff_drop": 0.3,
+    "plateau_score_gt": 0.8,
+    "regime_sharpe_floor": -0.5,
+    "regime_sharpe_nonnegative_min_count": 3,
+    "sharpe_ci_lower_bound_gt": 0.0,
+    "sharpe_difference_ci_excludes_zero_vs": "naive_momentum",
+    "test_split_above_baselines": [
+      "market_ew",
+      "flat"
+    ],
+    "test_split_sharpe_gt": 0.0,
+    "walk_forward_decay_corr_gt": -0.3,
+    "walk_forward_positive_window_fraction_ge": 0.6,
+    "walk_forward_sd_over_mean_lt": 0.5
+  },
+  "variants": [
+    {
+      "blocking": [
+        "T2",
+        "T6",
+        "T8",
+        "E4",
+        "E5",
+        "E7",
+        "E8"
+      ],
+      "criteria": [
+        {
+          "detail": "",
+          "id": "T1",
+          "name": "bootstrap 95 % CI for Sharpe, lower bound",
+          "passed": true,
+          "status": "pass",
+          "threshold": "> 0",
+          "value": "[0.526, 4.721] (point 2.709)"
+        },
+        {
+          "detail": "",
+          "id": "T2",
+          "name": "deflated Sharpe p-value",
+          "passed": false,
+          "status": "fail",
+          "threshold": "< 0.05 (N = 87 validation-reading trials of every family; rule: \u2264 100 \u2192 0.05, > 100 \u2192 0.01)",
+          "value": "0.1305"
+        },
+        {
+          "detail": "",
+          "id": "T3",
+          "name": "PBO (CSCV, S = 16)",
+          "passed": null,
+          "status": "not_applicable",
+          "threshold": "< 0.3",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T4",
+          "name": "activity: full-book decision days and closed symbol-trades",
+          "passed": true,
+          "status": "pass",
+          "threshold": "\u2265 100 full-book days and \u2265 500 closed symbol-trades",
+          "value": "full-book days 156, closed symbol-trades 568"
+        },
+        {
+          "detail": "",
+          "id": "T5",
+          "name": "cost sensitivity",
+          "passed": true,
+          "status": "pass",
+          "threshold": "Sharpe(2\u00d7) \u2265 0.5 \u00d7 Sharpe(1\u00d7) and Sharpe(3\u00d7) > 0",
+          "value": "Sharpe 1\u00d7 2.709, 2\u00d7 2.460, 3\u00d7 2.231"
+        },
+        {
+          "detail": "difference CI includes 0",
+          "id": "T6",
+          "name": "baseline superiority",
+          "passed": false,
+          "status": "fail",
+          "threshold": "net Sharpe above market_ew and naive_momentum; 95 % CI of the Sharpe difference vs naive_momentum excludes 0",
+          "value": "Sharpe 2.709 vs market_ew 0.257, naive_momentum 0.893; diff CI vs naive_momentum [-0.388, 3.821]; diagnostic diff CI vs market_ew [-0.317, 4.956]"
+        },
+        {
+          "detail": "",
+          "id": "T7",
+          "name": "plateau score and cliffs over the 18-point grid",
+          "passed": true,
+          "status": "pass",
+          "threshold": "> 0.8; no adjacent drop > 30% of the neighbourhood max",
+          "value": "score 0.806, max adjacent drop 0.229"
+        },
+        {
+          "detail": "",
+          "id": "T8",
+          "name": "regime slices (UNKNOWN excluded), market and funding families",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "Sharpe \u2265 0 in \u2265 3 of 5 regimes, none below -0.5; funding regimes: Sharpe \u2265 -0.5 in both and \u2265 0 in at least 1",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T9",
+          "name": "max-drawdown bootstrap 95th percentile",
+          "passed": true,
+          "status": "pass",
+          "threshold": "< 25% of capital under both readings (USD PnL additive; returns on equity compounded)",
+          "value": "(a1) USD PnL 6.49%, (a2) returns compounded 5.82% of capital"
+        },
+        {
+          "detail": "",
+          "id": "T10",
+          "name": "inverted-signal sanity",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not exceed 0",
+          "value": "inverted CI lower bound -5.128"
+        },
+        {
+          "detail": "",
+          "id": "T11",
+          "name": "minimum backtest length",
+          "passed": true,
+          "status": "pass",
+          "threshold": "\u2264 8784 h (actual validation length)",
+          "value": "7,350 h"
+        },
+        {
+          "detail": "",
+          "id": "T12",
+          "name": "walk-forward (Gate D)",
+          "passed": null,
+          "status": "deferred",
+          "threshold": "SD/mean < 0.5; decay corr > \u22120.3; \u2265 60 % windows positive",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T13",
+          "name": "test split (opened once)",
+          "passed": null,
+          "status": "deferred",
+          "threshold": "net Sharpe > 0 and above market_ew and flat",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "E1",
+          "name": "Activity (T4 restated: full-book decision days and closed symbol-trades)",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not fire",
+          "value": "passed"
+        },
+        {
+          "detail": "",
+          "id": "E2",
+          "name": "Cost domination (expectancy as a ratio of sums)",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not fire",
+          "value": "passed"
+        },
+        {
+          "detail": "",
+          "id": "E3",
+          "name": "Funding drag (H1's reading: the paid share of gross PnL, the paying side)",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not fire",
+          "value": "passed"
+        },
+        {
+          "detail": "Sharpe-difference CI vs donchian [-0.388, 3.821] includes 0",
+          "id": "E4",
+          "name": "Baseline superiority",
+          "passed": false,
+          "status": "fail",
+          "threshold": "must not fire",
+          "value": "fired"
+        },
+        {
+          "detail": "",
+          "id": "E5",
+          "name": "Regime dependence (market regimes, funding regimes, calendar years)",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "must not fire",
+          "value": "not_evaluable"
+        },
+        {
+          "detail": "",
+          "id": "E6",
+          "name": "Parameter fragility (27-point grid)",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not fire",
+          "value": "passed"
+        },
+        {
+          "detail": "T2: DSR p-value 0.1305 \u2265 0.05 with N = 87 validation-reading trials of every family (V from 46 trials, full_decision_window_validation_trials_all_families)",
+          "id": "E7",
+          "name": "Statistical significance",
+          "passed": false,
+          "status": "fail",
+          "threshold": "must not fire",
+          "value": "fired"
+        },
+        {
+          "detail": "top 3 ['VETUSDT', 'ADAUSDT', 'LINKUSDT'] = 73.9% of net > 50%",
+          "id": "E8",
+          "name": "Concentration",
+          "passed": false,
+          "status": "fail",
+          "threshold": "must not fire",
+          "value": "fired"
+        },
+        {
+          "detail": "",
+          "id": "E9",
+          "name": "Delisting dependence",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not fire",
+          "value": "passed"
+        }
+      ],
+      "failing": [
+        "T2",
+        "T6",
+        "E4",
+        "E7",
+        "E8"
+      ],
+      "notes": {
+        "beta": {
+          "long_leg_versus_universe": {
+            "alpha_per_day": 0.0006611756214670806,
+            "beta": -0.01010228626264746,
+            "observations": 365,
+            "r2": 0.023546927396763007
+          },
+          "reference_symbol": "BTCUSDT",
+          "short_leg_versus_universe": {
+            "alpha_per_day": -0.00025390613096486095,
+            "beta": 0.0008930181782232042,
+            "observations": 365,
+            "r2": 0.00018271673117609133
+          },
+          "versus_reference": {
+            "alpha_per_day": 0.00035886554420798606,
+            "beta": 0.002413529757143161,
+            "observations": 365,
+            "r2": 0.001408507531788894
+          },
+          "versus_universe": {
+            "alpha_per_day": 0.00038350854085246336,
+            "beta": -0.0027492187102805626,
+            "observations": 365,
+            "r2": 0.002401554235309855
+          }
+        },
+        "calendar_years": {
+          "bars_by_year": {
+            "2020": 8040,
+            "2021": 744
+          },
+          "net_pnl_by_year": {
+            "2020": 1240.2946849026976,
+            "2021": 193.96533049153004
+          },
+          "positive_years": 2,
+          "sharpe_by_year": {
+            "2020": 2.5815849021074886,
+            "2021": 4.09046410166869
+          },
+          "years": 2
+        },
+        "concentration": {
+          "effective_names": 17.44754858031435,
+          "net_without_top3_usd": 373.86546080215885,
+          "one_sided": [],
+          "top3_share_of_net": 0.7393321595879557,
+          "top3_symbols": [
+            "VETUSDT",
+            "ADAUSDT",
+            "LINKUSDT"
+          ]
+        },
+        "cost": {
+          "passed": true,
+          "passes_3x": true,
+          "passes_ratio": true,
+          "points": [
+            {
+              "closed_trades": 568,
+              "fees_usd": 40.53107438,
+              "max_drawdown_fraction": 0.03977622785450314,
+              "multiplier": 0.5,
+              "net_return": 0.1497774236912166,
+              "sharpe": 2.8202625150739244,
+              "slippage_usd": 19.683994010000013,
+              "trial_id": "e52-campaign-h4a-0.5x"
+            },
+            {
+              "closed_trades": 568,
+              "fees_usd": 80.83371128,
+              "max_drawdown_fraction": 0.03985423643864964,
+              "multiplier": 1.0,
+              "net_return": 0.14342600153942275,
+              "sharpe": 2.7088531065538084,
+              "slippage_usd": 39.13289305000002,
+              "trial_id": "e52-campaign-h4a-1x"
+            },
+            {
+              "closed_trades": 568,
+              "fees_usd": 160.50443188,
+              "max_drawdown_fraction": 0.04025400985286989,
+              "multiplier": 2.0,
+              "net_return": 0.12940735058892952,
+              "sharpe": 2.4599393970417713,
+              "slippage_usd": 77.13039800000008,
+              "trial_id": "e52-campaign-h4a-2x"
+            },
+            {
+              "closed_trades": 568,
+              "fees_usd": 239.37872715,
+              "max_drawdown_fraction": 0.04040671019983265,
+              "multiplier": 3.0,
+              "net_return": 0.1166375559978218,
+              "sharpe": 2.230579859776564,
+              "slippage_usd": 113.90838289999989,
+              "trial_id": "e52-campaign-h4a-3x"
+            }
+          ],
+          "ratio_2x_over_1x": 0.9081110345519237,
+          "ratio_threshold": 0.5,
+          "sharpe_1x": 2.7088531065538084,
+          "sharpe_2x": 2.4599393970417713,
+          "sharpe_3x": 2.230579859776564,
+          "sharpe_3x_threshold": 0.0,
+          "sharpe_slope_per_multiplier": -0.23764174643277444
+        },
+        "decision_window_utc": {
+          "end": "2025-05-31T23:59:59.999Z",
+          "start": "2021-02-01T00:00:00.000Z"
+        },
+        "decomposition": {
+          "e3_consumption": 0.0,
+          "funding_share_of_net": 0.08381746343737877,
+          "long": {
+            "fees_usd": 34.74167007000003,
+            "funding_paid_usd": 158.10383168999996,
+            "funding_received_usd": 129.81635776999997,
+            "funding_usd": -28.287473919999996,
+            "net_usd": 2310.5839560790973,
+            "price_pnl_usd": 2373.6131000690975
+          },
+          "net_funding_received_usd": 120.21603640000004,
+          "net_usd": 1434.2600153942283,
+          "short": {
+            "fees_usd": 46.09204121000006,
+            "funding_paid_usd": 29.612816649999996,
+            "funding_received_usd": 178.1163269699997,
+            "funding_usd": 148.50351031999972,
+            "net_usd": -876.3239406848696,
+            "price_pnl_usd": -978.7354097948693
+          },
+          "ties_to_the_cent": true
+        },
+        "delisting": {
+          "contribution_usd": 19.670389228373224,
+          "forced_closed_symbols": [
+            "LENDUSDT"
+          ],
+          "net_without_usd": 1414.589626165855,
+          "renames_in_run": [
+            [
+              "MATICUSDT",
+              "POLUSDT",
+              1726229700000
+            ],
+            [
+              "EOSUSDT",
+              "AUSDT",
+              1748419200000
+            ]
+          ],
+          "share_of_abs_net": 0.013714660533826927
+        },
+        "diagnostic_labels": [
+          "long-leg price, not carry"
+        ],
+        "document_is_draft": true,
+        "envelope": {
+          "beta_breaches": null,
+          "beta_scale_downs": null,
+          "btc_equivalent_fraction_max": 0.11301395664888762,
+          "capacity_limited": true,
+          "clipped_notional_usd": 23685.282915619016,
+          "clipped_share_of_traded": 0.11720497612919091,
+          "decisions_with_beta_record": 366,
+          "decisions_with_net_drift_record": 366,
+          "delisting_window_closes": 0.0,
+          "delisting_window_entries": 0.0,
+          "dust_skipped_notional_usd": 5538.73944437842,
+          "dust_skips": 1139,
+          "halts": 0.0,
+          "net_drift_breaches": null,
+          "net_drift_fraction_max": 0.08920125380505377,
+          "net_drift_trims": null,
+          "participation_cap_clips": 171,
+          "resumes": 0.0,
+          "skipped_below_min_notional": 1139.0,
+          "stopped": false
+        },
+        "exchange_step_sizes": false,
+        "expectancy_mean_of_ratios": 0.02347060882839628,
+        "expectancy_ratio_of_sums": 0.013758088842049761,
+        "family_count": 0,
+        "first_kill": "E8",
+        "full_book": {
+          "decision_days": 366,
+          "full_book_days": 156,
+          "full_book_days_by_days_own_k": 330,
+          "k": 6,
+          "leg_sizes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "rule": "exactly_k_per_leg"
+        },
+        "funding_regime_counts": {
+          "HIGH_FUNDING": 0,
+          "LOW_FUNDING": 0,
+          "UNKNOWN": 366
+        },
+        "halts": 0,
+        "hypothesis_id": "H4-dev",
+        "n_trials_scope": "validation_reading_trials_all_families",
+        "reads_validation": false,
+        "resumes": 0,
+        "stopped": false,
+        "survived_early_kills": false,
+        "t9": {
+          "block_length": 16,
+          "drift_dependent": false,
+          "drift_threshold": 0.05,
+          "halts": 0,
+          "observed_fraction": 0.03985423643864964,
+          "reps": 2000,
+          "resumes": 0,
+          "returns_compounded_p50": 0.032600630931765656,
+          "returns_compounded_p95": 0.058213941527059394,
+          "returns_compounded_p95_by_block": {
+            "168": 0.0636745713857004,
+            "24": 0.06116067801280067
+          },
+          "returns_compounded_p99": 0.0724549318295093,
+          "seed": 20261017,
+          "stops": 0,
+          "usd_additive": {
+            "block_length": 16,
+            "initial_equity_usd": 10000.0,
+            "observed_usd": 444.3634203467409,
+            "p50_usd": 356.225798768136,
+            "p95_fraction_of_capital": 0.0648668800334956,
+            "p95_usd": 648.668800334956,
+            "p99_usd": 812.1983972679943,
+            "reps": 2000,
+            "seed": 20261017
+          },
+          "usd_additive_p95": 0.0648668800334956,
+          "usd_additive_p95_by_block": {
+            "168": 0.07101249068330726,
+            "24": 0.06830262039910837
+          },
+          "worst_reading_p95": 0.0648668800334956
+        },
+        "variance_scope": "full_decision_window_validation_trials_all_families",
+        "variance_trial_ids": [
+          "h3r2-h3a-1x",
+          "h3r2-h3b-1x",
+          "h3r2-base-flat-1x",
+          "h3r2-base-market_ew-1x",
+          "h3r2-base-market_vol_targeted-1x",
+          "h3r2-base-naive_carry-1x",
+          "h3r2-base-btc_buy_hold-1x",
+          "h3r2-h3a-0.5x",
+          "h3r2-h3b-0.5x",
+          "h3r2-base-flat-0.5x",
+          "h3r2-base-market_ew-0.5x",
+          "h3r2-base-market_vol_targeted-0.5x",
+          "h3r2-base-naive_carry-0.5x",
+          "h3r2-base-btc_buy_hold-0.5x",
+          "h3r2-h3a-2x",
+          "h3r2-h3b-2x",
+          "h3r2-base-flat-2x",
+          "h3r2-base-market_ew-2x",
+          "h3r2-base-market_vol_targeted-2x",
+          "h3r2-base-naive_carry-2x",
+          "h3r2-base-btc_buy_hold-2x",
+          "h3r2-h3a-3x",
+          "h3r2-h3b-3x",
+          "h3r2-base-flat-3x",
+          "h3r2-base-market_ew-3x",
+          "h3r2-base-market_vol_targeted-3x",
+          "h3r2-base-naive_carry-3x",
+          "h3r2-base-btc_buy_hold-3x",
+          "h3r2-grid-h3b-l1n20q20",
+          "h3r2-grid-h3b-l1n20q30",
+          "h3r2-grid-h3b-l1n30q20",
+          "h3r2-grid-h3b-l1n30q30",
+          "h3r2-grid-h3b-l1n40q20",
+          "h3r2-grid-h3b-l1n40q30",
+          "h3r2-grid-h3b-l3n20q20",
+          "h3r2-grid-h3b-l3n20q30",
+          "h3r2-grid-h3b-l3n30q20",
+          "h3r2-grid-h3b-l3n30q30-r2",
+          "h3r2-grid-h3b-l3n40q20",
+          "h3r2-grid-h3b-l3n40q30",
+          "h3r2-grid-h3b-l7n20q20",
+          "h3r2-grid-h3b-l7n20q30",
+          "h3r2-grid-h3b-l7n30q20",
+          "h3r2-grid-h3b-l7n30q30",
+          "h3r2-grid-h3b-l7n40q20",
+          "h3r2-grid-h3b-l7n40q30"
+        ],
+        "variant_label": "H4a",
+        "window_utc": {
+          "end": "2021-01-31T23:59:59.999Z",
+          "start": "2020-02-01T00:00:00.000Z"
+        }
+      },
+      "passed": false,
+      "trial_count": 87,
+      "trial_id": "e52-campaign-h4a-1x",
+      "variant": "rank_momentum"
+    },
+    {
+      "blocking": [
+        "T2",
+        "T4",
+        "T6",
+        "T7",
+        "T8",
+        "E1",
+        "E4",
+        "E5",
+        "E6",
+        "E7",
+        "E8"
+      ],
+      "criteria": [
+        {
+          "detail": "",
+          "id": "T1",
+          "name": "bootstrap 95 % CI for Sharpe, lower bound",
+          "passed": true,
+          "status": "pass",
+          "threshold": "> 0",
+          "value": "[0.348, 4.566] (point 2.496)"
+        },
+        {
+          "detail": "",
+          "id": "T2",
+          "name": "deflated Sharpe p-value",
+          "passed": false,
+          "status": "fail",
+          "threshold": "< 0.05 (N = 87 validation-reading trials of every family; rule: \u2264 100 \u2192 0.05, > 100 \u2192 0.01)",
+          "value": "0.1791"
+        },
+        {
+          "detail": "",
+          "id": "T3",
+          "name": "PBO (CSCV, S = 16)",
+          "passed": null,
+          "status": "not_applicable",
+          "threshold": "< 0.3",
+          "value": "\u2013"
+        },
+        {
+          "detail": "too few closed symbol-trades",
+          "id": "T4",
+          "name": "activity: full-book decision days and closed symbol-trades",
+          "passed": false,
+          "status": "fail",
+          "threshold": "\u2265 100 full-book days and \u2265 500 closed symbol-trades",
+          "value": "full-book days 240, closed symbol-trades 317"
+        },
+        {
+          "detail": "",
+          "id": "T5",
+          "name": "cost sensitivity",
+          "passed": true,
+          "status": "pass",
+          "threshold": "Sharpe(2\u00d7) \u2265 0.5 \u00d7 Sharpe(1\u00d7) and Sharpe(3\u00d7) > 0",
+          "value": "Sharpe 1\u00d7 2.496, 2\u00d7 2.328, 3\u00d7 2.183"
+        },
+        {
+          "detail": "difference CI includes 0",
+          "id": "T6",
+          "name": "baseline superiority",
+          "passed": false,
+          "status": "fail",
+          "threshold": "net Sharpe above market_ew and naive_momentum; 95 % CI of the Sharpe difference vs naive_momentum excludes 0",
+          "value": "Sharpe 2.496 vs market_ew 0.257, naive_momentum 0.893; diff CI vs naive_momentum [-0.647, 3.680]; diagnostic diff CI vs market_ew [-0.386, 4.762]"
+        },
+        {
+          "detail": "",
+          "id": "T7",
+          "name": "plateau score and cliffs over the 18-point grid",
+          "passed": false,
+          "status": "fail",
+          "threshold": "> 0.8; no adjacent drop > 30% of the neighbourhood max",
+          "value": "score 0.884, max adjacent drop 0.304"
+        },
+        {
+          "detail": "",
+          "id": "T8",
+          "name": "regime slices (UNKNOWN excluded), market and funding families",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "Sharpe \u2265 0 in \u2265 3 of 5 regimes, none below -0.5; funding regimes: Sharpe \u2265 -0.5 in both and \u2265 0 in at least 1",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T9",
+          "name": "max-drawdown bootstrap 95th percentile",
+          "passed": true,
+          "status": "pass",
+          "threshold": "< 25% of capital under both readings (USD PnL additive; returns on equity compounded)",
+          "value": "(a1) USD PnL 6.34%, (a2) returns compounded 5.76% of capital"
+        },
+        {
+          "detail": "",
+          "id": "T10",
+          "name": "inverted-signal sanity",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not exceed 0",
+          "value": "inverted CI lower bound -4.867"
+        },
+        {
+          "detail": "",
+          "id": "T11",
+          "name": "minimum backtest length",
+          "passed": true,
+          "status": "pass",
+          "threshold": "\u2264 8784 h (actual validation length)",
+          "value": "8,654 h"
+        },
+        {
+          "detail": "",
+          "id": "T12",
+          "name": "walk-forward (Gate D)",
+          "passed": null,
+          "status": "deferred",
+          "threshold": "SD/mean < 0.5; decay corr > \u22120.3; \u2265 60 % windows positive",
+          "value": "\u2013"
+        },
+        {
+          "detail": "",
+          "id": "T13",
+          "name": "test split (opened once)",
+          "passed": null,
+          "status": "deferred",
+          "threshold": "net Sharpe > 0 and above market_ew and flat",
+          "value": "\u2013"
+        },
+        {
+          "detail": "317 closed symbol-trades < 500",
+          "id": "E1",
+          "name": "Activity (T4 restated: full-book decision days and closed symbol-trades)",
+          "passed": false,
+          "status": "fail",
+          "threshold": "must not fire",
+          "value": "fired"
+        },
+        {
+          "detail": "",
+          "id": "E2",
+          "name": "Cost domination (expectancy as a ratio of sums)",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not fire",
+          "value": "passed"
+        },
+        {
+          "detail": "",
+          "id": "E3",
+          "name": "Funding drag (H1's reading: the paid share of gross PnL, the paying side)",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not fire",
+          "value": "passed"
+        },
+        {
+          "detail": "Sharpe-difference CI vs donchian [-0.647, 3.680] includes 0",
+          "id": "E4",
+          "name": "Baseline superiority",
+          "passed": false,
+          "status": "fail",
+          "threshold": "must not fire",
+          "value": "fired"
+        },
+        {
+          "detail": "",
+          "id": "E5",
+          "name": "Regime dependence (market regimes, funding regimes, calendar years)",
+          "passed": null,
+          "status": "not_evaluated",
+          "threshold": "must not fire",
+          "value": "not_evaluable"
+        },
+        {
+          "detail": "1 cliff(s) larger than 30% of the maximum",
+          "id": "E6",
+          "name": "Parameter fragility (27-point grid)",
+          "passed": false,
+          "status": "fail",
+          "threshold": "must not fire",
+          "value": "fired"
+        },
+        {
+          "detail": "T2: DSR p-value 0.1791 \u2265 0.05 with N = 87 validation-reading trials of every family (V from 46 trials, full_decision_window_validation_trials_all_families)",
+          "id": "E7",
+          "name": "Statistical significance",
+          "passed": false,
+          "status": "fail",
+          "threshold": "must not fire",
+          "value": "fired"
+        },
+        {
+          "detail": "top 3 ['VETUSDT', 'ADAUSDT', 'LINKUSDT'] = 75.5% of net > 50%",
+          "id": "E8",
+          "name": "Concentration",
+          "passed": false,
+          "status": "fail",
+          "threshold": "must not fire",
+          "value": "fired"
+        },
+        {
+          "detail": "",
+          "id": "E9",
+          "name": "Delisting dependence",
+          "passed": true,
+          "status": "pass",
+          "threshold": "must not fire",
+          "value": "passed"
+        }
+      ],
+      "failing": [
+        "T2",
+        "T4",
+        "T6",
+        "T7",
+        "E1",
+        "E4",
+        "E6",
+        "E7",
+        "E8"
+      ],
+      "notes": {
+        "beta": {
+          "long_leg_versus_universe": {
+            "alpha_per_day": 0.0006643665200282606,
+            "beta": -0.010263152609702604,
+            "observations": 365,
+            "r2": 0.01818778758017603
+          },
+          "reference_symbol": "BTCUSDT",
+          "short_leg_versus_universe": {
+            "alpha_per_day": -0.0003064915821120989,
+            "beta": 0.001619247557262394,
+            "observations": 365,
+            "r2": 0.00045354557319121636
+          },
+          "versus_reference": {
+            "alpha_per_day": 0.00032111239590512577,
+            "beta": 0.0013051159142400844,
+            "observations": 365,
+            "r2": 0.0004365924592941717
+          },
+          "versus_universe": {
+            "alpha_per_day": 0.00033800087125971376,
+            "beta": -0.002213202801206214,
+            "observations": 365,
+            "r2": 0.0016498347281994619
+          }
+        },
+        "calendar_years": {
+          "bars_by_year": {
+            "2020": 8040,
+            "2021": 744
+          },
+          "net_pnl_by_year": {
+            "2020": 1133.6923108835326,
+            "2021": 112.28923419991042
+          },
+          "positive_years": 2,
+          "sharpe_by_year": {
+            "2020": 2.496841073455217,
+            "2021": 2.4901072240194675
+          },
+          "years": 2
+        },
+        "concentration": {
+          "effective_names": 19.511994697887936,
+          "net_without_top3_usd": 305.44149712249043,
+          "one_sided": [],
+          "top3_share_of_net": 0.7548587309918503,
+          "top3_symbols": [
+            "VETUSDT",
+            "ADAUSDT",
+            "LINKUSDT"
+          ]
+        },
+        "cost": {
+          "passed": true,
+          "passes_3x": true,
+          "passes_ratio": true,
+          "points": [
+            {
+              "closed_trades": 317,
+              "fees_usd": 27.37015214,
+              "max_drawdown_fraction": 0.03556007040121718,
+              "multiplier": 0.5,
+              "net_return": 0.1288497229187611,
+              "sharpe": 2.5764219263748283,
+              "slippage_usd": 13.089696640000003,
+              "trial_id": "e52-campaign-h4b-0.5x"
+            },
+            {
+              "closed_trades": 317,
+              "fees_usd": 54.62429192,
+              "max_drawdown_fraction": 0.035639792906412573,
+              "multiplier": 1.0,
+              "net_return": 0.1245981545083443,
+              "sharpe": 2.4963937407877754,
+              "slippage_usd": 26.044530380000005,
+              "trial_id": "e52-campaign-h4b-1x"
+            },
+            {
+              "closed_trades": 317,
+              "fees_usd": 108.73144471,
+              "max_drawdown_fraction": 0.03599892324928098,
+              "multiplier": 2.0,
+              "net_return": 0.11567726744129123,
+              "sharpe": 2.328368059041307,
+              "slippage_usd": 51.44518530000001,
+              "trial_id": "e52-campaign-h4b-2x"
+            },
+            {
+              "closed_trades": 317,
+              "fees_usd": 162.46493148,
+              "max_drawdown_fraction": 0.036338532738837824,
+              "multiplier": 3.0,
+              "net_return": 0.10805064846310906,
+              "sharpe": 2.183130142339368,
+              "slippage_usd": 75.94806408,
+              "trial_id": "e52-campaign-h4b-3x"
+            }
+          ],
+          "ratio_2x_over_1x": 0.9326926361810837,
+          "ratio_threshold": 0.5,
+          "sharpe_1x": 2.4963937407877754,
+          "sharpe_2x": 2.328368059041307,
+          "sharpe_3x": 2.183130142339368,
+          "sharpe_3x_threshold": 0.0,
+          "sharpe_slope_per_multiplier": -0.15831289147306307
+        },
+        "decision_window_utc": {
+          "end": "2025-05-31T23:59:59.999Z",
+          "start": "2021-02-01T00:00:00.000Z"
+        },
+        "decomposition": {
+          "e3_consumption": 0.0,
+          "funding_share_of_net": 0.07731601542585326,
+          "long": {
+            "fees_usd": 24.372103790000033,
+            "funding_paid_usd": 200.38675370999965,
+            "funding_received_usd": 121.49995079000017,
+            "funding_usd": -78.88680291999948,
+            "net_usd": 2264.669631873105,
+            "price_pnl_usd": 2367.9285385831045
+          },
+          "net_funding_received_usd": 96.33432836,
+          "net_usd": 1245.9815450834435,
+          "short": {
+            "fees_usd": 30.252188130000004,
+            "funding_paid_usd": 32.31765520000001,
+            "funding_received_usd": 207.53878647999977,
+            "funding_usd": 175.22113127999975,
+            "net_usd": -1018.6880867896613,
+            "price_pnl_usd": -1163.657029939661
+          },
+          "ties_to_the_cent": true
+        },
+        "delisting": {
+          "contribution_usd": 15.753071625682775,
+          "forced_closed_symbols": [
+            "LENDUSDT"
+          ],
+          "net_without_usd": 1230.2284734577606,
+          "renames_in_run": [
+            [
+              "MATICUSDT",
+              "POLUSDT",
+              1726229700000
+            ],
+            [
+              "EOSUSDT",
+              "AUSDT",
+              1748419200000
+            ]
+          ],
+          "share_of_abs_net": 0.01264310188850172
+        },
+        "diagnostic_labels": [
+          "long-leg price, not carry"
+        ],
+        "document_is_draft": true,
+        "envelope": {
+          "beta_breaches": null,
+          "beta_scale_downs": null,
+          "btc_equivalent_fraction_max": 0.1349372225405253,
+          "capacity_limited": true,
+          "clipped_notional_usd": 9544.371496158388,
+          "clipped_share_of_traded": 0.06989104048556836,
+          "decisions_with_beta_record": 366,
+          "decisions_with_net_drift_record": 366,
+          "delisting_window_closes": 0.0,
+          "delisting_window_entries": 0.0,
+          "dust_skipped_notional_usd": 8878.879563122795,
+          "dust_skips": 1636,
+          "halts": 0.0,
+          "net_drift_breaches": null,
+          "net_drift_fraction_max": 0.05389560348110624,
+          "net_drift_trims": null,
+          "participation_cap_clips": 99,
+          "resumes": 0.0,
+          "skipped_below_min_notional": 1636.0,
+          "stopped": false
+        },
+        "exchange_step_sizes": false,
+        "expectancy_mean_of_ratios": 0.03388213630699023,
+        "expectancy_ratio_of_sums": 0.022252338479383828,
+        "family_count": 0,
+        "first_kill": "E1",
+        "full_book": {
+          "decision_days": 366,
+          "full_book_days": 240,
+          "full_book_days_by_days_own_k": 330,
+          "k": 6,
+          "leg_sizes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "rule": "at_least_k_per_leg"
+        },
+        "funding_regime_counts": {
+          "HIGH_FUNDING": 0,
+          "LOW_FUNDING": 0,
+          "UNKNOWN": 366
+        },
+        "halts": 0,
+        "hypothesis_id": "H4-dev",
+        "n_trials_scope": "validation_reading_trials_all_families",
+        "reads_validation": false,
+        "resumes": 0,
+        "stopped": false,
+        "survived_early_kills": false,
+        "t9": {
+          "block_length": 16,
+          "drift_dependent": false,
+          "drift_threshold": 0.05,
+          "halts": 0,
+          "observed_fraction": 0.035639792906412573,
+          "reps": 2000,
+          "resumes": 0,
+          "returns_compounded_p50": 0.03239453980603224,
+          "returns_compounded_p95": 0.057600822676360075,
+          "returns_compounded_p95_by_block": {
+            "168": 0.062279603885626526,
+            "24": 0.060968129149094656
+          },
+          "returns_compounded_p99": 0.07265243482903685,
+          "seed": 20261017,
+          "stops": 0,
+          "usd_additive": {
+            "block_length": 16,
+            "initial_equity_usd": 10000.0,
+            "observed_usd": 395.0446945821441,
+            "p50_usd": 354.32287904810346,
+            "p95_fraction_of_capital": 0.0634163657177544,
+            "p95_usd": 634.163657177544,
+            "p99_usd": 833.9634657739279,
+            "reps": 2000,
+            "seed": 20261017
+          },
+          "usd_additive_p95": 0.0634163657177544,
+          "usd_additive_p95_by_block": {
+            "168": 0.06899047849773302,
+            "24": 0.06781209114588203
+          },
+          "worst_reading_p95": 0.0634163657177544
+        },
+        "variance_scope": "full_decision_window_validation_trials_all_families",
+        "variance_trial_ids": [
+          "h3r2-h3a-1x",
+          "h3r2-h3b-1x",
+          "h3r2-base-flat-1x",
+          "h3r2-base-market_ew-1x",
+          "h3r2-base-market_vol_targeted-1x",
+          "h3r2-base-naive_carry-1x",
+          "h3r2-base-btc_buy_hold-1x",
+          "h3r2-h3a-0.5x",
+          "h3r2-h3b-0.5x",
+          "h3r2-base-flat-0.5x",
+          "h3r2-base-market_ew-0.5x",
+          "h3r2-base-market_vol_targeted-0.5x",
+          "h3r2-base-naive_carry-0.5x",
+          "h3r2-base-btc_buy_hold-0.5x",
+          "h3r2-h3a-2x",
+          "h3r2-h3b-2x",
+          "h3r2-base-flat-2x",
+          "h3r2-base-market_ew-2x",
+          "h3r2-base-market_vol_targeted-2x",
+          "h3r2-base-naive_carry-2x",
+          "h3r2-base-btc_buy_hold-2x",
+          "h3r2-h3a-3x",
+          "h3r2-h3b-3x",
+          "h3r2-base-flat-3x",
+          "h3r2-base-market_ew-3x",
+          "h3r2-base-market_vol_targeted-3x",
+          "h3r2-base-naive_carry-3x",
+          "h3r2-base-btc_buy_hold-3x",
+          "h3r2-grid-h3b-l1n20q20",
+          "h3r2-grid-h3b-l1n20q30",
+          "h3r2-grid-h3b-l1n30q20",
+          "h3r2-grid-h3b-l1n30q30",
+          "h3r2-grid-h3b-l1n40q20",
+          "h3r2-grid-h3b-l1n40q30",
+          "h3r2-grid-h3b-l3n20q20",
+          "h3r2-grid-h3b-l3n20q30",
+          "h3r2-grid-h3b-l3n30q20",
+          "h3r2-grid-h3b-l3n30q30-r2",
+          "h3r2-grid-h3b-l3n40q20",
+          "h3r2-grid-h3b-l3n40q30",
+          "h3r2-grid-h3b-l7n20q20",
+          "h3r2-grid-h3b-l7n20q30",
+          "h3r2-grid-h3b-l7n30q20",
+          "h3r2-grid-h3b-l7n30q30",
+          "h3r2-grid-h3b-l7n40q20",
+          "h3r2-grid-h3b-l7n40q30"
+        ],
+        "variant_label": "H4b",
+        "window_utc": {
+          "end": "2021-01-31T23:59:59.999Z",
+          "start": "2020-02-01T00:00:00.000Z"
+        }
+      },
+      "passed": false,
+      "trial_count": 87,
+      "trial_id": "e52-campaign-h4b-1x",
+      "variant": "rank_momentum_buffered"
+    }
+  ]
+}
