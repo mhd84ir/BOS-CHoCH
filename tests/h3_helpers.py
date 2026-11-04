@@ -3,7 +3,7 @@ with a rename link, and a run helper that mirrors ``tests/test_portfolio_strateg
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from pathlib import Path
 
@@ -33,7 +33,10 @@ def h3_fixture_set(
     btc_lead_days: int = 55,
     seed: int = 3,
     day0_ms: int = DAY0_MS,
+    funding_hook: Callable[[str, tuple[tuple[int, Decimal], ...]], tuple[tuple[int, Decimal], ...]] | None = None,
 ) -> tuple[MarketDataSet, dict[str, list[Bar]]]:
+    """The carry set with ``BTCUSDT`` as its most liquid name; ``funding_hook(symbol, settlements)`` may rewrite a
+    symbol's settlements (same instants, other rates: the funding-regime tests) and defaults to none."""
     datas: list[MarketData] = []
     bars_by: dict[str, list[Bar]] = {}
     listed: dict[str, tuple[int, int | None]] = {}
@@ -49,7 +52,10 @@ def h3_fixture_set(
             symbol, first_day, [qv] * n_days, start_price=10.0 * (i + 1), seed=seed + i, day0_ms=day0_ms
         )
         rates = tuple(Decimal(r) for r in rate_cycle)
-        datas.append(market(bars, settlements(bars, hours, rates), declared_hours=hours))
+        funding = settlements(bars, hours, rates)
+        if funding_hook is not None:
+            funding = funding_hook(symbol, funding)
+        datas.append(market(bars, funding, declared_hours=hours))
         bars_by[symbol] = bars
         end = bars[-1].close_time_ms + 30 * MS_PER_DAY if symbol == "HHHUSDT" else None
         listed[symbol] = (bars[0].open_time_ms, end)

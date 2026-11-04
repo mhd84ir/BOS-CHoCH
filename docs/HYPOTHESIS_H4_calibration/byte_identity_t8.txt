@@ -1,0 +1,59 @@
+# T8 funding regime for H4 (2026-11-04): H3 byte identity (the E-50 method, docs/BACKTEST_PROTOCOL.md §11.7) — the §12 six-month
+# campaign (docs/HYPOTHESIS_H3_calibration/e49_runs.sh campaign12: --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400,
+# config/risk/h3_dev.yaml, --no-baseline-cost-reruns --spend-after-early-kill, 13 train-only H3-dev trials each) run from a clean
+# detached checkout of main 13d2041 (prefix t8ref) and of the branch claude/t8-funding-regime at c37f303 (prefix t8cand; the code
+# commit — the momentum strategies record funding_per_day, cts/analytics/regimes.py reads it where a record has no signal_per_day),
+# against the same scratch registry (the worktree's state/trials.db, bootstrapped by a dry run first; count_all 87 before and after
+# both campaigns) and the same data store (read only), compared with docs/HYPOTHESIS_H3_calibration/e49_compare.py.
+# Wall: reference 828.9 s / 359 MB max RSS; candidate 775.9 s / 420 MB (the two campaigns, the full test suite and one H4 run
+# shared the machine for part of the time). The reference's rank_carry 1× run is also the real-data cross-check of
+# funding_regime_t8.txt (the same m_d series as the H4 run of the same window).
+#
+# What the identity covers: every H3 analysis file (h3_analysis_*.json) holds the funding_regime dict of each run — the candidate's
+# regimes.py produced it from signal_per_day exactly as E-46's does, with no median_key written — and every run directory holds the
+# unchanged carry decision records (allocations.jsonl: no funding_per_day on an H3 run; cts/strategies/carry.py is untouched).
+
+## campaign outputs (experiments_h3_*: E0–E9, both gate_inputs, the 13 h3_analysis files, runs.json, summary.md, registry_export.json)
+identical: artifacts/byteid/experiments_h3_t8ref-12 vs artifacts/byteid/experiments_h3_t8cand-12
+files compared: 28
+
+## the 13 run directories, pairwise (every result file; audit.jsonl and trial.json without their volatile fields)
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-base-btc_buy_hold-1x vs t8cand-campaign12-base-btc_buy_hold-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-base-flat-1x vs t8cand-campaign12-base-flat-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-base-market_ew-1x vs t8cand-campaign12-base-market_ew-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-base-market_vol_targeted-1x vs t8cand-campaign12-base-market_vol_targeted-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-base-naive_carry-1x vs t8cand-campaign12-base-naive_carry-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-h3a-0.5x vs t8cand-campaign12-h3a-0.5x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-h3a-1x vs t8cand-campaign12-h3a-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-h3a-2x vs t8cand-campaign12-h3a-2x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-h3a-3x vs t8cand-campaign12-h3a-3x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-h3b-0.5x vs t8cand-campaign12-h3b-0.5x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-h3b-1x vs t8cand-campaign12-h3b-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-h3b-2x vs t8cand-campaign12-h3b-2x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: t8ref-campaign12-h3b-3x vs t8cand-campaign12-h3b-3x

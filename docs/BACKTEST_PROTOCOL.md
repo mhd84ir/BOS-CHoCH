@@ -500,7 +500,10 @@ runs the single-symbol harness unchanged (`tests/test_portfolio_harness.py::Test
 H4 to §10.3 on this infrastructure, unchanged otherwise. **E-52a (2026-11-04)** wrote `docs/HYPOTHESIS_H4.md` as a
 DRAFT skeleton whose §8.1 block binds the family's tooling (the draft lock now refuses a validation-reading `H4-dev`
 trial), made the campaign runner family-aware (§7) and recorded the H4 burn-in calibration and campaign under
-`docs/HYPOTHESIS_H4_calibration/` (§10.7); the prose of the document is E-52b's, the freeze E-53's.
+`docs/HYPOTHESIS_H4_calibration/` (§10.7); the prose of the document is E-52b's, the freeze E-53's. **2026-11-04**
+(branch `claude/t8-funding-regime`): the momentum strategies record the universe's `funding_per_day` so that the
+funding regime of H3 §4.2 is computable for an H4 run (§10.3, §10.7); H3's outputs are byte-identical
+(`docs/HYPOTHESIS_H4_calibration/byte_identity_t8.txt`).
 
 ### 10.1 What a portfolio strategy sees (`cts/strategies/portfolio.py`)
 
@@ -617,7 +620,14 @@ the universe, sizing, interval and decision hour of the three YAMLs are H3's, co
   30), equal dollar weight within a leg, legs of equal gross (`± ½ / n_leg`), dollar-neutral —
   formally carry's leg rule on the negated signal (the lowest return is ranked first and shorted), so
   ties resolve by name exactly as carry's do. The record carries `trailing_return` per ranked name and
-  `signal_window` (the two days read), beside the leg entries carry records.
+  `signal_window` (the two days read), beside the leg entries carry records, and — since 2026-11-04, for the
+  funding regime of `docs/HYPOTHESIS_H3.md` §4.2 that family H4 keeps for T8's second family of slices and for
+  E5 — `funding_per_day`: the realised funding rate per day of H3 §1.2 (`funding_rate_per_day` over
+  `view.funding`, causal by construction) for every name of the day's universe with a settlement in the window,
+  at the **fixed 3-day lookback** of §4.2 (`FUNDING_REGIME_LOOKBACK_DAYS`: not a parameter of H4, read from
+  no YAML), name → `str(Decimal)` in name order — the quantity carry's `signal_per_day` holds over the same
+  names, so `cts/analytics/regimes.py::funding_regime` labels a momentum run and a carry run on the same data
+  alike (it reads `signal_per_day` where a record has it and `funding_per_day` otherwise). It enters no weight.
 * **`rank_momentum_buffered` (H4b).** H4a with `rank_carry_buffered`'s rank buffer: a name enters a
   leg inside the top/bottom `entry_quantile` (0.2) and leaves only outside the top/bottom
   `exit_quantile` (0.4); the same configuration rules and the same leg state as H3b.
@@ -626,8 +636,8 @@ the universe, sizing, interval and decision hour of the three YAMLs are H3's, co
   positive, short every one whose return is negative, equal weights `± 1 / n` over the `n` names
   with a non-zero signal, **not dollar-neutral** (a return of exactly zero is no signal, as a zero
   rate is for `naive_carry`); sized through the same volatility target as `rank_momentum` so the
-  comparison isolates the ranking. All three declare `hedged_book = True` (§10.4's E-45 limits apply),
-  as `naive_carry` does.
+  comparison isolates the ranking; its record carries `funding_per_day` as the ranked strategies' do. All three
+  declare `hedged_book = True` (§10.4's E-45 limits apply), as `naive_carry` does.
 
 ### 10.4 The weights allocator (`cts/portfolio/weights.py`)
 
@@ -881,6 +891,40 @@ evaluated on them before anything else is spent.
   BTC-equivalent exposure reaching 11.3 % against the 10 % cap); `market_ew` under the complete `h3.yaml` is halted,
   resumed and permanently stopped on the six months. The §8.1 burn-in window (2020-02-01 →) differs from the §12
   calibration window (2020-08-01 →) exactly as for H3 (`--window burn_in` vs `--start/--end`, `docs/decisions/h3_freeze.md` C13).
+* **The funding regime of an H4 run — done (2026-11-04; branch `claude/t8-funding-regime`, code commit `c37f303`).**
+  `docs/HYPOTHESIS_H3.md` §4.2, which family H4 keeps for T8's second family of slices and for E5, labels a decision day
+  from the universe median `m_d` of the per-day funding signal in the decision record (`signal_per_day`;
+  `cts/analytics/regimes.py::funding_regime`). A momentum run records `trailing_return` and no funding signal, so on
+  E-52a's burn-in campaign every H4 decision was `UNKNOWN` whatever the window, E5 `not_evaluable` ("funding regimes:
+  0 labelled regime(s)") and the gate's T8 `not_evaluated`, which blocks a PASS mechanically. The regime's quantity is
+  the universe's, not the signal's: `rank_momentum`, `rank_momentum_buffered` and `naive_momentum`
+  (`cts/strategies/momentum.py`) now record at every decision, under `funding_per_day` (name → `str(Decimal)`, name
+  order), the realised funding rate per day of §1.2 (`cts/strategies/carry.py::funding_rate_per_day` over
+  `view.funding`, causal by construction) for every name of the day's universe with a settlement in the **fixed 3-day
+  window of §4.2** (`FUNDING_REGIME_LOOKBACK_DAYS`: not a parameter of H4, read from no YAML; it enters no weight);
+  `funding_regime` reads `signal_per_day` where a record has it (H3, unchanged) and `funding_per_day` otherwise
+  (`MEDIAN_KEYS`), and its output says so on that path only (`median_key: funding_per_day`; an H3 run's
+  `funding_regime` dict keeps E-46's five keys). `cts/strategies/carry.py`'s records are untouched. The alternative —
+  recomputing `m_d` in the analytics from the data store's funding files — was rejected: it would put the data directory
+  inside the analysis and need a second causal implementation of the same quantity. Tests
+  (`tests/test_funding_regime_h4.py`, `tests/test_campaign_h4.py`): a momentum run and a carry run on the same fixture
+  carry the same Decimal strings over the same names and label every decision alike; a settlement changed eight hours
+  after a decision close leaves every record through that decision identical and moves the next day's value; a 272-day
+  fixture is `UNKNOWN` exactly while fewer than 250 observations exist, carries both labels under the document's rule,
+  and E5's funding rule and T8's second family evaluate on it; on the 110-day campaign fixture both families stay
+  unlabelled for the 250-observation minimum alone. **H3 byte identity holds** (the E-50 method,
+  `docs/HYPOTHESIS_H4_calibration/byte_identity_t8.txt`): the §12 six-month campaign from a clean checkout of main
+  `13d2041` and of `c37f303` against the same scratch registry and data — all 28 campaign output files and all 13 run
+  directories identical. One train-only `rank_momentum` run on the §12 calibration window from the clean checkout
+  (`H4-dev`, `purpose integration`, window end 2021-01-31T23:59:59.999Z; `funding_regime_t8.txt`): 284 decisions, 224
+  with an observation (the first 60 warm-up days have an empty universe), `funding_per_day` for every universe name on
+  every decision, **no label for the count alone** (223 trailing observations at the last decision < 250; bars in force
+  `UNKNOWN` 4,416 of 4,416) — and the reference `rank_carry` run of the same window carries the same value sets, `m_d`
+  series and labels on all 284 decisions. Mechanics only, evidence of nothing. Facts for the freeze sheet: the §12
+  calibration window cannot label a funding regime for either family; the first in-window label needs 250 universe days
+  of warm-up behind it (H3 §4.2's "68 % of the year"); the lookback of the regime is §1.2's 3 days, fixed, whatever
+  `signal.lookback_days` of the H4 document says. The H4 document's §4.2 text (E-52b) states how an H4 run's `m_d` is
+  obtained, the fixed lookback and the causality argument; the sentences are in the session's hand-over note.
 
 ### 10.8 Measured (2026-10-23, this Mac, Python 3.13, real train data; `purpose = integration`, `hypothesis_id = H3-dev`)
 

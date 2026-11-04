@@ -1,0 +1,43 @@
+# The funding regime of docs/HYPOTHESIS_H3.md §4.2 on one real H4 run (2026-11-04; branch claude/t8-funding-regime,
+# commit c37f303) — mechanics only; nothing here is evidence of anything.
+#
+# One train-only `rank_momentum` run exactly as docs/HYPOTHESIS_H4_calibration/run_calibration.sh makes it (the §12
+# calibration window 2020-08-01 → 2021-01-31T23:59:59.999Z, warm-up 2,400 bars, the 237-symbol union of
+# config/universe_screen.json, config/execution/h3_research.yaml, config/risk/h3.yaml, exchange step sizes off), run from a
+# clean detached checkout of c37f303 against the shared data store (read only) and the worktree's scratch registry
+# (`--hypothesis-id H4-dev --purpose integration`; no bar after 2021-01-31 is read). Wall 75.4 s, 257 MB max RSS.
+# Registry row: trial_id t8-rank_momentum-burnin-2020H2-1x, hypothesis_id H4-dev, purpose integration, split train,
+# reads_validation 0, window 1596240000000 → 1612137599999 (= 2021-01-31T23:59:59.999Z), warmup_bars 2400, status completed;
+# trial.json: git_sha c37f303167d39968c0c0111097566281fb6ac7e7, config_hash 35c82254…, risk_config_hash 50a66f00…,
+# execution_config_hash 27776295…, data_manifest_hash ed341e95… (E-52a's calibration runs: the same risk, execution and data
+# hashes); metrics: 1,371 fills, final equity 10,680.77 (+6.81 %), max drawdown 4.01 %, halts 0 — E-52a's run of the same
+# configuration (`outputs_e52.txt`: +6.81 %, DD 4.01 %, 1,371 fills, the same four hashes): the record changed, no weight did.
+#
+# The record. 284 decisions (100 warm-up, 184 in window), one per day at the 00:59:59.999Z close from 2020-04-23. The first
+# 60 warm-up decisions (2020-04-23 … 2020-06-21) have an empty universe (the 60-day history minimum of §1.1 counts from the
+# first loaded bar) and so no `funding_per_day` and no observation; from 2020-06-22 (universe 24) every decision carries
+# `funding_per_day` for every universe name (0 names without a value on any decision; name order everywhere; no
+# `signal_per_day` anywhere). m_d over the 224 observed decisions: min 0.000069, median 0.000407, max 0.003841 per day,
+# none negative (2020 H2: longs paid). First in-window decision 2020-08-01: universe 25, ranked 25, leg size 5,
+# e.g. ADAUSDT 0.001880…, ATOMUSDT 0.003772…, BATUSDT 0.001954… per day.
+#
+# The regime under the document's rule (trailing 365 days, 250 observations): every decision UNKNOWN **for the count** —
+# the last decision has 223 trailing observations (224 observed days minus itself) < 250. The §12 calibration window
+# cannot label a funding regime for either family — checked, not inferred: the byte-identity reference run
+# `t8ref-campaign12-h3a-1x` (`rank_carry` 1×, clean main 13d2041, the same window and warm-up) carries, on all 284
+# decisions, the same value set under `signal_per_day` as this run under `funding_per_day` (the same Decimal strings over
+# the same names), hence the same 224 observations, the same m_d series and the same labels (the quantity is the universe's);
+# the §8.1 burn-in campaign (2020-02-01 → with its warm-up from the first Vision bar of
+# 2020-01-01, universe days from about 2020-03-01) would reach 250 universe days around early November 2020 (an estimate,
+# not measured here), and the decision window (2021-02-01 → with the §8.1 warm-up) has ≈ 335 universe days behind its
+# first day, as H3 §4.2 states. No label here is therefore a count fact, not the
+# structural fact of E-52a's campaign (every H4 decision UNKNOWN whatever the window); the labelled path is exercised by
+# tests/test_funding_regime_h4.py (a 272-day fixture under the same 250 rule) and tests/test_campaign_h4.py.
+#
+# python docs/HYPOTHESIS_H4_calibration/funding_regime_counts.py artifacts/runs/t8-rank_momentum-burnin-2020H2-1x
+## t8-rank_momentum-burnin-2020H2-1x (rank_momentum/default; artifacts/runs/t8-rank_momentum-burnin-2020H2-1x)
+median_key funding_per_day; trailing_days 365; min_observations 250
+decisions 284 (warm-up 100, in window 184); with an observation m_d: 224
+in-window counts: {'HIGH_FUNDING': 0, 'LOW_FUNDING': 0, 'UNKNOWN': 184}
+bars in force: {'HIGH_FUNDING': 0, 'LOW_FUNDING': 0, 'UNKNOWN': 4416} of 4416 closes
+first labelled decision: none (fewer than the minimum observations throughout)
