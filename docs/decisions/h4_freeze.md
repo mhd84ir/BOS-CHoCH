@@ -1,6 +1,6 @@
 # Decision sheet — the H4 freeze (E-53) — DRAFT for the user (2026-11-04, E-52b)
 
-**Status: DRAFT — nothing decided.** This sheet lists every decision the freeze of `docs/HYPOTHESIS_H4.md` waits on,
+**Status: DRAFT — decisions recorded 2026-11-04 (the user: all as recommended, items A1–A7, B, C and D answered below); the sheet becomes DECIDED at the freeze (E-53), when the test that pins this status line moves with it.** This sheet lists every decision the freeze of `docs/HYPOTHESIS_H4.md` waits on,
 with the facts on record, the options, the document's working text where it names one, and a recommendation. It was
 drafted by the E-52b session from the record of `docs/HYPOTHESIS_H4_calibration/` (E-52a, train-only) and the proposal
 (`docs/decisions/h4_proposal.md`; items 1–2 of its §7 accepted by the user on 2026-11-03, items 3–7 "as recommended,
@@ -59,7 +59,7 @@ re-opens the calibration rationale of the section it touches, which is then re-s
   different hypothesis; the dust is a research-scale artefact that the records carry and the drift cap bounds; the
   §7.4 actions are the envelope doing what it was calibrated to do, recorded on every decision.
 
-**Decision:**
+**Decision:** **(i)** — σ_target 5 %, the 10,000 USD research scale and `config/risk/h3.yaml` unchanged; the dust share (35 % at the research scale) and the §7.4 scale-downs are stated in the frozen text of §3.2, §7 and §12. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 **Reason (optional):**
 
@@ -94,7 +94,7 @@ re-opens the calibration rationale of the section it touches, which is then re-s
   nothing was tuned; spending H4b's trials under (iii) buys nothing the burn-in has not already said, and (ii) is a
   change of the grid made after seeing the burn-in grid, which Part A5 recommends against for that reason.
 
-**Decision:**
+**Decision:** **(i)** — the rule stands: H4b fires E6 on the burn-in grid (one cliff of 30.4 %) and spends no validation-reading trial; the campaign is one variant (H4a) plus the `naive_momentum` twin, at most 27 trials, `N` ≤ 114; H4b's burn-in kill is recorded in §9 and §12 as the family's first pre-registered kill. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 **Reason (optional):**
 
@@ -128,7 +128,7 @@ re-opens the calibration rationale of the section it touches, which is then re-s
   change if the user prefers it; it is not recommended only because it departs from the H3 twin's design after the
   twin's burn-in rows exist.
 
-**Decision:**
+**Decision:** **(i)** — the twenty `h3r2-base-*` rows adopted, nothing new read; `naive_momentum` added with `naive_carry`'s ±1/n convention (one trial at 1× plus three cost re-runs); T6 against `market_ew` and `naive_momentum`, the difference CI against the twin. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 **Reason (optional):**
 
@@ -154,7 +154,7 @@ re-opens the calibration rationale of the section it touches, which is then re-s
   commitment H3's A2 made; H3 did not reach it).
 - **Recommendation:** **Option A**, as for H3.
 
-**Decision (A or B):**
+**Decision (A or B):** **Option A**, as for H3 (`docs/decisions/h3_freeze.md` A2): an INCONCLUSIVE outcome with T1 passing unlocks paper trading at the research scale for a pre-registered minimum of 12 months, the test split locked, no live path; the paper path is built only if that outcome occurs. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 **Reason (optional):**
 
@@ -179,7 +179,7 @@ re-opens the calibration rationale of the section it touches, which is then re-s
   informed by the measurement, which is the appearance the program avoids even where the burn-in decides nothing. The
   price is stated in §2 and is accepted: the plateau is measured around the primary and not at it.
 
-**Decision:**
+**Decision:** **(i)** — the 21-1 signal, quintile legs, the daily decision, the 20 % / 40 % buffer for H4b and the grid axes `{7, 14, 28} × {20, 30, 40} × {20 %, 30 %}` as proposed; the primary lookback 21 is not a grid point, accepted knowingly and stated in §2 (the plateau is measured around the primary, not at it). — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 **Reason (optional):**
 
@@ -217,7 +217,7 @@ re-opens the calibration rationale of the section it touches, which is then re-s
 - **Recommendation:** **(i)**: the regime is a property of the universe, not of the signal, and the program's two
   portfolio families should be stratified on the same regimes.
 
-**Decision:**
+**Decision:** **(i)** — the statistic and the mechanism confirmed: the universe median of the 3-day realised funding rate per day, recorded by the momentum strategies under `funding_per_day` at every decision close (branch `claude/t8-funding-regime`, merged in PR #23 on 2026-11-04), read by `regimes.py` where a record has no `signal_per_day`; H3's definition and causality unchanged. The §8.1 key is renamed at the freeze (B6). — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 **Reason (optional):**
 
@@ -240,7 +240,7 @@ re-opens the calibration rationale of the section it touches, which is then re-s
 - **What a decision-window trial costs the program:** under rule R1 every validation-reading trial raises `N` for every
   later family, permanently; the threshold is already 0.01 for H4 and stays there for everything after it.
 
-**Decision (proceed / stop / defer):**
+**Decision (proceed / stop / defer):** **proceed** — freeze and run the §9 campaign in the shape of A2 (at most 27 validation-reading trials; `N` from 87 to at most 114 after a full campaign, 88 after an early FAIL; T2 at 0.01 at every evaluable gate), with the prior of §0 and the power statement of §8 read and accepted. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 **Reason (optional):**
 
@@ -286,7 +286,7 @@ names an exception:
 | C13 | C11 inverted run | `params.invert_direction` flips every weight; id `+inverted` | §8 T10 (burn-in: −3.10 / −2.80) |
 | C14 | C12, C13, C14 | the audit snapshot; the two burn-in windows; the H3 burn-in grid not spent before H3's freeze (H4's **was** run, B4) | §6, §12 |
 
-**Decision (confirm all / amend, naming the item):**
+**Decision (confirm all / amend, naming the item):** **confirm all C1–C14** — every H3 freeze reading binds H4 unchanged. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 ---
 
@@ -307,7 +307,7 @@ names an exception:
   `probe-h3dev-train` was for H3 (D6); (ii) record them in this sheet and the document only.
 - **Recommendation:** register them (the complete development history, as H3's D3 chose).
 
-**Decision:**
+**Decision:** **(i)** — register the two pre-draft E-51 runs at the freeze as train-only `H4-dev` rows outside rule R1's count, exported from the E-51 worktree's registry into `config/registered_trials_h4_dev.json` with the rows of D2. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 ### D2. Importing the 81 train-only E-52a rows into the program registry at the freeze
 
@@ -320,7 +320,7 @@ names an exception:
   nothing before the first decision-window trial and keep the exports as the record.
 - **Recommendation:** (i), as H3's D3 chose.
 
-**Decision:**
+**Decision:** **(i)** — import all 81 E-52a rows plus D1's two (83) at the freeze, every one `H4-dev`, `reads_validation = 0`, window end 2021-01-31T23:59:59.999Z. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 ### D3. The E-52a campaign's operational pause (2026-11-04, §12)
 
@@ -333,7 +333,7 @@ names an exception:
 - **Recommendation:** (i): no deviation from any pre-registered text occurred (the document was a skeleton); the record
   is in §12 and in the hand-over.
 
-**Decision:**
+**Decision:** **(i)** — §12's paragraph suffices; no errata file is created for it. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 ### D4. Where the decision-window campaign runs
 
@@ -346,7 +346,7 @@ names an exception:
   bootstrapped the registry; every trial's git SHA must be the tag's. **Decision needed only if the user wants it
   elsewhere** (another machine, a worktree, the cloud).
 
-**Decision (if any):**
+**Decision (if any):** none — the campaign runs as described: on this machine, from a clean detached checkout of the tagged commit, in its own process session, against the main checkout's program registry and data store, with the 4 GiB pause rule and the rolling compression of finished runs' logs; the orchestrator launches it on the user's word after a `--dry-run`. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 ### D5. The H3 artifacts the adoption needs
 
@@ -360,7 +360,7 @@ names an exception:
   campaign's artifacts directory and free the rest.
 - **Recommendation:** (i); the orchestrator decides the disk arithmetic.
 
-**Decision:**
+**Decision:** **(i)** — keep the `h3-decision-run2` worktree and its artifacts until the H4 campaign has ended and point the campaign's `--artifacts-dir` at a directory in which the twenty `h3r2-base-*` run directories are reachable. **Orchestrator's finding (2026-11-04):** the `per_bar.csv` of all 47 H3 campaign runs was gzip-compressed with SHA-256 verification on 2026-11-04 (`PER_BAR_GZIP_LOG.txt`; 26.9 GB → 2.25 GB) and `cts/analytics/artifacts.py` reads plain files only, so the adopted rows' analyses would fail to load as things stand; the freeze task (E-53) therefore either teaches `RunArtifacts` to read `per_bar.csv.gz` / `audit.jsonl.gz` transparently when the plain file is absent (same content; a test and the byte-identity check of the H3 campaign) — the orchestrator's preference, since it also lets the H4 campaign compress as it goes — or the twenty files are decompressed before the campaign (about 11 GB). — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 ### D6. The E-52a worktree's uncommitted run directories (4.0 GB)
 
@@ -372,7 +372,7 @@ names an exception:
   (ii) delete them now, the exports being the record.
 - **Recommendation:** (i).
 
-**Decision:**
+**Decision:** **(i)** — keep the E-52a run directories until the freeze has imported D2's rows and the orchestrator has verified §12 against them; then they may be removed on the user's word. — the user, 2026-11-04 ("همه طبق توصیه" — all as recommended — relayed and recorded by the orchestrator).
 
 ### D7. The two assertions of `tests/test_h4_preregistration.py` that pin the skeleton state
 
