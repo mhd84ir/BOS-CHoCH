@@ -89,7 +89,7 @@ class TestParsesAndGoverns:
         text = H4_DOC.read_text(encoding="utf-8")
         lines = text.splitlines()
         assert lines[0].startswith("# Pre-registration — hypothesis family H4")
-        assert lines[2].startswith("**Status: DRAFT skeleton (E-52a") and "NOT FROZEN" in lines[2]
+        assert lines[2].startswith("**Status: DRAFT (") and "NOT FROZEN" in lines[2]
         assert "`registered_utc` is **unset**" in text and "config/preregistration_h4.json" in text
         h4_headings = [ln for ln in lines if ln.startswith("## ")]
         h3_headings = [ln for ln in H3_DOC.read_text(encoding="utf-8").splitlines() if ln.startswith("## ")]
@@ -99,14 +99,10 @@ class TestParsesAndGoverns:
             == [f"## {i}" for i in range(14)]
         )
         placeholder = "DRAFT skeleton (E-52a); text written in E-52b"
-        for heading in h4_headings:
-            body = text.split(heading, 1)[1].split("\n## ", 1)[0]
-            assert placeholder in body, heading
+        assert placeholder not in text, "E-52b wrote the prose of sections 0-13: no placeholder is left"
         sub_headings = [ln for ln in lines if ln.startswith("### ")]
-        assert len(sub_headings) == 27 and text.count(placeholder) == len(h4_headings) + len(sub_headings) - 1, (
-            "every section and sub-section carries the placeholder; 8.1 carries the block instead"
-        )
-        assert "text written in E-52b" in text and re.search(r"^### 8\.1\b", text, re.MULTILINE)
+        assert len(sub_headings) == 27, "H3's sub-headings; 8.1 carries the block"
+        assert re.search(r"^### 8\.1\b", text, re.MULTILINE)
 
     def test_the_windows_costs_and_regimes_are_h3s(self, pre: Preregistered, h3: Preregistered) -> None:
         assert (
@@ -197,7 +193,9 @@ class TestParsesAndGoverns:
         pending = block["decisions_pending_user"]
         assert isinstance(pending, Mapping) and pending["status"] == "pending"
         assert pending["record"] == "docs/decisions/h4_freeze.md"
-        assert not (ROOT / "docs" / "decisions" / "h4_freeze.md").exists(), "written at the freeze (E-53)"
+        sheet = ROOT / "docs" / "decisions" / "h4_freeze.md"
+        assert sheet.is_file(), "drafted by E-52b; answered at the freeze (E-53)"
+        assert sheet.read_text(encoding="utf-8").splitlines()[2].startswith("**Status: DRAFT"), "nothing decided yet"
         assert set(pending["pending"]) == {  # type: ignore[arg-type]
             "budget_shape",
             "adopt_h3_baselines_and_add_twin",
