@@ -1,6 +1,6 @@
-# Decision sheet — the H4 freeze (E-53) — DRAFT for the user (2026-11-04, E-52b)
+# Decision sheet — the H4 freeze (E-53) — DECIDED (2026-11-04)
 
-**Status: DRAFT — decisions recorded 2026-11-04 (the user: all as recommended, items A1–A7, B, C and D answered below); the sheet becomes DECIDED at the freeze (E-53), when the test that pins this status line moves with it.** This sheet lists every decision the freeze of `docs/HYPOTHESIS_H4.md` waits on,
+**Status: DECIDED — decisions recorded 2026-11-04 (the user: all as recommended, items A1–A7, B, C and D answered below); executed at the freeze (E-53; "Executed" at the end of this sheet).** This sheet lists every decision the freeze of `docs/HYPOTHESIS_H4.md` waits on,
 with the facts on record, the options, the document's working text where it names one, and a recommendation. It was
 drafted by the E-52b session from the record of `docs/HYPOTHESIS_H4_calibration/` (E-52a, train-only) and the proposal
 (`docs/decisions/h4_proposal.md`; items 1–2 of its §7 accepted by the user on 2026-11-03, items 3–7 "as recommended,

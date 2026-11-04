@@ -1,16 +1,17 @@
 # Pre-registration — hypothesis family H4 (cross-sectional price momentum across Binance USDⓈ-M perpetuals)
 
-**Status: DRAFT (E-52a skeleton and E-52b prose, 2026-11-04) — NOT FROZEN.** `registered_utc` is **unset** in section
-8.1 (`"DRAFT"`); no `config/preregistration_h4.json` exists; no tag; no decision-window run has been made and no bar of
+**Status: FROZEN (E-53, 2026-11-04).** `registered_utc` is set in section 8.1; the SHA-256 of this committed file and its
+commit are recorded in `config/preregistration_h4.json`, which the registry imports at bootstrap next to H1's and H3's
+records, and the tag `h4-frozen` marks the record's commit after the merge. The user's written decisions are
+`docs/decisions/h4_freeze.md` (answered on 2026-11-04). No decision-window run has been made at the freeze and no bar of
 the validation split (2024-02-01 →) or the test split (2025-06-01 →) has been read by any H4 strategy, universe or
 signal. Every number in this document is either fixed a priori with its reasoning, carried over from `docs/HYPOTHESIS_H3.md`
 with the section that carries it named, or measured on the burn-in window 2020-02-01 → 2021-01-31 (train data only) by the
 runs of section 12, whose scripts, captured outputs and registry rows are in `docs/HYPOTHESIS_H4_calibration/` (E-52a);
 **no number measured there is evidence of anything**. The document governs H4 runs (`cts/validation/families.py`:
-`--hypothesis-id H4` and `H4-dev` resolve to this file, its ceiling of section 9 binds from the first run); while it is
-a draft the lock of section 6 (`cts/backtest/splits.py::guard_family_may_register`) admits train-only `H4-dev` trials and
-refuses, in code, any validation-reading H4 trial; the family-aware campaign runner (`cts/research/campaign_h3.py`,
-`scripts/experiments/run_h3_campaign.py --hypothesis-id H4-dev`) takes its variants, baselines, grid, E3 reading and
+`--hypothesis-id H4` and `H4-dev` resolve to this file, its ceiling of section 9 binds from the first run) and, since the
+freeze, admits validation-reading trials under `H4`; the test split stays locked (section 6). The family-aware campaign
+runner (`cts/research/campaign_h3.py`, `scripts/experiments/run_h3_campaign.py --hypothesis-id H4`) takes its variants, baselines, grid, E3 reading and
 campaign order from here. Every value of section 8.1 is the proposal's a-priori design (`docs/decisions/h4_proposal.md`
 §3: items 1–2 of its §7 accepted by the user on 2026-11-03, items 3–7 decided on 2026-11-04); nothing is tuned on
 data, and the burn-in window is the only data this family has looked at.
@@ -26,11 +27,11 @@ A4); the primary configuration's principle and the grid axes kept, the primary l
 the power statement and the burn-in facts in front of the user, the confirmation that validation-reading trials are
 spent on H4 (section 0's prior, section 9's budget; A7).
 
-**At the freeze (section 13 has the checklist):** the funding regime of section 4.2 computed for a momentum run, with
+**At the freeze (section 13 has the checklist; every item was green on 2026-11-04):** the funding regime of section 4.2 computed for a momentum run, with
 H3's analytics byte-identical, is merged (PR #23); the user has answered the sheet; `registered_utc` is set, the SHA-256 of
 the committed file is recorded in `config/preregistration_h4.json`, the registry imports it next to H1's and H3's
 records, the 83 train-only `H4-dev` rows of section 0 are imported into the program registry, and the tag `h4-frozen`
-follows the merge. Only then may the first decision-window run be registered. Sections 1–12 are never edited after the
+follows the merge. Only now may the first decision-window run be registered. Sections 1–12 are never edited after the
 freeze; implementation deviations go to `docs/HYPOTHESIS_H4_ERRATA.md` (created at the first such deviation: the sheet
 asks for no entry at the freeze, D3), dated and measured, as `docs/HYPOTHESIS_H3_ERRATA.md` does for H3. Thresholds are never loosened for H4 (plan
 G.6; `cts/validation/gate.py::looser_than_h1` refuses this file if any H1 criterion or kill level is looser); a family
@@ -123,7 +124,7 @@ rows of E-52a (the eleven calibration runs of section 12.1 and the 70 trials of 
 `docs/HYPOTHESIS_H4_calibration/registry_rows_e52.json` and `registry_rows_e52_campaign.json`; every row `H4-dev`,
 `reads_validation = 0`, window end 2021-01-31T23:59:59.999Z, `count_all` 87 before and after). The burn-in window is
 the only data this document has looked at; no H4 strategy, universe or signal has read a bar after
-2021-01-31T23:59:59.999Z, and since E-52a the draft lock of section 6 refuses a validation read in code
+2021-01-31T23:59:59.999Z, and from E-52a until the freeze the draft lock of section 6 refused a validation read in code
 (`tests/test_h4_preregistration.py`).
 
 **What the burn-in already shows, stated before any decision-window run (section 12).** On six months of 2020 with the
@@ -972,7 +973,7 @@ standard error ≈ 1.4; 2.7 and 2.5 on twelve, standard error ≈ 1.0; the burn-
 
 ```yaml
 hypothesis_family: H4
-registered_utc: "DRAFT"
+registered_utc: "2026-11-04T21:54:49Z"
 instrument: Binance USDT-margined perpetuals, causal daily top-30 by trailing-30-day median quote volume (section 1.1; H3's universe unchanged)
 decision_split: train+validation
 decision_window: {start: "2021-02-01T00:00:00.000Z", end: "2025-05-31T23:59:59.999Z", hours: 37944, days: 1581}

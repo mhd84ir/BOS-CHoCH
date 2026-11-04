@@ -130,6 +130,16 @@ def _register_h3_baseline_rows(root: Path, registry: TrialRegistry, c: H3Campaig
     return adopted
 
 
+def draft_copy_of_h4(tmp_path: Path) -> Path:
+    """The H4 document with ``registered_utc`` set back to ``DRAFT``: the pre-freeze state, for the refusal test."""
+    text = re.sub(
+        r"^registered_utc: .*$", 'registered_utc: "DRAFT"', H4_DOC.read_text(encoding="utf-8"), count=1, flags=re.M
+    )
+    doc = tmp_path / "HYPOTHESIS_H4_draft.md"
+    doc.write_text(text, encoding="utf-8")
+    return doc
+
+
 def _copy(tmp_path: Path, doc: Path, name: str, *pairs: tuple[str, str]) -> Path:
     text = doc.read_text(encoding="utf-8")
     for old, new in pairs:
@@ -238,7 +248,7 @@ class TestPlan:
     def test_the_h4_plan_and_its_ids(self, tmp_path: Path) -> None:
         with TrialRegistry(tmp_path / "trials.db") as registry:
             c = _campaign(tmp_path, registry)
-            assert c.spec is H4_SPEC and c.pre.hypothesis_family == "H4" and c.document_is_draft
+            assert c.spec is H4_SPEC and c.pre.hypothesis_family == "H4" and not c.document_is_draft
             plan = c.plan()
         base = [r for r in plan if r.status != "conditional"]
         assert [r.trial_id for r in base[:7]] == ["t-h4a-1x", *(f"t-base-{b}-1x" for b in H4_BASELINES)]
@@ -291,11 +301,13 @@ class TestPlan:
         assert len(spent) == budget["maximum"] and sum(r.status == "new" for r in spent) == budget["planned_total"]
 
     def test_a_validation_reading_window_is_refused_by_the_harness_under_the_draft(self, tmp_path: Path) -> None:
-        """E-51 reported that nothing restricted H4-dev without a document; the draft closes it — through the runner."""
+        """E-51 reported that nothing restricted H4-dev without a document; the draft closed it — through the runner
+        (on a draft copy since the freeze)."""
         validation = Splits.load().get("validation")
         ds, _ = h3_fixture_set(day0_ms=validation.start_ms)
         reg = write_h3_registry(tmp_path / "registry.csv", ds)
-        assert document_is_draft(H4_DOC)
+        draft = draft_copy_of_h4(tmp_path)
+        assert document_is_draft(draft) and not document_is_draft(H4_DOC)
         config = H3CampaignConfig(
             artifacts_dir=tmp_path / "artifacts",
             registry_path=tmp_path / "trials.db",
@@ -303,7 +315,7 @@ class TestPlan:
             start_ms=ds.start_ms,
             end_ms=ds.end_ms,
             split="validation",
-            hypothesis_path=H4_DOC,
+            hypothesis_path=draft,
             hypothesis_id="H4-dev",
             warmup_bars=ds.warmup_bars,
             reps=REPS,
@@ -321,7 +333,7 @@ class TestPlan:
                 splits=Splits.load(),
             )
             assert c.reads_validation and c.document_is_draft
-            with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H4.md"):
+            with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H4"):
                 c.execute()
             assert registry.count_all(all_splits=True) == 0, "nothing was registered"
 
@@ -617,16 +629,32 @@ class TestCli:
             ]
         )
         out = capsys.readouterr().out
-        assert rc == 0 and "family H4-dev (draft document)" in out and "reads_validation=False" in out
+        assert rc == 0 and "family H4-dev (frozen document)" in out and "reads_validation=False" in out
         assert "h4-h4a-1x" in out and "h4-base-naive_momentum-1x" in out and "h4-grid-h4a-l28n40q30" in out
         assert "h4-inv-h4a" in out and "10 base trials" in out and "/ ceiling 60" in out and "h4b" not in out
         assert "exchange step sizes off" in out and "rank_carry" not in out
-        # a validation-reading window under the draft: the dry run lists the plan and says the harness will refuse it
+        # a validation-reading window: the frozen document admits it; under a draft copy the dry run says the harness
+        # will refuse it
         rc2 = campaign_cli.main(
             [*common, "--hypothesis-id", "H4-dev", "--start", "2024-02-01", "--end", "2024-02-10T23:59:59.999Z"]
         )
         out2 = capsys.readouterr().out
-        assert rc2 == 0 and "reads_validation=True" in out2 and "the harness will refuse" in out2
+        assert rc2 == 0 and "reads_validation=True" in out2 and "the harness will refuse" not in out2
+        rc2 = campaign_cli.main(
+            [
+                *common,
+                "--hypothesis-id",
+                "H4-dev",
+                "--hypothesis",
+                str(draft_copy_of_h4(tmp_path)),
+                "--start",
+                "2024-02-01",
+                "--end",
+                "2024-02-10T23:59:59.999Z",
+            ]
+        )
+        out2 = capsys.readouterr().out
+        assert rc2 == 0 and "(draft document)" in out2 and "the harness will refuse" in out2
         # --hypothesis naming another family's document than the id's is refused
         rc3 = campaign_cli.main([*common, "--hypothesis-id", "H4-dev", "--hypothesis", str(H3_DOC)])
         err = capsys.readouterr().err
