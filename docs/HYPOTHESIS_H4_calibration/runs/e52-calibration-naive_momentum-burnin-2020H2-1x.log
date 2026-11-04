@@ -1,0 +1,21 @@
+trial e52-calibration-naive_momentum-burnin-2020H2-1x: naive_momentum/default on 237 symbols 1h train
+artifacts: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/runs/e52-calibration-naive_momentum-burnin-2020H2-1x
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 283224,
+  "fills": 1649,
+  "closed_trades": 608,
+  "forced_closes": 1,
+  "final_equity_usd": "10268.76052982621125109000000",
+  "net_pnl_usd": "268.76052982621125109000000",
+  "net_return": "0.02687605298262112510900",
+  "fees_usd": "16.46383303",
+  "funding_usd": "62.96156383",
+  "max_drawdown_fraction": "0.03211216980952848414968394795",
+  "rejected_decisions": 435,
+  "capacity_limited": false,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}

@@ -211,6 +211,18 @@ uv run python scripts/experiments/run_h3_campaign.py --window decision --hypothe
 uv run python scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3 --experiments-dir artifacts/experiments_h3
 ```
 
+The runner is family-aware (E-52a): `--hypothesis-id H4-dev` resolves `docs/HYPOTHESIS_H4.md` (a DRAFT skeleton whose
+§8.1 block governs the family: train-only runs admitted, validation reads refused until the freeze), the `h4` trial
+prefix, the document's risk and execution files (H3's, carried over) and `artifacts/experiments_h4/`; the H4 plan
+has the variants H4a `rank_momentum` / H4b `rank_momentum_buffered`, six baselines (H3's five plus `naive_momentum`),
+the 18-point grid `lookback {7, 14, 28} × top_n {20, 30, 40} × quantile {20 %, 30 %}` and E3 under H1's reading. The
+burn-in record of E-52a is `docs/HYPOTHESIS_H4_calibration/` (nothing there is evidence of anything):
+
+```bash
+uv run python scripts/experiments/run_h3_campaign.py --window burn_in --hypothesis-id H4-dev --spend-after-early-kill --grid always --inverted always   # train-only, H4-dev
+uv run python scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H4.md --hypothesis-id H4 --experiments-dir artifacts/experiments_h4
+```
+
 **Outcome (2026-11-03).** The decision-window campaign ran 2026-10-31 → 2026-11-03 from a clean checkout of `5627a20`
 (47 trials, prefix `h3r2`, rule R1's count 87 at the gate) and Gate C is **FAIL for both variants**: H3a at E4 and E7,
 H3b at E6 and E7 (`docs/decisions/gate_c_h3.md`; evidence `docs/decisions/gate_c_h3_evidence/`; the campaign's two

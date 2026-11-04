@@ -267,6 +267,22 @@ a clean checkout of `5627a20` (47 trials, prefix `h3r2`); the written decision i
 for both variants** (H3a at E4 and E7, H3b at E6 and E7; `N` = 87) — with the evidence in
 `docs/decisions/gate_c_h3_evidence/` and the campaign's incidents in `docs/HYPOTHESIS_H3_ERRATA.md` E4 and E5.
 
+**The runner is family-aware since E-52a (2026-11-04).** Everything that was an H3 constant of `cts/research/campaign_h3.py`
+is a `FamilySpec` resolved from the document's `hypothesis_family` and cross-checked against the document's own §8.1
+block (`family_spec_for`): the variants and their labels (H3a/H3b, H4a/H4b), the baselines, the baseline of E0's hand
+check (`btc_buy_hold`) and of the diagnostic CI (`market_ew`), T6's comparison set (the document's `thresholds`), the
+grid builder (the same override keys for both families, `exit = min(2 × entry, 0.5)` for a strategy whose class says it
+is buffered — `cts.strategies.catalog.strategy_is_buffered`, which the full-book rule of the analytics uses too), the
+inverted request (`params.invert_direction`, honoured by every portfolio strategy), the E3 reading (H3's restatement for
+H3; H1's two rules for H4, `e3_funding_h1_reading`, because a momentum book does not claim to collect carry), the output
+directory `experiments_<family>` and the summary's wording. `scripts/experiments/run_h3_campaign.py --hypothesis-id
+H4-dev` therefore resolves `docs/HYPOTHESIS_H4.md`, the prefix `h4`, the document's risk and execution files and
+`artifacts/experiments_h4/` without further flags; the H3 campaign's outputs are byte-identical to E-46/E-50's
+(`docs/HYPOTHESIS_H4_calibration/byte_identity_e52.txt`, the E-50 method of §11.7). An H4 plan may adopt H3's baseline
+rows (`--adopt base-flat-1x=h3r2-base-flat-1x`, …; `docs/HYPOTHESIS_H4.md` §5): the same strategy, costs and window,
+no new read. The gate inputs read a non-finite float the campaign wrote as a string (`"inf"`, T11's minimum backtest
+length for a variant whose Sharpe is not positive) back as a float; before E-52a that crashed `acceptance_gate.py`.
+
 ## 8. Reproducibility (plan G.7)
 
 `uv.lock` pins every dependency. Every run writes `artifacts/runs/<trial_id>/` with
@@ -481,7 +497,10 @@ proposal's placeholder values** (`config/strategies/*.yaml`, each file says so);
 on data, and the pre-registration E-47 fixes the values. §1–§9 stay in force; one `--symbol` still
 runs the single-symbol harness unchanged (`tests/test_portfolio_harness.py::TestGoldenSingleSymbol`).
 **E-51 (2026-11-03)** added the causal daily close series to §10.1 and the three strategies of family
-H4 to §10.3 on this infrastructure, unchanged otherwise.
+H4 to §10.3 on this infrastructure, unchanged otherwise. **E-52a (2026-11-04)** wrote `docs/HYPOTHESIS_H4.md` as a
+DRAFT skeleton whose §8.1 block binds the family's tooling (the draft lock now refuses a validation-reading `H4-dev`
+trial), made the campaign runner family-aware (§7) and recorded the H4 burn-in calibration and campaign under
+`docs/HYPOTHESIS_H4_calibration/` (§10.7); the prose of the document is E-52b's, the freeze E-53's.
 
 ### 10.1 What a portfolio strategy sees (`cts/strategies/portfolio.py`)
 
@@ -580,9 +599,10 @@ end of the ranking it shorts.
   catalog through the weights allocator (`cts.strategies.catalog.is_portfolio_strategy`).
 
 Family H4 (task E-51, `cts/strategies/momentum.py`; the placeholders of `docs/decisions/h4_proposal.md`
-§3, **DRAFT until `docs/HYPOTHESIS_H4.md` fixes them — no document, no pre-registration and no
-decision-window run exist as of E-51**; the universe, sizing, interval and decision hour of the three
-YAMLs are H3's, copied verbatim):
+§3, **DRAFT until `docs/HYPOTHESIS_H4.md` is frozen — since E-52a the document exists as a draft skeleton
+whose §8.1 block fixes these values and governs `H4` / `H4-dev` (the draft lock admits train-only trials
+and refuses a validation read; ceiling 60); no pre-registration record and no decision-window run exist**;
+the universe, sizing, interval and decision hour of the three YAMLs are H3's, copied verbatim):
 
 * **`rank_momentum` (H4a).** Signal per universe symbol: the **close-to-close return over the
   trailing `signal.lookback_days` completed UTC days ending `signal.skip_days` days before the
@@ -844,6 +864,23 @@ evaluated on them before anything else is spent.
   bootstrap from `config/registered_trials_h3_decision_2026-10-30.json`) and produced no reading
   (`docs/HYPOTHESIS_H3_ERRATA.md` E4). The harness's memory model is task **E-49**; the campaign is re-run after it,
   from a clean checkout of the fix commit, under a new trial prefix, on the user's word.
+* **E-52a — done (2026-11-04; family H4, train-only).** `docs/HYPOTHESIS_H4.md` as a DRAFT skeleton (H3's headings
+  with one-line placeholders; a complete §8.1 block: H3's windows, thresholds, regimes, costs and envelope, T6 against
+  `market_ew` and `naive_momentum`, E3 under H1's reading, the grid `lookback {7, 14, 28} × top_n {20, 30, 40} ×
+  quantile {20 %, 30 %}`, the budget from `N` = 87 with the ceiling 60; `registered_utc` unset, no record file); the
+  family-aware campaign runner (§7); `full_book_decision_days` reads a buffered book from the strategy class (E-51's
+  item 3). The burn-in record under `docs/HYPOTHESIS_H4_calibration/`: eleven calibration runs on 2020-08-01 →
+  2021-01-31 under `config/risk/h3.yaml` (`run_calibration.sh`, `summary_table.py` → `outputs_e52.txt`,
+  `registry_rows_e52.json`) and the §8.1 burn-in campaign (`run_h3_campaign.py --window burn_in --hypothesis-id H4-dev
+  --spend-after-early-kill --grid always --inverted always` → `campaign_e52.txt`, `registry_rows_e52_campaign.json`,
+  `gate_report_e52_burnin.json`), every row `H4-dev`, `reads_validation = 0`, window end ≤ 2021-01-31T23:59:59.999Z;
+  **no number there is evidence of anything** (six months to a year of train data). Facts for the freeze sheet are in
+  the E-52a hand-over and in `docs/HYPOTHESIS_H4.md` §12's placeholders: at H3's σ_target of 5 % the unit-gross
+  momentum basket (σ̂ ≈ 0.43) runs at a scale factor near 0.125, and about a third of the attempted orders are dust
+  below the exchange minimum; the §7.4 correlated-exposure factor acted on the burn-in (6 scale-downs for H4a, the
+  BTC-equivalent exposure reaching 11.3 % against the 10 % cap); `market_ew` under the complete `h3.yaml` is halted,
+  resumed and permanently stopped on the six months. The §8.1 burn-in window (2020-02-01 →) differs from the §12
+  calibration window (2020-08-01 →) exactly as for H3 (`--window burn_in` vs `--start/--end`, `docs/decisions/h3_freeze.md` C13).
 
 ### 10.8 Measured (2026-10-23, this Mac, Python 3.13, real train data; `purpose = integration`, `hypothesis_id = H3-dev`)
 

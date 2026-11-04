@@ -49,6 +49,18 @@ def is_portfolio_strategy(name: str) -> bool:
     return name in PORTFOLIO_STRATEGY_CLASSES
 
 
+def strategy_is_buffered(name: str) -> bool:
+    """True for a ranked strategy with a rank buffer (``rank_carry_buffered``, ``rank_momentum_buffered``).
+
+    The answer is the ``buffered`` class attribute of :class:`~cts.strategies.carry.RankedLegsStrategy`, so the
+    analytics and the campaign runner ask the strategy, never a name pattern (task E-52a: ``full_book_decision_days``
+    read a buffered book by the ``rank_carry_buffered`` name only). ``name`` may be a strategy id
+    (``<strategy>/<variant>[+inverted]``); an unknown name or a strategy without legs has no buffer.
+    """
+    cls = PORTFOLIO_STRATEGY_CLASSES.get(name.split("/", 1)[0])
+    return bool(getattr(cls, "buffered", False)) if cls is not None else False
+
+
 def build_strategy(config: StrategyConfig, symbol: str) -> BaseStrategy:
     cls = STRATEGY_CLASSES.get(config.strategy)
     if cls is None:
@@ -88,4 +100,5 @@ __all__ = [
     "is_portfolio_strategy",
     "load_strategy",
     "strategy_ids",
+    "strategy_is_buffered",
 ]

@@ -86,6 +86,9 @@ DEFERRED: Final[str] = "deferred"
 VARIANCE_SCOPE_FALLBACK_NOTE: Final[str] = "all_validation_reading_trials_all_families_fallback"
 KILL_STATUS_FIRED: Final[str] = "kill"
 KILL_STATUS_PASS: Final[str] = "pass"
+#: how the campaign's JSON writer spells a non-finite float (``cts.research.experiments._jsonable``): T11's minimum
+#: backtest length is ``inf`` for a variant whose Sharpe is not positive, and must read back as a float (E-52a)
+_NON_FINITE: Final[frozenset[str]] = frozenset({"inf", "-inf", "nan", "Infinity", "-Infinity", "NaN"})
 
 
 class GateError(RuntimeError):
@@ -425,6 +428,9 @@ class GateInputs:
             kwargs["diagnostic_sharpe_diff_cis"] = {}
         if kwargs.get("kills") is None:
             kwargs["kills"] = {}
+        for key, value in list(kwargs.items()):  # non-finite floats come back from JSON as strings
+            if isinstance(value, str) and value in _NON_FINITE:
+                kwargs[key] = float(value)
         fields = set(cls.__dataclass_fields__)
         return cls(**{k: v for k, v in kwargs.items() if k in fields})  # type: ignore[arg-type]
 

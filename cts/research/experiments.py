@@ -37,7 +37,10 @@ functions ``e1_activity_h3``, ``e2_costs_h3``, ``e3_funding_h3``, ``e5_regimes_h
 ``e9_delisting`` below, every one a pure function of one run's :class:`~cts.analytics.h3.H3RunAnalysis` and the
 document's kill levels (``Thresholds.kill_levels`` of ``cts/validation/gate.py``, parsed from §8.1 and never looser
 than H1's); E4, E6 and E7 are the H1 functions on H3's baselines, grid and registry rules. The campaign that runs
-them in §9's order on symbol sets is :mod:`cts.research.campaign_h3`.
+them in §9's order on symbol sets is :mod:`cts.research.campaign_h3`, family-aware since E-52a: family H4
+(docs/HYPOTHESIS_H4.md §8) uses the same kills with **E3 under H1's reading** (:func:`e3_funding_h1_reading`: the paid
+share of gross PnL and the paying side, on the portfolio analysis) because a momentum book does not claim to collect
+carry and H3's restatement ("net funding received > 0") would kill it for a reason that is not part of its claim.
 """
 
 from __future__ import annotations
@@ -753,6 +756,61 @@ def e3_funding_h3(variant: str, h: H3RunAnalysis, kill_levels: Mapping[str, floa
     )
 
 
+def e3_funding_h1_reading(variant: str, h: H3RunAnalysis, kill_levels: Mapping[str, float]) -> ExperimentResult:
+    """E3 under H1's reading, for a portfolio family that does not claim to collect carry (docs/HYPOTHESIS_H4.md §8).
+
+    (a) funding paid consumes more than ``e3_funding_share_of_gross_pnl_max`` of the gross PnL; (b) structurally on the
+    paying side: net funding paid > 0 **and** paying at ≥ ``e3_paying_settlement_share_min`` of the in-position
+    settlements (0.5, H1's constant, when the document does not state the level; docs/BACKTEST_PROTOCOL.md §7). H3's
+    restatement — carry collected, price consumption of the net funding — is not applied. The decomposition's legs
+    (funding received and paid per leg) are reported so the record shows what the book paid and collected.
+    """
+    d = h.decomposition
+    m = h.analysis.metrics
+    share_max = kill_levels["e3_funding_share_of_gross_pnl_max"]
+    paying_min = kill_levels.get("e3_paying_settlement_share_min", 0.5)
+    share = m.funding_share_of_gross
+    paying = m.funding_paying_share
+    reasons: list[str] = []
+    if share is not None and m.funding_usd > 0 and share > share_max:
+        reasons.append(f"(a) funding paid consumes {share:.1%} of the gross PnL > {share_max:.0%}")
+    if m.funding_usd > 0 and paying is not None and paying >= paying_min:
+        reasons.append(
+            f"(b) structurally on the paying side: net funding paid {m.funding_usd:.2f} USD, "
+            f"paying at {paying:.0%} of the in-position settlements (≥ {paying_min:.0%})"
+        )
+    return ExperimentResult(
+        id="E3",
+        title="Funding drag (H1's reading: the paid share of gross PnL, the paying side)",
+        variant=variant,
+        status="kill" if reasons else "pass",
+        kill_criterion=(
+            f"funding paid > {share_max:.0%} of gross PnL, or net funding paid > 0 and paying at ≥ {paying_min:.0%} "
+            "of the in-position settlements"
+        ),
+        values={
+            "funding_usd": m.funding_usd,
+            "gross_pnl_usd": m.gross_pnl_usd,
+            "funding_share_of_gross": share,
+            "settlements_in_position": m.funding_settlements_in_position,
+            "paying_settlements": m.funding_paying_settlements,
+            "paying_share": paying,
+            "paying_share_min": paying_min,
+            "net_funding_received_usd": d.net_funding_received_usd,
+            "funding_received_usd": d.total.funding_received_usd,
+            "funding_paid_usd": d.total.funding_paid_usd,
+            "price_pnl_usd": d.total.price_pnl_usd,
+            "funding_share_of_net": d.funding_share_of_net,
+            "long_leg": d.long.to_dict(),
+            "short_leg": d.short.to_dict(),
+            "labels": list(d.labels),
+            "reading": "h1",
+        },
+        kill_reasons=reasons,
+        trial_ids=[h.trial_id],
+    )
+
+
 def e5_regimes_h3(
     variant: str, h: H3RunAnalysis, thresholds: Thresholds, kill_levels: Mapping[str, float]
 ) -> ExperimentResult:
@@ -1429,6 +1487,7 @@ __all__ = [
     "e2_costs",
     "e2_costs_h3",
     "e3_funding",
+    "e3_funding_h1_reading",
     "e3_funding_h3",
     "e4_baselines",
     "e5_regimes",

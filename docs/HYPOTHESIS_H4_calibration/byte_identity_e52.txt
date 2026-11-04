@@ -1,0 +1,51 @@
+# E-52a: H3 byte identity (the E-50 method, docs/BACKTEST_PROTOCOL.md §11.7) — the §12 six-month campaign
+# (docs/HYPOTHESIS_H3_calibration/e49_runs.sh campaign12: --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400,
+# config/risk/h3_dev.yaml, --no-baseline-cost-reruns --spend-after-early-kill, 13 train-only H3-dev trials each) run from a clean
+# detached checkout of main 72f3cb3 (prefix e52ref) and of the E-52a branch at 7cc6c1c (prefix e52cand), against the same
+# scratch registry (the E-52a worktree's state/trials.db, count_all 87) and the same data store, compared with e49_compare.py.
+# Wall: reference 835.8 s / 436 MB max RSS; candidate 852.5 s / 378 MB (three set runs shared the machine).
+
+## campaign outputs (experiments_h3_*: E0–E9, both gate_inputs, the 13 h3_analysis files, runs.json, summary.md, registry_export.json)
+identical: artifacts/byteid/experiments_h3_e52ref-12 vs artifacts/byteid/experiments_h3_e52cand-12
+files compared: 28
+
+## the 13 run directories, pairwise (every result file; audit.jsonl and trial.json without their volatile fields)
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-base-btc_buy_hold-1x vs e52cand-campaign12-base-btc_buy_hold-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-base-flat-1x vs e52cand-campaign12-base-flat-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-base-market_ew-1x vs e52cand-campaign12-base-market_ew-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-base-market_vol_targeted-1x vs e52cand-campaign12-base-market_vol_targeted-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-base-naive_carry-1x vs e52cand-campaign12-base-naive_carry-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-h3a-0.5x vs e52cand-campaign12-h3a-0.5x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-h3a-1x vs e52cand-campaign12-h3a-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-h3a-2x vs e52cand-campaign12-h3a-2x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-h3a-3x vs e52cand-campaign12-h3a-3x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-h3b-0.5x vs e52cand-campaign12-h3b-0.5x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-h3b-1x vs e52cand-campaign12-h3b-1x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-h3b-2x vs e52cand-campaign12-h3b-2x
+  note: config.json identical up to the checkout path (universe_source)
+  note: data_quality.json identical up to the checkout path (universe_source)
+identical: e52ref-campaign12-h3b-3x vs e52cand-campaign12-h3b-3x

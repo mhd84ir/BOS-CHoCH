@@ -1,0 +1,397 @@
+# E-52a: the family-aware campaign runner (cts/research/campaign_h3.py) on family H4's §8.1 burn-in window, train-only,
+# H4-dev, from a clean detached checkout of the branch at 7cc6c1c; run_h3_campaign.py --window burn_in --hypothesis-id H4-dev
+# --trial-prefix e52-campaign --spend-after-early-kill --grid always --inverted always (development only: every stage of §9
+# ran although both variants were killed on the burn-in; the 36 grid points and the 2 inverted runs are train-only). The
+# risk file is config/risk/h3.yaml and the execution file config/execution/h3_research.yaml (the document's config_files);
+# the exchange step sizes are off on the burn-in. Nothing here decides anything: twelve months of train data.
+
+## scripts/experiments/run_h3_campaign.py (stdout)
+family H4-dev (draft document) on 237 symbols, window 2020-02-01T00:00:00.000Z → 2021-01-31T23:59:59.999Z (train; reads_validation=False), warm-up 2400 bars; 32 base trials (32 new, 0 adopted), 36 grid and 2 inverted trials conditional on survival; exchange step sizes off (0 symbols with a step); registry count_all 87 (rule R1), H4-dev 0 / ceiling 60
+32 base runs planned, 32 new trials; window {'start': '2020-02-01T00:00:00.000Z', 'end': '2021-01-31T23:59:59.999Z'} reads_validation=False document_draft=True exchange_step_sizes=False; registry count_all 87 (rule R1), H4-dev 0
+run e52-campaign-h4a-1x: rank_momentum/default 1x purpose=research
+run e52-campaign-h4b-1x: rank_momentum_buffered/default 1x purpose=research
+no variant survived the early kills; spend_after_early_kill: the remaining stages run anyway
+run e52-campaign-base-flat-1x: flat/default 1x purpose=baseline
+run e52-campaign-base-market_ew-1x: market_ew/default 1x purpose=baseline
+run e52-campaign-base-market_vol_targeted-1x: market_vol_targeted/default 1x purpose=baseline
+run e52-campaign-base-naive_carry-1x: naive_carry/default 1x purpose=baseline
+run e52-campaign-base-btc_buy_hold-1x: btc_buy_hold/default 1x purpose=baseline
+run e52-campaign-base-naive_momentum-1x: naive_momentum/default 1x purpose=baseline
+run e52-campaign-h4a-0.5x: rank_momentum/default 0.5x purpose=cost_sensitivity
+run e52-campaign-h4b-0.5x: rank_momentum_buffered/default 0.5x purpose=cost_sensitivity
+run e52-campaign-base-flat-0.5x: flat/default 0.5x purpose=cost_sensitivity
+run e52-campaign-base-market_ew-0.5x: market_ew/default 0.5x purpose=cost_sensitivity
+run e52-campaign-base-market_vol_targeted-0.5x: market_vol_targeted/default 0.5x purpose=cost_sensitivity
+run e52-campaign-base-naive_carry-0.5x: naive_carry/default 0.5x purpose=cost_sensitivity
+run e52-campaign-base-btc_buy_hold-0.5x: btc_buy_hold/default 0.5x purpose=cost_sensitivity
+run e52-campaign-base-naive_momentum-0.5x: naive_momentum/default 0.5x purpose=cost_sensitivity
+run e52-campaign-h4a-2x: rank_momentum/default 2x purpose=cost_sensitivity
+run e52-campaign-h4b-2x: rank_momentum_buffered/default 2x purpose=cost_sensitivity
+run e52-campaign-base-flat-2x: flat/default 2x purpose=cost_sensitivity
+run e52-campaign-base-market_ew-2x: market_ew/default 2x purpose=cost_sensitivity
+run e52-campaign-base-market_vol_targeted-2x: market_vol_targeted/default 2x purpose=cost_sensitivity
+run e52-campaign-base-naive_carry-2x: naive_carry/default 2x purpose=cost_sensitivity
+run e52-campaign-base-btc_buy_hold-2x: btc_buy_hold/default 2x purpose=cost_sensitivity
+run e52-campaign-base-naive_momentum-2x: naive_momentum/default 2x purpose=cost_sensitivity
+run e52-campaign-h4a-3x: rank_momentum/default 3x purpose=cost_sensitivity
+run e52-campaign-h4b-3x: rank_momentum_buffered/default 3x purpose=cost_sensitivity
+run e52-campaign-base-flat-3x: flat/default 3x purpose=cost_sensitivity
+run e52-campaign-base-market_ew-3x: market_ew/default 3x purpose=cost_sensitivity
+run e52-campaign-base-market_vol_targeted-3x: market_vol_targeted/default 3x purpose=cost_sensitivity
+run e52-campaign-base-naive_carry-3x: naive_carry/default 3x purpose=cost_sensitivity
+run e52-campaign-base-btc_buy_hold-3x: btc_buy_hold/default 3x purpose=cost_sensitivity
+run e52-campaign-base-naive_momentum-3x: naive_momentum/default 3x purpose=cost_sensitivity
+run e52-campaign-grid-h4a-l7n20q20: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l7n20q30: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l7n30q20: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l7n30q30: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l7n40q20: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l7n40q30: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l14n20q20: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l14n20q30: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l14n30q20: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l14n30q30: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l14n40q20: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l14n40q30: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l28n20q20: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l28n20q30: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l28n30q20: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l28n30q30: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l28n40q20: rank_momentum/default 1x purpose=plateau
+run e52-campaign-grid-h4a-l28n40q30: rank_momentum/default 1x purpose=plateau
+run e52-campaign-inv-h4a: rank_momentum/default 1x purpose=inverted_signal
+run e52-campaign-grid-h4b-l7n20q20: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l7n20q30: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l7n30q20: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l7n30q30: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l7n40q20: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l7n40q30: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l14n20q20: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l14n20q30: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l14n30q20: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l14n30q30: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l14n40q20: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l14n40q30: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l28n20q20: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l28n20q30: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l28n30q20: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l28n30q30: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l28n40q20: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-grid-h4b-l28n40q30: rank_momentum_buffered/default 1x purpose=plateau
+run e52-campaign-inv-h4b: rank_momentum_buffered/default 1x purpose=inverted_signal
+E0: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E0.json
+E2: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E2.json
+E1: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E1.json
+E3: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E3.json
+E8: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E8.json
+E9: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E9.json
+E4: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E4.json
+E5: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E5.json
+E6: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E6.json
+E7: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/E7.json
+gate_inputs_rank_momentum: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/gate_inputs_rank_momentum.json
+gate_inputs_rank_momentum_buffered: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/gate_inputs_rank_momentum_buffered.json
+h4_analysis_base-btc_buy_hold-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-btc_buy_hold-0.5x.json
+h4_analysis_base-btc_buy_hold-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-btc_buy_hold-1x.json
+h4_analysis_base-btc_buy_hold-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-btc_buy_hold-2x.json
+h4_analysis_base-btc_buy_hold-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-btc_buy_hold-3x.json
+h4_analysis_base-flat-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-flat-0.5x.json
+h4_analysis_base-flat-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-flat-1x.json
+h4_analysis_base-flat-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-flat-2x.json
+h4_analysis_base-flat-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-flat-3x.json
+h4_analysis_base-market_ew-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-market_ew-0.5x.json
+h4_analysis_base-market_ew-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-market_ew-1x.json
+h4_analysis_base-market_ew-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-market_ew-2x.json
+h4_analysis_base-market_ew-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-market_ew-3x.json
+h4_analysis_base-market_vol_targeted-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-market_vol_targeted-0.5x.json
+h4_analysis_base-market_vol_targeted-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-market_vol_targeted-1x.json
+h4_analysis_base-market_vol_targeted-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-market_vol_targeted-2x.json
+h4_analysis_base-market_vol_targeted-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-market_vol_targeted-3x.json
+h4_analysis_base-naive_carry-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-naive_carry-0.5x.json
+h4_analysis_base-naive_carry-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-naive_carry-1x.json
+h4_analysis_base-naive_carry-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-naive_carry-2x.json
+h4_analysis_base-naive_carry-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-naive_carry-3x.json
+h4_analysis_base-naive_momentum-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-naive_momentum-0.5x.json
+h4_analysis_base-naive_momentum-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-naive_momentum-1x.json
+h4_analysis_base-naive_momentum-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-naive_momentum-2x.json
+h4_analysis_base-naive_momentum-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_base-naive_momentum-3x.json
+h4_analysis_grid-h4a-l14n20q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l14n20q20.json
+h4_analysis_grid-h4a-l14n20q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l14n20q30.json
+h4_analysis_grid-h4a-l14n30q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l14n30q20.json
+h4_analysis_grid-h4a-l14n30q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l14n30q30.json
+h4_analysis_grid-h4a-l14n40q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l14n40q20.json
+h4_analysis_grid-h4a-l14n40q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l14n40q30.json
+h4_analysis_grid-h4a-l28n20q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l28n20q20.json
+h4_analysis_grid-h4a-l28n20q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l28n20q30.json
+h4_analysis_grid-h4a-l28n30q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l28n30q20.json
+h4_analysis_grid-h4a-l28n30q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l28n30q30.json
+h4_analysis_grid-h4a-l28n40q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l28n40q20.json
+h4_analysis_grid-h4a-l28n40q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l28n40q30.json
+h4_analysis_grid-h4a-l7n20q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l7n20q20.json
+h4_analysis_grid-h4a-l7n20q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l7n20q30.json
+h4_analysis_grid-h4a-l7n30q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l7n30q20.json
+h4_analysis_grid-h4a-l7n30q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l7n30q30.json
+h4_analysis_grid-h4a-l7n40q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l7n40q20.json
+h4_analysis_grid-h4a-l7n40q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4a-l7n40q30.json
+h4_analysis_grid-h4b-l14n20q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l14n20q20.json
+h4_analysis_grid-h4b-l14n20q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l14n20q30.json
+h4_analysis_grid-h4b-l14n30q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l14n30q20.json
+h4_analysis_grid-h4b-l14n30q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l14n30q30.json
+h4_analysis_grid-h4b-l14n40q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l14n40q20.json
+h4_analysis_grid-h4b-l14n40q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l14n40q30.json
+h4_analysis_grid-h4b-l28n20q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l28n20q20.json
+h4_analysis_grid-h4b-l28n20q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l28n20q30.json
+h4_analysis_grid-h4b-l28n30q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l28n30q20.json
+h4_analysis_grid-h4b-l28n30q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l28n30q30.json
+h4_analysis_grid-h4b-l28n40q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l28n40q20.json
+h4_analysis_grid-h4b-l28n40q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l28n40q30.json
+h4_analysis_grid-h4b-l7n20q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l7n20q20.json
+h4_analysis_grid-h4b-l7n20q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l7n20q30.json
+h4_analysis_grid-h4b-l7n30q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l7n30q20.json
+h4_analysis_grid-h4b-l7n30q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l7n30q30.json
+h4_analysis_grid-h4b-l7n40q20: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l7n40q20.json
+h4_analysis_grid-h4b-l7n40q30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_grid-h4b-l7n40q30.json
+h4_analysis_h4a-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_h4a-0.5x.json
+h4_analysis_h4a-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_h4a-1x.json
+h4_analysis_h4a-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_h4a-2x.json
+h4_analysis_h4a-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_h4a-3x.json
+h4_analysis_h4b-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_h4b-0.5x.json
+h4_analysis_h4b-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_h4b-1x.json
+h4_analysis_h4b-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_h4b-2x.json
+h4_analysis_h4b-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_h4b-3x.json
+h4_analysis_inv-h4a: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_inv-h4a.json
+h4_analysis_inv-h4b: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/h4_analysis_inv-h4b.json
+runs: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/runs.json
+summary: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/summary.md
+registry_export: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/artifacts/experiments_h4/registry_export.json
+registry count_all after the campaign: 87
+# time:     53453.33 real      6781.30 user       164.77 sys
+# time:            429195264  maximum resident set size
+# time: campaign exit 0
+
+## artifacts/experiments_h4/summary.md
+# H4 campaign (docs/HYPOTHESIS_H4.md §9) — summary
+
+Family `H4-dev` on 237 symbols, window 2020-02-01T00:00:00.000Z → 2021-01-31T23:59:59.999Z (split `train`, reads_validation=False, document draft=True, exchange step sizes off), warm-up 2400 bars, costs at 1× unless stated; bootstrap 2000 replications, seed 20261017.
+Registry: count_all 87 validation-reading trials of every family (rule R1); H4-dev: 0 validation-reading, 70 executed in this campaign, 0 reused.
+
+## Decision per variant
+
+| variant | first kill | E0 | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| H4a `rank_momentum` | E4 | pass | pass | pass | pass | **KILL** | n/e | pass | **KILL** | **KILL** | pass |
+| H4b `rank_momentum_buffered` | E1 | pass | **KILL** | pass | pass | **KILL** | n/e | **KILL** | **KILL** | **KILL** | pass |
+
+## Headline metrics of the 1× runs
+
+| run | trial | Sharpe | gross | net return | max DD | closed symbol-trades | full-book days | funding share of net | labels |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| base-btc_buy_hold-1x | `e52-campaign-base-btc_buy_hold-1x` | 1.407 | 1.412 | 11.12% | 6.66% | 2 | 0 | -0.1838 | long-leg price, not carry, concentrated |
+| base-flat-1x | `e52-campaign-base-flat-1x` | 0.000 | 0.000 | 0.00% | 0.00% | 0 | 0 | None | — |
+| base-market_ew-1x | `e52-campaign-base-market_ew-1x` | 0.257 | 0.398 | 1.66% | 26.02% | 1168 | 0 | -6.0463 | long-leg price, not carry, the long leg is a reversal of sold-off names |
+| base-market_vol_targeted-1x | `e52-campaign-base-market_vol_targeted-1x` | 1.987 | 1.994 | 10.26% | 3.18% | 58 | 0 | -0.1369 | long-leg price, not carry |
+| base-naive_carry-1x | `e52-campaign-base-naive_carry-1x` | -1.231 | -1.174 | -6.00% | 6.22% | 676 | 0 | -0.3239 | — |
+| base-naive_momentum-1x | `e52-campaign-base-naive_momentum-1x` | 0.893 | 0.969 | 4.32% | 3.23% | 831 | 0 | -0.2132 | long-leg price, not carry |
+| h4a-1x | `e52-campaign-h4a-1x` | 2.709 | 2.936 | 14.34% | 3.99% | 568 | 156 | 0.0838 | long-leg price, not carry |
+| h4b-1x | `e52-campaign-h4b-1x` | 2.496 | 2.658 | 12.46% | 3.56% | 317 | 240 | 0.0773 | long-leg price, not carry |
+
+## Experiments
+
+### E0 (H4a) — Harness sanity on the decision run (decomposition tie-out, funding identity): **PASS**
+
+Kill criterion: the reconstruction does not tie to metrics.json to the cent, or a payment ≠ position × mark × rate
+
+Trials: `e52-campaign-h4a-1x`
+
+### E2 (H4a) — Cost domination (expectancy as a ratio of sums): **PASS**
+
+Kill criterion: net Sharpe ≤ 0, or gross − net Sharpe > 0.5, or Σ net PnL ÷ Σ entry notional of the closed symbol-trades < 0.12%
+
+Trials: `e52-campaign-h4a-1x`
+
+### E1 (H4a) — Activity (T4 restated: full-book decision days and closed symbol-trades): **PASS**
+
+Kill criterion: < 100 full-book decision days or < 500 closed symbol-trades
+
+Trials: `e52-campaign-h4a-1x`
+
+### E3 (H4a) — Funding drag (H1's reading: the paid share of gross PnL, the paying side): **PASS**
+
+Kill criterion: funding paid > 50% of gross PnL, or net funding paid > 0 and paying at ≥ 50% of the in-position settlements
+
+Trials: `e52-campaign-h4a-1x`
+
+### E8 (H4a) — Concentration: **KILL**
+
+Kill criterion: when net > 0: Σ of the three largest per-symbol nets / net > 0.5, or net − Σ ≤ 0
+
+- KILL: top 3 ['VETUSDT', 'ADAUSDT', 'LINKUSDT'] = 73.9% of net > 50%
+
+Trials: `e52-campaign-h4a-1x`
+
+### E9 (H4a) — Delisting dependence: **PASS**
+
+Kill criterion: contribution / |net| > 0.25 for a positive contribution, or net − contribution ≤ 0
+
+Trials: `e52-campaign-h4a-1x`
+
+### E0 (H4b) — Harness sanity on the decision run (decomposition tie-out, funding identity): **PASS**
+
+Kill criterion: the reconstruction does not tie to metrics.json to the cent, or a payment ≠ position × mark × rate
+
+Trials: `e52-campaign-h4b-1x`
+
+### E2 (H4b) — Cost domination (expectancy as a ratio of sums): **PASS**
+
+Kill criterion: net Sharpe ≤ 0, or gross − net Sharpe > 0.5, or Σ net PnL ÷ Σ entry notional of the closed symbol-trades < 0.12%
+
+Trials: `e52-campaign-h4b-1x`
+
+### E1 (H4b) — Activity (T4 restated: full-book decision days and closed symbol-trades): **KILL**
+
+Kill criterion: < 100 full-book decision days or < 500 closed symbol-trades
+
+- KILL: 317 closed symbol-trades < 500
+
+Trials: `e52-campaign-h4b-1x`
+
+### E3 (H4b) — Funding drag (H1's reading: the paid share of gross PnL, the paying side): **PASS**
+
+Kill criterion: funding paid > 50% of gross PnL, or net funding paid > 0 and paying at ≥ 50% of the in-position settlements
+
+Trials: `e52-campaign-h4b-1x`
+
+### E8 (H4b) — Concentration: **KILL**
+
+Kill criterion: when net > 0: Σ of the three largest per-symbol nets / net > 0.5, or net − Σ ≤ 0
+
+- KILL: top 3 ['VETUSDT', 'ADAUSDT', 'LINKUSDT'] = 75.5% of net > 50%
+
+Trials: `e52-campaign-h4b-1x`
+
+### E9 (H4b) — Delisting dependence: **PASS**
+
+Kill criterion: contribution / |net| > 0.25 for a positive contribution, or net − contribution ≤ 0
+
+Trials: `e52-campaign-h4b-1x`
+
+### E0 — Infrastructure sanity (buy-and-hold hand check): **PASS**
+
+Kill criterion: PnL mismatch > 0.01 % of capital, or funding ≠ Σ rate × notional, or look-ahead tests red
+
+Trials: `e52-campaign-base-btc_buy_hold-1x`
+
+### E4 (H4a) — Baseline superiority: **KILL**
+
+Kill criterion: not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0
+
+- KILL: Sharpe-difference CI vs donchian [-0.388, 3.821] includes 0
+
+Trials: `e52-campaign-h4a-1x`, `e52-campaign-base-flat-1x`, `e52-campaign-base-market_ew-1x`, `e52-campaign-base-market_vol_targeted-1x`, `e52-campaign-base-naive_carry-1x`, `e52-campaign-base-btc_buy_hold-1x`, `e52-campaign-base-naive_momentum-1x`
+
+### E5 (H4a) — Regime dependence (market regimes, funding regimes, calendar years): **NOT_EVALUABLE**
+
+Kill criterion: positive in only one market regime and below -0.5 in another; or positive in only one funding regime and below -0.5 in the other; or net PnL positive in fewer than 2 years
+
+- note: funding regimes: 0 labelled regime(s) (fewer than the two of §4.2)
+
+Trials: `e52-campaign-h4a-1x`
+
+### E6 (H4a) — Parameter fragility (27-point grid): **PASS**
+
+Kill criterion: plateau score < 0.6 or any cliff > 30 % (acceptance T7: > 0.8)
+
+Trials: `e52-campaign-grid-h4a-l7n20q20`, `e52-campaign-grid-h4a-l7n20q30`, `e52-campaign-grid-h4a-l7n30q20`, `e52-campaign-grid-h4a-l7n30q30`, `e52-campaign-grid-h4a-l7n40q20`, `e52-campaign-grid-h4a-l7n40q30`, `e52-campaign-grid-h4a-l14n20q20`, `e52-campaign-grid-h4a-l14n20q30`, `e52-campaign-grid-h4a-l14n30q20`, `e52-campaign-grid-h4a-l14n30q30`, `e52-campaign-grid-h4a-l14n40q20`, `e52-campaign-grid-h4a-l14n40q30`, `e52-campaign-grid-h4a-l28n20q20`, `e52-campaign-grid-h4a-l28n20q30`, `e52-campaign-grid-h4a-l28n30q20`, `e52-campaign-grid-h4a-l28n30q30`, `e52-campaign-grid-h4a-l28n40q20`, `e52-campaign-grid-h4a-l28n40q30`
+
+### E7 (H4a) — Statistical significance: **KILL**
+
+Kill criterion: T1 CI lower bound ≤ 0, or T2 DSR p ≥ threshold, or T10 inverted profitable, or T11 too short
+
+- KILL: T2: DSR p-value 0.1305 ≥ 0.05 with N = 87 validation-reading trials of every family (V from 46 trials, full_decision_window_validation_trials_all_families)
+
+Trials: `e52-campaign-h4a-1x`, `e52-campaign-inv-h4a`
+
+### E4 (H4b) — Baseline superiority: **KILL**
+
+Kill criterion: not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0
+
+- KILL: Sharpe-difference CI vs donchian [-0.647, 3.680] includes 0
+
+Trials: `e52-campaign-h4b-1x`, `e52-campaign-base-flat-1x`, `e52-campaign-base-market_ew-1x`, `e52-campaign-base-market_vol_targeted-1x`, `e52-campaign-base-naive_carry-1x`, `e52-campaign-base-btc_buy_hold-1x`, `e52-campaign-base-naive_momentum-1x`
+
+### E5 (H4b) — Regime dependence (market regimes, funding regimes, calendar years): **NOT_EVALUABLE**
+
+Kill criterion: positive in only one market regime and below -0.5 in another; or positive in only one funding regime and below -0.5 in the other; or net PnL positive in fewer than 2 years
+
+- note: funding regimes: 0 labelled regime(s) (fewer than the two of §4.2)
+
+Trials: `e52-campaign-h4b-1x`
+
+### E6 (H4b) — Parameter fragility (27-point grid): **KILL**
+
+Kill criterion: plateau score < 0.6 or any cliff > 30 % (acceptance T7: > 0.8)
+
+- KILL: 1 cliff(s) larger than 30% of the maximum
+
+Trials: `e52-campaign-grid-h4b-l7n20q20`, `e52-campaign-grid-h4b-l7n20q30`, `e52-campaign-grid-h4b-l7n30q20`, `e52-campaign-grid-h4b-l7n30q30`, `e52-campaign-grid-h4b-l7n40q20`, `e52-campaign-grid-h4b-l7n40q30`, `e52-campaign-grid-h4b-l14n20q20`, `e52-campaign-grid-h4b-l14n20q30`, `e52-campaign-grid-h4b-l14n30q20`, `e52-campaign-grid-h4b-l14n30q30`, `e52-campaign-grid-h4b-l14n40q20`, `e52-campaign-grid-h4b-l14n40q30`, `e52-campaign-grid-h4b-l28n20q20`, `e52-campaign-grid-h4b-l28n20q30`, `e52-campaign-grid-h4b-l28n30q20`, `e52-campaign-grid-h4b-l28n30q30`, `e52-campaign-grid-h4b-l28n40q20`, `e52-campaign-grid-h4b-l28n40q30`
+
+### E7 (H4b) — Statistical significance: **KILL**
+
+Kill criterion: T1 CI lower bound ≤ 0, or T2 DSR p ≥ threshold, or T10 inverted profitable, or T11 too short
+
+- KILL: T2: DSR p-value 0.1791 ≥ 0.05 with N = 87 validation-reading trials of every family (V from 46 trials, full_decision_window_validation_trials_all_families)
+
+Trials: `e52-campaign-h4b-1x`, `e52-campaign-inv-h4b`
+
+## scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H4.md --hypothesis-id H4 on the burn-in gate inputs
+## (a mechanical evaluation of train-only inputs: the registry's count_all is 87, rule R2 falls back, nothing is decided)
+family H4: 2 variant(s); restatements {'min_full_book_decision_days': 100, 'funding_regime_nonnegative_min_count': 1, 'funding_regime_sharpe_floor': -0.5, 'max_drawdown_p95_readings': ['usd_pnl_additive', 'returns_on_equity_compounded']}
+rank_momentum: FAIL (trial e52-campaign-h4a-1x, registry count 87)
+  T1 pass  bootstrap 95 % CI for Sharpe, lower bound: [0.526, 4.721] (point 2.709) | threshold > 0
+  T4 pass  activity: full-book decision days and closed symbol-trades: full-book days 156, closed symbol-trades 568 | threshold ≥ 100 full-book days and ≥ 500 closed symbol-trades
+  T5 pass  cost sensitivity: Sharpe 1× 2.709, 2× 2.460, 3× 2.231 | threshold Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0
+  T7 pass  plateau score and cliffs over the 18-point grid: score 0.806, max adjacent drop 0.229 | threshold > 0.8; no adjacent drop > 30% of the neighbourhood max
+  T9 pass  max-drawdown bootstrap 95th percentile: (a1) USD PnL 6.49%, (a2) returns compounded 5.82% of capital | threshold < 25% of capital under both readings (USD PnL additive; returns on equity compounded)
+  T10 pass  inverted-signal sanity: inverted CI lower bound -5.128 | threshold must not exceed 0
+  T11 pass  minimum backtest length: 7,350 h | threshold ≤ 8784 h (actual validation length)
+  E1 pass  Activity (T4 restated: full-book decision days and closed symbol-trades): passed | threshold must not fire
+  E2 pass  Cost domination (expectancy as a ratio of sums): passed | threshold must not fire
+  E3 pass  Funding drag (H1's reading: the paid share of gross PnL, the paying side): passed | threshold must not fire
+  E6 pass  Parameter fragility (27-point grid): passed | threshold must not fire
+  E9 pass  Delisting dependence: passed | threshold must not fire
+  T2 FAIL  deflated Sharpe p-value: 0.1305 | threshold < 0.05 (N = 87 validation-reading trials of every family; rule: ≤ 100 → 0.05, > 100 → 0.01)
+  T3 NOT_APPLICABLE  PBO (CSCV, S = 16): – | threshold < 0.3
+  T6 FAIL  baseline superiority: Sharpe 2.709 vs market_ew 0.257, naive_momentum 0.893; diff CI vs naive_momentum [-0.388, 3.821]; diagnostic diff CI vs market_ew [-0.317, 4.956] | threshold net Sharpe above market_ew and naive_momentum; 95 % CI of the Sharpe difference vs naive_momentum excludes 0 (difference CI includes 0)
+  T8 NOT_EVALUATED  regime slices (UNKNOWN excluded), market and funding families: – | threshold Sharpe ≥ 0 in ≥ 3 of 5 regimes, none below -0.5; funding regimes: Sharpe ≥ -0.5 in both and ≥ 0 in at least 1
+  T12 DEFERRED  walk-forward (Gate D): – | threshold SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive
+  T13 DEFERRED  test split (opened once): – | threshold net Sharpe > 0 and above market_ew and flat
+  E4 FAIL  Baseline superiority: fired | threshold must not fire (Sharpe-difference CI vs donchian [-0.388, 3.821] includes 0)
+  E5 NOT_EVALUATED  Regime dependence (market regimes, funding regimes, calendar years): not_evaluable | threshold must not fire
+  E7 FAIL  Statistical significance: fired | threshold must not fire (T2: DSR p-value 0.1305 ≥ 0.05 with N = 87 validation-reading trials of every family (V from 46 trials, full_decision_window_validation_trials_all_families))
+  E8 FAIL  Concentration: fired | threshold must not fire (top 3 ['VETUSDT', 'ADAUSDT', 'LINKUSDT'] = 73.9% of net > 50%)
+rank_momentum_buffered: FAIL (trial e52-campaign-h4b-1x, registry count 87)
+  T1 pass  bootstrap 95 % CI for Sharpe, lower bound: [0.348, 4.566] (point 2.496) | threshold > 0
+  T5 pass  cost sensitivity: Sharpe 1× 2.496, 2× 2.328, 3× 2.183 | threshold Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0
+  T9 pass  max-drawdown bootstrap 95th percentile: (a1) USD PnL 6.34%, (a2) returns compounded 5.76% of capital | threshold < 25% of capital under both readings (USD PnL additive; returns on equity compounded)
+  T10 pass  inverted-signal sanity: inverted CI lower bound -4.867 | threshold must not exceed 0
+  T11 pass  minimum backtest length: 8,654 h | threshold ≤ 8784 h (actual validation length)
+  E2 pass  Cost domination (expectancy as a ratio of sums): passed | threshold must not fire
+  E3 pass  Funding drag (H1's reading: the paid share of gross PnL, the paying side): passed | threshold must not fire
+  E9 pass  Delisting dependence: passed | threshold must not fire
+  T2 FAIL  deflated Sharpe p-value: 0.1791 | threshold < 0.05 (N = 87 validation-reading trials of every family; rule: ≤ 100 → 0.05, > 100 → 0.01)
+  T3 NOT_APPLICABLE  PBO (CSCV, S = 16): – | threshold < 0.3
+  T4 FAIL  activity: full-book decision days and closed symbol-trades: full-book days 240, closed symbol-trades 317 | threshold ≥ 100 full-book days and ≥ 500 closed symbol-trades (too few closed symbol-trades)
+  T6 FAIL  baseline superiority: Sharpe 2.496 vs market_ew 0.257, naive_momentum 0.893; diff CI vs naive_momentum [-0.647, 3.680]; diagnostic diff CI vs market_ew [-0.386, 4.762] | threshold net Sharpe above market_ew and naive_momentum; 95 % CI of the Sharpe difference vs naive_momentum excludes 0 (difference CI includes 0)
+  T7 FAIL  plateau score and cliffs over the 18-point grid: score 0.884, max adjacent drop 0.304 | threshold > 0.8; no adjacent drop > 30% of the neighbourhood max
+  T8 NOT_EVALUATED  regime slices (UNKNOWN excluded), market and funding families: – | threshold Sharpe ≥ 0 in ≥ 3 of 5 regimes, none below -0.5; funding regimes: Sharpe ≥ -0.5 in both and ≥ 0 in at least 1
+  T12 DEFERRED  walk-forward (Gate D): – | threshold SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive
+  T13 DEFERRED  test split (opened once): – | threshold net Sharpe > 0 and above market_ew and flat
+  E1 FAIL  Activity (T4 restated: full-book decision days and closed symbol-trades): fired | threshold must not fire (317 closed symbol-trades < 500)
+  E4 FAIL  Baseline superiority: fired | threshold must not fire (Sharpe-difference CI vs donchian [-0.647, 3.680] includes 0)
+  E5 NOT_EVALUATED  Regime dependence (market regimes, funding regimes, calendar years): not_evaluable | threshold must not fire
+  E6 FAIL  Parameter fragility (27-point grid): fired | threshold must not fire (1 cliff(s) larger than 30% of the maximum)
+  E7 FAIL  Statistical significance: fired | threshold must not fire (T2: DSR p-value 0.1791 ≥ 0.05 with N = 87 validation-reading trials of every family (V from 46 trials, full_decision_window_validation_trials_all_families))
+  E8 FAIL  Concentration: fired | threshold must not fire (top 3 ['VETUSDT', 'ADAUSDT', 'LINKUSDT'] = 75.5% of net > 50%)
+GATE C: FAIL
+report: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e52a-h4-draft/docs/HYPOTHESIS_H4_calibration/gate_report_e52_burnin.json
+gate exit code 1

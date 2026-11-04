@@ -1,0 +1,29 @@
+# Calibration-only variant of config/strategies/rank_momentum.yaml: sigma_target_annual 3 % instead of the carried-over 5 %
+# (docs/HYPOTHESIS_H4.md §12, task E-52a: sensitivity of the volatility target on the burn-in, as docs/HYPOTHESIS_H3.md §12.1
+# did for rank_carry). NOT a pre-registered configuration; never run on the decision window. Every other value equals
+# config/strategies/rank_momentum.yaml (the proposal's placeholders, DRAFT until the H4 document fixes them).
+strategy: rank_momentum
+variant: default
+params:
+  interval: 1h
+  decision_hour_utc: 0            # decide at the close of the 00:00–01:00 UTC bar (H3's decision close); fills at 01:00
+  signal:
+    lookback_days: 21             # close-to-close return over the 21 completed UTC days ...
+    skip_days: 1                  # ... ending one day before the decision day d: C(d−2) / C(d−23) − 1 (the "21-1" rule)
+  universe:
+    top_n: 30                     # §1.1: the 30 candidates with the highest trailing-30-day median daily quote volume as of d−1
+    trailing_days: 30
+    min_history_days: 60          # a candidate from its 60th day of data
+    min_window_obs: 20            # the E-42 screen's minimum observations inside the window
+  legs:
+    entry_quantile: 0.2           # long the top 20 %, short the bottom 20 % (6 of 30); equal dollar weight within a leg
+    exit_quantile: 0.2            # = entry: no rank buffer (H4a)
+  sizing:
+    gross_fraction: 1.0           # gross at full scale = equity × 1 (the Phase-1 leverage rule; the risk engine enforces it anyway)
+    vol_target:
+      enabled: true
+      sigma_target_annual: 0.03   # calibration sensitivity (the primary configuration carries H3's 0.05)
+      lookback_days: 30           # trailing realised volatility of the unit-gross long-short basket's daily returns
+      warmup_gross_fraction: 0    # while σ̂ is not warm: no exposure (fail closed; the warm-up bars make it warm before the window)
+      annualisation_days: 365
+    min_notional_default_usd: 5   # exchange minimum when config/symbol_universe.csv has none for the symbol
