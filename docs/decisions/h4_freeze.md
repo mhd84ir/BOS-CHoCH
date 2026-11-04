@@ -189,12 +189,25 @@ re-opens the calibration rationale of the section it touches, which is then re-s
   `signal_per_day` record; an H4 run records `trailing_return` and no funding signal, so every decision is `UNKNOWN`
   whatever the window, T8's funding family is `not_evaluated`, E5 is `not_evaluable`, and a PASS is blocked
   mechanically (H3's freeze item C8).
-- **The mechanism the document states (§4.2, the sentences marked "(E-52c)"; a parallel session is implementing it):**
-  the statistic is the **universe median of the 3-day realised funding rate per day** (H3 §1.2's quantity at the fixed
-  lookback of 3 days, independent of H4's parameters and of the grid) over the day's universe names at the decision
-  close, recorded by every portfolio strategy and labelled by `cts/analytics/regimes.py::funding_regime` against the
-  trailing 364-day median with ≥ 250 observations, exactly H3's definition and causality; for an H3 run the record and
-  the labels are byte-identical to E-46's.
+- **The mechanism the document states (§4.2, the sentences marked "(E-52c)", aligned with that session's hand-over;
+  branch `claude/t8-funding-regime`, `af323bf`, no PR yet):** the statistic is the **universe median of the 3-day
+  realised funding rate per day** (H3 §1.2's quantity at a lookback of 3 days fixed in code,
+  `FUNDING_REGIME_LOOKBACK_DAYS`, read from no configuration file and independent of H4's parameters and of the grid)
+  over the day's universe names with a settlement in the window, which each of the three momentum strategies records
+  under `funding_per_day` in `allocations.jsonl` at every decision close (name order; computed from the causal
+  `view.funding` accessor, so nothing settled after the close can enter it; the value enters no weight);
+  `cts/analytics/regimes.py::funding_regime` reads `signal_per_day` where a record has it and `funding_per_day`
+  otherwise and writes which (`median_key`) in the H4 analysis output only; against the trailing 364-day median with
+  ≥ 250 observations, exactly H3's definition and causality. A carry run and a momentum run on the same data carry
+  identical `m_d` and labels (tested on the fixture; the real six-month run `t8-rank_momentum-burnin-2020H2-1x` equals
+  the reference `rank_carry` run on all 284 decisions, `funding_regime_t8.txt`); the H3 analysis JSON is unchanged and
+  the H3 campaign byte-identical (`byte_identity_t8.txt`); 959 tests passed at `af323bf`.
+- **The count fact (`funding_regime_t8.txt`):** the six-month calibration window with the 2,400-bar warm-up has 224
+  universe days in all, so no funding label exists for either family on it (223 trailing observations at the last
+  decision < 250); the first in-window label needs ≥ 250 universe days of warm-up — about 335 behind 2021-02-01 with the
+  decision window's 8,760-bar warm-up (H3 §4.2's figure); on the §8.1 burn-in window the 250th universe day falls
+  around early November 2020 (E-52c's estimate). A burn-in reading of E5/T8's funding family is therefore possible only
+  on the last weeks of the §8.1 window and is not in the record.
 - **Options:** (i) **confirm** the statistic and the mechanism (the document's working text) — the §8.1 block's
   `funding_regime` keys stay as H3's; the key `statistic: universe_median_signal_per_day` is proposed to be renamed at
   the freeze to name the 3-day funding rate (Part B6), or kept with §4.2 stating the meaning; (ii) **drop the funding

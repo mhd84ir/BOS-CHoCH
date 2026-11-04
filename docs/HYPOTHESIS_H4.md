@@ -495,22 +495,44 @@ universe was rich or thin relative to the past year, the same quantity H3 was st
 family reads the two families on the same regimes. For an H3 run the statistic equals the universe median of its own
 `signal_per_day` record, which is how E-46 computed it.
 
-**(E-52c)** For a momentum run, which records `trailing_return` and no funding signal, the statistic is produced by the
-analytics from the funding data the run loaded, independently of the strategy's own signal: every portfolio strategy
-records, at each decision close, the 3-day realised funding rate per day of every universe name (the quantity of H3
-§1.2 at the fixed lookback of 3 days), and `cts/analytics/regimes.py::funding_regime` labels the run from that record;
-for an H3 run the record and the labels are byte-identical to E-46's (the E-52c byte-identity check). **(E-52c)** This
-mechanism is the prerequisite of section 13 that makes T8's second family evaluable for H4; the freeze checklist asserts
-it on the burn-in campaign of section 12.2 before any decision-window run.
+**(E-52c) How an H4 run obtains `m_d`.** A momentum strategy has no funding signal and records nothing a carry record
+calls `signal_per_day`; the quantity the regime measures is a property of the universe, not of the strategy's signal.
+So at every decision close each of `rank_momentum`, `rank_momentum_buffered` and `naive_momentum` records, under
+`funding_per_day` in `allocations.jsonl`, the realised funding rate per day of H3 §1.2 (`Σ rate_i / Σ interval_i`,
+intervals in days, over the settlements known at the close whose instant lies in `(close − 3 d, close]`) for every name
+of the day's universe with a settlement in that window (name order; a name without one has no entry; a day whose
+universe has no such name is not an observation), and `m_d` is the median of those values. The lookback is **3 days —
+H3 §4.2's own definition through H3 §1.2's frozen value — fixed in code (`cts/strategies/momentum.py::FUNDING_REGIME_LOOKBACK_DAYS`),
+read from no configuration file and independent of every H4 parameter**: `signal.lookback_days` of this document is the
+price signal's and does not enter it. The quantity is exactly the one a `rank_carry` run records over the same names,
+so a carry run and a momentum run on the same data and universe carry identical `m_d` series and identical labels (a
+test pins it on the fixture; on the six-month calibration window the real run `t8-rank_momentum-burnin-2020H2-1x` and
+the reference `rank_carry` run carry the same value sets, `m_d` and labels on all 284 decisions,
+`docs/HYPOTHESIS_H4_calibration/funding_regime_t8.txt`); the analytics (`cts/analytics/regimes.py::funding_regime`) read
+`signal_per_day` where a record has it and `funding_per_day` otherwise, and say which (`median_key`, written in the
+analysis output of an H4 run only; the H3 analysis JSON is unchanged and the H3 campaign byte-identical,
+`byte_identity_t8.txt`). **(E-52c) Causality.** `funding_per_day` is computed from `view.funding`, the per-symbol
+accessor bound to the decision close, through which a settlement after the close is unreachable by construction, so
+decision `d`'s value — and its label, which uses only decisions at or before `d` — cannot depend on anything settled
+after `d`'s close (a test changes the rate of a settlement eight hours after a decision close and checks that every
+record through that decision is byte-identical and that the next day's value moves); the warm-up decisions of a run
+(`in_window = false`) supply the trailing year, as for H3; the recorded value enters no weight — the momentum book is
+unchanged by it. (Branch `claude/t8-funding-regime` at `af323bf`, merged before the freeze, section 13;
+`docs/BACKTEST_PROTOCOL.md` §10.3, §10.7.)
 
-Burn-in: the regime was `UNKNOWN` at every decision of every `H4-dev` run, for two reasons stated apart. With the
-2,400-bar warm-up fewer than 250 observations exist at any decision of the window (223 at the last decision for H3's
-runs on the same calendar, `docs/BACKTEST_PROTOCOL.md` §10.7 E-46 item 3; with the decision window's 8,760-bar warm-up
-the first in-window day, 2021-02-01, has about 335 universe days behind it and is labelled). And before E-52c an H4
-run recorded no funding signal at all, so the E-46 analytics could label nothing whatever the window: the burn-in
-campaign's E5 is `not_evaluable` on its funding family ("0 labelled regime(s)", `campaign_e52.txt`), which blocks a
-PASS mechanically (H3's freeze item C8) and is the structural reason E-52c exists (section 12.5 item 7). T8 and E5 use
-both regime families (section 8); the calendar years of section 4.3 need neither.
+Burn-in: the regime was `UNKNOWN` at every decision of every `H4-dev` run of section 12, for two reasons stated apart.
+Before E-52c an H4 run recorded no funding quantity at all, so the E-46 analytics could label nothing whatever the
+window: the burn-in campaign's E5 is `not_evaluable` on its funding family ("0 labelled regime(s)", `campaign_e52.txt`),
+which blocks a PASS mechanically (H3's freeze item C8) — the structural reason E-52c exists (section 12.5 item 7). And
+the count rule binds on the calibration window with or without the record: with the 2,400-bar warm-up the six-month
+window has **224 universe days** in all (the first 60 warm-up days have an empty universe), so fewer than 250 trailing
+observations exist at any decision — the E-52c real run on it has 0 labelled days and 223 observations at the last
+decision, exactly as H3's runs on the same calendar had (`docs/BACKTEST_PROTOCOL.md` §10.7 E-46 item 3). The first
+in-window label needs at least 250 universe days of warm-up behind it: the decision window's 8,760-bar warm-up gives
+2021-02-01 about 335 (H3 §4.2's figure), so every in-window day of a decision-window run is labelled; on the section 8.1
+burn-in window the 250th universe day falls around early November 2020 (E-52c's estimate), so a burn-in reading of the
+funding family would label only the last weeks of that window and none of the six-month runs. T8 and E5 use both
+regime families (section 8); the calendar years of section 4.3 need neither.
 
 ### 4.3 Calendar-year slices (E5)
 
@@ -1441,10 +1463,12 @@ The proposal's §1 table and the H3 document's figures at `N` = 72 and 119 are r
 6. **`market_ew` under the complete envelope is halted, resumed and permanently stopped** on six months of 2020 as it
    was on the decision window; the passive full-gross long of this universe does not survive this envelope on any
    window the program has run (sections 0, 5, 7.1).
-7. **T8's funding family is not evaluable for a momentum run** with the E-46 analytics (no funding signal in the
-   record; every decision `UNKNOWN` whatever the window), which blocks a PASS mechanically; E-52c makes the statistic of
-   section 4.2 computable from the funding data at the fixed 3-day lookback; with the 2,400-bar warm-up the regime is
-   `UNKNOWN` anyway (fewer than 250 observations), with 8,760 it is labelled from 2021-02-01 (section 4.2; sheet A6).
+7. **T8's funding family was not evaluable for a momentum run** with the E-46 analytics (no funding quantity in the
+   record; every decision `UNKNOWN` whatever the window), which blocks a PASS mechanically; E-52c (branch
+   `claude/t8-funding-regime`, `af323bf`) makes every momentum strategy record `funding_per_day` at the fixed 3-day
+   lookback and the analytics label from it, with H3 byte-identical (`byte_identity_t8.txt`); on the six-month
+   calibration window the regime stays `UNKNOWN` for the count reason alone (224 universe days < 250,
+   `funding_regime_t8.txt`), with the 8,760-bar warm-up it is labelled from 2021-02-01 (section 4.2; sheet A6).
 8. **E3 under H1's reading**: on the burn-in the book *received* net funding (+83 USD on six months, +120 on twelve) and
    paid at 42 % of its in-position settlements; both rules are far from firing on 2020's funding, which says nothing
    about 2021–2025's (section 8).
@@ -1477,7 +1501,7 @@ passing unchanged; every code change on the H3 path carries a byte-identity chec
 | **E-51 the momentum strategies** — **done 2026-11-03** (branch `claude/e51-momentum`, merged as PR #19, `72f3cb3`) | `cts/strategies/portfolio.py` (the causal daily close series, `view.daily_close`), `cts/strategies/carry.py` (`RankedLegsStrategy` factored out of `RankCarryStrategy`, carry unchanged), `cts/strategies/momentum.py` (`rank_momentum`, `rank_momentum_buffered`, `naive_momentum`, `MomentumSignal`, `trailing_return`), the three YAMLs with the proposal's placeholders, `docs/BACKTEST_PROTOCOL.md` §10.1 and §10.3 | tests on fixtures: the legs re-derived from raw bars on every decision day, causality on the bars alone, determinism, a golden run, the catalog (912 passed at the merge); the two train-only integration runs disclosed in section 0 |
 | **E-52a the draft skeleton, the family-aware runner, the burn-in record** — **done 2026-11-04** (branch `claude/e52a-h4-draft`, merged as PR #22, `13d2041`) | this document as a skeleton with the complete section 8.1 block; `cts/research/campaign_h3.py` (`FamilySpec`, `family_spec_for`, cross-family adoption, the H4 labels and E3 reading), `cts/research/experiments.py::e3_funding_h1_reading`, `cts/analytics/decomposition.py` (the full-book rule from the class), `cts/validation/gate.py` (`"inf"` read back), `scripts/experiments/run_h3_campaign.py` (defaults from the id's family); `docs/HYPOTHESIS_H4_calibration/` (the eleven runs, the campaign, the byte identity); `docs/BACKTEST_PROTOCOL.md` §7, §10.7 | `tests/test_h4_preregistration.py` (17), `tests/test_campaign_h4.py` (13); the full suite 944 passed at the merge; the H3 campaign byte-identical |
 | **E-52b the prose of this document and the draft of the freeze sheet** — **this document** (branch `claude/e52b-h4-prose` on `13d2041`) | sections 0–13 written from the record, no placeholder left, the section 8.1 block byte-identical to E-52a's; `docs/decisions/h4_freeze.md` drafted (the decisions with their facts, options and recommendations; nothing decided); `docs/HYPOTHESIS_H4_calibration/power_dsr_h4.py` and `power_dsr_h4_e52b.txt`; no code, no data read, no run | `tests/test_h4_preregistration.py` and `tests/test_campaign_h4.py` green (30 tests), the two assertions of the former that pinned the skeleton state — every section carrying the E-52a placeholder, and `docs/decisions/h4_freeze.md` not existing — changed on this branch in a commit of their own, on the orchestrator's decision of 2026-11-04, to assert the written document (a status line starting "DRAFT (", no placeholder left, the heading structure unchanged) and the existing sheet with its DRAFT status; nothing else in `tests/` touched; `ruff` on the script and the test |
-| **E-52c the funding regime for a momentum run** (in progress, parallel to E-52b; owns `cts/`, `tests/`, `docs/BACKTEST_PROTOCOL.md`, `docs/HYPOTHESIS_H4_calibration/`) | the statistic of section 4.2 — the universe median of the 3-day realised funding rate per day over the day's universe names, recorded by every portfolio strategy at the decision close and labelled by `cts/analytics/regimes.py::funding_regime` independently of the strategy's signal (the sentences marked "(E-52c)" in section 4.2 state the mechanism as briefed and are aligned with that session's hand-over) | tests on fixtures for both labels; the E-46 outputs and the H3 campaign byte-identical (the `byte_identity` method of §11.7); the burn-in campaign's E5 no longer `not_evaluable` for the structural reason (it stays `UNKNOWN` under the 2,400-bar warm-up for the count reason, section 4.2); recorded in `docs/BACKTEST_PROTOCOL.md` §10.7 |
+| **E-52c the funding regime for a momentum run** — **done 2026-11-04 on branch `claude/t8-funding-regime` (`af323bf`; no PR as of this document; merged before the freeze, checklist item 1)** | `cts/strategies/momentum.py` (`FUNDING_REGIME_LOOKBACK_DAYS = 3`, `universe_funding_per_day`, the `funding_per_day` record of the three momentum strategies at every decision), `cts/analytics/regimes.py` (`MEDIAN_KEYS`: `signal_per_day` first, `funding_per_day` otherwise; `median_key` in the H4 analysis output only); `docs/HYPOTHESIS_H4_calibration/funding_regime_t8.txt` (the real-run record), `funding_regime_counts.py`, `byte_identity_t8.txt`; `docs/BACKTEST_PROTOCOL.md` §10.3, §10.7; section 4.2 of this document states the mechanism from its hand-over (the sentences marked "(E-52c)", whose marks the freeze drops once the branch is merged) | `tests/test_funding_regime_h4.py` (14) and `tests/test_campaign_h4.py` (+1): a carry run and a momentum run on the same fixture carry identical `m_d` and labels, the causality test, both labels on the 272-day fixture; the full suite 959 passed at `af323bf`; the H3 campaign byte-identical; the burn-in campaign's E5 no longer `not_evaluable` for the structural reason (the count reason remains on the six-month window, section 4.2) |
 | **E-53 the freeze** | the user's written decisions in `docs/decisions/h4_freeze.md` copied into sections 0, 2, 3.2, 5, 9 and 11 (the pending blocks replaced), with any re-made calibration run and the re-written section 12 if σ_target, the scale or the grid axes change; the YAML headers reworded from "PLACEHOLDER / DRAFT" to "fixed by `docs/HYPOTHESIS_H4.md`" without changing a value (the `config_hash` is of the mapping; section 12's hashes must be unchanged); `registered_utc` set; `config/preregistration_h4.json` with the SHA-256 and the commit, imported by the registry at bootstrap; `config/registered_trials_h4_dev.json` with the 83 train-only rows (the two E-51 rows exported from the E-51 worktree's `state/trials.db`, the 81 of E-52a from the two export files; built as `docs/HYPOTHESIS_H3_calibration/build_registered_trials_e48.py` did); `docs/HYPOTHESIS_H4_ERRATA.md` if the sheet asks for an entry; the proposed section 8.1 changes of the E-52b hand-over, if accepted (the funding regime's `statistic` key naming the 3-day funding rate rather than H3's `signal_per_day`); the power statement re-run at the count of the freeze if it moved; tag `h4-frozen` on the record's commit after the merge; the `--dry-run` of the campaign | the checklist below is green, each item naming its evidence |
 
 **Freeze checklist (all true before the first decision-window H4 trial):**
