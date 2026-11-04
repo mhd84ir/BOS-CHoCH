@@ -9,6 +9,7 @@ is admitted — the agreement of the momentum YAMLs with ``primary_params`` and 
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 from decimal import Decimal
@@ -35,7 +36,7 @@ from cts.strategies.momentum import FUNDING_REGIME_LOOKBACK_DAYS
 from cts.validation.families import governing_paths
 from cts.validation.gate import GATE_CONSTANTS, KILL_LEVELS, GateError, load_thresholds, looser_than_h1
 from cts.validation.hypothesis_doc import Preregistered, load_preregistered, trial_ceiling_for
-from cts.validation.registry import TrialRegistry, preregistration_record_files
+from cts.validation.registry import TrialRegistry, bootstrap_registry, preregistration_record_files
 from tests.h3_helpers import h3_fixture_set, write_h3_registry
 from tests.test_portfolio_harness import set_spec
 from tests.test_portfolio_strategy_runs import h3_test_limits
@@ -46,6 +47,7 @@ H3_RECORD = ROOT / "config" / "preregistration_h3.json"
 H4_RECORD = ROOT / "config" / "preregistration_h4.json"
 #: H3's restatement of E3 (carry collected, price consumption) does not apply to a momentum book
 H3_ONLY_E3_KEYS = ("e3_net_funding_received_min", "e3_price_consumption_of_net_funding_max")
+BURN_IN_END_MS = 1612137599999  # 2021-01-31T23:59:59.999Z
 
 
 @pytest.fixture(scope="module")
@@ -390,6 +392,47 @@ class TestConfigurationFilesMatchTheDocument:
         assert research.taker_fee_rate == Decimal(str(pre.costs["taker_fee"]))
         assert research.slippage_rate == Decimal(str(pre.costs["slippage"]))
         assert research.participation_cap == Decimal(str(pre.costs["participation_cap"]))
+
+
+class TestTheDevelopmentHistoryIsInTheRegistry:
+    """The sheet's D1, D2; section 13 item 2: the 83 train-only H4-dev rows, outside rule R1's count."""
+
+    def test_a_fresh_bootstrap_holds_the_83_rows_outside_the_count(self, tmp_path: Path) -> None:
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            assert reg.count_all() == 87 and reg.count_all(all_splits=True) == 122 + 83 == 205
+            assert reg.count("H4-dev") == 0 and reg.count("H4-dev", all_splits=True) == 83
+            assert reg.count("H4") == 0 and reg.count("H4", all_splits=True) == 0, "no trial under H4 itself yet"
+            rows = reg.trials("H4-dev")
+            assert len(rows) == 83 and not any(t.reads_validation for t in rows)
+            assert {t.status for t in rows} == {"completed"}
+            assert {t.window_end_ms for t in rows} == {BURN_IN_END_MS}, "2021-01-31T23:59:59.999Z"
+            assert not [t for t in reg.trials(reads_validation=True) if t.hypothesis_id in ("H4", "H4-dev")]
+            ids = {t.trial_id for t in rows}
+            assert {"e51-rank_momentum-burnin", "e51-rank_momentum_buffered-burnin"} <= ids, "the sheet's D1"
+            assert sum(i.startswith("e52-calibration-") for i in ids) == 11, "section 12.1"
+            assert sum(i.startswith("e52-campaign-") for i in ids) == 70, "section 12.2"
+            e51 = reg.get("e51-rank_momentum-burnin")
+            assert e51 is not None and e51.purpose == "integration" and e51.git_sha.startswith("9291a6a")
+            for row in rows:
+                assert row.metrics is not None and "per_symbol" not in row.metrics, "E-45's stripping convention"
+                assert "per_symbol_data_manifest_hash" not in row.notes
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            assert reg.count_all(all_splits=True) == 205 and reg.count_all() == 87, "the import is idempotent"
+
+    def test_the_file_is_the_two_exports_and_the_two_e51_rows(self) -> None:
+        calibration = ROOT / "docs" / "HYPOTHESIS_H4_calibration"
+        raw = json.loads((ROOT / "config" / "registered_trials_h4_dev.json").read_text(encoding="utf-8"))
+        ids = {str(t["trial_id"]) for t in raw["trials"]}
+        exported: set[str] = set()
+        for name in ("registry_rows_e52.json", "registry_rows_e52_campaign.json"):
+            exported |= {
+                str(r["trial_id"]) for r in json.loads((calibration / name).read_text(encoding="utf-8"))["rows"]
+            }
+        assert len(exported) == 81 and ids - exported == {
+            "e51-rank_momentum-burnin",
+            "e51-rank_momentum_buffered-burnin",
+        }
+        assert exported <= ids and "D1 and D2" in str(raw["note"])
 
 
 class TestTheDraftLockBindsH4:
