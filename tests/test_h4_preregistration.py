@@ -62,14 +62,20 @@ class TestParsesAndGoverns:
         assert pre.hypothesis_family == "H4"
         assert pre.registered_utc == "DRAFT" and not pre.is_frozen
         assert document_status(H4_DOC) == STATUS_DRAFT and document_is_draft(H4_DOC)
-        assert pre.trial_ceiling == 60 and pre.planned_total == 12
+        assert pre.trial_ceiling == 60 and pre.planned_total == 8, "1 + 1 + 6: sheet A2, H4a and the twin"
         budget = pre.trial_budget
-        assert budget["maximum"] == 32 and budget["planned_total_with_one_grid"] == 30
+        assert budget["maximum"] == 27 and budget["planned_total_with_one_grid"] == 26
+        assert budget["variants_at_defaults"] == 1
         assert budget["count_all_at_draft"] == 87, "rule R1's count the day the family was proposed (gate_c_h3.md)"
         assert budget["baselines"] == 1 and budget["baselines_adopted"] == 5 and budget["e0_sanity"] == 0
-        assert budget["cost_sensitivity_reruns_max"] == 9 and budget["inverted_signal_max"] == 2
+        assert budget["cost_sensitivity_reruns_max"] == 6 and budget["inverted_signal_max"] == 1
+        assert budget["cost_sensitivity_reruns_detail"] == {
+            "decision_runs": 3,
+            "naive_momentum": 3,
+            "adopted_baselines": 0,
+        }
         assert budget["grid_points_per_variant"] == 18 and budget["grid_decision_window_variants_max"] == 1
-        assert budget["n_at_gate"] == {"without_grid": 99, "with_one_grid": 117, "maximum": 119}
+        assert budget["n_at_gate"] == {"without_grid": 95, "with_one_grid": 113, "maximum": 114}
         assert budget["t2_threshold_at_gate"] == 0.01 == pre.thresholds["dsr_p_value_lt_when_count_gt_100"]
         assert pre.unit_notional_usd is None and pre.initial_equity_usd == 10000 and pre.annualization_periods == 8760
         assert pre.cost_multipliers == (0.5, 1.0, 2.0, 3.0) and pre.alternative_timeframes == ()
@@ -173,7 +179,7 @@ class TestParsesAndGoverns:
 
     def test_the_family_block_names_the_strategies_baselines_and_pending_decisions(self, pre: Preregistered) -> None:
         block = pre.family_block
-        assert block["strategies"] == {"h4a": "rank_momentum", "h4b": "rank_momentum_buffered"}
+        assert block["strategies"] == {"h4a": "rank_momentum"}, "H4b was killed on the burn-in grid (sheet A2)"
         files = block["config_files"]
         assert isinstance(files, Mapping)
         assert files["h4a"] == "config/strategies/rank_momentum.yaml"

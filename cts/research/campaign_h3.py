@@ -36,8 +36,10 @@ in the outputs depends on this: every analysis is computed from a fully loaded r
 
 **Families (task E-52a).** Everything that was an H3 constant is a :class:`FamilySpec` resolved from the document's
 ``hypothesis_family`` (:func:`family_spec_for`, cross-checked against the document's own block): the variants and their
-labels (H3a/H3b, H4a/H4b), the baselines, the baseline of E0's hand check and of the diagnostic CI, T6's comparison set
-(the document's ``thresholds``), the grid builder (the same override keys for both families — ``signal.lookback_days``,
+labels (H3a/H3b; H4a alone since the H4 freeze, its sheet's A2: H4b fired E6 on the burn-in grid and spends no
+validation-reading trial, which the summary records from the document's wording and nothing recomputes), the
+baselines, the baseline of E0's hand check and of the diagnostic CI, T6's comparison set (the document's
+``thresholds``), the grid builder (the same override keys for both families — ``signal.lookback_days``,
 ``universe.top_n``, ``legs.entry_quantile`` / ``exit_quantile`` — with ``exit = min(2 × entry, 0.5)`` for a strategy
 whose class says it is buffered), the inverted request (``params.invert_direction``, honoured by every portfolio
 strategy), the E3 reading (H3's restatement for H3, H1's for H4), the output directory ``experiments_<family>`` and
@@ -119,9 +121,9 @@ class FamilySpec:
     """
 
     family: str
-    #: plan label → strategy, in the document's order (``h3a``/``h3b``, ``h4a``/``h4b``)
+    #: plan label → strategy, in the document's order (``h3a``/``h3b``; ``h4a``)
     variants: Mapping[str, str]
-    #: strategy → the document's label (``H3a``, ``H4b``)
+    #: strategy → the document's label (``H3a``, ``H4a``)
     variant_labels: Mapping[str, str]
     #: the baselines of the document's §5, in its order
     baselines: tuple[str, ...]
@@ -132,6 +134,9 @@ class FamilySpec:
     #: families whose completed rows a label of this plan may be adopted from (H4 adopts H3's five baselines,
     #: docs/HYPOTHESIS_H4.md §5 and §8.1 ``h4.baselines_adopted``); the campaign's own id is always admitted
     adopt_from_families: tuple[str, ...] = ()
+    #: sentences the summary states under the decision table, in the document's wording: facts of the record that no
+    #: run of the plan recomputes (H4b's burn-in kill); none for H3, whose summary stays byte-identical
+    summary_notes: tuple[str, ...] = ()
 
     @property
     def document_name(self) -> str:
@@ -151,6 +156,7 @@ class FamilySpec:
 H3A: Final[str] = "rank_carry"
 H3B: Final[str] = "rank_carry_buffered"
 H4A: Final[str] = "rank_momentum"
+#: H4b: killed on the burn-in grid (docs/HYPOTHESIS_H4.md §9), no variant of the plan; its YAML stays the frozen record
 H4B: Final[str] = "rank_momentum_buffered"
 #: label → strategy of the two variants (docs/HYPOTHESIS_H3.md §1.3)
 H3_VARIANTS: Final[Mapping[str, str]] = {"h3a": H3A, "h3b": H3B}
@@ -158,8 +164,8 @@ H3_VARIANT_LABEL: Final[Mapping[str, str]] = {H3A: "H3a", H3B: "H3b"}
 #: the five baselines of §5, in the document's order
 H3_BASELINES: Final[tuple[str, ...]] = ("flat", "market_ew", "market_vol_targeted", "naive_carry", "btc_buy_hold")
 #: docs/HYPOTHESIS_H4.md §5: H3's five (adopted from the H3 decision campaign) and the ``naive_momentum`` twin
-H4_VARIANTS: Final[Mapping[str, str]] = {"h4a": H4A, "h4b": H4B}
-H4_VARIANT_LABEL: Final[Mapping[str, str]] = {H4A: "H4a", H4B: "H4b"}
+H4_VARIANTS: Final[Mapping[str, str]] = {"h4a": H4A}
+H4_VARIANT_LABEL: Final[Mapping[str, str]] = {H4A: "H4a"}
 H4_BASELINES: Final[tuple[str, ...]] = (*H3_BASELINES, "naive_momentum")
 COST_RERUNS: Final[tuple[float, ...]] = (0.5, 2.0, 3.0)
 DEFAULT_TRIAL_PREFIX: Final[str] = "h3"
@@ -189,6 +195,11 @@ H4_SPEC: Final[FamilySpec] = FamilySpec(
     e3_reading=E3_READING_H1,
     default_trial_prefix="h4",
     adopt_from_families=("H3",),
+    summary_notes=(
+        f"H4b `{H4B}` is not in this campaign: it fired E6 on the family's burn-in grid (one cliff of 30.4 % of the "
+        "grid maximum; docs/HYPOTHESIS_H4.md §9, §12.2) and spends no validation-reading trial, the family's first "
+        "pre-registered kill (docs/decisions/h4_freeze.md A2).",
+    ),
 )
 FAMILY_SPECS: Final[Mapping[str, FamilySpec]] = {spec.family: spec for spec in (H3_SPEC, H4_SPEC)}
 
@@ -404,7 +415,7 @@ class H3Campaign:
         return reqs
 
     def grid_requests(self, strategy: str) -> list[H3RunRequest]:
-        """The 18 points of §2 (lookback × top_n × leg quantile); a buffered variant (H3b, H4b): exit = min(2 × entry,
+        """The 18 points of §2 (lookback × top_n × leg quantile); a buffered variant (H3b): exit = min(2 × entry,
         0.5). The override keys are the same for both families (``signal.lookback_days``, ``universe.top_n``,
         ``legs.entry_quantile`` / ``exit_quantile``); H4's ``signal.skip_days`` stays at the YAML's value."""
         label = self.spec.variant_labels[strategy].lower()
@@ -1028,6 +1039,8 @@ class H3Campaign:
                 _cell(rs.get(eid)) for eid in ("E0", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9")
             )
             lines.append(f"| {short} `{strategy}` | {first} | {cells} |")
+        if self.spec.summary_notes:
+            lines += ["", *self.spec.summary_notes]
         lines += [
             "",
             "## Headline metrics of the 1× runs",

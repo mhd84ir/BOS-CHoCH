@@ -134,7 +134,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="LABEL=TRIAL_ID",
-        help="stand a label of the plan (h3a-1x, base-market_ew-1x, h4b-2x, …) on an existing registered run of the "
+        help="stand a label of the plan (h3a-1x, base-market_ew-1x, h4a-2x, …) on an existing registered run of the "
         "same strategy, costs and window instead of spending a trial (repeatable; H4 may adopt H3's baseline rows)",
     )
     p.add_argument("--dry-run", action="store_true", help="print every planned trial and its id, run nothing")

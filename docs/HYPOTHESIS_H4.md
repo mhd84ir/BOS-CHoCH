@@ -1054,12 +1054,12 @@ regime:
   calendar_years: [2021, 2022, 2023, 2024, 2025]
 trial_budget:
   e0_sanity: 0
-  variants_at_defaults: 2
+  variants_at_defaults: 1
   baselines: 1
   baselines_adopted: 5
-  cost_sensitivity_reruns_max: 9
-  cost_sensitivity_reruns_detail: {decision_runs: 6, naive_momentum: 3, adopted_baselines: 0}
-  inverted_signal_max: 2
+  cost_sensitivity_reruns_max: 6
+  cost_sensitivity_reruns_detail: {decision_runs: 3, naive_momentum: 3, adopted_baselines: 0}
+  inverted_signal_max: 1
   regime_gated_variants_max: 0
   timeframe_trials_max: 0
   grid_points_per_variant: 18
@@ -1067,16 +1067,16 @@ trial_budget:
   grid_split: burn_in_then_decision_window
   grid_decision_window_variants_first: 1
   grid_decision_window_variants_max: 1
-  planned_total: 12
-  planned_total_with_one_grid: 30
-  maximum: 32
+  planned_total: 8
+  planned_total_with_one_grid: 26
+  maximum: 27
   ceiling: 60
   count_all_at_draft: 87
-  n_at_gate: {without_grid: 99, with_one_grid: 117, maximum: 119}
+  n_at_gate: {without_grid: 95, with_one_grid: 113, maximum: 114}
   t2_threshold_at_gate: 0.01
 test_split_rule: once_single_configuration_higher_validation_dsr
 h4:
-  strategies: {h4a: rank_momentum, h4b: rank_momentum_buffered}
+  strategies: {h4a: rank_momentum}
   config_files:
     h4a: config/strategies/rank_momentum.yaml
     h4b: config/strategies/rank_momentum_buffered.yaml
