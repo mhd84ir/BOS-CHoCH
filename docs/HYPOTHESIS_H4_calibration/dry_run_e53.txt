@@ -1,0 +1,61 @@
+# E-53, the H4 freeze (2026-11-04): the campaign's --dry-run from this branch at 402f953 (the record's commit, clean tree), against a COPY of the
+# program registry (sqlite3 <main checkout>/state/trials.db ".backup state/dryrun.db"; the copy holds what the real bootstrap will see) and with
+# --artifacts-dir the H3 decision campaign's directory, read only. Nothing ran and nothing read a bar; the program registry was opened read only.
+#   PYTHONPATH=. .venv/bin/python scripts/experiments/run_h3_campaign.py --window decision --hypothesis-id H4 --data-dir <main checkout>/data \
+#     --registry state/dryrun.db --artifacts-dir <main checkout>/.claude/worktrees/h3-decision-run2/artifacts --dry-run \
+#     --adopt base-<b>-<m>x=h3r2-base-<b>-<m>x   (the twenty: b in flat, market_ew, market_vol_targeted, naive_carry, btc_buy_hold; m in 0.5, 1, 2, 3)
+# The copy before the bootstrap: count_all 87, 123 rows across all splits, 0 H4 / H4-dev rows. After it: count_all 87 (rule R1 unchanged), 206 rows,
+# 83 H4 / H4-dev rows (the 83 train-only rows of config/registered_trials_h4_dev.json), and the H4 record imported. The program registry itself:
+# count_all 87, 123 rows, unchanged by this command (the merge's first bootstrap imports the 83 rows and the record). Files written under the H3 artifacts
+# directory: 0.
+# The plan: 20 labels adopted (the twenty h3r2-base-* rows, all resolved), 27 trials at most (1 decision run; the twin at 1x; 3 + 3 cost re-runs; 18 grid points and 1 inverted run, conditional on survival).
+# The output below is the runner's, unedited.
+
+family H4 (frozen document) on 237 symbols, window 2021-02-01T00:00:00.000Z → 2025-05-31T23:59:59.999Z (train+validation; reads_validation=True), warm-up 8760 bars; 28 base trials (8 new, 20 adopted), 18 grid and 1 inverted trials conditional on survival; exchange step sizes on (219 symbols with a step); registry count_all 87 (rule R1), H4 0 / ceiling 60
+  h4-h4a-1x: rank_momentum 1x purpose=research params=primary [decision: new]
+  h3r2-base-flat-1x: flat 1x purpose=baseline params=primary [baseline: adopted]
+  h3r2-base-market_ew-1x: market_ew 1x purpose=baseline params=primary [baseline: adopted]
+  h3r2-base-market_vol_targeted-1x: market_vol_targeted 1x purpose=baseline params=primary [baseline: adopted]
+  h3r2-base-naive_carry-1x: naive_carry 1x purpose=baseline params=primary [baseline: adopted]
+  h3r2-base-btc_buy_hold-1x: btc_buy_hold 1x purpose=baseline params=primary [baseline: adopted]
+  h4-base-naive_momentum-1x: naive_momentum 1x purpose=baseline params=primary [baseline: new]
+  h4-h4a-0.5x: rank_momentum 0.5x purpose=cost_sensitivity params=primary [cost: new]
+  h3r2-base-flat-0.5x: flat 0.5x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-market_ew-0.5x: market_ew 0.5x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-market_vol_targeted-0.5x: market_vol_targeted 0.5x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-naive_carry-0.5x: naive_carry 0.5x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-btc_buy_hold-0.5x: btc_buy_hold 0.5x purpose=cost_sensitivity params=primary [cost: adopted]
+  h4-base-naive_momentum-0.5x: naive_momentum 0.5x purpose=cost_sensitivity params=primary [cost: new]
+  h4-h4a-2x: rank_momentum 2x purpose=cost_sensitivity params=primary [cost: new]
+  h3r2-base-flat-2x: flat 2x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-market_ew-2x: market_ew 2x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-market_vol_targeted-2x: market_vol_targeted 2x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-naive_carry-2x: naive_carry 2x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-btc_buy_hold-2x: btc_buy_hold 2x purpose=cost_sensitivity params=primary [cost: adopted]
+  h4-base-naive_momentum-2x: naive_momentum 2x purpose=cost_sensitivity params=primary [cost: new]
+  h4-h4a-3x: rank_momentum 3x purpose=cost_sensitivity params=primary [cost: new]
+  h3r2-base-flat-3x: flat 3x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-market_ew-3x: market_ew 3x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-market_vol_targeted-3x: market_vol_targeted 3x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-naive_carry-3x: naive_carry 3x purpose=cost_sensitivity params=primary [cost: adopted]
+  h3r2-base-btc_buy_hold-3x: btc_buy_hold 3x purpose=cost_sensitivity params=primary [cost: adopted]
+  h4-base-naive_momentum-3x: naive_momentum 3x purpose=cost_sensitivity params=primary [cost: new]
+  h4-grid-h4a-l7n20q20: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.2, "exit_quantile": 0.2}, "signal": {"lookback_days": 7}, "universe": {"top_n": 20}} [grid: conditional]
+  h4-grid-h4a-l7n20q30: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.3, "exit_quantile": 0.3}, "signal": {"lookback_days": 7}, "universe": {"top_n": 20}} [grid: conditional]
+  h4-grid-h4a-l7n30q20: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.2, "exit_quantile": 0.2}, "signal": {"lookback_days": 7}, "universe": {"top_n": 30}} [grid: conditional]
+  h4-grid-h4a-l7n30q30: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.3, "exit_quantile": 0.3}, "signal": {"lookback_days": 7}, "universe": {"top_n": 30}} [grid: conditional]
+  h4-grid-h4a-l7n40q20: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.2, "exit_quantile": 0.2}, "signal": {"lookback_days": 7}, "universe": {"top_n": 40}} [grid: conditional]
+  h4-grid-h4a-l7n40q30: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.3, "exit_quantile": 0.3}, "signal": {"lookback_days": 7}, "universe": {"top_n": 40}} [grid: conditional]
+  h4-grid-h4a-l14n20q20: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.2, "exit_quantile": 0.2}, "signal": {"lookback_days": 14}, "universe": {"top_n": 20}} [grid: conditional]
+  h4-grid-h4a-l14n20q30: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.3, "exit_quantile": 0.3}, "signal": {"lookback_days": 14}, "universe": {"top_n": 20}} [grid: conditional]
+  h4-grid-h4a-l14n30q20: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.2, "exit_quantile": 0.2}, "signal": {"lookback_days": 14}, "universe": {"top_n": 30}} [grid: conditional]
+  h4-grid-h4a-l14n30q30: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.3, "exit_quantile": 0.3}, "signal": {"lookback_days": 14}, "universe": {"top_n": 30}} [grid: conditional]
+  h4-grid-h4a-l14n40q20: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.2, "exit_quantile": 0.2}, "signal": {"lookback_days": 14}, "universe": {"top_n": 40}} [grid: conditional]
+  h4-grid-h4a-l14n40q30: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.3, "exit_quantile": 0.3}, "signal": {"lookback_days": 14}, "universe": {"top_n": 40}} [grid: conditional]
+  h4-grid-h4a-l28n20q20: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.2, "exit_quantile": 0.2}, "signal": {"lookback_days": 28}, "universe": {"top_n": 20}} [grid: conditional]
+  h4-grid-h4a-l28n20q30: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.3, "exit_quantile": 0.3}, "signal": {"lookback_days": 28}, "universe": {"top_n": 20}} [grid: conditional]
+  h4-grid-h4a-l28n30q20: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.2, "exit_quantile": 0.2}, "signal": {"lookback_days": 28}, "universe": {"top_n": 30}} [grid: conditional]
+  h4-grid-h4a-l28n30q30: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.3, "exit_quantile": 0.3}, "signal": {"lookback_days": 28}, "universe": {"top_n": 30}} [grid: conditional]
+  h4-grid-h4a-l28n40q20: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.2, "exit_quantile": 0.2}, "signal": {"lookback_days": 28}, "universe": {"top_n": 40}} [grid: conditional]
+  h4-grid-h4a-l28n40q30: rank_momentum 1x purpose=plateau params={"legs": {"entry_quantile": 0.3, "exit_quantile": 0.3}, "signal": {"lookback_days": 28}, "universe": {"top_n": 40}} [grid: conditional]
+  h4-inv-h4a: rank_momentum 1x purpose=inverted_signal params={"invert_direction": true} [inverted: conditional]
