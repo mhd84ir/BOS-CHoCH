@@ -1509,8 +1509,9 @@ The proposal's §1 table and the H3 document's figures at `N` = 72 and 119 are r
 Nothing below changes H1 or H3 behaviour: `docs/HYPOTHESIS.md`, `docs/HYPOTHESIS_H3.md`, `config/preregistration.json`,
 `config/preregistration_h3.json`, `config/risk/phase1.yaml`, `config/risk/h3.yaml`, the H3 strategy YAMLs, every
 `config/registered_trials_*.json` and every H1 and H3 artifact hash stay byte-identical, and the H1 and H3 tests keep
-passing unchanged; every code change on the H3 path carries a byte-identity check of the H3 campaign
-(`docs/BACKTEST_PROTOCOL.md` §11.7; `byte_identity_e52.txt`). Task numbers continue the plan's E-series.
+passing, unchanged apart from the pins item 1 of the checklist names; every code change on the H3 path carries a
+byte-identity check of the H3 campaign (`docs/BACKTEST_PROTOCOL.md` §11.7; `byte_identity_e52.txt`, `byte_identity_t8.txt`,
+`byte_identity_e53.txt`). Task numbers continue the plan's E-series.
 
 | Task | Change | Done when |
 |---|---|---|
@@ -1518,7 +1519,7 @@ passing unchanged; every code change on the H3 path carries a byte-identity chec
 | **E-52a the draft skeleton, the family-aware runner, the burn-in record** — **done 2026-11-04** (branch `claude/e52a-h4-draft`, merged as PR #22, `13d2041`) | this document as a skeleton with the complete section 8.1 block; `cts/research/campaign_h3.py` (`FamilySpec`, `family_spec_for`, cross-family adoption, the H4 labels and E3 reading), `cts/research/experiments.py::e3_funding_h1_reading`, `cts/analytics/decomposition.py` (the full-book rule from the class), `cts/validation/gate.py` (`"inf"` read back), `scripts/experiments/run_h3_campaign.py` (defaults from the id's family); `docs/HYPOTHESIS_H4_calibration/` (the eleven runs, the campaign, the byte identity); `docs/BACKTEST_PROTOCOL.md` §7, §10.7 | `tests/test_h4_preregistration.py` (17), `tests/test_campaign_h4.py` (13); the full suite 944 passed at the merge; the H3 campaign byte-identical |
 | **E-52b the prose of this document and the draft of the freeze sheet** — **done 2026-11-04** (branch `claude/e52b-h4-prose`, merged as PR #24) | sections 0–13 written from the record, no placeholder left, the section 8.1 block byte-identical to E-52a's; `docs/decisions/h4_freeze.md` drafted (the decisions with their facts, options and recommendations; nothing decided); `docs/HYPOTHESIS_H4_calibration/power_dsr_h4.py` and `power_dsr_h4_e52b.txt`; no code, no data read, no run | `tests/test_h4_preregistration.py` and `tests/test_campaign_h4.py` green (30 tests), the two assertions of the former that pinned the skeleton state — every section carrying the E-52a placeholder, and `docs/decisions/h4_freeze.md` not existing — changed on this branch in a commit of their own, on the orchestrator's decision of 2026-11-04, to assert the written document (a status line starting "DRAFT (", no placeholder left, the heading structure unchanged) and the existing sheet with its DRAFT status; nothing else in `tests/` touched; `ruff` on the script and the test |
 | **E-52c the funding regime for a momentum run** — **done 2026-11-04** (branch `claude/t8-funding-regime`, merged as PR #23) | `cts/strategies/momentum.py` (`FUNDING_REGIME_LOOKBACK_DAYS = 3`, `universe_funding_per_day`, the `funding_per_day` record of the three momentum strategies at every decision), `cts/analytics/regimes.py` (`MEDIAN_KEYS`: `signal_per_day` first, `funding_per_day` otherwise; `median_key` in the H4 analysis output only); `docs/HYPOTHESIS_H4_calibration/funding_regime_t8.txt` (the real-run record), `funding_regime_counts.py`, `byte_identity_t8.txt`; `docs/BACKTEST_PROTOCOL.md` §10.3, §10.7; section 4.2 of this document states the mechanism | `tests/test_funding_regime_h4.py` (14) and `tests/test_campaign_h4.py` (+1): a carry run and a momentum run on the same fixture carry identical `m_d` and labels, the causality test, both labels on the 272-day fixture; the full suite 959 passed at `af323bf`; the H3 campaign byte-identical; the burn-in campaign's E5 no longer `not_evaluable` for the structural reason (the count reason remains on the six-month window, section 4.2) |
-| **E-53 the freeze** | the user's written decisions in `docs/decisions/h4_freeze.md` copied into sections 0, 2, 3.2, 5, 9 and 11 (the pending blocks replaced), with any re-made calibration run and the re-written section 12 if σ_target, the scale or the grid axes change; the YAML headers reworded from "PLACEHOLDER / DRAFT" to "fixed by `docs/HYPOTHESIS_H4.md`" without changing a value (the `config_hash` is of the mapping; section 12's hashes must be unchanged); `registered_utc` set; `config/preregistration_h4.json` with the SHA-256 and the commit, imported by the registry at bootstrap; `config/registered_trials_h4_dev.json` with the 83 train-only rows (the two E-51 rows exported from the E-51 worktree's `state/trials.db`, the 81 of E-52a from the two export files; built as `docs/HYPOTHESIS_H3_calibration/build_registered_trials_e48.py` did); `docs/HYPOTHESIS_H4_ERRATA.md` if the sheet asks for an entry; the proposed section 8.1 changes of the E-52b hand-over, if accepted (the funding regime's `statistic` key naming the 3-day funding rate rather than H3's `signal_per_day`); the power statement re-run at the count of the freeze if it moved; tag `h4-frozen` on the record's commit after the merge; the `--dry-run` of the campaign | the checklist below is green, each item naming its evidence |
+| **E-53 the freeze** — **implemented 2026-11-04** (branch `claude/intelligent-albattani-fbb85f` on `7064fc3`; every edit of this document traces to an item of the sheet) | the user's written decisions in `docs/decisions/h4_freeze.md` copied into sections 0, 2, 3.2, 3.3, 4.2, 5, 7, 9 and 11, the pending blocks replaced, nothing re-made since σ_target, the scale and the grid axes stand; the plan of H4a and the twin in the runner (`H4_SPEC.variants`, section 8.1 `strategies`, `trial_budget`; sheet A2); `<name>.gz` read transparently where the plain file of a run is absent (`cts/backtest/result.py::open_artifact_text`, `RunArtifacts`; D5); an adopted row of another family left as stored (`H3Campaign.other_family_rows`, found at the freeze: the bootstrap refuses a restored row that differs); the section 8.1 key of the funding regime renamed (B6); the YAML headers reworded without changing a value (B9); `registered_utc` set; `config/preregistration_h4.json` with the SHA-256 and the commit, imported by the registry at bootstrap; `config/registered_trials_h4_dev.json` with the 83 train-only rows (D1, D2; `build_registered_trials_e53.py`); the power statement at the decided counts (`power_dsr_h4_e53.txt`; `N` at the freeze did not move, 87); no errata file, the sheet asking for no entry (D3); `docs/BACKTEST_PROTOCOL.md` §5, §7, §8, §10, §10.7; README; the `--dry-run` of the campaign on a copy of the program registry (`dry_run_e53.txt`); tag `h4-frozen` on the record's commit after the merge, the orchestrator's | the checklist below is green, each item naming its evidence |
 
 **Freeze checklist (all true before the first decision-window H4 trial):**
 
@@ -1526,36 +1527,66 @@ passing unchanged; every code change on the H3 path carries a byte-identity chec
    (`docs/HYPOTHESIS.md`, `docs/HYPOTHESIS_H3.md`, `config/preregistration*.json`, `config/risk/phase1.yaml`,
    `config/risk/h3.yaml`, `config/registered_trials_*.json`, the H3 strategy YAMLs) against `main` at `13d2041` empty;
    the chain of byte-identity checks of the H3 campaign unbroken from `5627a20` (the adopted rows' code) through the
-   commit to be tagged.
+   commit to be tagged. — **Done:** the mechanism merged as PR #23 (`1674a19`). On the freeze branch at `4fe49a8`,
+   the CI commands run locally: `ruff check .`, `ruff format --check .`, `mypy` clean, the whole suite **971 passed, 3 skipped** with
+   `CTS_DATA_DIR` the shared store (read only); the CI workflow itself runs on the pull request. `git diff main --
+   docs/HYPOTHESIS.md docs/HYPOTHESIS_H3.md config/preregistration.json config/preregistration_h3.json
+   config/registered_trials_h1*.json config/registered_trials_h3_*.json config/risk/` empty, and with them the
+   orchestrator's probes file, `docs/HYPOTHESIS_H2.md`, both errata files, `docs/decisions/gate_c*.md`, the H3 strategy
+   YAMLs and `config/execution/`; those files on `main` `7064fc3` equal `13d2041`'s. The tests: the bootstrap's new rows
+   move the pins of `tests/test_registry.py` and `tests/test_harness.py` that count every row across all splits (122 →
+   205; `count_all()` stays 87), and the record of this family moves the three assertions of
+   `tests/test_h3_preregistration.py` that said H3 is the one family frozen after H1 (the record's commit; they now
+   assert H3's record first, H1 and H3 first in the import order, the idempotence); no assertion about H3 itself changes.
+   The chain: `byte_identity_e52.txt`, `byte_identity_t8.txt` and `byte_identity_e53.txt`, the last one the H3 campaign
+   from a clean checkout of `main` `7064fc3` and of `9973bfb`, the code commit of this freeze: 28 campaign files and 13 run
+   directories identical; `git diff 9973bfb -- cts scripts` stays empty through the record's commit.
 2. `count_all()` on a fresh registry equals **87** and every row with `hypothesis_id` `H4` or `H4-dev` has
    `reads_validation = 0` and a window end no later than 2021-01-31T23:59:59.999Z: the 83 development rows of
    `config/registered_trials_h4_dev.json` (the two E-51 integration runs; the eleven calibration runs of section 12.1
-   with their hashes; the 70 trials of the burn-in campaign of section 12.2) and no other.
+   with their hashes; the 70 trials of the burn-in campaign of section 12.2) and no other. — **Done:**
+   `tests/test_h4_preregistration.py` on a fresh bootstrap: `count_all()` 87, 205 rows across all splits (122 + 83),
+   `count("H4-dev")` 0 and 83 across the splits, no row under `H4`, every `H4-dev` row completed, train-only and ending
+   2021-01-31T23:59:59.999Z, E-45's stripping applied; bootstrapping twice adds nothing.
 3. The values of sections 2, 3, 5 and 7 agree in three places each: the prose, the 8.1 block, and the YAML files named
    in `h4.config_files` (`tests/test_h4_preregistration.py`); `load_thresholds(docs/HYPOTHESIS_H4.md, require_match=True)`
    passes (not looser than H1 on any criterion or kill level); `family_spec_for` accepts the block
-   (`tests/test_campaign_h4.py`); the H3 strategy YAMLs equal H3's `primary_params` still.
+   (`tests/test_campaign_h4.py`); the H3 strategy YAMLs equal H3's `primary_params` still. — **Done:** both test files on
+   this text; `load_thresholds(docs/HYPOTHESIS_H4.md, require_match=True)` returns family H4 with 18 grid points,
+   `family_spec_for` returns the variant `h4a: rank_momentum`, the six baselines and adoption from H3, run by hand as well;
+   the H3 YAMLs byte-identical to `main` (item 1), `tests/test_h3_preregistration.py` on them.
 4. The pre-flight: every run of section 12 under the complete `config/risk/h3.yaml` with every action of a 7.1–7.6
-   limit counted (section 12.3) — **done in E-52a**, provided the user keeps σ_target, the research scale and the
-   envelope; if any of them changes at the freeze, the affected calibration runs are re-made and section 12 re-written
-   before `registered_utc` is set. If the grid axes change, the burn-in grid is re-run (36 train-only trials) and
-   sections 2, 9 and 12.2 re-written.
+   limit counted (section 12.3) — **Done in E-52a** (section 12.3's table; `outputs_e52.txt`). The user kept σ_target, the
+   research scale, the envelope and the grid axes (sheet A1, A5), so nothing is re-made: `config/risk/h3.yaml` is
+   byte-identical (item 1) and its hash `50a66f00…` is the one every run of section 12 carries.
 5. No `TRADIFI_PERPETUAL` row of `config/symbol_universe.csv` has a listing inside the decision window (H3's freeze item
-   5; the universe loader excludes the kind by its `contract_type` field since E-48, `tests/test_symbol_universe.py`).
+   5; the universe loader excludes the kind by its `contract_type` field since E-48, `tests/test_symbol_universe.py`). —
+   **Done:** H3's check re-run on the file: 212 rows, the earliest onboard date 2025-12-11, none at or before
+   2025-05-31T23:59:59.999Z, none in `symbols()` (`tests/test_h3_preregistration.py`, `tests/test_symbol_universe.py`).
 6. The user has read section 0, section 8's power statement and section 12 and has decided, in writing in
    `docs/decisions/h4_freeze.md`: σ_target and the research scale (3.2, 3.3); the budget shape and the reading of H4b's
    burn-in E6 (2, 9); the baselines' adoption and the twin's convention (5); what INCONCLUSIVE unlocks (11, Option A or
    B); the primary configuration's principle and the grid axes (2); the T8 mechanism of E-52c (4.2); the disclosures
    and registry decisions of the sheet's Part D; and to spend validation-reading trials on H4 with the prior of section
-   0 stated — nothing is frozen on silence.
+   0 stated — nothing is frozen on silence. — **Done:** `docs/decisions/h4_freeze.md`, answered on 2026-11-04 ("all as
+   recommended", recorded by the orchestrator): A1 (i) keep 5 %, the scale and the envelope; A2 (i) the rule stands, 27
+   trials at most; A3 (i) adopt and add the twin; A4 Option A; A5 (i) keep the axes; A6 (i) the mechanism; A7 proceed;
+   Part C confirmed whole; D1 and D2 register the 83 rows, D3 no errata entry, D4 the campaign as described, D5 the
+   artifacts kept, D6 the run directories kept.
 7. `registered_utc` set; SHA-256 of the committed file recorded in `config/preregistration_h4.json` with the commit; the
    registry's `import_preregistration` accepts it; tag `h4-frozen`; `check_test_unlock` with this document and record
    passes `require_hash=True` on a scratch marker (and is not run against the real one). After this point sections 1–12
-   are never edited.
+   are never edited. — **Done at the freeze:** `registered_utc` in section 8.1 of this commit;
+   `config/preregistration_h4.json` written in the commit that follows it, naming this commit and the SHA-256 of this
+   file; `tests/test_h4_preregistration.py` pins the SHA-256 to the file, imports the record into a fresh registry (H1, H3,
+   H4; idempotent; an edited document refused) and runs `check_test_unlock(require_hash=True)` against a scratch marker;
+   the tag `h4-frozen` is made on the record's commit after the merge (`git tag -a h4-frozen <commit>`).
 8. The YAML headers of `config/strategies/rank_momentum.yaml`, `rank_momentum_buffered.yaml` and `naive_momentum.yaml`
    reworded as fixed by this document, their `config_hash` unchanged (`35c82254…`, `4fc7cf79…`, `84fd6255…`, the
-   hashes of section 12).
+   hashes of section 12). — **Done:** computed before and after the rewording, identical;
+   `tests/test_h4_preregistration.py` pins them against `outputs_e52.txt`.
 9. The two skeleton assertions of `tests/test_h4_preregistration.py` (section 13, E-52b row) assert the written
    document and the existing sheet — **done on the E-52b branch**; at the freeze the status assertion becomes
    "FROZEN" and the sheet assertion "DECIDED", as `tests/test_h3_preregistration.py` asserts for H3; the H4 tests green
-   on the frozen file.
+   on the frozen file. — **Done in this commit**, the draft lock's tests moved to a draft copy of this file as E-48 did
+   for H3.
