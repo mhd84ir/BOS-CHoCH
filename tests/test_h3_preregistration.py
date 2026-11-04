@@ -126,7 +126,7 @@ class TestTheRecord:
         assert len(commit) == 40 and all(c in "0123456789abcdef" for c in commit)
         assert "never edited" in record["note"] and "h3-frozen" in record["note"]
         assert governing_paths("H3").record == H3_RECORD == governing_paths("H3-dev").record
-        assert preregistration_record_files() == [H3_RECORD], "the one family frozen after H1"
+        assert preregistration_record_files()[0] == H3_RECORD, "the first family frozen after H1"
         h1 = json.loads((ROOT / "config" / "preregistration.json").read_text(encoding="utf-8"))
         assert set(record) == set(h1), "the same shape as H1's record"
 
@@ -135,11 +135,12 @@ class TestTheRecord:
             rec = reg.preregistration("H3")
             assert rec is not None and rec.sha256 == H3_FROZEN_SHA256 and rec.document == "docs/HYPOTHESIS_H3.md"
             assert rec.registered_utc == "2026-10-28T00:09:16Z" and rec.source["hypothesis_family"] == "H3"
-            assert [r.hypothesis_id for r in reg.preregistrations()] == ["H1", "H3"]
+            imported = len(reg.preregistrations())
+            assert [r.hypothesis_id for r in reg.preregistrations()][:2] == ["H1", "H3"]
             again = reg.import_preregistration(H3_RECORD, hypothesis_path=H3_DOC)
             assert again == rec, "re-importing the same record is idempotent"
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert len(reg.preregistrations()) == 2, "bootstrapping again adds nothing"
+            assert len(reg.preregistrations()) == imported, "bootstrapping again adds nothing"
         edited = tmp_path / "HYPOTHESIS_H3.md"
         edited.write_text(H3_DOC.read_text(encoding="utf-8") + "\nedit\n", encoding="utf-8")
         with TrialRegistry(tmp_path / "u.db") as reg, pytest.raises(RegistryError, match="edited after registration"):

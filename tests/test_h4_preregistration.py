@@ -30,6 +30,9 @@ from cts.backtest.splits import (
     document_is_draft,
     document_status,
     guard_family_may_register,
+    hypothesis_sha256,
+    read_test_split_opening,
+    recorded_hypothesis_sha256,
 )
 from cts.config.loader import PHASE2_RISK_LIMIT_KEYS, load_risk_limits
 from cts.execution.sim import SimConfig
@@ -38,7 +41,7 @@ from cts.strategies.momentum import FUNDING_REGIME_LOOKBACK_DAYS
 from cts.validation.families import governing_paths
 from cts.validation.gate import GATE_CONSTANTS, KILL_LEVELS, GateError, load_thresholds, looser_than_h1
 from cts.validation.hypothesis_doc import Preregistered, load_preregistered, trial_ceiling_for
-from cts.validation.registry import TrialRegistry, bootstrap_registry, preregistration_record_files
+from cts.validation.registry import RegistryError, TrialRegistry, bootstrap_registry, preregistration_record_files
 from tests.h3_helpers import h3_fixture_set, write_h3_registry
 from tests.test_portfolio_harness import set_spec
 from tests.test_portfolio_strategy_runs import h3_test_limits
@@ -47,6 +50,8 @@ H4_DOC = ROOT / "docs" / "HYPOTHESIS_H4.md"
 H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
 H3_RECORD = ROOT / "config" / "preregistration_h3.json"
 H4_RECORD = ROOT / "config" / "preregistration_h4.json"
+#: The SHA-256 of the committed docs/HYPOTHESIS_H4.md at the freeze (E-53); the file is never edited again.
+H4_FROZEN_SHA256 = "f5641c3da0598fc6fc895a9b1ba019df191878423da749321da7fe1899cc0b8e"
 #: H3's restatement of E3 (carry collected, price consumption) does not apply to a momentum book
 H3_ONLY_E3_KEYS = ("e3_net_funding_received_min", "e3_price_consumption_of_net_funding_max")
 BURN_IN_END_MS = 1612137599999  # 2021-01-31T23:59:59.999Z
@@ -106,8 +111,7 @@ class TestParsesAndGoverns:
             g = governing_paths(hid)
             assert g.family == "H4" and g.document == H4_DOC and g.record == H4_RECORD
             assert trial_ceiling_for(hid) == 60, "a draft still carries its ceiling (E-47)"
-        assert not H4_RECORD.exists(), "the record is written at the freeze (E-53), not by the draft"
-        assert preregistration_record_files() == [H3_RECORD], "H3 is the only family frozen after H1"
+        assert preregistration_record_files() == [H3_RECORD, H4_RECORD], "the families frozen after H1"
         assert trial_ceiling_for("H4", H3_DOC) is None, "H3's document governs no other family"
 
     def test_the_header_and_the_headings_are_h3s(self, pre: Preregistered) -> None:
@@ -409,6 +413,60 @@ class TestConfigurationFilesMatchTheDocument:
         assert research.taker_fee_rate == Decimal(str(pre.costs["taker_fee"]))
         assert research.slippage_rate == Decimal(str(pre.costs["slippage"]))
         assert research.participation_cap == Decimal(str(pre.costs["participation_cap"]))
+
+
+class TestTheRecord:
+    """E-53, section 13 item 7: config/preregistration_h4.json pins the frozen document; the registry and the unlock
+    read it. The SHA-256 is the committed file's; a change to the document fails these tests (sections 1–12 are never
+    edited).
+    """
+
+    def test_the_record_pins_the_committed_document(self, pre: Preregistered) -> None:
+        record = json.loads(H4_RECORD.read_text(encoding="utf-8"))
+        assert record["hypothesis_family"] == "H4" and record["document"] == "docs/HYPOTHESIS_H4.md"
+        assert (
+            record["sha256"] == H4_FROZEN_SHA256 == hypothesis_sha256(H4_DOC) == recorded_hypothesis_sha256(H4_RECORD)
+        )
+        assert record["registered_utc"] == pre.registered_utc
+        commit = record["registered_in_commit"]
+        assert len(commit) == 40 and all(c in "0123456789abcdef" for c in commit)
+        assert "never edited" in record["note"] and "h4-frozen" in record["note"]
+        assert governing_paths("H4").record == H4_RECORD == governing_paths("H4-dev").record
+        h3 = json.loads(H3_RECORD.read_text(encoding="utf-8"))
+        assert set(record) == set(h3), "the same shape as H3's record"
+
+    def test_a_fresh_registry_imports_the_three_records_and_refuses_an_edited_document(self, tmp_path: Path) -> None:
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            rec = reg.preregistration("H4")
+            assert rec is not None and rec.sha256 == H4_FROZEN_SHA256 and rec.document == "docs/HYPOTHESIS_H4.md"
+            assert rec.source["hypothesis_family"] == "H4"
+            assert [r.hypothesis_id for r in reg.preregistrations()] == ["H1", "H3", "H4"]
+            again = reg.import_preregistration(H4_RECORD, hypothesis_path=H4_DOC)
+            assert again == rec, "re-importing the same record is idempotent"
+        with bootstrap_registry(tmp_path / "t.db") as reg:
+            assert len(reg.preregistrations()) == 3, "bootstrapping again adds nothing"
+        edited = tmp_path / "HYPOTHESIS_H4.md"
+        edited.write_text(H4_DOC.read_text(encoding="utf-8") + "\nedit\n", encoding="utf-8")
+        with TrialRegistry(tmp_path / "u.db") as reg, pytest.raises(RegistryError, match="edited after registration"):
+            reg.import_preregistration(H4_RECORD, hypothesis_path=edited)
+
+    def test_stage_5_unlock_passes_require_hash_on_a_scratch_marker_only(self, tmp_path: Path) -> None:
+        """Section 13 item 7: check_test_unlock(require_hash=True) with this document and record, against a scratch
+        marker; the real config/test_split_opened.json is never written (tests/conftest.py redirects it anyway)."""
+        marker = tmp_path / "scratch_test_split_opened.json"
+        check_test_unlock(True, H4_DOC, require_hash=True, record_path=H4_RECORD, marker_path=marker, opening_token="s")
+        opening = read_test_split_opening(marker)
+        assert opening is not None and opening.hypothesis_id == "H4" and opening.opening_token == "s"
+        assert opening.document_sha256 == H4_FROZEN_SHA256 == opening.record_sha256
+        assert opening.document == "docs/HYPOTHESIS_H4.md"
+        assert not (ROOT / "config" / "test_split_opened.json").exists(), "the single opening has never been written"
+        tampered = tmp_path / "preregistration_h4.json"
+        payload = json.loads(H4_RECORD.read_text(encoding="utf-8"))
+        payload["sha256"] = "0" * 64
+        tampered.write_text(json.dumps(payload), encoding="utf-8")
+        with pytest.raises(LockedTestSplitError, match="differs from the pre-registered hash"):
+            check_test_unlock(True, H4_DOC, require_hash=True, record_path=tampered, marker_path=tmp_path / "m2.json")
+        assert not (tmp_path / "m2.json").exists()
 
 
 class TestTheDevelopmentHistoryIsInTheRegistry:

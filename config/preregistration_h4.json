@@ -1,0 +1,8 @@
+{
+  "hypothesis_family": "H4",
+  "document": "docs/HYPOTHESIS_H4.md",
+  "sha256": "f5641c3da0598fc6fc895a9b1ba019df191878423da749321da7fe1899cc0b8e",
+  "registered_in_commit": "fb4f44d450bfa59b4f16032ead31d6b383999dd4",
+  "registered_utc": "2026-11-04T21:54:49Z",
+  "note": "SHA-256 of the committed docs/HYPOTHESIS_H4.md at the H4 freeze (task E-53, docs/decisions/h4_freeze.md; the document's section 13 item 7). The commit named here is the one that made the document final (its section 8.1 registered_utc is this record's). The E-10 test-split unlock (check_test_unlock with require_hash) and the E-18 trial registry (import_preregistration at bootstrap, cts/validation/families.py resolves this file for H4 and H4-dev) compare against this value; sections 1-12 of the document are never edited after this record is made (deviations go to docs/HYPOTHESIS_H4_ERRATA.md). The tag h4-frozen marks the commit that adds this record."
+}

@@ -249,8 +249,8 @@ class TestPreregistrationAndHistory:
             # first H3 decision-window trial h3-h3a-1x (errata E4, 2026-10-30) + the 47 rows of H3's decision-window
             # campaign (Gate C of H3, 2026-11-03) + the 83 train-only H4-dev rows (the H4 freeze, sheet D1, D2)
             assert len(payload["trials"]) == 76 + 47 + 83 and payload["preregistration"][0]["hypothesis_id"] == "H1"
-            # E-48: the H3 record (config/preregistration_h3.json) is imported next to H1's
-            assert [p["hypothesis_id"] for p in payload["preregistration"]] == ["H1", "H3"]
+            # E-48, E-53: the H3 and H4 records (config/preregistration_<f>.json) are imported next to H1's
+            assert [p["hypothesis_id"] for p in payload["preregistration"]] == ["H1", "H3", "H4"]
         with bootstrap_registry(tmp_path / "probes-only.db", registered_trials_paths=[]) as reg:
             assert reg.count("H1") == 8, "without the restored campaign rows only the probes are imported"
 
