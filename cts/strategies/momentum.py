@@ -24,6 +24,17 @@ mechanistic twin of ``naive_carry`` with ``naive_carry``'s conventions kept to t
 every universe name whose signal is positive, short every name whose signal is negative, equal weights
 ``± 1 / n`` over the ``n`` names with a non-zero signal, not dollar-neutral (a zero signal is no signal).
 
+**The funding regime's statistic (2026-11-04).** Family H4 keeps the funding regime of ``docs/HYPOTHESIS_H3.md``
+§4.2 for T8's second family of slices and for E5: the universe median of the realised funding rate per day (H3
+§1.2, :func:`cts.strategies.carry.funding_rate_per_day`) over the trailing **3 days** — §4.2's own definition,
+fixed by :data:`FUNDING_REGIME_LOOKBACK_DAYS` and independent of every H4 parameter. A momentum run has no
+funding signal, so every strategy here records that quantity for the day's universe under
+:data:`FUNDING_PER_DAY_KEY` (``funding_per_day``: name → ``str(Decimal)``, in name order, the shape of carry's
+``signal_per_day``), computed from ``view.funding``, which is causal by construction (a settlement after the
+decision close is unreachable). ``cts.analytics.regimes.funding_regime`` reads it where a record has no
+``signal_per_day``; the quantity is the universe's, not the signal's, so a carry run and a momentum run on the
+same data label every decision day alike. It enters no weight.
+
 Every value is configuration with the placeholders of ``docs/decisions/h4_proposal.md`` §3
 (``config/strategies/rank_momentum*.yaml``, ``naive_momentum.yaml``), DRAFT until the H4 document (E-52)
 fixes them; nothing here is tuned on data. Import boundary: no risk engine, no execution layer
@@ -40,12 +51,17 @@ from typing import Final
 from cts.config.loader import ConfigError
 from cts.core.time import MS_PER_DAY
 from cts.core.types import ZERO
-from cts.strategies.carry import ONE, PortfolioStrategyBase, RankedLegsStrategy, _int
+from cts.strategies.carry import ONE, PortfolioStrategyBase, RankedLegsStrategy, _int, funding_rate_per_day
 from cts.strategies.portfolio import CloseView, DailyCloseKnown
 
 #: The proposal's placeholders (docs/decisions/h4_proposal.md §3): the "21-1" rule.
 DEFAULT_LOOKBACK_DAYS: Final[int] = 21
 DEFAULT_SKIP_DAYS: Final[int] = 1
+#: docs/HYPOTHESIS_H3.md §4.2 via §1.2: the funding regime's per-day rate is read over the trailing 3 days. Fixed —
+#: not a parameter of family H4 (``signal.*`` is the price signal) and not read from any YAML (module docstring).
+FUNDING_REGIME_LOOKBACK_DAYS: Final[int] = 3
+#: the decision-record key of the universe's realised funding rate per day (name → ``str(Decimal)``, name order)
+FUNDING_PER_DAY_KEY: Final[str] = "funding_per_day"
 
 
 # --------------------------------------------------------------------------------------
@@ -105,6 +121,37 @@ class MomentumSignal:
 
 
 # --------------------------------------------------------------------------------------
+# the funding regime's statistic (not a signal; module docstring)
+# --------------------------------------------------------------------------------------
+
+
+def universe_funding_per_day(
+    view: CloseView, universe: Sequence[str], lookback_days: int = FUNDING_REGIME_LOOKBACK_DAYS
+) -> dict[str, Decimal]:
+    """The realised funding rate per day of every universe symbol with a settlement in ``(close − lookback, close]``.
+
+    :func:`cts.strategies.carry.funding_rate_per_day` on ``view.funding`` (causal by construction: nothing after the
+    close is reachable through it), in name order. A symbol without a settlement in the window, or without a funding
+    history in the view, has no entry — exactly the names carry would rank at this lookback.
+    """
+    lookback_ms = lookback_days * MS_PER_DAY
+    out: dict[str, Decimal] = {}
+    for symbol in sorted(universe):
+        known = view.funding.get(symbol)
+        if known is None:
+            continue
+        value, _count = funding_rate_per_day(known, view.close_time_ms, lookback_ms)
+        if value is not None:
+            out[symbol] = value
+    return out
+
+
+def funding_regime_record(view: CloseView, universe: Sequence[str]) -> dict[str, object]:
+    """``{FUNDING_PER_DAY_KEY: {symbol: str(rate per day)}}`` for the decision record (``signal_per_day``'s shape)."""
+    return {FUNDING_PER_DAY_KEY: {s: str(v) for s, v in universe_funding_per_day(view, universe).items()}}
+
+
+# --------------------------------------------------------------------------------------
 # H4a / H4b
 # --------------------------------------------------------------------------------------
 
@@ -130,7 +177,10 @@ class RankMomentumStrategy(RankedLegsStrategy):
         return self.signal.values(view, universe)
 
     def _signals(self, view: CloseView, universe: Sequence[str]) -> tuple[dict[str, Decimal], dict[str, object]]:
-        return self.signals(view, universe), self.signal.record(view.day_start_ms)
+        return self.signals(view, universe), {
+            **self.signal.record(view.day_start_ms),
+            **funding_regime_record(view, universe),
+        }
 
 
 class RankMomentumBufferedStrategy(RankMomentumStrategy):
@@ -188,6 +238,7 @@ class NaiveMomentumStrategy(PortfolioStrategyBase):
             "no_signal": no_signal,
             "trailing_return": {s: str(v) for s, v in values.items()},
             **self.signal.record(view.day_start_ms),
+            **funding_regime_record(view, universe.symbols),
         }
         return weights
 
@@ -200,10 +251,14 @@ MOMENTUM_STRATEGY_CLASSES: Final[Mapping[str, type[PortfolioStrategyBase]]] = {
 __all__ = [
     "DEFAULT_LOOKBACK_DAYS",
     "DEFAULT_SKIP_DAYS",
+    "FUNDING_PER_DAY_KEY",
+    "FUNDING_REGIME_LOOKBACK_DAYS",
     "MOMENTUM_STRATEGY_CLASSES",
     "MomentumSignal",
     "NaiveMomentumStrategy",
     "RankMomentumBufferedStrategy",
     "RankMomentumStrategy",
+    "funding_regime_record",
     "trailing_return",
+    "universe_funding_per_day",
 ]

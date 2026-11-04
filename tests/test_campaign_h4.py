@@ -1,7 +1,10 @@
 """E-52a: the family-aware campaign runner on family H4 (docs/HYPOTHESIS_H4.md, a draft) over the carry fixture — the
 spec resolved from the document and cross-checked against it, the plan and its ids, the 18-point grid with the H4b
 exit rule, the draft lock surfaced, E3 under H1's reading, the full-book rule from the strategy class, the inverted
-run, cross-family adoption, the outputs and the gate on them; and that H3 resolves to the same plan as before."""
+run, cross-family adoption, the outputs and the gate on them; and that H3 resolves to the same plan as before.
+2026-11-04: the funding regime of an H4 run is read from the universe's ``funding_per_day`` the momentum strategies
+record, so E5's funding rule and T8's second family are evaluable (on this 110-day fixture they stay unlabelled for the
+document's 250-observation minimum alone, as H3's do; ``tests/test_funding_regime_h4.py`` runs the long fixture)."""
 
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ import scripts.experiments.run_h3_campaign as campaign_cli
 from cts.analytics.artifacts import RunArtifacts
 from cts.analytics.decomposition import full_book_decision_days
 from cts.analytics.h3 import analyze_h3_path
+from cts.analytics.regimes import HIGH_FUNDING, LOW_FUNDING, UNKNOWN, funding_regime
 from cts.backtest.result import read_jsonl
 from cts.backtest.splits import ROOT, Splits, UnfrozenPreregistrationError, document_is_draft
 from cts.execution.sim import SimConfig
@@ -355,6 +359,45 @@ class TestExecution:
             }
         e7 = [r for r in c.results if r.id == "E7"]
         assert len(e7) == 2 and all("inverted" in json.dumps(r.values) for r in e7)
+
+    def test_the_funding_regime_of_an_h4_run_is_read_from_the_universe_record(
+        self, executed: tuple[Path, H3Campaign, dict[str, Path]]
+    ) -> None:
+        """E5 was `not_evaluable` and T8 `not_evaluated` on every H4 run for a structural reason (E-52a); the momentum
+        strategies now record the universe's funding per day and the analytics read it, so the only thing that keeps
+        this fixture unlabelled is the document's 250-observation minimum — exactly as for the H3 campaign on it."""
+        root, c, written = executed
+        for label in ("h4a-1x", "h4b-1x", "base-naive_momentum-1x", "inv-h4a"):
+            fr = c.analyses[label].funding_regime
+            assert fr.median_key == "funding_per_day" and fr.min_observations == 250
+            observed = [d for d in fr.decisions if d.universe_median_signal_per_day is not None]
+            assert len(observed) > 100 and all(d.trailing_observations < 250 for d in fr.decisions)
+            assert fr.counts()[UNKNOWN] == len(fr.in_window), "unlabelled for the count alone on 110 days"
+        for label in ("base-market_ew-1x", "base-btc_buy_hold-1x"):
+            fr = c.analyses[label].funding_regime
+            assert fr.median_key == "signal_per_day" and "median_key" not in fr.to_dict(), "no observation: H3's shape"
+        e5 = {r.variant: r for r in c.results if r.id == "E5"}
+        assert set(e5) == {H4A, H4B}
+        for r in e5.values():
+            assert r.status in ("kill", "not_evaluable"), "the years rule may kill on one calendar year"
+            assert any(note.startswith("funding regimes: 0 labelled") for note in r.values["not_evaluable"])
+            assert not any("funding" in reason for reason in r.kill_reasons)
+            assert r.values["funding_regime_counts"][UNKNOWN] > 0
+        # the same runs label both regimes once the minimum fits the fixture
+        for label in ("h4a-1x", "h4b-1x"):
+            short = funding_regime(RunArtifacts.load(c.runs[label].path), min_observations=5)
+            assert short.counts()[UNKNOWN] == 0 and short.median_key == "funding_per_day"
+            labelled = {d.label for d in short.decisions} - {UNKNOWN}
+            assert labelled and labelled <= {HIGH_FUNDING, LOW_FUNDING}
+        # the analysis file written by the campaign says where m_d came from
+        analysis = json.loads(written["h4_analysis_h4a-1x"].read_text(encoding="utf-8"))
+        assert analysis["funding_regime"]["median_key"] == "funding_per_day"
+        assert (
+            "median_key"
+            not in json.loads(written["h4_analysis_base-market_ew-1x"].read_text(encoding="utf-8"))["funding_regime"]
+        )
+        for gi in c.gate_inputs.values():
+            assert gi.funding_regime_sharpes is None, "T8's second family: no labelled regime on 110 days (the count)"
 
     def test_adoption_across_families_follows_the_spec(
         self, executed: tuple[Path, H3Campaign, dict[str, Path]], tmp_path: Path
