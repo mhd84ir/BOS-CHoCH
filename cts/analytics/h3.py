@@ -54,7 +54,7 @@ from cts.analytics.regimes import (
 )
 from cts.analytics.run_analysis import RunAnalysis, analyze_run
 from cts.analytics.stratified import Stratification
-from cts.backtest.result import read_jsonl
+from cts.backtest.result import artifact_file_exists, read_jsonl
 from cts.data.symbol_registry import SymbolRegistry
 from cts.validation.bootstrap import (
     DEFAULT_REPS,
@@ -73,7 +73,7 @@ def envelope_summary(run: RunArtifacts) -> dict[str, object]:
     ``allocations.jsonl`` and ``rejected_excess.jsonl`` (the per-decision series themselves stay in the records)."""
     m = run.metrics
     excess_path = run.path / "rejected_excess.jsonl"
-    excess = read_jsonl(excess_path) if excess_path.is_file() else []
+    excess = read_jsonl(excess_path) if artifact_file_exists(excess_path) else []
     clipped = math.fsum(float(str(e.get("rejected_notional_usd", 0) or 0)) for e in excess)
     traded = float(str(m.get("traded_notional_usd", 0) or 0))
     skips: list[Mapping[str, object]] = []
