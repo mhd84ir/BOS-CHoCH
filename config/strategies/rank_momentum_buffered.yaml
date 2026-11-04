@@ -1,7 +1,8 @@
 # H4b rank_momentum_buffered — H4a with the rank buffer of rank_carry_buffered: a name enters a leg inside the top /
-# bottom 20 % and leaves it only outside the top / bottom 40 %. The PLACEHOLDER values of docs/decisions/h4_proposal.md
-# §3 (task E-51), DRAFT until the H4 document (docs/HYPOTHESIS_H4.md, task E-52) fixes them; nothing here was
-# tuned on data. Every other value equals H4a's (rank_momentum.yaml), itself copied verbatim from rank_carry.yaml.
+# bottom 20 % and leaves it only outside the top / bottom 40 %. The values of docs/decisions/h4_proposal.md §3 (task
+# E-51), fixed by docs/HYPOTHESIS_H4.md (frozen, task E-53; the record is config/preregistration_h4.json); nothing here
+# was tuned on data. H4b fired E6 on the burn-in grid and spends no validation-reading trial (the document's §9): this
+# file stays the frozen record of the killed variant. Every other value equals H4a's (rank_momentum.yaml), itself copied verbatim from rank_carry.yaml.
 # config_hash = canonical-JSON SHA-256 of this mapping (comments are not hashed).
 strategy: rank_momentum_buffered
 variant: default

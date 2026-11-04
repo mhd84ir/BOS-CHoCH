@@ -298,6 +298,25 @@ class TestConfigurationFilesMatchTheDocument:
         for key in ("universe", "sizing", "interval", "decision_hour_utc"):
             assert momentum[key] == carry[key], key
 
+    def test_the_reworded_headers_left_the_hashes_of_the_calibration_record(self) -> None:
+        """The sheet's B9: the headers name the document; ``config_hash`` hashes the mapping, so the hashes are those of
+        ``docs/HYPOTHESIS_H4_calibration/outputs_e52.txt`` and section 12's record stands."""
+        record = (ROOT / "docs" / "HYPOTHESIS_H4_calibration" / "outputs_e52.txt").read_text(encoding="utf-8")
+        for name, prefix in (
+            ("rank_momentum", "35c82254"),
+            ("rank_momentum_buffered", "4fc7cf79"),
+            ("naive_momentum", "84fd6255"),
+        ):
+            assert load_strategy(name, "default").config_hash.startswith(prefix), name
+            assert f"`{prefix}`" in record, name
+            header = [
+                ln
+                for ln in (ROOT / "config" / "strategies" / f"{name}.yaml").read_text(encoding="utf-8").splitlines()
+                if ln.startswith("#")
+            ]
+            text = " ".join(ln.lstrip("# ") for ln in header)
+            assert "fixed by docs/HYPOTHESIS_H4.md" in text and "PLACEHOLDER" not in text and "DRAFT" not in text, name
+
     def test_baseline_sizing_as_pre_registered(self, pre: Preregistered) -> None:
         p = pre.primary_params
         sizing = pre.family_block["baseline_sizing"]

@@ -1,6 +1,6 @@
-# H4a rank_momentum — the PLACEHOLDER values of docs/decisions/h4_proposal.md §3 (task E-51). DRAFT until the H4
-# document (docs/HYPOTHESIS_H4.md, task E-52) fixes them; nothing here was tuned on data: no run has read a bar of the
-# H4 decision window. The universe, interval, decision hour and sizing blocks are copied verbatim from rank_carry.yaml
+# H4a rank_momentum — the values of docs/decisions/h4_proposal.md §3 (task E-51), fixed by docs/HYPOTHESIS_H4.md
+# (frozen, task E-53; the record is config/preregistration_h4.json); nothing here was tuned on data: no run had read a
+# bar of the H4 decision window when they were fixed. The universe, interval, decision hour and sizing blocks are copied verbatim from rank_carry.yaml
 # (H3's, unchanged by design: the family differs from H3 only in its signal and in the sign of its legs). Changing a
 # value here is a new configuration (the canonical-JSON SHA-256 of this mapping is the trial's config_hash; comments
 # are not hashed). Research scale: the execution config's initial_equity_usd (config/execution/h3_research.yaml).
