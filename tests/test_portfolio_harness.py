@@ -113,7 +113,7 @@ class TestAlignmentAndSkipping:
         assert len(rows["BBBUSDT"]) == len([b for b in bars["BBBUSDT"] if b.open_time_ms >= ds.start_ms]) == 190
         gap_closes = {bars["AAAUSDT"][i].close_time_ms for i in range(100, 110)}
         assert not any(r.close_time_ms in gap_closes for r in rows["BBBUSDT"]), "no row for a symbol without a bar"
-        assert all(r.close_time_ms in gap_closes or True for r in rows["AAAUSDT"])
+        assert gap_closes <= {r.close_time_ms for r in rows["AAAUSDT"]}, "the symbol with a bar has its row"
         # the per-bar equity of every symbol at a close is the portfolio equity of that close
         by_close = {p.close_time_ms: p.equity_usd for p in res.equity}
         assert all(r.equity_usd == by_close[r.close_time_ms] for r in res.per_bar)

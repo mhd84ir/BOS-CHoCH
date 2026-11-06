@@ -25,10 +25,11 @@ def load_csv(path: Path) -> pd.DataFrame:
         if name not in cols:
             raise ValueError(f"CSV missing column: {name}")
     out = pd.DataFrame({name: df[cols[name]].astype(float) for name in required})
-    if "datetime" in cols:
-        out.index = pd.to_datetime(df[cols["datetime"]])
-    elif "date" in cols:
-        out.index = pd.to_datetime(df[cols["date"]])
+    stamp = cols.get("datetime", cols.get("date"))
+    if stamp is not None:
+        out.index = pd.to_datetime(df[stamp], utc=True)
+        if out.index.has_duplicates or not out.index.is_monotonic_increasing:
+            raise ValueError(f"CSV {stamp} column must be strictly increasing (oldest bar first, no duplicates)")
     return out
 
 
@@ -107,6 +108,14 @@ def main() -> None:
         help="Open interactive HTML chart in browser after run",
     )
     args = parser.parse_args()
+    for flag, value in (
+        ("--bars", args.bars),
+        ("--left", args.left_bars),
+        ("--right", args.right_bars),
+        ("--min-bars", args.min_bars),
+    ):
+        if value < 1:
+            parser.error(f"{flag} must be at least 1 (Pine: minval=1), got {value}")
 
     config = EngineConfig(left_bars=args.left_bars, right_bars=args.right_bars, min_bars=args.min_bars)
 
@@ -157,8 +166,10 @@ def main() -> None:
     print(">>> برای دیدن چارت:")
     print(f"    open {html_path}")
     if args.open:
-        webbrowser.open(html_path.resolve().as_uri())
-        print("    (در مرورگر باز شد)")
+        if webbrowser.open(html_path.resolve().as_uri()):
+            print("    (در مرورگر باز شد)")
+        else:
+            print("    (مرورگری در دسترس نیست؛ فایل را دستی باز کنید)")
 
 
 if __name__ == "__main__":
