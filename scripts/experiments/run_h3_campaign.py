@@ -39,6 +39,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from cts.analytics.artifacts import ArtifactsError  # noqa: E402
+from cts.analytics.decomposition import DecompositionError  # noqa: E402
 from cts.backtest.harness import DEFAULT_ARTIFACTS_DIR, HarnessError  # noqa: E402
 from cts.backtest.splits import (  # noqa: E402
     DEFAULT_SPLITS_PATH,
@@ -265,6 +267,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if not sep or not label or not trial_id:
                     raise ExperimentError(f"--adopt wants LABEL=TRIAL_ID, got {item!r}")
                 campaign.adopt(label, trial_id)
+            # a validation-reading window refuses the development flags and another bootstrap than the document's
+            # before the plan is listed (execute() checks the same)
+            campaign.check_validation_window_settings()
             plan = campaign.plan()
             base = [r for r in plan if r.status != "conditional"]
             window_utc = campaign.window_utc()
@@ -286,6 +291,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "every trial before registration (no validation read before the freeze)"
                 )
             if args.dry_run:
+                refusal = campaign.adoption_refusal()  # execute() refuses to start on it
+                if refusal is not None:
+                    print(f"note: {refusal}")
                 for planned in plan:
                     print(
                         f"  {planned.trial_id}: {planned.strategy} {planned.cost_multiplier:g}x "
@@ -299,6 +307,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"registry count_all after the campaign: {registry.count_all()}")
     except (
         ExperimentError,
+        ArtifactsError,
+        DecompositionError,
         RegistryError,
         TrialBudgetExceededError,
         HarnessError,

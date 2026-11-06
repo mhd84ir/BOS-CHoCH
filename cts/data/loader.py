@@ -27,7 +27,13 @@ from pathlib import Path
 
 import polars as pl
 
-from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION_PATH, Splits, check_test_unlock
+from cts.backtest.splits import (
+    DEFAULT_HYPOTHESIS_PATH,
+    DEFAULT_PREREGISTRATION_PATH,
+    Splits,
+    check_test_unlock,
+    opening_marker_deferred,
+)
 from cts.core.time import FundingSchedule
 from cts.core.types import Bar
 from cts.data.binance_vision import Dataset
@@ -73,6 +79,9 @@ class SilverStore:
 
         The symbol-set loader (E-43) checks the whole run window here before it hashes or reads any file,
         so that a set whose every symbol is clipped away from the split is still refused like a single symbol.
+        Inside a harness run from this store (an opening declared with ``defer_marker=True``) the single-opening
+        marker is left to the harness, which writes it once the trial is registered (E-38); any other read writes
+        it at the first passing unlock, as always.
         """
         if self.splits.touches_test(start_ms, end_ms):
             check_test_unlock(
@@ -80,6 +89,7 @@ class SilverStore:
                 self.hypothesis_path,
                 require_hash=self.require_hypothesis_hash,
                 record_path=self.preregistration_path,
+                write_marker=not opening_marker_deferred(),
             )
 
     # ---- layout -----------------------------------------------------------------------

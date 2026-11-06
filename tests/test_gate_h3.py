@@ -213,4 +213,5 @@ class TestScriptOnTheH3Document:
             cli.main(["--inputs", str(good), "--hypothesis", str(loose), "--hypothesis-id", "H3", "--skip-consistency"])
             == 2
         )
-        assert "refused" in capsys.readouterr().err and "loosens" in capsys.readouterr().err or True
+        err = capsys.readouterr().err
+        assert "refused" in err and "loosens" in err

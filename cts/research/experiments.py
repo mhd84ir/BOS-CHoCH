@@ -311,6 +311,22 @@ def e3_funding(variant: str, a: RunAnalysis, kill_levels: Mapping[str, float]) -
     )
 
 
+def require_same_closes(a: RunAnalysis, b: RunAnalysis) -> None:
+    """The paired Sharpe-difference bootstrap (T6, the diagnostic CI) resamples two hourly return series index by
+    index, so they must be the returns of the same closes, not merely as many of them: ``returns[i]`` is the return that
+    ends at ``run.close_times[i]`` (:func:`cts.analytics.metrics.hourly_returns` over the equity rows). Refused
+    (:class:`ExperimentError`) otherwise."""
+    ta, tb = a.run.close_times, b.run.close_times
+    if ta.shape == tb.shape and bool((ta == tb).all()):
+        return
+    first = int((ta != tb).nonzero()[0][0]) if ta.shape == tb.shape else None
+    where = "" if first is None else f" (first at index {first}: {int(ta[first])} vs {int(tb[first])})"
+    raise ExperimentError(
+        f"the return series of {a.trial_id} ({ta.size} closes) and {b.trial_id} ({tb.size} closes) are not on the same "
+        f"closes{where}: the paired bootstrap would compare different hours"
+    )
+
+
 def e4_baselines(
     variant: str,
     a: RunAnalysis,
@@ -343,6 +359,7 @@ def e4_baselines(
             reasons.append(f"net Sharpe {a.metrics.sharpe_naive:.3f} not above {b} ({sharpes[b]:.3f})")
     donchian = baselines[thresholds.sharpe_difference_ci_excludes_zero_vs]
     if a.returns.size == donchian.returns.size and a.returns.size >= 10:
+        require_same_closes(a, donchian)
         diff = sharpe_difference_ci(a.returns, donchian.returns, reps=reps, seed=seed)
         if not diff.lower > 0.0:
             reasons.append(f"Sharpe-difference CI vs donchian [{diff.lower:.3f}, {diff.upper:.3f}] includes 0")
@@ -1498,4 +1515,5 @@ __all__ = [
     "e9_delisting",
     "kills_for_gate",
     "plateau",
+    "require_same_closes",
 ]

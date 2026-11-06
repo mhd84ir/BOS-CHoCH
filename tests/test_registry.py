@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
@@ -220,7 +221,7 @@ class TestPreregistrationAndHistory:
         for r in records:
             assert r.window_start_ms is not None and r.window_end_ms is not None
             assert splits.overlapping(r.window_start_ms, r.window_end_ms) == ("validation",)
-            assert float(str((r.metrics or {})["sharpe_naive"])) == float(str((r.metrics or {})["sharpe_naive"]))
+            assert math.isfinite(float(str((r.metrics or {})["sharpe_naive"])))
 
     def test_historical_import_is_idempotent_and_refuses_conflicts(self, tmp_path: Path) -> None:
         records = load_historical_trials(DEFAULT_HISTORICAL_PATH)

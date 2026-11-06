@@ -3,8 +3,10 @@
 * Prefix ``CTS_``; ``.env`` is read from the working directory when present
   (``.env*`` is gitignored, ``.env.example`` documents every variable).
 * ``live_trading_enabled`` defaults to **False** and is one of the three
-  independent live gates (plan K.1, E-31); nothing in ``cts`` may flip it in
-  code.
+  independent live gates planned for the live path (plan K.1, E-31); it is a
+  plain boolean, nothing in ``cts`` reads it yet (no exchange client or order
+  path exists, the approval file and the CLI confirmation are not built), and
+  nothing in ``cts`` may flip it in code.
 * Exchange credentials are optional :class:`~pydantic.SecretStr` fields
   excluded from ``repr``; ``str()``, ``repr()``, ``model_dump_json()`` and
   :meth:`Settings.safe_dict` never contain the secret value.

@@ -26,7 +26,10 @@ passes its validation criteria. The first unlock that passes writes the marker
 UTC time and the opening token, normally the trial id declared with
 :func:`declare_test_split_opening`); while the marker exists every unlock attempt that
 does not carry that same token is refused, whatever the family. The marker is
-meant to be committed with the opening.
+meant to be committed with the opening. A harness run writes it only once its
+trial is registered (its guards before registration and the store's reads inside
+the run pass the same checks but defer the write), so a trial the registry
+refuses does not consume the opening.
 """
 
 from __future__ import annotations
@@ -279,26 +282,59 @@ def git_sha(cwd: Path = ROOT) -> str:
 _OPENING_TOKEN: contextvars.ContextVar[str | None] = contextvars.ContextVar("cts_test_split_opening", default=None)
 
 
+@dataclass(slots=True)
+class _DeferredOpening:
+    """A declared opening whose marker waits for the trial's registration (the harness's runs from a store)."""
+
+    token: str
+    #: an unlock of this opening passed inside the block without writing the marker (``write_marker=False``)
+    unlocked: bool = False
+
+
+_DEFERRED_OPENING: contextvars.ContextVar[_DeferredOpening | None] = contextvars.ContextVar(
+    "cts_test_split_deferred_opening", default=None
+)
+
+
 @contextmanager
-def declare_test_split_opening(token: str) -> Iterator[None]:
+def declare_test_split_opening(token: str, *, defer_marker: bool = False) -> Iterator[None]:
     """Declare that the code inside performs the single test-split opening ``token`` (normally the trial id).
 
     Every :func:`check_test_unlock` call inside the block carries the token: the first passing call
     writes the marker with it and the later calls of the same opening (bars, mark bars, funding, the
     harness's own guard) pass because they present the same token. The registry refuses a second
     trial with the same id, so the token cannot be reused by accident.
+
+    ``defer_marker=True`` (the harness's runs from a store): the store's reads inside the block pass or are refused
+    exactly as above but leave the marker unwritten (:func:`opening_marker_deferred`); the harness records the opening
+    once its trial is registered, so a trial the registry refuses (the family ceiling, a duplicate id) does not
+    consume the program's one opening.
     """
     if not token:
         raise ValueError("an opening token is required")
     reset = _OPENING_TOKEN.set(token)
+    reset_deferred = _DEFERRED_OPENING.set(_DeferredOpening(token) if defer_marker else None)
     try:
         yield
     finally:
+        _DEFERRED_OPENING.reset(reset_deferred)
         _OPENING_TOKEN.reset(reset)
 
 
 def current_opening_token() -> str | None:
     return _OPENING_TOKEN.get()
+
+
+def opening_marker_deferred() -> bool:
+    """Whether the declared opening leaves its marker to the trial's registration (``defer_marker=True``)."""
+    deferred = _DEFERRED_OPENING.get()
+    return deferred is not None and deferred.token == current_opening_token()
+
+
+def deferred_unlock_passed(token: str) -> bool:
+    """Whether an unlock of the deferred opening ``token`` passed inside its block without writing the marker."""
+    deferred = _DEFERRED_OPENING.get()
+    return deferred is not None and deferred.token == token and deferred.unlocked
 
 
 @dataclass(frozen=True, slots=True)
@@ -385,6 +421,7 @@ def check_test_unlock(
     record_path: str | Path = DEFAULT_PREREGISTRATION_PATH,
     marker_path: str | Path | None = None,
     opening_token: str | None = None,
+    write_marker: bool = True,
 ) -> None:
     """Raise :class:`LockedTestSplitError` unless the test split may be read.
 
@@ -393,7 +430,9 @@ def check_test_unlock(
     Stage 5 (``require_hash=True``): the document's SHA-256 must also equal the recorded one.
     Program-wide single opening: while the marker exists, only an attempt carrying the recorded
     opening token (``opening_token`` or the token declared with :func:`declare_test_split_opening`) passes;
-    the first passing unlock writes the marker.
+    the first passing unlock writes the marker. ``write_marker=False`` runs every check but leaves the marker
+    unwritten: the harness's guards before registration, which record the opening only once the trial is
+    registered (a trial refused at registration must not consume the opening).
     """
     if not unlock_test:
         raise LockedTestSplitError(
@@ -424,6 +463,11 @@ def check_test_unlock(
                 f"{hp} (sha256 {actual[:12]}…) differs from the pre-registered hash ({expected[:12]}…); "
                 "the hypothesis document was edited after registration"
             )
+    if existing is None and not write_marker:
+        deferred = _DEFERRED_OPENING.get()
+        if deferred is not None and deferred.token == token:
+            deferred.unlocked = True
+        return
     if existing is None:
         family, record_sha = _record_family(record_path)
         record_test_split_opening(
@@ -460,11 +504,13 @@ __all__ = [
     "WithdrawnFamilyError",
     "check_test_unlock",
     "current_opening_token",
+    "deferred_unlock_passed",
     "document_is_draft",
     "document_status",
     "guard_family_may_register",
     "git_sha",
     "hypothesis_sha256",
+    "opening_marker_deferred",
     "read_test_split_opening",
     "record_test_split_opening",
     "recorded_hypothesis_sha256",

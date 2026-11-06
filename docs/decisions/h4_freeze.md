@@ -492,3 +492,16 @@ nothing in the document changes after it. Nothing here read the decision window:
 - **Checks at the record's commit:** `ruff check .`, `ruff format --check .`, `mypy` clean; the whole suite 974 passed, 3 skipped.
   `git diff 9973bfb -- cts scripts` empty, so `byte_identity_e53.txt` covers the code being frozen. A first pass of the freeze
   commits, made before `9973bfb`, was discarded unpublished; its record named another SHA and nothing refers to it.
+- **After the merge (2026-11-04; verified from a fresh clone of `main`):** PR #26 merged as `b67f780` (2026-11-04T22:46:59Z); CI on
+  `main` green (run 54, 22:47–22:52Z). The tag `h4-frozen` is made: annotated, on the record's commit `402f953`, tagger date
+  2026-11-04T22:47:58Z, pushed to `origin` (`git cat-file -p h4-frozen`; `402f953` is an ancestor of `main`). Re-verified on `b67f780`
+  from a clone without a data store: the SHA-256 of `docs/HYPOTHESIS_H4.md` equals the record's
+  `f5641c3da0598fc6fc895a9b1ba019df191878423da749321da7fe1899cc0b8e` and the file is unchanged since `fb4f44d`; the frozen H1 and H3
+  files of §13 item 1 byte-identical to `13d2041`; `git diff 9973bfb -- cts scripts` empty; `ruff check .`, `ruff format --check .`,
+  `mypy` clean; the whole suite **972 passed, 5 skipped** — the five skips are the tests that read `data/silver`, absent in that
+  clone (`tests/test_bar_columns.py`, `test_daily_universe.py`, `test_harness.py`, `test_structure_feature.py` ×2); with the shared
+  store they are the 974 / 3 of the line above. **Step 5 — the decision-window campaign (D4) — not started:** it runs on the
+  orchestrator's machine, from a clean detached checkout of `h4-frozen`, against the main checkout's program registry and data
+  store, with the twenty `h3r2-base-*` run directories reachable under `--artifacts-dir` (D5), `--dry-run` first and then on the
+  user's word; no H4 row has read the decision window (`count_all` 87, `H4` 0 of 60). D6's directories stay until §12 is verified
+  against them.

@@ -158,6 +158,10 @@ live in the weights allocator, which alone knows them, and the allocator never s
 are the data layer's, so the harness feeds a pure monitor and hands the engine the trigger. Nothing here
 bypasses the engine: every reduce-only trim or window close is an intent that goes through `evaluate`.
 
+*(2026-11-06.)* The values above are no longer a draft's: `docs/HYPOTHESIS_H3.md` was frozen on 2026-10-28 (E-48) and
+`docs/HYPOTHESIS_H4.md` (frozen 2026-11-04, E-53) carries `config/risk/h3.yaml` over unchanged (its §7); H4's three
+strategies `rank_momentum`, `rank_momentum_buffered` and `naive_momentum` declare `hedged_book = True`.
+
 **The exemption of the passive long baselines** (`docs/HYPOTHESIS_H3.md` §5) is a declaration of the strategy
 class — `PortfolioStrategy.hedged_book`, `True` for `rank_carry`, `rank_carry_buffered` and `naive_carry`,
 `False` for `market_ew`, `market_vol_targeted`, `btc_buy_hold` and `flat` — never a name list; a strategy

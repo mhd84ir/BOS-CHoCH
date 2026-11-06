@@ -17,7 +17,7 @@
 | Right Bars | 3 | تعداد کندل سمت راست برای تشخیص pivot |
 | Min Bars After Pivot | 5 | حداقل کندل بعد از تشکیل قله/دره قبل از تأیید BOS |
 | Max Lines on Chart | 200 | حداکثر خطوط نمایش‌داده‌شده |
-| Max Stored Swings | 500 | حداکثر pivot ذخیره‌شده (جلوگیری از کندی) |
+| Max Stored Swings | 200 | حداکثر pivot ذخیره‌شده (جلوگیری از کندی) |
 | Show BOS / Show CHoCH | true | نمایش/عدم نمایش هر نوع رویداد |
 
 ## منطق
@@ -57,23 +57,23 @@ BOS+ → (BOS+ | CHoCH-) → CHoCH- → (BOS- | CHoCH+) → CHoCH+ → (BOS+ | C
 
 ### نصب
 
+پروژه با [uv](https://docs.astral.sh/uv/) نصب می‌شود (فایل `requirements.txt` وجود ندارد). `--all-extras` بسته‌ی `yfinance` را هم نصب می‌کند که حالت `--symbol` به آن نیاز دارد:
+
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+uv sync --frozen --all-extras
 ```
 
 ### اجرا
 
 ```bash
 # داده واقعی از yfinance
-python -m simulator.run --symbol EURUSD=X --interval 1h --bars 500
+uv run python -m simulator.run --symbol EURUSD=X --interval 1h --bars 500
 
 # fixture مصنوعی (تست قطعی)
-python -m simulator.run --fixture tests/fixtures/simple_bos_plus.csv
+uv run python -m simulator.run --fixture tests/fixtures/simple_bos_plus.csv
 
 # پارامترهای سفارشی
-python -m simulator.run --symbol GBPUSD=X --left 3 --right 3 --min-bars 5
+uv run python -m simulator.run --symbol GBPUSD=X --left 3 --right 3 --min-bars 5
 ```
 
 ### خروجی
@@ -86,12 +86,13 @@ python -m simulator.run --symbol GBPUSD=X --left 3 --right 3 --min-bars 5
 | `chart.html` | **چارت تعاملی** — در مرورگر باز کنید (مثل TradingView) |
 | `chart.png` | تصویر ثابت چارت |
 | `report.txt` | خلاصه متنی |
+| `zone_events.json` | لیست رویدادهای zone (machine-readable) |
 
 ### دیدن چارت
 
 ```bash
 # خودکار در مرورگر باز می‌شود
-python -m simulator.run --symbol EURUSD=X --interval 1h --bars 500 --open
+uv run python -m simulator.run --symbol EURUSD=X --interval 1h --bars 500 --open
 
 # یا دستی
 open output/chart.html
@@ -100,7 +101,7 @@ open output/chart.html
 ### تست
 
 ```bash
-pytest tests/ -v
+uv run pytest tests/ -v
 ```
 
 Fixtureها در `tests/fixtures/` سناریوهای مصنوعی با expected events دارند.
@@ -126,7 +127,7 @@ edited, deviations dated in [`docs/HYPOTHESIS_ERRATA.md`](docs/HYPOTHESIS_ERRATA
 | `cts/features`, `cts/strategies`, `cts/portfolio` | causal structure signals, the H1 variants and five baselines, the Phase-1 allocator; the H3 portfolio strategies (`strategies/carry.py`), the H4 momentum strategies (`strategies/momentum.py`), the causal daily universe and the weights allocator (`portfolio/universe.py`, `portfolio/weights.py`) |
 | `cts/risk`, `cts/execution` | the only minter of executable orders (approval ledger, audit), OMS and the bar-driven fill simulator ([`docs/RISK_POLICY.md`](docs/RISK_POLICY.md)) |
 | `cts/backtest` | event-loop harness, artifacts, CLI ([`docs/BACKTEST_PROTOCOL.md`](docs/BACKTEST_PROTOCOL.md)) |
-| `cts/validation`, `cts/analytics`, `cts/research` | trial registry, bootstrap, deflated Sharpe, gate, metrics, tear sheets, the kill experiments E0–E7 |
+| `cts/validation`, `cts/analytics`, `cts/research` | trial registry, family map and hypothesis-document parser, bootstrap, deflated Sharpe, gate (`cts/validation`); metrics, decomposition, regimes, tear sheets (`cts/analytics`); the kill experiments (E0–E7 for H1, E0–E9 for H3/H4) and the campaign runner (`cts/research`) |
 
 ## Setup
 
