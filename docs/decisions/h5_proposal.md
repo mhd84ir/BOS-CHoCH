@@ -1,7 +1,12 @@
 # Proposal — the fifth family after H4 (2026-11-06)
 
-**Status: DRAFT for the user's decision (section 7). Nothing here is pre-registered; no document exists; no run has
-been made; no code has been written.** It was written two days after H4 was closed (`docs/decisions/gate_c_h4.md`,
+**Status: items 1–5 of section 7 ACCEPTED by the user on 2026-11-06 ("yes, as recommended": spend validation-reading
+trials on a fifth family on the cheap-kill understanding of section 5 (g); time-series momentum per symbol; two variants;
+the 100,000 USD research scale with `config/risk/h5.yaml`; the baselines of section 3 with `market_vol_targeted` and
+`naive_tsm` run at the H5 scale). Items 6 and 7 proceed as recommended and are confirmed in writing on the freeze sheet
+before anything is frozen, as H4's were (`docs/decisions/h4_freeze.md`). Nothing here is pre-registered; no document
+exists yet; no decision-window run has been made; E-54 (the strategies) started on this decision.** It was written two
+days after H4 was closed (`docs/decisions/gate_c_h4.md`,
 2026-11-04) and follows `docs/decisions/h4_proposal.md` (2026-11-03) and `docs/decisions/next_family_proposal.md`
 (2026-10-18), whose candidate tables both named *time-series momentum per symbol* as the credible alternative to the
 cross-sectional families. Every number below is measured (source named) or a labelled assumption; nothing is a backtest
