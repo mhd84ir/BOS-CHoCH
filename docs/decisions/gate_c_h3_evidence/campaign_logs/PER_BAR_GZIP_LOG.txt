@@ -1,0 +1,52 @@
+# per_bar.csv compression of the H3 decision campaign's runs (prefix h3r2), 2026-11-04, on the user's word, after the
+# campaign, its gate (docs/decisions/gate_c_h3.md) and its evidence export were complete. Policy as for the audit logs:
+# SHA-256 of the original, gzip -6 -k, SHA-256 of the decompressed copy, original removed only when they agree.
+# Nothing in the campaign reads a per_bar.csv after its run's analysis; gunzip restores the file byte for byte.
+# columns: utc trial file bytes sha256 -> file.gz bytes gzip-level seconds verdict
+2026-11-04T11:57:19Z h3r2-base-btc_buy_hold-0.5x per_bar.csv bytes=537582985 sha256=6cf4f85cfbfb59c66fe1b32a202cf585749796395287cc98e2cb98b0c6f04933 -> per_bar.csv.gz bytes=50844185 gzip-6 12s verified
+2026-11-04T11:57:30Z h3r2-base-btc_buy_hold-1x per_bar.csv bytes=537581081 sha256=87ea9c35ed3f1a4766fdee4486908ee7ed21be1a83b1b12c7f2a1ebd8c70d114 -> per_bar.csv.gz bytes=50890996 gzip-6 9s verified
+2026-11-04T11:57:40Z h3r2-base-btc_buy_hold-2x per_bar.csv bytes=537576226 sha256=7cc9840d5011e4376666025f4e207aebb00cc2ec695212bd3127b1e51c3c84ff -> per_bar.csv.gz bytes=50889744 gzip-6 8s verified
+2026-11-04T11:57:52Z h3r2-base-btc_buy_hold-3x per_bar.csv bytes=537571551 sha256=e2a1c1da4613b2f1799962180ecd3f356fbaaec6b17f40d8f54f28ef0813934e -> per_bar.csv.gz bytes=50889156 gzip-6 8s verified
+2026-11-04T11:58:03Z h3r2-base-flat-0.5x per_bar.csv bytes=398990051 sha256=c01ba0aeba4565e873f793444f47a2030f7822df6615af4b4bfdd7d0bbc7f88b -> per_bar.csv.gz bytes=33121625 gzip-6 7s verified
+2026-11-04T11:58:09Z h3r2-base-flat-1x per_bar.csv bytes=398990051 sha256=c01ba0aeba4565e873f793444f47a2030f7822df6615af4b4bfdd7d0bbc7f88b -> per_bar.csv.gz bytes=33121625 gzip-6 5s verified
+2026-11-04T11:58:15Z h3r2-base-flat-2x per_bar.csv bytes=398990051 sha256=c01ba0aeba4565e873f793444f47a2030f7822df6615af4b4bfdd7d0bbc7f88b -> per_bar.csv.gz bytes=33121625 gzip-6 4s verified
+2026-11-04T11:58:21Z h3r2-base-flat-3x per_bar.csv bytes=398990051 sha256=c01ba0aeba4565e873f793444f47a2030f7822df6615af4b4bfdd7d0bbc7f88b -> per_bar.csv.gz bytes=33121625 gzip-6 4s verified
+2026-11-04T11:58:34Z h3r2-base-market_ew-0.5x per_bar.csv bytes=563048083 sha256=4e7ca02632c844483dea96efd2d09e9eafac484bf9c73c176f84c90db686934a -> per_bar.csv.gz bytes=34341867 gzip-6 7s verified
+2026-11-04T11:58:42Z h3r2-base-market_ew-1x per_bar.csv bytes=563048070 sha256=09bcbf047dc69e0e891abfcd0b9cfcd247203371af26e4350668559adffc3421 -> per_bar.csv.gz bytes=34360459 gzip-6 5s verified
+2026-11-04T11:58:50Z h3r2-base-market_ew-2x per_bar.csv bytes=562940145 sha256=a334693313ed0168269d512a62249206e7328349f6036973d4fd55219855d68e -> per_bar.csv.gz bytes=33978732 gzip-6 6s verified
+2026-11-04T11:58:59Z h3r2-base-market_ew-3x per_bar.csv bytes=562940053 sha256=9f0f7317a81c775540b2b115d3790b3d6221561ea76ac06f6c058c5f25491ea1 -> per_bar.csv.gz bytes=34227312 gzip-6 6s verified
+2026-11-04T11:59:13Z h3r2-base-market_vol_targeted-0.5x per_bar.csv bytes=622113989 sha256=314031b69a7eb0fb6d2d6ff5a56cadc05dcc8622d9bd5a542a8e5744f44a6885 -> per_bar.csv.gz bytes=51971818 gzip-6 10s verified
+2026-11-04T11:59:24Z h3r2-base-market_vol_targeted-1x per_bar.csv bytes=622113917 sha256=fc180c98899b52ce62d20645ee66bb4bbfa9ade0b90e9080f58ac5d19a272fc6 -> per_bar.csv.gz bytes=51939543 gzip-6 9s verified
+2026-11-04T11:59:35Z h3r2-base-market_vol_targeted-2x per_bar.csv bytes=622111325 sha256=0e33368b036dabc72dd68f899fc3573608f92a700e0f99bfae4a952475e67101 -> per_bar.csv.gz bytes=51980306 gzip-6 9s verified
+2026-11-04T11:59:48Z h3r2-base-market_vol_targeted-3x per_bar.csv bytes=622110821 sha256=46cec53d028fd0c4d5fc8df15b4301ec40ad6cb69d739afb0428dff06de1743c -> per_bar.csv.gz bytes=51929255 gzip-6 8s verified
+2026-11-04T12:00:09Z h3r2-base-naive_carry-0.5x per_bar.csv bytes=577718763 sha256=32ddfdea9b77f47b6c98b7db87d8dc83b0983022a6042cf70a46074f8c85c2db -> per_bar.csv.gz bytes=51921072 gzip-6 16s verified
+2026-11-04T12:00:21Z h3r2-base-naive_carry-1x per_bar.csv bytes=577707208 sha256=d819d0266480cf253ca0da3f3a200abcd3ae9e0609e5769aceeb96f0ebdfc307 -> per_bar.csv.gz bytes=51967735 gzip-6 9s verified
+2026-11-04T12:00:31Z h3r2-base-naive_carry-2x per_bar.csv bytes=577664803 sha256=a3bbfb132de6f3b5b3c1a0c815f7278e329d7ef3eb007b674dc19ff99c8290dc -> per_bar.csv.gz bytes=51834692 gzip-6 8s verified
+2026-11-04T12:00:43Z h3r2-base-naive_carry-3x per_bar.csv bytes=577698863 sha256=c899ae3c941ed0f68330b80a0bd88c28f7a0034b583376ac7daf6799bcd07a92 -> per_bar.csv.gz bytes=51848824 gzip-6 9s verified
+2026-11-04T12:01:00Z h3r2-grid-h3b-l1n20q20 per_bar.csv bytes=621151512 sha256=05fbf782725f3b3becf09d39fcebe2ce1916fb81804c06c7b3a624fd8727995b -> per_bar.csv.gz bytes=51785107 gzip-6 12s verified
+2026-11-04T12:01:13Z h3r2-grid-h3b-l1n20q30 per_bar.csv bytes=621880902 sha256=3d5b7e28c5dacb73ec83bf6e44808b1e86fc856aaf8fef33d2073d3a3f9c6777 -> per_bar.csv.gz bytes=51874087 gzip-6 9s verified
+2026-11-04T12:01:24Z h3r2-grid-h3b-l1n30q20 per_bar.csv bytes=621916551 sha256=50a3d38a3bb6379db34e2a768c0a07d8e214fb125db24ac133e6590727d71a49 -> per_bar.csv.gz bytes=51904334 gzip-6 8s verified
+2026-11-04T12:01:34Z h3r2-grid-h3b-l1n30q30 per_bar.csv bytes=623007595 sha256=62fe0aaa9e13a9901f6d966b3d6d3a22325aef8dcc8b3bf1c25635b37bf08cdd -> per_bar.csv.gz bytes=52034974 gzip-6 7s verified
+2026-11-04T12:01:45Z h3r2-grid-h3b-l1n40q20 per_bar.csv bytes=622651748 sha256=c9b2976519ebca1c74263ff73d717e8f8c07bd9b26020811def11551d3dd31f0 -> per_bar.csv.gz bytes=51947362 gzip-6 8s verified
+2026-11-04T12:01:55Z h3r2-grid-h3b-l1n40q30 per_bar.csv bytes=624051397 sha256=8d74a668ec2c39462adc6b3f3a8e971ded2fd70641a0de6341ff1ce280c6b9c1 -> per_bar.csv.gz bytes=51972152 gzip-6 8s verified
+2026-11-04T12:02:07Z h3r2-grid-h3b-l3n20q20 per_bar.csv bytes=621186530 sha256=5ab00c6a8634872c335e984b6d8bb156778b3730ce9fad370d60a14d1ce1cd05 -> per_bar.csv.gz bytes=51638145 gzip-6 10s verified
+2026-11-04T12:02:19Z h3r2-grid-h3b-l3n20q30 per_bar.csv bytes=621940612 sha256=5ac20d04a65d0cda73fcf25a7f075865faf4eaf42707cd3daf4d3891a17a1b56 -> per_bar.csv.gz bytes=51883897 gzip-6 9s verified
+2026-11-04T12:02:33Z h3r2-grid-h3b-l3n30q20 per_bar.csv bytes=622006069 sha256=70158c8c592a04ae1d770fc0c570cfea6d547609ef6d1c06febb5b47354f871c -> per_bar.csv.gz bytes=51920761 gzip-6 10s verified
+2026-11-04T12:02:43Z h3r2-grid-h3b-l3n30q30-r2 per_bar.csv bytes=623057779 sha256=8cd68205e2ed80864c02ff8b027612c2e7f52ae28cc5695e7e971e1091f6f25a -> per_bar.csv.gz bytes=51872075 gzip-6 8s verified
+2026-11-04T12:02:47Z h3r2-grid-h3b-l3n30q30 per_bar.csv bytes=154001740 sha256=54a0b1a27b74e3f1f67691297ea9c2864b0b6238550c9d848c388afca8a46060 -> per_bar.csv.gz bytes=13270766 gzip-6 2s verified
+2026-11-04T12:02:57Z h3r2-grid-h3b-l3n40q20 per_bar.csv bytes=622781704 sha256=7b45a4ae0203398a90214a37b9bbd81e2fd39be01bd7a770227f332a35ff4e65 -> per_bar.csv.gz bytes=51908240 gzip-6 7s verified
+2026-11-04T12:03:08Z h3r2-grid-h3b-l3n40q30 per_bar.csv bytes=624138542 sha256=f820146866255d40d6e26b3566c4ff5d6f5cc6c3fd146618156adae73b8078ea -> per_bar.csv.gz bytes=51983296 gzip-6 8s verified
+2026-11-04T12:03:19Z h3r2-grid-h3b-l7n20q20 per_bar.csv bytes=621230093 sha256=bb232ba456f0b1fc3fb7934e3fd3b2048d8444e276f94b0fd4b56c9efab142f1 -> per_bar.csv.gz bytes=51843506 gzip-6 9s verified
+2026-11-04T12:03:29Z h3r2-grid-h3b-l7n20q30 per_bar.csv bytes=621945292 sha256=899d947553777e7f337fe970d57110fe8e96cb71b2844e23e125a2eafb1e67d5 -> per_bar.csv.gz bytes=51852999 gzip-6 8s verified
+2026-11-04T12:03:39Z h3r2-grid-h3b-l7n30q20 per_bar.csv bytes=622027584 sha256=9cb32fd2f39f1daabe5f55dba682e1269e492f1fa60b3c57b766145091d41293 -> per_bar.csv.gz bytes=51738586 gzip-6 8s verified
+2026-11-04T12:03:49Z h3r2-grid-h3b-l7n30q30 per_bar.csv bytes=623082770 sha256=0d7902b74faa282027b8700228fb8d01ab17ce825c10f3791fcf0b7db556aaba -> per_bar.csv.gz bytes=51803991 gzip-6 7s verified
+2026-11-04T12:03:59Z h3r2-grid-h3b-l7n40q20 per_bar.csv bytes=622829485 sha256=e5d87677792252301e66dc41831b03b71e9b5eb99728070b53c88775efdcca9f -> per_bar.csv.gz bytes=51785885 gzip-6 7s verified
+2026-11-04T12:04:10Z h3r2-grid-h3b-l7n40q30 per_bar.csv bytes=624193592 sha256=036eedf0171a781343d7e8738bdca315723c450fff19986db6975e7cbe166822 -> per_bar.csv.gz bytes=52048863 gzip-6 8s verified
+2026-11-04T12:04:20Z h3r2-h3a-0.5x per_bar.csv bytes=570402110 sha256=cf7811ef247ad2f40a3c680cff2a0808ed3099af57954feae919a472c45fe70c -> per_bar.csv.gz bytes=51546466 gzip-6 8s verified
+2026-11-04T12:04:30Z h3r2-h3a-1x per_bar.csv bytes=570399614 sha256=136cea0a421b149ab5584986a5247423891e379df6eae131412ee6013a7b33cc -> per_bar.csv.gz bytes=51702836 gzip-6 8s verified
+2026-11-04T12:04:44Z h3r2-h3a-2x per_bar.csv bytes=570392287 sha256=3940eaac74b95bd9ada8906c1d1e3fd08b5a46606c05f76d486c05dfc601a93d -> per_bar.csv.gz bytes=51656637 gzip-6 10s verified
+2026-11-04T12:04:58Z h3r2-h3a-3x per_bar.csv bytes=570385639 sha256=5132cb660f8147dbd313112bc30a655a51d078713231a4dc14e9bd38962df966 -> per_bar.csv.gz bytes=51614283 gzip-6 12s verified
+2026-11-04T12:05:18Z h3r2-h3b-0.5x per_bar.csv bytes=622008838 sha256=8344fc97e93848843380657e81eaad95d237147340203247d2a99fdfdfec9e7d -> per_bar.csv.gz bytes=51730347 gzip-6 11s verified
+2026-11-04T12:05:29Z h3r2-h3b-1x per_bar.csv bytes=622006069 sha256=70158c8c592a04ae1d770fc0c570cfea6d547609ef6d1c06febb5b47354f871c -> per_bar.csv.gz bytes=51920761 gzip-6 8s verified
+2026-11-04T12:05:41Z h3r2-h3b-2x per_bar.csv bytes=621998703 sha256=162c8b6349a22b91169db55fe5affab8feb908e6c31ed7859b19b48064098b4c -> per_bar.csv.gz bytes=51739395 gzip-6 9s verified
+2026-11-04T12:05:52Z h3r2-h3b-3x per_bar.csv bytes=621991110 sha256=e28c39415c7caf3134456405d849259fa4d7f40e9abe29fe35e44a5afb183af4 -> per_bar.csv.gz bytes=51718966 gzip-6 8s verified

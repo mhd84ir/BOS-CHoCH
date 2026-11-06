@@ -25,7 +25,7 @@ and in section 6 below.
 | Strategy configs | `rank_carry` `a48e09ff…`, `rank_carry_buffered` `cba13927…` (the §12 hashes; the grid points carry their own) |
 | Bootstrap | stationary, 2,000 replications, seed 20261017, block ≥ 16 bars (automatic 1.2 → 16 for H3b, 2.5 → 16 for H3a), cross-checked at 24 and 168 bars |
 | Registry | **87 validation-reading trials of every family at the gate** (rule R1: 39 at the freeze, the failed first attempt of errata E4, the 47 rows of this campaign); H3 has spent **48 of its 80**; `N` is used by T2 and T11 with no exclusions |
-| Evidence | `docs/decisions/gate_c_h3_evidence/`: `summary.md`, `E0.json` … `E9.json`, the two `gate_inputs_*.json`, `gate_report.json`, `gate_stdout.txt`, `runs.json`, the analyses of the two decision runs (`h3_analysis_h3a-1x.json`, `h3_analysis_h3b-1x.json`), the runner's registry export (`registry_export.json.gz`, 123 rows), the campaign's stdout and dry-run logs, the audit-compression log and the orchestrator's watcher scripts and event timeline (`campaign_logs/`, `orchestrator_scripts/`), and the export script of the bootstrap file |
+| Evidence | `docs/decisions/gate_c_h3_evidence/`: `summary.md`, `E0.json` … `E9.json`, the two `gate_inputs_*.json`, `gate_report.json`, `gate_stdout.txt`, `runs.json`, the analyses of the two decision runs (`h3_analysis_h3a-1x.json`, `h3_analysis_h3b-1x.json`), the runner's registry export (`registry_export.json.gz`, 123 rows), the campaign's stdout and dry-run logs, the audit- and per-bar-compression logs (`AUDIT_GZIP_LOG.txt`, `PER_BAR_GZIP_LOG.txt`) and the orchestrator's watcher scripts and event timeline (`campaign_logs/`, `orchestrator_scripts/`), and the export script of the bootstrap file |
 | Bootstrap file | `config/registered_trials_h3_decision_2026-11-03.json`: the 47 rows as stored (nothing stripped), imported at bootstrap like every `config/registered_trials_*.json`, so that a fresh registry's `count_all()` is 87 |
 
 ## 1. Trials spent
@@ -200,6 +200,13 @@ p-value, and E4 kills H3a on its own.
    it), so no reading depended on the files' form. The partial log of the crashed run was compressed the same way
    after the campaign ended. The 47 run directories (per-bar tables, trades, fills, `metrics.json`, the compressed
    audits; 32 GB) stay on the machine under `.claude/worktrees/h3-decision-run2/artifacts/runs/` and are not committed.
+   The per-bar tables followed on 2026-11-04, on the user's word, once the campaign, this gate and its evidence export
+   were complete: the 47 `per_bar.csv` were compressed in place with `gzip -6 -k`, each original removed only after the
+   SHA-256 of its decompressed copy equalled its own (`campaign_logs/PER_BAR_GZIP_LOG.txt`, one line per file with both
+   hashes and sizes — 47 files, 26.93 GB → 2.25 GB, 0 mismatches). Nothing in the finished campaign reads a `per_bar.csv`
+   after its run's analysis; since the H4 freeze (PR #26, `cts/backtest/result.py::open_artifact_text`, 2026-11-04) every
+   reader opens `<name>.gz` when the plain file is absent, which is how the H4 campaign reads the twenty H3 baseline rows
+   it adopts; `gunzip` restores each file byte for byte.
 5. **The grid ran for H3b only.** The dry run lists both grids and both inverted runs as "conditional on survival";
    §2 runs the grid of the first qualifying variant and the second variant's only if the first fails T7. H3a did not
    qualify (E4), so its 18 points were never trials; H3b failed T7, but its own grid is the one §2 names, and no
