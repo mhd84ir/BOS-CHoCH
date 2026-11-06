@@ -1,17 +1,13 @@
-"""E-54, E-55: family H5's specification in the campaign runner. ``docs/HYPOTHESIS_H5.md`` does not exist yet (E-55
-writes it), so the runner refuses ``H5`` and ``H5-dev`` and that refusal is tested as it stands; the rest of the plan
-runs on a draft copy derived from the frozen H4 document, which is a test double and pre-registers nothing: the spec's
-internal consistency, the plan and its ids, the volatility axis of the grid, E3 under H1's reading, the outputs, the
-refusal of every adoption of another family's row (the user's decision of 2026-11-06), and the two flags that name H5's
-risk and execution files.
-
-**E-55 replaces** ``test_the_runner_refuses_while_the_document_does_not_exist``: its draft makes that dry run
-resolve."""
+"""E-54, E-55: family H5's specification in the campaign runner, on a draft copy of ``docs/HYPOTHESIS_H5.md``: the
+spec's internal consistency, the plan and its ids, the volatility axis of the grid, E3 under H1's reading, the outputs,
+the refusal of every adoption of another family's row (the user's decision of 2026-11-06), and the two flags that name
+H5's risk and execution files. The document's own contents are ``tests/test_h5_preregistration.py``'s."""
 
 from __future__ import annotations
 
 import dataclasses
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -48,7 +44,6 @@ from cts.validation.registry import TrialRecord, TrialRegistry
 from tests.h3_helpers import h3_fixture_set, write_h3_registry
 from tests.test_portfolio_strategy_runs import h3_test_limits
 
-H4_DOC = ROOT / "docs" / "HYPOTHESIS_H4.md"
 H5_DOC = ROOT / "docs" / "HYPOTHESIS_H5.md"
 H5_RISK = ROOT / "config" / "risk" / "h5.yaml"
 H5_EXECUTION = ROOT / "config" / "execution" / "h5_research.yaml"
@@ -56,27 +51,12 @@ REPS = 60
 
 
 def draft_h5_document(root: Path, *extra: tuple[str, str]) -> Path:
-    """A draft §8.1 block for family H5, derived from H4's: a test double of E-55's document, registering nothing."""
-    baselines = ", ".join(f"config/strategies/{b}.yaml" for b in H5_BASELINES)
-    text = H4_DOC.read_text(encoding="utf-8")
-    for old, new in (
-        ("hypothesis_family: H4", "hypothesis_family: H5"),
-        ('registered_utc: "2026-11-04T21:54:49Z"', 'registered_utc: "DRAFT"'),
-        ("leg_quantile_pct: [20, 30]", "vol_lookback_days: [30, 60]"),
-        ("baseline_superiority: [market_ew, naive_momentum]", "baseline_superiority: [market_vol_targeted, naive_tsm]"),
-        ("sharpe_difference_ci_excludes_zero_vs: naive_momentum", "sharpe_difference_ci_excludes_zero_vs: naive_tsm"),
-        ("\nh4:\n", "\nh5:\n"),
-        ("strategies: {h4a: rank_momentum}", f"strategies: {{h5a: {H5A}, h5b: {H5B}}}"),
-        (
-            "baselines: [config/strategies/flat.yaml, config/strategies/market_ew.yaml, "
-            "config/strategies/market_vol_targeted.yaml, config/strategies/naive_carry.yaml, "
-            "config/strategies/btc_buy_hold.yaml, config/strategies/naive_momentum.yaml]",
-            f"baselines: [{baselines}]",
-        ),
-        ("execution: config/execution/h3_research.yaml", "execution: config/execution/h5_research.yaml"),
-        ("risk: config/risk/h3.yaml", "risk: config/risk/h5.yaml"),
-        *extra,
-    ):
+    """A copy of docs/HYPOTHESIS_H5.md with ``extra`` replaced, as a draft whichever way the document stands."""
+    text = H5_DOC.read_text(encoding="utf-8")
+    registered = re.search(r"^registered_utc: .*$", text, re.MULTILINE)
+    assert registered is not None
+    text = text.replace(registered.group(0), 'registered_utc: "DRAFT"')
+    for old, new in extra:
         assert text.count(old) == 1, old
         text = text.replace(old, new)
     doc = root / "HYPOTHESIS_H5_draft.md"
@@ -196,14 +176,31 @@ class TestSpec:
             family_spec_for(load_preregistered(wrong_baselines))
 
 
-class TestWithoutADocument:
-    """How ``H5-dev`` stands until E-55 writes its draft: the precedent of ``H4-dev`` before E-52."""
+class TestWithAndWithoutADocument:
+    """A family without a readable document stands as ``H5-dev`` stood until E-55's draft; the draft closes the gap."""
 
-    def test_the_runner_refuses_while_the_document_does_not_exist(self, capsys: pytest.CaptureFixture[str]) -> None:
+    def test_the_runner_refuses_a_document_it_cannot_read(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         assert governing_paths("H5-dev").document == H5_DOC and governing_paths("H5").document == H5_DOC
-        rc = campaign_cli.main(["--dry-run", "--hypothesis-id", "H5-dev"])
+        rc = campaign_cli.main(["--dry-run", "--hypothesis-id", "H5-dev", "--hypothesis", str(tmp_path / "missing.md")])
         err = capsys.readouterr().err
-        assert rc == 2 and err.startswith("refused: cannot read") and "HYPOTHESIS_H5.md" in err
+        assert rc == 2 and err.startswith("refused: cannot read") and "missing.md" in err
+
+    def test_the_runner_resolves_the_draft_from_the_id(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (tmp_path / "data").mkdir()
+        rc = campaign_cli.main(
+            [
+                "--dry-run",
+                *("--hypothesis-id", "H5-dev"),
+                *("--data-dir", str(tmp_path / "data")),
+                *("--registry", str(tmp_path / "trials.db")),
+                *("--artifacts-dir", str(tmp_path / "artifacts")),
+            ]
+        )
+        assert rc == 0 and "family H5-dev (draft document)" in capsys.readouterr().out
 
     def test_the_campaign_class_refuses_a_missing_document(self, tmp_path: Path) -> None:
         with (
@@ -214,8 +211,8 @@ class TestWithoutADocument:
 
     def test_the_harness_does_not_restrict_a_family_without_a_document(self, tmp_path: Path) -> None:
         """A run of ``python -m cts.backtest`` is not stopped by any guard: no ceiling, no draft lock. The window-end
-        discipline is manual, exactly as for ``H4-dev`` before its draft existed (E-51's hand-over, item 5); the draft
-        closes it, and the test split stays locked throughout (``tests/test_splits*``)."""
+        discipline was manual, as for ``H4-dev`` before its draft existed (E-51's hand-over, item 5), until E-55's draft
+        closed it; the test split stays locked throughout (``tests/test_splits*``)."""
         missing = tmp_path / "missing.md"
         guard_family_may_register("H5-dev", missing, reads_validation=False)
         guard_family_may_register("H5-dev", missing, reads_validation=True)
@@ -227,7 +224,7 @@ class TestWithoutADocument:
         guard_family_may_register("H5-dev", draft, reads_validation=False)
         with pytest.raises(UnfrozenPreregistrationError, match="reads the validation split"):
             guard_family_may_register("H5-dev", draft, reads_validation=True)
-        assert trial_ceiling_for("H5-dev", draft) == 60, "H4's ceiling in this double; E-55 fixes H5's"
+        assert trial_ceiling_for("H5-dev", draft) == 60, "§9's ceiling"
 
     def test_a_validation_window_is_refused_through_the_runner_under_the_draft(self, tmp_path: Path) -> None:
         validation = Splits.load().get("validation")
@@ -518,8 +515,7 @@ class TestCli:
     def test_the_flags_name_the_h5_files(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """The default files are the document's §8.1 ``config_files``: no document names them yet, so a run names them
-        by the two flags; once a document does, they are its defaults (below, on the double)."""
+        """The default files are the document's §8.1 ``config_files``; the two flags name the same files explicitly."""
         (tmp_path / "data").mkdir()
         seen: dict[str, object] = {}
         real = campaign_cli.H3Campaign
@@ -537,7 +533,7 @@ class TestCli:
         assert seen["sim_config"].config_hash == expected_execution  # type: ignore[attr-defined]
         assert seen["sim_config"].initial_equity_usd == Decimal(100_000)  # type: ignore[attr-defined]
         seen.clear()
-        assert campaign_cli.main(self._args(tmp_path)) == 0, "the double's config_files names the same two files"
+        assert campaign_cli.main(self._args(tmp_path)) == 0, "the document's config_files names the same two files"
         assert seen["risk_limits"].config_hash == expected_risk  # type: ignore[attr-defined]
         assert seen["sim_config"].config_hash == expected_execution  # type: ignore[attr-defined]
         capsys.readouterr()

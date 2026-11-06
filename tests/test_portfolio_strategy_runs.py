@@ -495,8 +495,7 @@ def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path, name: s
     listing = tmp_path / "symbols.txt"
     listing.write_text("\n".join(ds.symbols) + "\n", encoding="utf-8")
     cfg = tmp_path / f"{name}_test.yaml"
-    # H5-dev: no docs/HYPOTHESIS_H5.md exists yet, so the family has no ceiling and the run registers as train-only (as
-    # H4-dev did here before its document existed; the window-end discipline is manual until the draft exists)
+    # each family's development id: the document is a draft or frozen, and the fixture's window is train-only
     hypothesis_id = {"rank_carry": "H3-dev", "rank_momentum": "H4-dev", "tsm_vol_scaled": "H5-dev"}[name]
     signal = "{lookback_days: 3}" if name == "rank_carry" else "{lookback_days: 21, skip_days: 1}"
     cfg.write_text(
