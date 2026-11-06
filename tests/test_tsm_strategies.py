@@ -616,7 +616,9 @@ class TestRuns:
 
 def _stub(strategy_id: str, *records: Mapping[str, object]) -> RunArtifacts:
     return SimpleNamespace(  # type: ignore[return-value]
-        strategy_id=strategy_id, allocations=[{"in_window": True, **r} for r in records], config={"params": {}}
+        strategy_id=strategy_id,
+        allocations=[{"in_window": True, "universe_size": 30, "vol_warm": True, **r} for r in records],
+        config={"params": {"universe": {"top_n": 30}}},
     )
 
 
@@ -643,6 +645,30 @@ class TestFullBookRule:
         assert full_book_decision_days(_stub("tsm_vol_scaled/default", {"universe": []})).full_book_days == 0
         bad = {"signalled": True, "held_long": True, "held_short": 0}
         assert full_book_decision_days(_stub("tsm_vol_scaled/default", bad)).full_book_days == 0
+
+    def test_t4s_count_needs_the_universe_at_top_n_and_a_warm_estimator(self) -> None:
+        """docs/HYPOTHESIS_H5.md §1.5: the smoke runs' 92 of 92 included the flat days and the universe of 25."""
+        full = {"signalled": 30, "held_long": 20, "held_short": 10, "no_signal": 0}
+        thin = {**full, "signalled": 25, "held_long": 15, "universe_size": 25}
+        cold = {**full, "vol_warm": False}
+        for name in ("tsm_vol_scaled/default", "tsm_vol_scaled_banded/default", "naive_tsm/default"):
+            days = full_book_decision_days(_stub(name, full, thin, cold))
+            assert days.rule == "all_signalled" and days.decision_days == 3
+            assert days.full_book_days == 1, "T4's count"
+            assert days.full_book_days_by_days_own_k == 3, "the rule on each day's own universe, reported alongside"
+
+    def test_t4s_count_fails_closed_on_a_record_or_a_config_that_does_not_say(self) -> None:
+        full = {"signalled": 30, "held_long": 20, "held_short": 10, "no_signal": 0}
+        run = _stub("tsm_vol_scaled/default", full)
+        no_size = {k: v for k, v in run.allocations[0].items() if k != "universe_size"}
+        no_warm = {k: v for k, v in run.allocations[0].items() if k != "vol_warm"}
+        assert full_book_decision_days(_stub("tsm_vol_scaled/default")).decision_days == 0
+        for record in (no_size, no_warm):
+            bare = SimpleNamespace(strategy_id=run.strategy_id, allocations=[record], config=run.config)
+            assert full_book_decision_days(bare).full_book_days == 0  # type: ignore[arg-type]
+            assert full_book_decision_days(bare).full_book_days_by_days_own_k == 1  # type: ignore[arg-type]
+        no_top_n = SimpleNamespace(strategy_id=run.strategy_id, allocations=run.allocations, config={"params": {}})
+        assert full_book_decision_days(no_top_n).full_book_days == 0  # type: ignore[arg-type]
 
     def test_the_leg_rules_are_untouched(self) -> None:
         legs = {"leg_size": 2, "short_leg": ["A", "B"], "long_leg": ["C", "D"]}

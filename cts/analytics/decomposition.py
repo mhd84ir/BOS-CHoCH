@@ -516,7 +516,8 @@ def expectancy_ratio_of_sums(trades: Sequence[Trade]) -> float | None:
 class FullBookDays:
     decision_days: int
     full_book_days: int  # T4's count: both legs at the designed size k = ⌊q × N⌉ (6 for the primary configuration)
-    full_book_days_by_days_own_k: int  # the same rule with each day's own k = ⌊q × ranked⌉ (reported, not T4)
+    full_book_days_by_days_own_k: int  # the same rule with each day's own k = ⌊q × ranked⌉ (reported, not T4); H5: the
+    # all_signalled rule on each day's own universe, warm or not (T4's count also needs top_n and a warm estimator)
     k: int  # the designed leg size
     rule: str  # "exactly_k_per_leg" (H3a) | "at_least_k_per_leg" (H3b) | "no_legs" (a baseline) | "all_signalled" (H5)
     leg_sizes: tuple[int, ...]  # the distinct per-day k of the decision records
@@ -552,11 +553,11 @@ def full_book_decision_days(run: RunArtifacts, *, k: int | None = None, at_least
     ``at_least`` defaults from the run's strategy class (:func:`cts.strategies.catalog.strategy_is_buffered`); a
     baseline (no ``leg_size`` record) has no full book. A directional book (H5a, H5b, ``naive_tsm``) has no legs of a
     designed size: its class declares the ``all_signalled`` rule (:func:`_all_signalled_days`), unless the caller
-    asks for a leg rule by passing ``k`` or ``at_least``.
+    asks for a leg rule by passing ``k`` or ``at_least``; docs/HYPOTHESIS_H5.md §1.5 restates T4's count on it.
     """
     decisions = [a for a in run.allocations if a.get("in_window")]
     if k is None and at_least is None and strategy_full_book_rule(run.strategy_id) == FULL_BOOK_ALL_SIGNALLED:
-        return _all_signalled_days(decisions)
+        return _all_signalled_days(decisions, designed_universe_size(run))
     if at_least is None:
         at_least = strategy_is_buffered(run.strategy_id)  # the strategy's ``buffered`` attribute (E-52a), not a name
     if k is None:
@@ -577,19 +578,31 @@ def full_book_decision_days(run: RunArtifacts, *, k: int | None = None, at_least
     return FullBookDays(len(decisions), full, full_own, k, rule, tuple(sorted(sizes)))
 
 
-def _all_signalled_days(decisions: Sequence[Mapping[str, object]]) -> FullBookDays:
-    """The ``all_signalled`` rule of a directional book, read from the decision record's counts: a decision day is
-    full-book when at least one universe name has a non-zero signal and every such name is held (H5a, ``naive_tsm``)
-    or held or inside the band (H5b). A signalled name that could not be held for want of a volatility makes the day
-    not full-book; a record without the counts is not full-book (fail closed). No designed size enters the rule, so a
-    universe thinner than ``top_n`` can be full-book; both counts of :class:`FullBookDays` are the same."""
-    full = 0
+def designed_universe_size(run: RunArtifacts) -> int:
+    """``params.universe.top_n`` of ``config.json``; 0 for a run that does not record one."""
+    params = run.config.get("params")
+    universe = params.get("universe") if isinstance(params, Mapping) else None
+    top_n = universe.get("top_n") if isinstance(universe, Mapping) else None
+    return _count(top_n)
+
+
+def _all_signalled_days(decisions: Sequence[Mapping[str, object]], top_n: int) -> FullBookDays:
+    """The ``all_signalled`` rule of a directional book, read from the decision record's counts: at least one universe
+    name has a non-zero signal and every such name is held (H5a, ``naive_tsm``) or held or inside the band (H5b). A
+    signalled name that could not be held for want of a volatility fails it; a record without the counts fails it
+    (fail closed). The rule alone had no bite on the smoke runs (92 of 92, the days without exposure and the universe
+    of 25 included), so **T4's count** (``full_book_days``, docs/HYPOTHESIS_H5.md §1.5) also asks that the day's
+    universe stands at the designed ``top_n`` and that the basket estimator is warm (``vol_warm``: a day without
+    exposure is not a full book); the rule alone is reported in ``full_book_days_by_days_own_k``."""
+    full = own = 0
     for a in decisions:
         accounted = sum(_count(a.get(key)) for key in ("held_long", "held_short", "banded"))
         signalled = _count(a.get("signalled"))
         if signalled > 0 and accounted == signalled:
-            full += 1
-    return FullBookDays(len(decisions), full, full, 0, FULL_BOOK_ALL_SIGNALLED, ())
+            own += 1
+            if top_n > 0 and _count(a.get("universe_size")) == top_n and a.get("vol_warm") is True:
+                full += 1
+    return FullBookDays(len(decisions), full, own, 0, FULL_BOOK_ALL_SIGNALLED, ())
 
 
 def _count(value: object) -> int:
