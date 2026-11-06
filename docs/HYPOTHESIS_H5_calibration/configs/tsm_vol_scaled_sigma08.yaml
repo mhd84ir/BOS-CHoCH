@@ -1,0 +1,29 @@
+# Calibration-only variant of config/strategies/tsm_vol_scaled.yaml: sigma_target_annual 8 % instead of the carried-over 5 %
+# (docs/HYPOTHESIS_H5.md §12.1, task E-55: sensitivity of the volatility target on the burn-in, as docs/HYPOTHESIS_H4.md §12.1
+# did for rank_momentum). NOT a pre-registered configuration; never run on the decision window. Every other value equals
+# config/strategies/tsm_vol_scaled.yaml.
+strategy: tsm_vol_scaled
+variant: default
+params:
+  interval: 1h
+  decision_hour_utc: 0
+  signal:
+    lookback_days: 21
+    skip_days: 1
+  volatility:
+    lookback_days: 30
+    annualisation_days: 365
+  universe:
+    top_n: 30
+    trailing_days: 30
+    min_history_days: 60
+    min_window_obs: 20
+  sizing:
+    gross_fraction: 1.0
+    vol_target:
+      enabled: true
+      sigma_target_annual: 0.08
+      lookback_days: 30
+      warmup_gross_fraction: 0
+      annualisation_days: 365
+    min_notional_default_usd: 5
