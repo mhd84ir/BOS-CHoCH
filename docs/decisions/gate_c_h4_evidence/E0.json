@@ -1,0 +1,76 @@
+{
+  "experiment": "E0",
+  "kill_criterion": "the reconstruction does not tie to metrics.json to the cent, or a payment \u2260 position \u00d7 mark \u00d7 rate",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E0",
+      "kill_criterion": "the reconstruction does not tie to metrics.json to the cent, or a payment \u2260 position \u00d7 mark \u00d7 rate",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Harness sanity on the decision run (decomposition tie-out, funding identity)",
+      "trial_ids": [
+        "h4-h4a-1x"
+      ],
+      "values": {
+        "funding_identity_mismatches": 0,
+        "hand_recomputation": "two settlements per named symbol from the raw funding file: the operator's step (\u00a78 E0 (b))",
+        "settlements_checked": 64102,
+        "symbols_named": {
+          "BTCUSDT": 1209,
+          "ETHUSDT": 948,
+          "XRPUSDT": 1625
+        },
+        "tie_outs": [
+          {
+            "computed": 1509.252481782103,
+            "difference": 4.547473508864641e-13,
+            "quantity": "gross_pnl_usd",
+            "recorded": 1509.2524817821024,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 567.3794997200001,
+            "difference": 1.1368683772161603e-13,
+            "quantity": "funding_usd",
+            "recorded": 567.37949972,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 460.83778101,
+            "difference": 0.0,
+            "quantity": "fees_usd",
+            "recorded": 460.83778101,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 1336.6730245800002,
+            "difference": 2.2737367544323206e-13,
+            "quantity": "funding_received_usd",
+            "recorded": 1336.67302458,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 769.29352486,
+            "difference": 0.0,
+            "quantity": "funding_paid_usd",
+            "recorded": 769.29352486,
+            "ties_to_the_cent": true
+          },
+          {
+            "computed": 1615.7942004921028,
+            "difference": 4.547473508864641e-13,
+            "quantity": "net_pnl_usd",
+            "recorded": 1615.7942004921024,
+            "ties_to_the_cent": true
+          }
+        ]
+      },
+      "variant": "rank_momentum"
+    }
+  ],
+  "title": "Harness sanity on the decision run (decomposition tie-out, funding identity)"
+}

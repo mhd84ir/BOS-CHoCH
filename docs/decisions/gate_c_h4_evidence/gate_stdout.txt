@@ -1,0 +1,22 @@
+family H4: 1 variant(s); restatements {'min_full_book_decision_days': 100, 'funding_regime_nonnegative_min_count': 1, 'funding_regime_sharpe_floor': -0.5, 'max_drawdown_p95_readings': ['usd_pnl_additive', 'returns_on_equity_compounded']}
+rank_momentum: FAIL (trial h4-h4a-1x, registry count 88)
+  T4 pass  activity: full-book decision days and closed symbol-trades: full-book days 1574, closed symbol-trades 3602 | threshold ≥ 100 full-book days and ≥ 500 closed symbol-trades
+  T9 pass  max-drawdown bootstrap 95th percentile: (a1) USD PnL 16.67%, (a2) returns compounded 14.16% of capital | threshold < 25% of capital under both readings (USD PnL additive; returns on equity compounded)
+  E1 pass  Activity (T4 restated: full-book decision days and closed symbol-trades): passed | threshold must not fire
+  E2 pass  Cost domination (expectancy as a ratio of sums): passed | threshold must not fire
+  E3 pass  Funding drag (H1's reading: the paid share of gross PnL, the paying side): passed | threshold must not fire
+  E9 pass  Delisting dependence: passed | threshold must not fire
+  T1 FAIL  bootstrap 95 % CI for Sharpe, lower bound: [-0.253, 1.665] (point 0.702) | threshold > 0
+  T2 NOT_EVALUATED  deflated Sharpe p-value: – | threshold < 0.05 (count 88)
+  T3 NOT_APPLICABLE  PBO (CSCV, S = 16): – | threshold < 0.3
+  T5 NOT_EVALUATED  cost sensitivity: – | threshold Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0
+  T6 NOT_EVALUATED  baseline superiority: – | threshold above market_ew and naive_momentum; diff CI vs naive_momentum excludes 0
+  T7 NOT_EVALUATED  plateau score and cliffs over the 18-point grid: – | threshold > 0.8; no adjacent drop > 30% of the neighbourhood max
+  T8 FAIL  regime slices (UNKNOWN excluded), market and funding families: BEAR_HIGH_VOL -3.85, BEAR_LOW_VOL 2.34, BULL_HIGH_VOL -0.49, BULL_LOW_VOL 3.05, SIDEWAYS 0.81; funding HIGH_FUNDING 0.88, LOW_FUNDING 0.56 | threshold Sharpe ≥ 0 in ≥ 3 of 5 regimes, none below -0.5; funding regimes: Sharpe ≥ -0.5 in both and ≥ 0 in at least 1 (market-regime rule fails)
+  T10 NOT_EVALUATED  inverted-signal sanity: – | threshold inverted CI lower bound must not exceed 0
+  T11 NOT_EVALUATED  minimum backtest length: – | threshold ≤ 37944 h (actual)
+  T12 DEFERRED  walk-forward (Gate D): – | threshold SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive
+  T13 DEFERRED  test split (opened once): – | threshold net Sharpe > 0 and above market_ew and flat
+  E8 FAIL  Concentration: fired | threshold must not fire (top 3 ['TRBUSDT', 'AXSUSDT', 'SOLUSDT'] = 67.1% of net > 50%)
+GATE C: FAIL
+report: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/gate_report.json

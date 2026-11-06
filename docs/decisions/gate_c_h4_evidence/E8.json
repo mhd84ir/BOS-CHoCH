@@ -1,0 +1,235 @@
+{
+  "experiment": "E8",
+  "kill_criterion": "when net > 0: \u03a3 of the three largest per-symbol nets / net > 0.5, or net \u2212 \u03a3 \u2264 0",
+  "killed_variants": [
+    "rank_momentum"
+  ],
+  "results": [
+    {
+      "id": "E8",
+      "kill_criterion": "when net > 0: \u03a3 of the three largest per-symbol nets / net > 0.5, or net \u2212 \u03a3 \u2264 0",
+      "kill_reasons": [
+        "top 3 ['TRBUSDT', 'AXSUSDT', 'SOLUSDT'] = 67.1% of net > 50%"
+      ],
+      "killed": true,
+      "notes": [],
+      "passed": false,
+      "status": "kill",
+      "title": "Concentration",
+      "trial_ids": [
+        "h4-h4a-1x"
+      ],
+      "values": {
+        "bottom": [
+          {
+            "fees_usd": 3.5571966400000004,
+            "fills": 109,
+            "funding_paid_usd": 2.11355455,
+            "funding_received_usd": 7.377838769999999,
+            "funding_usd": 5.2642842199999995,
+            "held_bars": 3600,
+            "long_bars": 864,
+            "net_usd": -162.6513453799999,
+            "price_pnl_usd": -164.3584329599999,
+            "settlements": 900,
+            "short_bars": 2736,
+            "symbol": "ORDIUSDT"
+          },
+          {
+            "fees_usd": 0.71861775,
+            "fills": 21,
+            "funding_paid_usd": 0.6307453399999999,
+            "funding_received_usd": 1.57024655,
+            "funding_usd": 0.9395012100000001,
+            "held_bars": 576,
+            "long_bars": 360,
+            "net_usd": -166.578818756,
+            "price_pnl_usd": -166.79970221600001,
+            "settlements": 72,
+            "short_bars": 216,
+            "symbol": "ARPAUSDT"
+          },
+          {
+            "fees_usd": 4.459965229999998,
+            "fills": 119,
+            "funding_paid_usd": 3.418072000000002,
+            "funding_received_usd": 6.022619210000003,
+            "funding_usd": 2.6045472100000007,
+            "held_bars": 3648,
+            "long_bars": 1680,
+            "net_usd": -170.56677062000009,
+            "price_pnl_usd": -168.71135260000008,
+            "settlements": 456,
+            "short_bars": 1968,
+            "symbol": "MASKUSDT"
+          },
+          {
+            "fees_usd": 4.769089339999999,
+            "fills": 142,
+            "funding_paid_usd": 13.150269289999994,
+            "funding_received_usd": 4.328290310000002,
+            "funding_usd": -8.821978979999992,
+            "held_bars": 4752,
+            "long_bars": 1128,
+            "net_usd": -172.28935408,
+            "price_pnl_usd": -158.69828576000003,
+            "settlements": 594,
+            "short_bars": 3624,
+            "symbol": "GMTUSDT"
+          },
+          {
+            "fees_usd": 5.874752480000004,
+            "fills": 195,
+            "funding_paid_usd": 12.687832000000009,
+            "funding_received_usd": 7.896187559999998,
+            "funding_usd": -4.791644440000011,
+            "held_bars": 6720,
+            "long_bars": 3456,
+            "net_usd": -202.28783194313996,
+            "price_pnl_usd": -191.62143502313995,
+            "settlements": 840,
+            "short_bars": 3264,
+            "symbol": "1000PEPEUSDT"
+          }
+        ],
+        "effective_names": 81.53525966523974,
+        "evaluated": true,
+        "fires_share_rule": true,
+        "fires_without_rule": false,
+        "hhi": 0.012264632554133164,
+        "killed": true,
+        "labels": [],
+        "net_usd": 1615.7942004921028,
+        "net_without_top3_usd": 530.9482657357028,
+        "one_sided": [],
+        "share_level": 0.5,
+        "symbols_negative": 96,
+        "symbols_positive": 92,
+        "top": [
+          {
+            "fees_usd": 2.537307909999999,
+            "fills": 98,
+            "funding_paid_usd": 10.903559490000005,
+            "funding_received_usd": 236.44109100999995,
+            "funding_usd": 225.53753151999996,
+            "held_bars": 4848,
+            "long_bars": 2640,
+            "net_usd": 510.16061799,
+            "price_pnl_usd": 287.16039438000007,
+            "settlements": 980,
+            "short_bars": 2208,
+            "symbol": "TRBUSDT"
+          },
+          {
+            "fees_usd": 3.8091306599999992,
+            "fills": 97,
+            "funding_paid_usd": 18.81919115,
+            "funding_received_usd": 12.990522520000008,
+            "funding_usd": -5.828668629999994,
+            "held_bars": 3696,
+            "long_bars": 1416,
+            "net_usd": 293.50483471,
+            "price_pnl_usd": 303.142634,
+            "settlements": 462,
+            "short_bars": 2280,
+            "symbol": "AXSUSDT"
+          },
+          {
+            "fees_usd": 13.090315969999995,
+            "fills": 348,
+            "funding_paid_usd": 31.911185019999998,
+            "funding_received_usd": 8.152972069999999,
+            "funding_usd": -23.75821295,
+            "held_bars": 12108,
+            "long_bars": 8616,
+            "net_usd": 281.18048205640014,
+            "price_pnl_usd": 318.0290109764002,
+            "settlements": 1561,
+            "short_bars": 3492,
+            "symbol": "SOLUSDT"
+          },
+          {
+            "fees_usd": 3.1392274300000005,
+            "fills": 129,
+            "funding_paid_usd": 9.089888440000006,
+            "funding_received_usd": 14.156722150000002,
+            "funding_usd": 5.066833709999996,
+            "held_bars": 5015,
+            "long_bars": 3863,
+            "net_usd": 274.0259879774506,
+            "price_pnl_usd": 272.09838169745063,
+            "settlements": 636,
+            "short_bars": 1152,
+            "symbol": "LUNAUSDT"
+          },
+          {
+            "fees_usd": 8.480127469999996,
+            "fills": 164,
+            "funding_paid_usd": 8.833797610000007,
+            "funding_received_usd": 12.224063129999996,
+            "funding_usd": 3.390265519999989,
+            "held_bars": 6864,
+            "long_bars": 3720,
+            "net_usd": 261.7849202920001,
+            "price_pnl_usd": 266.8747822420001,
+            "settlements": 858,
+            "short_bars": 3144,
+            "symbol": "ETCUSDT"
+          },
+          {
+            "fees_usd": 1.3387481000000006,
+            "fills": 60,
+            "funding_paid_usd": 4.733663440000002,
+            "funding_received_usd": 39.438978330000026,
+            "funding_usd": 34.705314890000025,
+            "held_bars": 2088,
+            "long_bars": 1320,
+            "net_usd": 258.4002221694001,
+            "price_pnl_usd": 225.03365537940002,
+            "settlements": 317,
+            "short_bars": 768,
+            "symbol": "REEFUSDT"
+          },
+          {
+            "fees_usd": 2.7879016600000006,
+            "fills": 100,
+            "funding_paid_usd": 21.628862030000004,
+            "funding_received_usd": 12.95318032,
+            "funding_usd": -8.675681710000005,
+            "held_bars": 3623,
+            "long_bars": 1079,
+            "net_usd": 228.189790626,
+            "price_pnl_usd": 239.65337399599997,
+            "settlements": 459,
+            "short_bars": 2544,
+            "symbol": "WAVESUSDT"
+          },
+          {
+            "fees_usd": 0.73013893,
+            "fills": 48,
+            "funding_paid_usd": 3.515399329999998,
+            "funding_received_usd": 2.2588113000000005,
+            "funding_usd": -1.2565880299999974,
+            "held_bars": 1776,
+            "long_bars": 1224,
+            "net_usd": 221.29733462399997,
+            "price_pnl_usd": 223.28406158399997,
+            "settlements": 444,
+            "short_bars": 552,
+            "symbol": "FARTCOINUSDT"
+          }
+        ],
+        "top3_share_of_net": 0.6714010574032273,
+        "top3_symbols": [
+          "TRBUSDT",
+          "AXSUSDT",
+          "SOLUSDT"
+        ],
+        "top3_usd": 1084.8459347564,
+        "without_level": 0.0
+      },
+      "variant": "rank_momentum"
+    }
+  ],
+  "title": "Concentration"
+}

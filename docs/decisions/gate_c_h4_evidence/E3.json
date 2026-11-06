@@ -1,0 +1,54 @@
+{
+  "experiment": "E3",
+  "kill_criterion": "funding paid > 50% of gross PnL, or net funding paid > 0 and paying at \u2265 50% of the in-position settlements",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E3",
+      "kill_criterion": "funding paid > 50% of gross PnL, or net funding paid > 0 and paying at \u2265 50% of the in-position settlements",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Funding drag (H1's reading: the paid share of gross PnL, the paying side)",
+      "trial_ids": [
+        "h4-h4a-1x"
+      ],
+      "values": {
+        "funding_paid_usd": 769.29352486,
+        "funding_received_usd": 1336.6730245800002,
+        "funding_share_of_gross": -0.3271162003247537,
+        "funding_share_of_net": 0.3511458944135337,
+        "funding_usd": -567.37949972,
+        "gross_pnl_usd": 1734.4891483721021,
+        "labels": [],
+        "long_leg": {
+          "fees_usd": 207.8927461300005,
+          "funding_paid_usd": 498.92368671999935,
+          "funding_received_usd": 791.8670289899999,
+          "funding_usd": 292.9433422700005,
+          "net_usd": 1865.1817434964833,
+          "price_pnl_usd": 1780.1311473564833
+        },
+        "net_funding_received_usd": 567.3794997200001,
+        "paying_settlements": 30171,
+        "paying_share": 0.4706717419113288,
+        "paying_share_min": 0.5,
+        "price_pnl_usd": 1509.252481782103,
+        "reading": "h1",
+        "settlements_in_position": 64102,
+        "short_leg": {
+          "fees_usd": 252.94503488000035,
+          "funding_paid_usd": 270.36983813999956,
+          "funding_received_usd": 544.8059955899959,
+          "funding_usd": 274.4361574499963,
+          "net_usd": -249.38754300438458,
+          "price_pnl_usd": -270.87866557438053
+        }
+      },
+      "variant": "rank_momentum"
+    }
+  ],
+  "title": "Funding drag (H1's reading: the paid share of gross PnL, the paying side)"
+}

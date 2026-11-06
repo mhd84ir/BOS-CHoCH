@@ -439,12 +439,13 @@ def test_cli_argument_errors(tmp_path: Path) -> None:
             "h3-h3a-1x",
             "h3r2-h3a-1x",
             "h3r2-h3b-1x",
+            "h4-h4a-1x",
             "e52-campaign-h4a-1x",
             "e52-campaign-h4b-1x",
         ]
         # 39: the 37 Stage 4 rows, the audit's benchmark and probe-h1-val (the orchestrator's 2026-10-24 probe);
-        # 87 across families with h3-h3a-1x and the 47 rows of H3's decision-window campaign (rule R1)
-        assert registry.count("H1") == 39 and registry.count_all() == 87 and registry.trials(status="running") == []
+        # 88 across families with h3-h3a-1x, the 47 rows of H3's decision-window campaign and H4's one (rule R1)
+        assert registry.count("H1") == 39 and registry.count_all() == 88 and registry.trials(status="running") == []
 
 
 @needs_data

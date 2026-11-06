@@ -1,0 +1,34 @@
+{
+  "experiment": "E2",
+  "kill_criterion": "net Sharpe \u2264 0, or gross \u2212 net Sharpe > 0.5, or \u03a3 net PnL \u00f7 \u03a3 entry notional of the closed symbol-trades < 0.12%",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E2",
+      "kill_criterion": "net Sharpe \u2264 0, or gross \u2212 net Sharpe > 0.5, or \u03a3 net PnL \u00f7 \u03a3 entry notional of the closed symbol-trades < 0.12%",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Cost domination (expectancy as a ratio of sums)",
+      "trial_ids": [
+        "h4-h4a-1x"
+      ],
+      "values": {
+        "expectancy_mean_of_ratios": 0.007579115346181342,
+        "expectancy_ratio_of_sums": 0.0029035252098619044,
+        "expectancy_usd": 0.4408495459520439,
+        "fees_usd": 460.83778101,
+        "gross_minus_net": 0.28831531196956595,
+        "gross_sharpe": 0.9906188537247502,
+        "net_sharpe": 0.7023035417551843,
+        "round_trip_cost_fraction": 0.0012000000000000001,
+        "slippage_usd": 225.2366665899998,
+        "turnover_per_year": 26.59800603502126
+      },
+      "variant": "rank_momentum"
+    }
+  ],
+  "title": "Cost domination (expectancy as a ratio of sums)"
+}
