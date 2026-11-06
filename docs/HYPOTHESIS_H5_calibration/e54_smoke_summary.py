@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path.cwd()))
 from cts.analytics.artifacts import RunArtifacts  # noqa: E402
 from cts.analytics.decomposition import decompose, full_book_decision_days  # noqa: E402
 from cts.backtest.result import read_jsonl  # noqa: E402
+from cts.core.time import format_utc  # noqa: E402
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -27,9 +28,16 @@ def percentile(values: list[float], q: float) -> float:
 def summarise(run_dir: Path) -> dict[str, object]:
     metrics = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
     trial = json.loads((run_dir / "trial.json").read_text(encoding="utf-8"))
-    plans = [a for a in read_jsonl(run_dir / "allocations.jsonl") if a.get("in_window")]
+    every_plan = read_jsonl(run_dir / "allocations.jsonl")
+    plans = [a for a in every_plan if a.get("in_window")]
+    # until the basket estimator is warm the allocator's factor is 0 (no exposure): the sizing facts are read over the
+    # warm decisions, the metrics of the run over the whole window, zeros included
+    warm = [a for a in plans if a.get("vol_warm")]
+    first_warm_ms = warm[0]["decision_time_ms"]
     allocation = metrics["allocation"]
-    notionals = [abs(float(Decimal(t))) for a in plans for t in a["targets_usd"].values()]
+    notionals = [abs(float(Decimal(t))) for a in warm for t in a["targets_usd"].values()]
+    btc = [abs(float(Decimal(a["targets_usd"]["BTCUSDT"]))) for a in warm if "BTCUSDT" in a["targets_usd"]]
+    eth = [abs(float(Decimal(a["targets_usd"]["ETHUSDT"]))) for a in warm if "ETHUSDT" in a["targets_usd"]]
     # the dust share: orders skipped below the exchange minimum / orders the allocator attempted
     intents = allocation["reduce_intents"] + allocation["open_intents"]
     dust = allocation["skipped_below_min_notional"]
@@ -40,6 +48,18 @@ def summarise(run_dir: Path) -> dict[str, object]:
     decomposition = decompose(run)
     full_book = full_book_decision_days(run)
     signalled = sum(a["signalled"] for a in plans)
+    equity_at = {int(t): float(e) for t, e in zip(run.close_times.tolist(), run.equity.tolist(), strict=True)}
+    gross_at: dict[int, float] = {}
+    for row in run.per_bar:
+        if row.close_time_ms >= first_warm_ms:
+            gross_at[row.close_time_ms] = gross_at.get(row.close_time_ms, 0.0) + abs(
+                row.position_quantity * row.close_usd
+            )
+    gross_fractions = [g / equity_at[t] for t, g in gross_at.items()]
+    excess = read_jsonl(run_dir / "rejected_excess.jsonl")
+    requested = sum(float(Decimal(e["requested_notional_usd"])) for e in excess)
+    rejected = sum(float(Decimal(e["rejected_notional_usd"])) for e in excess)
+    traded = float(Decimal(metrics["traded_notional_usd"]))
     out: dict[str, object] = {
         "trial_id": trial["trial_id"],
         "hypothesis_id": trial["hypothesis_id"],
@@ -54,24 +74,34 @@ def summarise(run_dir: Path) -> dict[str, object]:
         "execution_config_hash": trial["execution_config_hash"],
         "data_manifest_hash": trial["data_manifest_hash"],
         "symbols": metrics["symbol_count"],
-        "symbols_with_bars": metrics["symbols_with_bars"],
+        "symbols_with_bars": len(metrics["symbols_with_bars"]),
         "decision_days": allocation["decision_days"],
         "universe_size_min_max": [min(len(a["universe"]) for a in plans), max(len(a["universe"]) for a in plans)],
+        "first_plan_with_a_universe_utc": format_utc(next(a for a in every_plan if a["universe"])["decision_time_ms"]),
+        "first_warm_decision_utc": format_utc(first_warm_ms),
+        "warm_decisions": len(warm),
         "hedged_book": allocation["hedged_book"],
-        "gross_fraction_mean": metrics["gross_exposure_fraction_mean"],
-        "gross_fraction_max": metrics["gross_exposure_fraction_max"],
-        "gross_target_fraction_mean": allocation["gross_target_fraction_mean"],
-        "scale_mean": allocation["scale_mean"],
-        "sigma_hat_annual_mean": allocation["sigma_hat_annual_mean"],
-        "vol_warm_decisions": allocation["vol_warm_decisions"],
+        "gross_fraction_mean_whole_window": metrics["gross_exposure_fraction_mean"],
+        "gross_fraction_max_whole_window": metrics["gross_exposure_fraction_max"],
+        "gross_fraction_mean_from_the_first_warm_decision": statistics.fmean(gross_fractions),
+        "gross_fraction_max_from_the_first_warm_decision": max(gross_fractions),
+        "scale_mean_whole_window": allocation["scale_mean"],
+        "scale_mean_warm_decisions": statistics.fmean(float(Decimal(a["scale"])) for a in warm),
+        "sigma_hat_annual_mean_warm_decisions": allocation["sigma_hat_annual_mean"],
         "names_long_mean": allocation["names_long_mean"],
         "names_short_mean": allocation["names_short_mean"],
-        "target_notional_per_name_usd": {
+        "target_notional_per_name_usd_warm_decisions": {
             "median": statistics.median(notionals),
             "p10": percentile(notionals, 0.10),
             "p90": percentile(notionals, 0.90),
             "max": max(notionals),
             "name_decisions": len(notionals),
+            "BTCUSDT_median": statistics.median(btc) if btc else None,
+            "BTCUSDT_decisions_below_its_50_minimum": sum(1 for v in btc if v < 50.0),
+            "BTCUSDT_decisions": len(btc),
+            "ETHUSDT_median": statistics.median(eth) if eth else None,
+            "ETHUSDT_decisions_below_its_20_minimum": sum(1 for v in eth if v < 20.0),
+            "ETHUSDT_decisions": len(eth),
         },
         "orders": {
             "intents_emitted": intents,
@@ -83,7 +113,15 @@ def summarise(run_dir: Path) -> dict[str, object]:
             "rejection_reasons": metrics["rejection_reasons"],
             "approved_reductions": metrics["approved_reductions"],
         },
-        "participation_clips_rejected_excess": metrics["rejected_excess"],
+        "participation_clips": {
+            "orders_clipped": metrics["rejected_excess"],
+            "requested_notional_usd_of_those_orders": requested,
+            "rejected_notional_usd": rejected,
+            "rejected_share_of_their_request": rejected / requested if requested else None,
+            "rejected_share_of_all_traded_notional": rejected / traded if traded else None,
+            "reasons": sorted({str(e["reason"]) for e in excess}),
+        },
+        "traded_notional_usd": traded,
         "capacity_limited": metrics["capacity_limited"],
         "forced_closes": metrics["forced_closes"],
         "symbols_ended": metrics["symbols_ended"],

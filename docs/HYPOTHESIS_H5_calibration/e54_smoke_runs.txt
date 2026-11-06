@@ -1,0 +1,124 @@
+E-54 smoke runs of family H5 (2026-11-06) -- mechanics only; NO NUMBER HERE IS EVIDENCE ABOUT THE FAMILY.
+
+Train-only, 92 days of the burn-in, not the calibration (E-55 does the calibration on this folder). No run read the
+decision window (2021-02-01 -> 2025-05-31) or the test split. Nothing was tuned on these figures.
+
+Code: commit 5381ca3 (every run's trial.json records it, not dirty). Data: the shared store, read only.
+Registry: state/trials.db inside the E-54 worktree (scratch, gitignored): 208 rows after the runs, 88 validation-reading
+(R1's count, unchanged); the two rows below are train-only and count nowhere. Artifacts: artifacts/runs/<trial id>/ of
+that worktree, gitignored, not committed. Exchange step sizes off (no --exchange-step-sizes), as every burn-in run had
+them. Cost multiplier 1x (the CLI's default).
+
+
+THE COMMANDS (from the worktree root, one after the other: two runs on a fresh registry race at bootstrap)
+
+/usr/bin/time -l <main checkout>/.venv/bin/python -m cts.backtest --strategy tsm_vol_scaled --symbols-file config/universe_screen.json --start 2020-08-01 --end 2020-10-31T23:59:59.999Z --warmup-bars 1680 --execution-config config/execution/h5_research.yaml --risk-config config/risk/h5.yaml --hypothesis-id H5-dev --purpose integration --data-dir <main checkout>/data --registry state/trials.db --artifacts-dir artifacts --trial-id e54-tsm_vol_scaled-smoke
+
+/usr/bin/time -l <main checkout>/.venv/bin/python -m cts.backtest --strategy tsm_vol_scaled_banded --symbols-file config/universe_screen.json --start 2020-08-01 --end 2020-10-31T23:59:59.999Z --warmup-bars 1680 --execution-config config/execution/h5_research.yaml --risk-config config/risk/h5.yaml --hypothesis-id H5-dev --purpose integration --data-dir <main checkout>/data --registry state/trials.db --artifacts-dir artifacts --trial-id e54-tsm_vol_scaled_banded-smoke
+
+<main checkout>/.venv/bin/python docs/HYPOTHESIS_H5_calibration/e54_smoke_summary.py artifacts/runs/<trial id>
+
+
+THE RECORD OF BOTH RUNS
+
+trial row: hypothesis_id H5-dev, split train, reads_validation 0, status completed, window_start_ms 1596240000000
+(2020-08-01), window_end_ms 1604188799999 (2020-10-31T23:59:59.999Z), warmup_bars 1680, 237 symbols (71 with bars),
+risk_config_hash e6e5d76f..., execution_config_hash bae6186d... (the file at the 1x multiplier; the file's own hash is
+5b6f0a1d...), data_manifest_hash f94c277a...; config_hash 8e14c198... (H5a), 01a8e892... (H5b).
+
+
+                                                        H5a tsm_vol_scaled     H5b tsm_vol_scaled_banded
+wall-clock (/usr/bin/time real)                         36.82 s                35.58 s
+maximum RSS                                             256,442,368 B (256 MB) 250,462,208 B (250 MB)
+swaps                                                   0                      0
+
+decision days in the window                             92                     92
+decisions with the basket estimator warm (1)            72                     72
+universe size, min and max                              25, 30                 25, 30
+
+gross fraction of equity, whole window (2)
+  mean                                                  7.57 %                 5.79 %
+  maximum                                               21.81 %                12.91 %
+gross fraction from the first warm decision
+  mean                                                  9.67 %                 7.40 %
+  maximum                                               21.81 %                12.91 %
+allocator's factor, mean over warm decisions            0.1002                 0.0780
+sigma-hat of the unit basket, mean over warm decisions  0.561                  0.682
+names long / short, mean over the window (2)            14.97 / 13.95          10.04 / 7.58
+
+target notional per held name, warm decisions, USD
+  median                                                266.83                 370.00
+  10th / 90th percentile                                169.97 / 579.95        206.55 / 848.80
+  maximum                                               1,471.93               2,041.99
+  name-decisions                                        2,150                  1,208
+  BTCUSDT median (decisions; below its 50 USDT minimum) 580.15 (72; 0)         904.59 (36; 0)
+  ETHUSDT median (decisions; below its 20 USDT minimum) 312.62 (72; 0)         499.23 (31; 0)
+
+orders the allocator emitted (reduce + open)            1,886                  1,310
+skipped below the exchange minimum                      533                    114
+DUST SHARE (skipped / (emitted + skipped))              22.0 %                 8.0 %
+refused by the engine below 10 USD                      185 (9.8 % of emitted) 30 (2.3 % of emitted)
+other refusals: abnormal_volatility, bar_flagged        7, 8                   4, 7
+other refusals: funding_rate_too_negative_for_short     2                      0
+fills                                                   1,685                  1,270
+intents the engine reduced (approved_reductions)        0                      0
+
+participation clips (orders hit by the 0.1 % cap)       156                    170
+  notional those orders requested, USD                  75,803.96              93,834.87
+  of which rejected, USD                                29,715.77 (39.2 %)     41,759.34 (44.5 %)
+  rejected / all traded notional                        13.0 %                 15.3 %
+traded notional, USD                                    228,157.33             272,069.27
+turnover per day (of the initial equity, whole window)  2.48 %                 2.96 %
+
+forced closes                                           1 (LENDUSDT)           1 (LENDUSDT)
+delisting-window decisions, halts, resumes, stopped     0, 0, 0, false         0, 0, 0, false
+
+final equity, USD (from 100,000)                        98,881.67              98,708.84
+net return                                              -1.118 %               -1.291 %
+maximum drawdown                                        1.666 %                1.725 %
+fees, USD                                               91.26                  108.83
+funding received, USD                                   282.05                 293.28
+funding paid, USD                                       195.54                 137.82
+funding events                                          6,392                  3,595
+
+FUNDING IDENTITY (payment = position x mark x rate)     0 mismatches           0 mismatches
+decomposition ties to metrics.json to the cent          yes                    yes
+
+E-45's two hedged-book limits, recorded and not applied (hedged_book false)
+  net-drift breaches, trims                             0, 0                   0, 0
+  BTC-equivalent above 10 % of equity, scale-downs      18 decisions, 0        15 decisions, 0
+  largest |sum w beta|                                  1.649                  1.742
+
+signalled name-decisions                                2,660                  2,660
+no_signal, no_volatility name-decisions                 0, 0                   0, 0
+BANDED name-decisions                                   -                      1,039 (39.1 % of the signalled)
+banded share per decision: min, median, max             -                      0 %, 36.7 %, 83.3 %
+full-book decision days (all_signalled)                 92 of 92               92 of 92
+
+
+(1) The warm-up was the 1,680 bars the task named. The harness holds no bar before the warm-up's start (2020-05-23), so
+    the universe's 60-day history rule gives the first universe on 2020-07-22 and the basket estimator its 30th return on
+    2020-08-21: THE BOOK HAS NO EXPOSURE ON THE FIRST 20 DAYS OF THE WINDOW. A warm book at the window's start needs
+    (60 + 31) x 24 = 2,184 bars; the 2,400 of the H3 and H4 burn-in runs are enough.
+(2) Over all 92 days, the 20 days without exposure included.
+
+
+WHAT THE FIGURES SAY ABOUT THE MECHANICS (for E-55, none of it about the family's merit)
+
+* The book is executable at this scale, as the proposal argued: the median name holds 267 USD (H5a) and BTCUSDT and
+  ETHUSDT are never below their minimums. The proposal's 5.9 % gross and 196 USD per name came from the long book's row on
+  the decision window, another book on another span, so the figures here do not test them; three months of 2020 fix
+  nothing and the burn-in calibration measures it.
+* The dust share is 22 % for H5a, below the 35 % the H4 document states for H4a at the smaller scale. Every skipped order
+  is a delta on a name already held: H5a 231 reduce-only cuts and 302 increases, H5b 46 and 68, no whole new position in
+  either. Every order refused below 10 USD is an increase, none is a reduction.
+* The participation cap binds much harder at this scale: 13 % to 15 % of the traded notional was rejected by the 0.1 %
+  cap, on the thin names of 2020. The liquidity cap of the envelope never reduced an order. E-55 reads the same on the
+  whole burn-in before §3 states it.
+* H5b's band RAISES turnover here: 2.96 % a day against 2.48 % on a book a quarter smaller, and more fees (108.83 against
+  91.26). A plain threshold has no hysteresis, so a name near +/-0.5 enters and leaves; H3b's and H4b's rank buffers cut
+  turnover. The proposal's "analogue of the rank buffer" (§3) holds for the book's size, not for its turnover. The rule
+  is implemented as written; the wording is E-55's.
+* Net funding was received in both runs. Three months of 2020 say nothing about E3 on the decision window.
+* The all_signalled rule has no bite on this window: 92 of 92, including the 20 days without exposure and the days whose
+  universe is thinner than 30. T4's wording is E-55's to fix.
