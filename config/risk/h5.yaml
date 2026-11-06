@@ -1,0 +1,27 @@
+# Family H5 risk envelope (E-54; docs/decisions/h5_proposal.md §3): config/risk/h3.yaml with the two USD caps at 15 % of the
+# 100,000 USD research scale (config/execution/h5_research.yaml), the same fractions as H3's; every other key is H3's value
+# (a test compares the loaded limits). The section numbers are those of docs/HYPOTHESIS_H3.md §7, where each limit is stated
+# as a fraction of equity. net_drift_fraction_of_equity_max and btc_equivalent_exposure_fraction_max apply to hedged books
+# only and H5's books declare hedged_book = False, so they are not applied: by E-45's design, not by a change. The H5
+# document (E-55) fixes this file; its freeze records the hash.
+limits:
+  max_position_notional_usd: 15000    # §7.2 per-asset cap: 15 % of the research scale (H3: 1500 of 10,000)
+  max_order_notional_usd: 15000       # = the per-asset cap: one order may build a whole position (a name enters in one fill)
+  min_order_notional_usd: 10          # §3.4 rebalance threshold: 2 × the 5 USDT exchange minimum of an alt perpetual (phase1: 2 × BTC's 50)
+  max_leverage: 1.0                   # §7.2 gross cap: gross notional ≤ 1 × equity (the Phase-1 rule, unchanged)
+  max_daily_loss_pct: 3.0             # unchanged from phase1 (a 10 σ day at σ_target 5 %)
+  drawdown_halt_pct: 15.0             # §7.1: halt from the reference peak, flatten, 48 h cooldown, resume with the peak reset
+  drawdown_halt_cooldown_hours: 48    # §7.1 (the H2 design, docs/HYPOTHESIS_H2.md §7.2; implemented by E-33)
+  drawdown_stop_pct: 25.0             # §7.1: permanent stop from the all-time peak = the T9 budget
+  max_funding_rate_abs: 0.003         # unchanged: no opening of exposure that pays more than 0.3 % per settlement
+  max_realized_vol_multiple: 3.0      # unchanged (causal 720-bar baseline)
+  stale_bar_intervals: 2              # unchanged; §7.6 delisting window trigger (c) builds on it
+  # ---- Phase-2 limits (E-45; docs/RISK_POLICY.md §8) ----
+  per_asset_fraction_of_equity: 0.15                    # §7.2: position cap = min(max_position_notional_usd, 0.15 × current equity); opening intents above it are reduced
+  net_drift_fraction_of_equity_max: 0.10                # §7.3: hedged books only, not applied to H5's books (hedged_book = False)
+  btc_equivalent_exposure_fraction_max: 0.10            # §7.4: hedged books only, not applied to H5's books (hedged_book = False); Σ wᵢ βᵢ is still recorded
+  beta_lookback_decisions: 30                           # §7.4: βᵢ = OLS slope of symbol i's return between decision closes on BTCUSDT's over the trailing 30 decisions
+  beta_min_pairs: 20                                    # §7.4: βᵢ = 1 (fail closed) with fewer than 20 return pairs
+  liquidity_cap_fraction_of_median_daily_volume: 0.005  # §7.5: an opening order ≤ 0.5 % of the symbol's trailing-30-day median daily quote volume as of d−1, else reduced
+  delisting_missing_settlement_intervals: 2             # §7.6 (a): the window opens when the last known settlement is older than 2 × the declared funding interval
+  delisting_zero_volume_bars: 24                        # §7.6 (b): … or when the last 24 hourly bars all have zero quote volume; (c) is stale_bar_intervals

@@ -74,6 +74,12 @@ def strategy_config(name: str, **overrides: object) -> StrategyConfig:
         params["signal"] = {"lookback_days": 21, "skip_days": 1}  # E-51: the proposal's 21-1 placeholder
     if name.startswith("rank_momentum"):
         params["legs"] = {"entry_quantile": 0.34, "exit_quantile": 0.5 if name.endswith("buffered") else 0.34}
+    if name.startswith("tsm_vol_scaled") or name == "naive_tsm":
+        params["signal"] = {"lookback_days": 21, "skip_days": 1}  # E-54: H4's signal, docs/decisions/h5_proposal.md §3
+    if name.startswith("tsm_vol_scaled"):
+        params["volatility"] = {"lookback_days": 30, "annualisation_days": 365}
+    if name == "tsm_vol_scaled_banded":
+        params["band"] = {"z": 0.5}
     if name in ("market_ew", "btc_buy_hold", "flat"):
         params["sizing"] = {**TEST_SIZING, "vol_target": {"enabled": False}}
     params.update(overrides)
@@ -475,7 +481,7 @@ class TestBaselineRuns:
                 assert res.decisions == [] and all(r.target_direction == "flat" for r in res.per_bar)
 
 
-@pytest.mark.parametrize("name", ["rank_carry", "rank_momentum"])
+@pytest.mark.parametrize("name", ["rank_carry", "rank_momentum", "tsm_vol_scaled"])
 def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path, name: str) -> None:
     ds, bars = carry_set(days=95, start_day=70, hhh_end_day=95)
     data_dir = tmp_path / "data"
@@ -489,8 +495,9 @@ def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path, name: s
     listing = tmp_path / "symbols.txt"
     listing.write_text("\n".join(ds.symbols) + "\n", encoding="utf-8")
     cfg = tmp_path / f"{name}_test.yaml"
-    # H4-dev: no docs/HYPOTHESIS_H4.md exists yet, so the family has no ceiling and the run registers as train-only
-    hypothesis_id = "H3-dev" if name == "rank_carry" else "H4-dev"
+    # H5-dev: no docs/HYPOTHESIS_H5.md exists yet, so the family has no ceiling and the run registers as train-only (as
+    # H4-dev did here before its document existed; the window-end discipline is manual until the draft exists)
+    hypothesis_id = {"rank_carry": "H3-dev", "rank_momentum": "H4-dev", "tsm_vol_scaled": "H5-dev"}[name]
     signal = "{lookback_days: 3}" if name == "rank_carry" else "{lookback_days: 21, skip_days: 1}"
     cfg.write_text(
         f"strategy: {name}\nvariant: default\nparams:\n  interval: 1h\n  decision_hour_utc: 0\n"

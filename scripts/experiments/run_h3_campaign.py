@@ -8,10 +8,12 @@
         --spend-after-early-kill --grid always --inverted always     # family H4 (docs/HYPOTHESIS_H4.md), burn-in
 
 The family is the hypothesis id's (``H3`` / ``H3-dev`` → ``docs/HYPOTHESIS_H3.md``, ``H4`` / ``H4-dev`` →
-``docs/HYPOTHESIS_H4.md``, ``cts/validation/families.py``); ``--hypothesis`` names the document explicitly (a copy
-under test). The plan — variants, baselines, grid, E3's reading, output names — is the family's
+``docs/HYPOTHESIS_H4.md``, ``H5`` / ``H5-dev`` → ``docs/HYPOTHESIS_H5.md``, ``cts/validation/families.py``);
+``--hypothesis`` names the document explicitly (a copy under test); a family whose document cannot be read is refused.
+The plan — variants, baselines, grid, E3's reading, output names — is the family's
 (``cts.research.campaign_h3.family_spec_for``); the default risk and execution files are the document's §8.1
-``config_files`` (H3's for both families today), the default trial prefix ``h3`` / ``h4``.
+``config_files`` (H3's for H3 and H4; H5's document is to name ``config/risk/h5.yaml`` and
+``config/execution/h5_research.yaml``), the default trial prefix ``h3`` / ``h4`` / ``h5``.
 
 Every run goes through the symbol-set harness and is registered before it starts; the family guards, the test-split
 lock and the ceiling apply as they do to ``python -m cts.backtest`` — a window that reads the validation split under
@@ -21,10 +23,10 @@ a draft document is **refused by the harness** (exit 2, ``refused: …``), never
 unless ``--exchange-step-sizes`` / ``--no-exchange-step-sizes`` is given: on for a decision-window campaign when §8.1
 ``<family>.execution_flags.exchange_step_sizes`` is true (the H3 freeze decision B6), off on the burn-in so that the
 §12 references reproduce. Outputs under ``<artifacts-dir>/experiments_<family>/`` (``experiments_h3``,
-``experiments_h4``): ``E0.json`` … ``E9.json``, ``gate_inputs_<variant>.json`` (for ``scripts/acceptance_gate.py
---hypothesis docs/HYPOTHESIS_<F>.md --hypothesis-id <F>``), ``<family>_analysis_<label>.json``, ``runs.json``,
-``summary.md``, ``registry_export.json``. Exit code 0 when the campaign completed (whatever the kill decisions), 2
-when refused.
+``experiments_h4``, ``experiments_h5``): ``E0.json`` … ``E9.json``, ``gate_inputs_<variant>.json`` (for
+``scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_<F>.md --hypothesis-id <F>``),
+``<family>_analysis_<label>.json``, ``runs.json``, ``summary.md``, ``registry_export.json``. Exit code 0 when the
+campaign completed (whatever the kill decisions), 2 when refused.
 """
 
 from __future__ import annotations
@@ -88,7 +90,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--hypothesis-id",
         default="H3-dev",
-        help="the family and its stage: <F>-dev before the freeze (train-only), <F> after it (H3-dev, H3, H4-dev, H4)",
+        help="the family and its stage: <F>-dev before the freeze (train-only), <F> after it (H3-dev, H3, H5-dev, …)",
     )
     p.add_argument("--splits", type=Path, default=DEFAULT_SPLITS_PATH)
     p.add_argument(
@@ -109,7 +111,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--warmup-bars", type=int, default=None, help="default: the document's <family>.warmup_bars for the window"
     )
-    p.add_argument("--trial-prefix", default=None, help="default: the family's (h3, h4)")
+    p.add_argument("--trial-prefix", default=None, help="default: the family's (h3, h4, h5)")
     p.add_argument("--reps", type=int, default=2_000)
     p.add_argument("--seed", type=int, default=20261017)
     p.add_argument("--grid", choices=["auto", "never", "always"], default="auto")

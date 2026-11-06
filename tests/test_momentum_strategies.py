@@ -326,7 +326,7 @@ class TestCatalogAndConfigs:
     def test_catalog_union(self) -> None:
         assert set(MOMENTUM_STRATEGY_CLASSES) == set(MOMENTUM_NAMES)
         assert not (set(MOMENTUM_STRATEGY_CLASSES) & set(H3_CLASSES)), "the two tables do not overlap"
-        assert set(PORTFOLIO_STRATEGY_CLASSES) == set(H3_CLASSES) | set(MOMENTUM_STRATEGY_CLASSES)
+        assert set(PORTFOLIO_STRATEGY_CLASSES) >= set(H3_CLASSES) | set(MOMENTUM_STRATEGY_CLASSES)
         ids = strategy_ids()
         assert all(f"{name}/default" in ids for name in MOMENTUM_NAMES)
         for name in MOMENTUM_NAMES:

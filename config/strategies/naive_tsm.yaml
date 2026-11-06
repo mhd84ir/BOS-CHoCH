@@ -1,0 +1,29 @@
+# Baseline naive_tsm — the mechanistic twin of H5a for T6 (docs/decisions/h5_proposal.md §3, task E-54): naive_momentum's
+# rule exactly (the sign of the 21-1 trailing return on every name of the day's universe, equal weights ±1/n over the n
+# signalled names, no ranking) on an unhedged book, sized through the same volatility target as tsm_vol_scaled so that the
+# comparison with H5a isolates the per-name volatility scaling. docs/HYPOTHESIS_H5.md (E-55) fixes the values before any
+# decision-window run; nothing here was tuned on data. The interval, decision hour, universe and sizing blocks are copied
+# verbatim from rank_momentum.yaml. config_hash = canonical-JSON SHA-256 of this mapping. Research scale:
+# config/execution/h5_research.yaml (100,000 USD).
+strategy: naive_tsm
+variant: default
+params:
+  interval: 1h
+  decision_hour_utc: 0
+  signal:
+    lookback_days: 21
+    skip_days: 1
+  universe:
+    top_n: 30
+    trailing_days: 30
+    min_history_days: 60
+    min_window_obs: 20
+  sizing:
+    gross_fraction: 1.0
+    vol_target:
+      enabled: true
+      sigma_target_annual: 0.05
+      lookback_days: 30
+      warmup_gross_fraction: 0
+      annualisation_days: 365
+    min_notional_default_usd: 5

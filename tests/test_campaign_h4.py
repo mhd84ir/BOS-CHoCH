@@ -154,7 +154,7 @@ class TestFamilySpec:
     def test_h3_and_h4_resolve_from_their_documents(self) -> None:
         h3 = family_spec_for(load_preregistered(H3_DOC))
         h4 = family_spec_for(load_preregistered(H4_DOC))
-        assert h3 is H3_SPEC and h4 is H4_SPEC and FAMILY_SPECS == {"H3": H3_SPEC, "H4": H4_SPEC}
+        assert h3 is H3_SPEC and h4 is H4_SPEC and FAMILY_SPECS["H3"] is H3_SPEC and FAMILY_SPECS["H4"] is H4_SPEC
         # H3's plan is the E-46 one, constant for constant
         assert h3.variants == H3_VARIANTS and h3.variant_labels == H3_VARIANT_LABEL and h3.baselines == H3_BASELINES
         assert h3.e0_hand_check_baseline == E0_HAND_CHECK_BASELINE == "btc_buy_hold"
