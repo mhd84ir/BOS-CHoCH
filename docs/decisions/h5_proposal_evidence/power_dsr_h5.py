@@ -1,5 +1,5 @@
-"""docs/decisions/h5_proposal.md §1 item 2: the T2 / T11 requirement on the decision window at N = 88 and at the counts a
-fifth family would reach, with rule R2's variance from every committed validation-reading row that spans the window
+"""docs/decisions/h5_proposal.md §1 item 2: the T2 / T11 requirement on the decision window at N = 88 and at the counts
+a fifth family would reach, with rule R2's variance from every committed validation-reading row that spans the window
 (H3's 46 and H4's 1). Mirrors docs/HYPOTHESIS_H4_calibration/power_dsr_h4.py (C); reads only
 config/registered_trials_*.json and docs/decisions/gate_c_h3_evidence/E7.json — no market data, no registry.
 
