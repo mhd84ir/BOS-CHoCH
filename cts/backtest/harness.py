@@ -20,7 +20,8 @@ them and they are absent from the equity curve and the per-bar log.
 
 The trial is registered in the SQLite trial registry (``state/trials.db``,
 :mod:`cts.validation.registry`, plan E-18) **before** the loop starts (plan D.3 step 7,
-G.7) and completed with status and metrics afterwards; a run whose window intersects
+G.7) and completed with status and metrics afterwards (an interrupted run, Ctrl-C included, and a run
+whose artifacts cannot be written are completed ``failed``, never left ``running``); a run whose window intersects
 the validation split counts against the family's pre-registered ceiling
 (docs/HYPOTHESIS.md §9) and is refused when the ceiling is reached. ``trial.json`` in
 the artifact directory is a mirror of the registry row, written after completion so
@@ -42,7 +43,7 @@ import platform
 import secrets
 import sys
 from bisect import bisect_right
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
@@ -56,6 +57,7 @@ from cts.backtest.splits import (
     Splits,
     check_test_unlock,
     declare_test_split_opening,
+    deferred_unlock_passed,
     git_sha,
     guard_family_may_register,
 )
@@ -445,14 +447,43 @@ class Backtest:
         return self.splits if self.splits is not None else Splits.load()
 
     def _guard_test_split(self) -> None:
-        """The governing family's document and record, and this trial's id as the single-opening token (E-38)."""
+        """The governing family's document and record, and this trial's id as the single-opening token (E-38).
+
+        Every check runs here, before registration, but the marker is not written yet: :meth:`_open_test_split`
+        writes it once the trial is registered.
+        """
         if self._splits().touches_test(self.spec.start_ms, self.spec.end_ms):
             check_test_unlock(
                 self.spec.unlock_test,
                 self.hypothesis_path,
                 record_path=self.preregistration_path,
                 opening_token=self.trial_id,
+                write_marker=False,
             )
+
+    def _open_test_split(self, registry: TrialRegistry) -> None:
+        """Record the single opening of the test split (E-38) for the registered trial, with the guard's arguments.
+
+        Only after registration: a trial the registry refuses (the family ceiling, a duplicate id) leaves no marker.
+        A run from a store whose reads unlocked the split for its warm-up alone is recorded too, as those reads
+        recorded it themselves before. Should the record be refused now (another process opened the split since the
+        guard), the registered row is completed as failed before the refusal propagates.
+        """
+        if not (
+            self._splits().touches_test(self.spec.start_ms, self.spec.end_ms) or deferred_unlock_passed(self.trial_id)
+        ):
+            return
+        try:
+            check_test_unlock(
+                self.spec.unlock_test,
+                self.hypothesis_path,
+                record_path=self.preregistration_path,
+                opening_token=self.trial_id,
+                write_marker=True,
+            )
+        except BaseException as exc:
+            registry.complete(self.trial_id, "failed", error=f"{type(exc).__name__}: {exc}")
+            raise
 
     def _guard_family(self) -> None:
         """A withdrawn family registers nothing; a draft family registers no validation-reading trial (E-47)."""
@@ -529,6 +560,7 @@ class Backtest:
         trials = self.registry if self.registry is not None else TrialRegistry(self.registry_path)
         try:
             self._register(trials)  # logged before running (plan D.3 step 7; HYPOTHESIS.md §9)
+            self._open_test_split(trials)  # the single opening is recorded for a registered trial only (E-38)
             return self._run(trials)
         finally:
             if owns_registry:
@@ -569,6 +601,7 @@ class Backtest:
         symbol = spec.symbol
         mark_missing_checks = 0
         status, error = "completed", None
+        loop_error: BaseException | None = None  # propagating from the loop: nothing in the finish replaces it
         per_bar_log = PerBarLog(self.out_dir / "per_bar.csv", keep_rows=self.keep_per_bar)
         try:
             prev_bar: Bar | None = None
@@ -655,12 +688,21 @@ class Backtest:
                         )
                     )
             result.cancelled_at_end = sim.end_of_data(self.data.columns.last_close_time_ms)
-        except Exception as exc:
+        except BaseException as exc:
+            # BaseException: a KeyboardInterrupt or SystemExit truncates the run like any error, and a truncated run
+            # is never completed (the campaign runner reuses a completed trial as a finished one)
             status, error = "failed", f"{type(exc).__name__}: {exc}"
+            loop_error = exc
             self._dump_state(book, engine, strategy)
             raise
         finally:
-            per_bar_log.close()
+            # nothing below may leave the row 'running': a write that fails (a full disk, a serialisation error) fails
+            # the trial, the stores are closed and the row is completed whatever happened, then the first such error
+            # propagates unless the loop's own exception already does (see _raise_finish_errors)
+            finish_errors: list[Exception] = []
+            _best_effort(finish_errors, per_bar_log.close)
+            if finish_errors:
+                status, error = "failed", _artifact_write_failure(error, finish_errors[0])
             result.per_bar = per_bar_log.rows
             result.per_bar_summary = per_bar_log.summary
             result.fills = list(sim.stats.fills_log)
@@ -684,12 +726,19 @@ class Backtest:
                 "warmup_bars_loaded": self.data.columns.count_open_before(spec.start_ms),
                 "invalid_bars_skipped": sum(1 for t in series.skipped_close_times if t >= spec.start_ms),
             }
-            metrics = result.write(self.out_dir, per_bar_written=True)
-            audit.close()
-            ledger.close()
-            store.close()
+            metrics: dict[str, object] | None = None
+            try:
+                metrics = result.write(self.out_dir, per_bar_written=True)
+            except Exception as exc:
+                finish_errors.append(exc)
+            for close_store in (audit.close, ledger.close, store.close):
+                _best_effort(finish_errors, close_store)
+            if finish_errors:
+                status, error = "failed", _artifact_write_failure(error, finish_errors[0])
+                result.status, result.error = status, error
             trials.complete(self.trial_id, status, metrics=metrics, error=error)
-            self._write_trial_mirror(trials)
+            _best_effort(finish_errors, self._write_trial_mirror, trials)
+            _raise_finish_errors(finish_errors, loop_error)
         return result
 
     def _decide(
@@ -706,9 +755,40 @@ class Backtest:
         return decision
 
     def _dump_state(self, book: PortfolioState, engine: RiskEngine, strategy: BaseStrategy) -> None:
-        self.out_dir.mkdir(parents=True, exist_ok=True)
-        dump = {"book": book.state_dict(), "risk": engine.state_dict(), "strategy": strategy.state_dict()}
-        (self.out_dir / "state_dump.json").write_text(json.dumps(dump, sort_keys=True, indent=2, default=str))
+        """Best effort: a dump that cannot be written (a full disk, a state that fails to serialise) never replaces
+        the exception the dump accompanies."""
+        try:
+            self.out_dir.mkdir(parents=True, exist_ok=True)
+            dump = {"book": book.state_dict(), "risk": engine.state_dict(), "strategy": strategy.state_dict()}
+            (self.out_dir / "state_dump.json").write_text(json.dumps(dump, sort_keys=True, indent=2, default=str))
+        except Exception:  # diagnostics only: the run fails with its own exception
+            pass
+
+
+def _best_effort(errors: list[Exception], action: Callable[..., object], *args: object) -> None:
+    """One step of a run's finish: an exception is collected in ``errors`` instead of skipping the steps after it."""
+    try:
+        action(*args)
+    except Exception as exc:
+        errors.append(exc)
+
+
+def _artifact_write_failure(error: str | None, exc: Exception) -> str:
+    """The registry error of a run whose artifacts could not be finished: the loop's own error, when there is one."""
+    return error if error is not None else f"artifact write failed: {type(exc).__name__}: {exc}"
+
+
+def _raise_finish_errors(errors: Sequence[Exception], loop_error: BaseException | None) -> None:
+    """After the row is completed: the first error of the finish propagates unless the loop's exception already does;
+    every other one is attached as a note to the exception that propagates, so that none is lost or masks another."""
+    if not errors:
+        return
+    primary = loop_error if loop_error is not None else errors[0]
+    for other in errors:
+        if other is not primary:
+            primary.add_note(f"while finishing the run: {type(other).__name__}: {other}")
+    if loop_error is None:
+        raise errors[0]
 
 
 def evaluate_and_submit(
@@ -763,11 +843,12 @@ def run_from_store(
 ) -> tuple[Backtest, BacktestResult]:
     if spec.unlock_test:
         # the single test-split opening (E-38): the trial id is the opening token for every guard of this run,
-        # the store's data reads included, so it is fixed here before anything is read
+        # the store's data reads included, so it is fixed here before anything is read; the reads leave the marker
+        # to the harness, which writes it once the trial is registered (a refused trial does not consume it)
         if spec.trial_id is None:
             spec = replace(spec, trial_id=new_trial_id(spec))
         assert spec.trial_id is not None
-        with declare_test_split_opening(spec.trial_id):
+        with declare_test_split_opening(spec.trial_id, defer_marker=True):
             return _run_from_store(
                 store,
                 spec,
