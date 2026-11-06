@@ -360,6 +360,10 @@ class TestCatalog:
             "rank_momentum/default",
             "rank_momentum_buffered/default",
             "naive_momentum/default",
+            # the H5 catalog of E-54 (``cts.strategies.tsm``)
+            "tsm_vol_scaled/default",
+            "tsm_vol_scaled_banded/default",
+            "naive_tsm/default",
         }
         assert is_portfolio_strategy("rank_carry") and is_portfolio_strategy("flat")
         assert is_portfolio_strategy("rank_momentum") and is_portfolio_strategy("naive_momentum")

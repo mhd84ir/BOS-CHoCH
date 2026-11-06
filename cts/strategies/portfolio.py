@@ -487,7 +487,8 @@ class PortfolioStrategy(Protocol):
     def hedged_book(self) -> bool:
         """E-45: ``True`` for a book whose target is hedged (H3a, H3b, ``naive_carry``), to which the net-drift cap
         and the correlated-exposure factor of docs/HYPOTHESIS_H3.md §7.3–§7.4 apply; ``False`` for a passive long
-        baseline, whose market exposure is its definition (§5). A declaration, never a name list."""
+        baseline, whose market exposure is its definition (§5), and for a directional book (family H5, E-54). A
+        declaration, never a name list."""
         ...
 
     def on_close(self, view: CloseView) -> Mapping[str, Decimal] | None: ...

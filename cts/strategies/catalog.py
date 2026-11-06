@@ -16,24 +16,27 @@ from cts.strategies.bos_choch import BosChochStrategy
 from cts.strategies.carry import PORTFOLIO_STRATEGY_CLASSES as H3_STRATEGY_CLASSES
 from cts.strategies.carry import PortfolioStrategyBase
 from cts.strategies.momentum import MOMENTUM_STRATEGY_CLASSES
+from cts.strategies.tsm import TSM_STRATEGY_CLASSES
 
 STRATEGY_CLASSES: Final[Mapping[str, type[BaseStrategy]]] = {
     cls.strategy: cls
     for cls in (BosChochStrategy, BuyHoldStrategy, FlatStrategy, TimeSeriesMomentumStrategy, DonchianStrategy)
 }
 
-#: Every portfolio strategy by name: family H3 and its baselines (E-44, ``cts.strategies.carry``) and family H4
-#: (E-51, ``cts.strategies.momentum``); the two modules keep their own tables, this is their union.
+#: Every portfolio strategy by name: family H3 and its baselines (E-44, ``cts.strategies.carry``), family H4
+#: (E-51, ``cts.strategies.momentum``) and family H5 (E-54, ``cts.strategies.tsm``); the modules keep their own
+#: tables, this is their union.
 PORTFOLIO_STRATEGY_CLASSES: Final[Mapping[str, type[PortfolioStrategyBase]]] = {
     **H3_STRATEGY_CLASSES,
     **MOMENTUM_STRATEGY_CLASSES,
+    **TSM_STRATEGY_CLASSES,
 }
 
 CONFIG_DIR: Final[Path] = Path(__file__).resolve().parents[2] / "config" / "strategies"
 
 
 def strategy_ids() -> tuple[str, ...]:
-    """Single-symbol ids, then the portfolio (E-44, E-51) ids; ``flat`` appears in both catalogs."""
+    """Single-symbol ids, then the portfolio (E-44, E-51, E-54) ids; ``flat`` appears in both catalogs."""
     single = tuple(f"{name}/{v}" for name, cls in STRATEGY_CLASSES.items() for v in cls.variants)
     portfolio = tuple(f"{name}/{v}" for name, cls in PORTFOLIO_STRATEGY_CLASSES.items() for v in cls.variants)
     return single + tuple(p for p in portfolio if p not in single)
@@ -41,7 +44,7 @@ def strategy_ids() -> tuple[str, ...]:
 
 def is_portfolio_strategy(name: str) -> bool:
     """True for a :class:`~cts.strategies.portfolio.PortfolioStrategy`: family H3 and its baselines (E-44), family
-    H4 (E-51).
+    H4 (E-51), family H5 (E-54).
 
     A symbol-set run of such a strategy goes through the weights allocator; ``flat`` is in both catalogs
     and runs as a portfolio strategy on a set (the same result: no exposure).
@@ -59,6 +62,14 @@ def strategy_is_buffered(name: str) -> bool:
     """
     cls = PORTFOLIO_STRATEGY_CLASSES.get(name.split("/", 1)[0])
     return bool(getattr(cls, "buffered", False)) if cls is not None else False
+
+
+def strategy_full_book_rule(name: str) -> str | None:
+    """The ``full_book_rule`` class attribute of a strategy that declares one (the directional books of family H5,
+    task E-54), or ``None``: the analytics then read the legs' rule. ``name`` may be a strategy id, as above."""
+    cls = PORTFOLIO_STRATEGY_CLASSES.get(name.split("/", 1)[0])
+    rule = getattr(cls, "full_book_rule", None)
+    return rule if isinstance(rule, str) else None
 
 
 def build_strategy(config: StrategyConfig, symbol: str) -> BaseStrategy:
@@ -99,6 +110,7 @@ __all__ = [
     "build_strategy",
     "is_portfolio_strategy",
     "load_strategy",
+    "strategy_full_book_rule",
     "strategy_ids",
     "strategy_is_buffered",
 ]
