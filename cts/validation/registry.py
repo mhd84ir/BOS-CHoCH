@@ -644,6 +644,22 @@ def registered_trial_files(config_dir: str | Path = ROOT / "config") -> list[Pat
     return sorted(p for p in base.glob(DEFAULT_REGISTERED_TRIALS_GLOB) if p.is_file()) if base.is_dir() else []
 
 
+def committed_trial_ids(
+    *,
+    historical_path: str | Path | None = DEFAULT_HISTORICAL_PATH,
+    registered_trials_paths: Sequence[str | Path] | None = None,
+) -> frozenset[str]:
+    """The ids of the rows :func:`bootstrap_registry` restores with its defaults: the historical probes and every
+    ``config/registered_trials_*.json``. The bootstrap refuses a registry whose copy of one of them differs from its
+    committed file, so a writer that must leave those rows as committed (the campaign runner's statistics) skips them.
+    """
+    files: list[Path] = []
+    if historical_path is not None and Path(historical_path).is_file():
+        files.append(Path(historical_path))
+    files += registered_trial_files() if registered_trials_paths is None else [Path(p) for p in registered_trials_paths]
+    return frozenset(record.trial_id for file in files for record in load_historical_trials(file))
+
+
 def preregistration_record_files(config_dir: str | Path = ROOT / "config") -> list[Path]:
     """``config/preregistration_<f>.json`` in name order: the records of the families frozen after H1 (E-48: H3).
 
@@ -722,6 +738,7 @@ __all__ = [
     "TrialRecord",
     "TrialRegistry",
     "bootstrap_registry",
+    "committed_trial_ids",
     "load_historical_trials",
     "preregistration_record_files",
     "registered_trial_files",
