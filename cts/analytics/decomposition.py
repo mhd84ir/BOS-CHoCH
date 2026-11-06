@@ -44,7 +44,8 @@ from cts.analytics.artifacts import ForcedCloseRecord, PerBarRecord, RunArtifact
 from cts.analytics.metrics import Trade, trades_by_symbol
 from cts.core.time import MS_PER_DAY, MS_PER_HOUR
 from cts.data.symbol_registry import NO_SUCCESSOR, Rename, SymbolRegistry
-from cts.strategies.catalog import strategy_is_buffered
+from cts.strategies.catalog import strategy_full_book_rule, strategy_is_buffered
+from cts.strategies.tsm import FULL_BOOK_ALL_SIGNALLED
 
 CENT: Final[float] = 0.005
 LONG: Final[str] = "long"
@@ -517,7 +518,7 @@ class FullBookDays:
     full_book_days: int  # T4's count: both legs at the designed size k = ⌊q × N⌉ (6 for the primary configuration)
     full_book_days_by_days_own_k: int  # the same rule with each day's own k = ⌊q × ranked⌉ (reported, not T4)
     k: int  # the designed leg size
-    rule: str  # "exactly_k_per_leg" (H3a) | "at_least_k_per_leg" (H3b) | "no_legs" (a baseline)
+    rule: str  # "exactly_k_per_leg" (H3a) | "at_least_k_per_leg" (H3b) | "no_legs" (a baseline) | "all_signalled" (H5)
     leg_sizes: tuple[int, ...]  # the distinct per-day k of the decision records
 
     def to_dict(self) -> dict[str, object]:
@@ -549,9 +550,13 @@ def full_book_decision_days(run: RunArtifacts, *, k: int | None = None, at_least
     reported alongside. An unbuffered ranked book (``rank_carry`` H3a, ``rank_momentum`` H4a): exactly ``k`` names
     per leg; a buffered one (``rank_carry_buffered`` H3b, ``rank_momentum_buffered`` H4b): at least ``k`` per leg.
     ``at_least`` defaults from the run's strategy class (:func:`cts.strategies.catalog.strategy_is_buffered`); a
-    baseline (no ``leg_size`` record) has no full book.
+    baseline (no ``leg_size`` record) has no full book. A directional book (H5a, H5b, ``naive_tsm``) has no legs of a
+    designed size: its class declares the ``all_signalled`` rule (:func:`_all_signalled_days`), unless the caller
+    asks for a leg rule by passing ``k`` or ``at_least``.
     """
     decisions = [a for a in run.allocations if a.get("in_window")]
+    if k is None and at_least is None and strategy_full_book_rule(run.strategy_id) == FULL_BOOK_ALL_SIGNALLED:
+        return _all_signalled_days(decisions)
     if at_least is None:
         at_least = strategy_is_buffered(run.strategy_id)  # the strategy's ``buffered`` attribute (E-52a), not a name
     if k is None:
@@ -570,6 +575,25 @@ def full_book_decision_days(run: RunArtifacts, *, k: int | None = None, at_least
             full_own += 1
     rule = "no_legs" if not sizes else ("at_least_k_per_leg" if at_least else "exactly_k_per_leg")
     return FullBookDays(len(decisions), full, full_own, k, rule, tuple(sorted(sizes)))
+
+
+def _all_signalled_days(decisions: Sequence[Mapping[str, object]]) -> FullBookDays:
+    """The ``all_signalled`` rule of a directional book, read from the decision record's counts: a decision day is
+    full-book when at least one universe name has a non-zero signal and every such name is held (H5a, ``naive_tsm``)
+    or held or inside the band (H5b). A signalled name that could not be held for want of a volatility makes the day
+    not full-book; a record without the counts is not full-book (fail closed). No designed size enters the rule, so a
+    universe thinner than ``top_n`` can be full-book; both counts of :class:`FullBookDays` are the same."""
+    full = 0
+    for a in decisions:
+        accounted = sum(_count(a.get(key)) for key in ("held_long", "held_short", "banded"))
+        signalled = _count(a.get("signalled"))
+        if signalled > 0 and accounted == signalled:
+            full += 1
+    return FullBookDays(len(decisions), full, full, 0, FULL_BOOK_ALL_SIGNALLED, ())
+
+
+def _count(value: object) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _length(value: object) -> int:
