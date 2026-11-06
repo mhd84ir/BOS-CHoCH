@@ -45,16 +45,15 @@ whose class says it is buffered), the inverted request (``params.invert_directio
 strategy), the E3 reading (H3's restatement for H3, H1's for H4), the output directory ``experiments_<family>`` and
 the summary's wording. H3's outputs stay byte-identical to E-46/E-50's (checked with ``e49_compare.py``).
 
-**Family H5 (task E-54; docs/decisions/h5_proposal.md §3).** :data:`H5_SPEC` is ready for the document E-55 writes:
-until ``docs/HYPOTHESIS_H5.md`` exists the runner refuses ``H5`` and ``H5-dev`` as it refuses any family without a
-readable document, and :func:`family_spec_for` cross-checks the two once it does. The grid's third axis is the per-name
-volatility lookback (``volatility.lookback_days``), not a leg quantile (:data:`GRID_AXIS_VOLATILITY_LOOKBACK`). Its
-baselines are in two groups: :data:`H5_ADOPTED_BASELINES` stand on H3's decision rows as diagnostics, at their 10,000
-USD scale; :data:`H5_SCALE_BASELINES` are run fresh at the H5 scale, at 1× and the three cost re-runs, because H3's
-``market_vol_targeted`` row holds 20 USD per name and is not a benchmark. This refines the proposal's "the five H3 rows
-adopted"; E-55 writes it into the document. **Open for E-55:** :meth:`H3Campaign.adopt` compares a row's risk and
-execution hashes with the campaign's, so H3's rows, made under ``h3.yaml`` and ``h3_research.yaml``, are refused under
-H5's two files; the guard is not weakened here (``tests/test_campaign_h5.py``).
+**Family H5 (tasks E-54, E-55; docs/HYPOTHESIS_H5.md §5, §8.1).** :data:`H5_SPEC` is cross-checked against the document
+by :func:`family_spec_for`. The grid's third axis is the per-name volatility lookback (``volatility.lookback_days``),
+not a leg quantile (:data:`GRID_AXIS_VOLATILITY_LOOKBACK`). **H5 adopts nothing** (the user's decision of 2026-11-06):
+:meth:`H3Campaign.adopt` requires a row's risk and execution hashes to equal the campaign's, so H3's rows, made under
+``h3.yaml`` and ``h3_research.yaml``, could not stand under H5's two files; the guard stays as it is and the family's
+three baselines (:data:`H5_BASELINES`) are run at the 100,000 USD scale, at 1× and the three cost re-runs:
+``btc_buy_hold`` (E0's hand check, the concentrated single-name reference), ``market_vol_targeted`` (the comparable-risk
+passive exposure, T6's passive comparison and the diagnostic CI) and ``naive_tsm`` (the mechanistic twin, T6's
+difference CI). With the two variants and their re-runs the base plan spends 2 + 6 + 12 = 20 trials before any grid.
 
 **Guards on wrong input (2026-11-05 hardening).** Each refuses before a trial is spent and cannot fire on a correctly
 configured campaign: a completed row is reused only for the run it recorded (family, window, strategy, costs,
@@ -164,8 +163,8 @@ class FamilySpec:
     #: run of the plan recomputes (H4b's burn-in kill); none for H3, whose summary stays byte-identical
     summary_notes: tuple[str, ...] = ()
     grid_third_axis: str = GRID_AXIS_LEG_QUANTILE
-    #: the baselines of this plan that may stand on another family's row (:meth:`H3Campaign.adopt`); empty: every
-    #: baseline may (H4). H5 names four: its twin and its passive benchmark must be run at the family's own scale
+    #: the baselines of this plan that may stand on a row of ``adopt_from_families`` (:meth:`H3Campaign.adopt`); empty:
+    #: every baseline may (H4). H5 adopts nothing: its ``adopt_from_families`` is empty, so no other family's row stands
     adoptable_baselines: tuple[str, ...] = ()
 
     @property
@@ -199,16 +198,16 @@ H3_BASELINES: Final[tuple[str, ...]] = ("flat", "market_ew", "market_vol_targete
 H4_VARIANTS: Final[Mapping[str, str]] = {"h4a": H4A}
 H4_VARIANT_LABEL: Final[Mapping[str, str]] = {H4A: "H4a"}
 H4_BASELINES: Final[tuple[str, ...]] = (*H3_BASELINES, "naive_momentum")
-#: docs/decisions/h5_proposal.md §3: two variants at the 100,000 USD research scale
+#: docs/HYPOTHESIS_H5.md §1.3: two variants at the 100,000 USD research scale
 H5_VARIANTS: Final[Mapping[str, str]] = {"h5a": H5A, "h5b": H5B}
 H5_VARIANT_LABEL: Final[Mapping[str, str]] = {H5A: "H5a", H5B: "H5b"}
-#: diagnostics adopted from H3's decision rows (their scale is 10,000 USD; nothing new is read)
-H5_ADOPTED_BASELINES: Final[tuple[str, ...]] = ("flat", "market_ew", "naive_carry", "btc_buy_hold")
-#: run fresh at the H5 scale, 1× and the three cost re-runs each (8 trials): T6's comparison set
-H5_SCALE_BASELINES: Final[tuple[str, ...]] = ("market_vol_targeted", "naive_tsm")
-H5_BASELINES: Final[tuple[str, ...]] = (*H5_ADOPTED_BASELINES, *H5_SCALE_BASELINES)
+#: docs/HYPOTHESIS_H5.md §5: all three run at the H5 scale, 1× and the three cost re-runs each (12 trials), none adopted
+H5_BASELINES: Final[tuple[str, ...]] = ("btc_buy_hold", "market_vol_targeted", "naive_tsm")
+#: H5's diagnostic CI: the comparable-risk passive exposure, ``market_ew`` not being a baseline of that family
+H5_DIAGNOSTIC_CI_BASELINE: Final[str] = "market_vol_targeted"
 COST_RERUNS: Final[tuple[float, ...]] = (0.5, 2.0, 3.0)
 DEFAULT_TRIAL_PREFIX: Final[str] = "h3"
+#: the diagnostic CI of H3 and H4 (H5 has its own, above)
 DIAGNOSTIC_CI_BASELINE: Final[str] = "market_ew"
 E0_HAND_CHECK_BASELINE: Final[str] = "btc_buy_hold"
 #: E0 (b): the funding identity is checked on BTCUSDT, ETHUSDT and the alt with the most in-position settlements
@@ -247,12 +246,12 @@ H5_SPEC: Final[FamilySpec] = FamilySpec(
     variant_labels=H5_VARIANT_LABEL,
     baselines=H5_BASELINES,
     e0_hand_check_baseline=E0_HAND_CHECK_BASELINE,
-    diagnostic_ci_baseline=DIAGNOSTIC_CI_BASELINE,
+    diagnostic_ci_baseline=H5_DIAGNOSTIC_CI_BASELINE,
     e3_reading=E3_READING_H1,
     default_trial_prefix="h5",
-    adopt_from_families=("H3",),
+    adopt_from_families=(),
     grid_third_axis=GRID_AXIS_VOLATILITY_LOOKBACK,
-    adoptable_baselines=H5_ADOPTED_BASELINES,
+    adoptable_baselines=(),
 )
 FAMILY_SPECS: Final[Mapping[str, FamilySpec]] = {spec.family: spec for spec in (H3_SPEC, H4_SPEC, H5_SPEC)}
 
@@ -1388,9 +1387,8 @@ __all__ = [
     "H4_VARIANT_LABEL",
     "H5A",
     "H5B",
-    "H5_ADOPTED_BASELINES",
     "H5_BASELINES",
-    "H5_SCALE_BASELINES",
+    "H5_DIAGNOSTIC_CI_BASELINE",
     "H5_SPEC",
     "H5_VARIANTS",
     "H5_VARIANT_LABEL",
