@@ -1,0 +1,5 @@
+# h4 decision campaign: per_bar.csv and audit.jsonl of completed h4-* runs compressed in place after the run (the sheet's D4,
+# rolling compression; readers open <name>.gz transparently since the H4 freeze, PR #26). Each line: UTC time, trial, file, original
+# bytes and SHA-256, compressed bytes, and 'verified' when gunzip -c reproduced the SHA-256 before the original was removed.
+2026-11-06T10:55:30Z h4-h4a-1x per_bar.csv bytes=587307483 sha256=2775d155001382ff64560c259eb36f7b229a71a37a4f56434050de393b2233c4 -> per_bar.csv.gz bytes=51653126 gzip-6 8s verified
+2026-11-06T10:55:38Z h4-h4a-1x audit.jsonl bytes=525243085 sha256=7d62b1c92dc2b3198e8a310461db9993e6ddcf0fa92a00d75281ec997a6e6b8e -> audit.jsonl.gz bytes=43661375 gzip-6 6s verified

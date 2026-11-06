@@ -1,0 +1,33 @@
+{
+  "experiment": "E1",
+  "kill_criterion": "< 100 full-book decision days or < 500 closed symbol-trades",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E1",
+      "kill_criterion": "< 100 full-book decision days or < 500 closed symbol-trades",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Activity (T4 restated: full-book decision days and closed symbol-trades)",
+      "trial_ids": [
+        "h4-h4a-1x"
+      ],
+      "values": {
+        "closed_symbol_trades": 3602,
+        "closed_trades_book": 3602,
+        "decision_days": 1581,
+        "designed_leg_size": 6,
+        "fills": 13042,
+        "full_book_decision_days": 1574,
+        "full_book_decision_days_by_days_own_k": 1581,
+        "full_book_rule": "exactly_k_per_leg",
+        "halted": false
+      },
+      "variant": "rank_momentum"
+    }
+  ],
+  "title": "Activity (T4 restated: full-book decision days and closed symbol-trades)"
+}

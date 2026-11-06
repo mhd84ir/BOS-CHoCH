@@ -226,6 +226,12 @@ uv run python scripts/experiments/run_h3_campaign.py --window burn_in --hypothes
 uv run python scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H4.md --hypothesis-id H4 --experiments-dir artifacts/experiments_h4
 ```
 
+**Outcome (2026-11-04).** The H4 decision-window campaign ran from a clean checkout of `b67f780` with the twenty H3
+baseline rows adopted; its one decision run `h4-h4a-1x` passed E0, E2, E1, E3 and E9 and **fired E8** (three names,
+TRB, AXS and SOL, 67.1 % of the net PnL), so §9 spent nothing further and Gate C is **FAIL** after one
+validation-reading trial (`docs/decisions/gate_c_h4.md`; evidence `docs/decisions/gate_c_h4_evidence/`; rule R1's count
+88). H4 is closed under `docs/HYPOTHESIS_H4.md` §11; the test split stays locked.
+
 **Outcome (2026-11-03).** The decision-window campaign ran 2026-10-31 → 2026-11-03 from a clean checkout of `5627a20`
 (47 trials, prefix `h3r2`, rule R1's count 87 at the gate) and Gate C is **FAIL for both variants**: H3a at E4 and E7,
 H3b at E6 and E7 (`docs/decisions/gate_c_h3.md`; evidence `docs/decisions/gate_c_h3_evidence/`; the campaign's two

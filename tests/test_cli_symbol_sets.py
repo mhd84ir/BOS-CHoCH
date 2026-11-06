@@ -188,10 +188,11 @@ def test_a_withdrawn_family_is_refused_and_the_frozen_h3_admits_a_validation_tri
         # E-48: 39 = probe-h1-val (the orchestrator's one-day validation probe of 2026-10-24) is the 39th H1 row;
         # the 35 restored H3-dev rows are the imported development history plus probe-h3dev-train, all train-only
         assert registry.count("H3-dev", all_splits=True) == 36 and registry.count("H3-dev") == 1
-        assert registry.count_all() == 87 + 2, "rule R1 counts the two validation-reading runs of this test"
+        # Gate C of H4 (2026-11-04): the bootstrap restores H4's one decision-window trial h4-h4a-1x as well
+        assert registry.count("H4") == 1 and registry.count_all() == 88 + 2, "rule R1 counts this test's two runs"
     # the test split stays locked whatever the family's status (exit code 3 before any data is read)
     common = ["--data-dir", str(offline_set), "--artifacts-dir", str(tmp_path), "--registry", str(tmp_path / "t.db")]
     rc = cli.main(["--strategy", "flat", "--split", "test", "--hypothesis-id", "H3", *common])
     assert rc == 3 and "locked" in capsys.readouterr().err
     with TrialRegistry(tmp_path / "t.db") as registry:  # bootstrapped before the refusal; nothing registered by it
-        assert registry.count_all() == 87 and registry.trials(status="running") == []
+        assert registry.count_all() == 88 and registry.trials(status="running") == []

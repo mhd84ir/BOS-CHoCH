@@ -615,11 +615,14 @@ class TestCli:
             str(tmp_path / "art"),
             "--no-baseline-cost-reruns",
         ]
+        # a development run takes its own trial prefix: since Gate C of H4 (2026-11-04) every fresh registry holds the
+        # completed decision-window row h4-h4a-1x, which a plan under the default prefix h4 would meet and, without that
+        # run's artifacts, be refused (C1); the H4-dev ids below are h4dev-*
+        dev = ["--hypothesis-id", "H4-dev", "--trial-prefix", "h4dev"]
         rc = campaign_cli.main(
             [
                 *common,
-                "--hypothesis-id",
-                "H4-dev",
+                *dev,
                 "--start",
                 "2020-03-11",
                 "--end",
@@ -630,21 +633,18 @@ class TestCli:
         )
         out = capsys.readouterr().out
         assert rc == 0 and "family H4-dev (frozen document)" in out and "reads_validation=False" in out
-        assert "h4-h4a-1x" in out and "h4-base-naive_momentum-1x" in out and "h4-grid-h4a-l28n40q30" in out
-        assert "h4-inv-h4a" in out and "10 base trials" in out and "/ ceiling 60" in out and "h4b" not in out
+        assert "h4dev-h4a-1x" in out and "h4dev-base-naive_momentum-1x" in out and "h4dev-grid-h4a-l28n40q30" in out
+        assert "h4dev-inv-h4a" in out and "10 base trials" in out and "/ ceiling 60" in out and "h4b" not in out
         assert "exchange step sizes off" in out and "rank_carry" not in out
         # a validation-reading window: the frozen document admits it; under a draft copy the dry run says the harness
         # will refuse it
-        rc2 = campaign_cli.main(
-            [*common, "--hypothesis-id", "H4-dev", "--start", "2024-02-01", "--end", "2024-02-10T23:59:59.999Z"]
-        )
+        rc2 = campaign_cli.main([*common, *dev, "--start", "2024-02-01", "--end", "2024-02-10T23:59:59.999Z"])
         out2 = capsys.readouterr().out
         assert rc2 == 0 and "reads_validation=True" in out2 and "the harness will refuse" not in out2
         rc2 = campaign_cli.main(
             [
                 *common,
-                "--hypothesis-id",
-                "H4-dev",
+                *dev,
                 "--hypothesis",
                 str(draft_copy_of_h4(tmp_path)),
                 "--start",
@@ -656,7 +656,7 @@ class TestCli:
         out2 = capsys.readouterr().out
         assert rc2 == 0 and "(draft document)" in out2 and "the harness will refuse" in out2
         # --hypothesis naming another family's document than the id's is refused
-        rc3 = campaign_cli.main([*common, "--hypothesis-id", "H4-dev", "--hypothesis", str(H3_DOC)])
+        rc3 = campaign_cli.main([*common, *dev, "--hypothesis", str(H3_DOC)])
         err = capsys.readouterr().err
         assert rc3 == 2 and "governs family H3" in err
         # H3 by default: the same plan as before (prefix h3, the H3 document)

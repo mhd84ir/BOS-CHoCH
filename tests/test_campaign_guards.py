@@ -57,6 +57,10 @@ H3_RESUME_DRY_RUN = (
     ROOT / "docs" / "decisions" / "gate_c_h3_evidence" / "campaign_logs" / "dry_run_resume_2026-11-02.txt"
 )
 H4_DEV_ROWS = ROOT / "config" / "registered_trials_h4_dev.json"
+#: Gate C of H4 (docs/decisions/gate_c_h4.md, 2026-11-04): the campaign's one row, h4-h4a-1x, completed, killed at E8.
+#: ``TestProgramCli`` runs without it, because dry_run_e53.txt was recorded before the campaign (count_all 87, every
+#: planned trial new); ``TestProgramCliAfterGateC`` bootstraps with it and shows what the guards do once the row exists.
+H4_DECISION_ROW = ROOT / "config" / "registered_trials_h4_decision_2026-11-04.json"
 REPS = 60
 #: docs/HYPOTHESIS_H4.md §8 and §8.1 ``h4.t9``
 DOC_REPS, DOC_SEED = 2_000, 20261017
@@ -610,11 +614,16 @@ class TestPairedBootstrapAlignment:
 
 @pytest.fixture(scope="module")
 def program(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A registry bootstrapped from the committed files (count_all 87) and an artifacts directory holding the headers
-    of the twenty ``h3r2-base`` runs as the H3 decision campaign wrote them (strategy, cost multiplier, symbols)."""
+    """The program as it stood at the H4 freeze, when dry_run_e53.txt was recorded: a registry bootstrapped from the
+    committed files except the H4 decision row (count_all 87, every planned trial new) and an artifacts directory
+    holding the headers of the twenty ``h3r2-base`` runs as the H3 decision campaign wrote them (strategy, cost
+    multiplier, symbols). The CLI bootstraps the registry it is given from the same file list
+    (``TestProgramCli.before_gate_c``); the row of Gate C of H4 is tested in ``TestProgramCliAfterGateC``."""
     root = tmp_path_factory.mktemp("program")
     assert len(ADOPTED) == len(set(ADOPTED)) == 20
-    bootstrap_registry(root / "trials.db").close()
+    files = [p for p in registered_trial_files() if p != H4_DECISION_ROW]
+    assert len(files) == len(registered_trial_files()) - 1 and H4_DECISION_ROW.is_file()
+    bootstrap_registry(root / "trials.db", registered_trials_paths=files).close()
     rows = {r.trial_id: r for r in load_historical_trials(H3_DECISION_ROWS)}
     for label in ADOPTED:
         _write_headers(root / "h3_artifacts", rows[f"h3r2-{label}"], symbols=True)
@@ -655,6 +664,13 @@ def _recorded_dry_run() -> list[str]:
 
 
 class TestProgramCli:
+    @pytest.fixture(autouse=True)
+    def before_gate_c(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The CLI bootstraps the registry it is given from every committed ``config/registered_trials_*.json``; here it
+        runs as it ran at the H4 freeze, before the decision row of Gate C existed (the ``program`` fixture's list)."""
+        files = [p for p in registered_trial_files() if p != H4_DECISION_ROW]
+        monkeypatch.setattr(registry_module, "registered_trial_files", lambda *args, **kwargs: list(files))
+
     def test_the_recorded_h4_dry_run_is_reproduced_line_for_line(
         self, program: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -793,3 +809,30 @@ class TestProgramCli:
         rc = campaign_cli.main(_cli_args(program, registry, *ADOPT_FLAGS))
         err = capsys.readouterr().err
         assert rc == 2 and err == "refused: h4-h4a-1x: the reconstruction does not tie to metrics.json\n"
+
+
+class TestProgramCliAfterGateC:
+    """The program as it stands since Gate C of H4 (2026-11-04): the committed row h4-h4a-1x comes back at bootstrap."""
+
+    def test_the_decision_row_is_restored_and_the_dry_run_demands_its_artifacts(
+        self, program: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Gate C of H4 (2026-11-04): the committed row h4-h4a-1x (completed, killed at E8) is what every fresh registry
+        now holds (count_all 88), so the same dry run meets a completed planned id and, without the directory the
+        campaign wrote, is refused by C1 rather than retried — the run's artifacts live on the machine that ran it."""
+        registry = tmp_path / "trials.db"
+        bootstrap_registry(registry).close()  # every committed file, the decision row included
+        before = _snapshot(registry)
+        assert before[0] == 88 and before[1] == 206
+        with TrialRegistry(registry) as reg:
+            row = reg.get("h4-h4a-1x")
+            assert row is not None and row.status == "completed" and row.hypothesis_id == "H4" and row.reads_validation
+        rc = campaign_cli.main(_cli_args(program, registry, "--dry-run", *ADOPT_FLAGS))
+        captured = capsys.readouterr()
+        runs = program / "h3_artifacts" / "runs"
+        assert rc == 2 and "h4-h4a-1x-r2" not in captured.out
+        assert captured.err == (
+            f"refused: completed trial h4-h4a-1x has no artifacts under {runs}: "
+            "pass the --artifacts-dir it was written to\n"
+        )
+        assert _snapshot(registry) == before, "a refusal counts and writes nothing"

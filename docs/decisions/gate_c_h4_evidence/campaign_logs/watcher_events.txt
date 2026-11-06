@@ -1,0 +1,7 @@
+# Orchestrator watcher events of the H4 decision campaign (UTC): every line of the watcher log (h4_diskwatch.sh, 30-second ticks) that is
+# not a tick — the launch, the registry rows, the process end. The campaign ran 22:57:31Z → 23:45:47Z on 2026-11-04 without a pause.
+22:58:37Z NEW ROW count=1 running=h4-h4a-1x
+22:58:37Z gzip: free=16.99 GiB
+23:45:49Z +2832s PROCESS GONE
+## last tick before the end
+23:45:19Z +2802s rss=845MB rows=1 running= free=20350MiB swap=7627.19M

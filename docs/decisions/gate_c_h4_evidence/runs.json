@@ -1,0 +1,229 @@
+{
+  "base-btc_buy_hold-0.5x": {
+    "cost_multiplier": 0.5,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "btc_buy_hold/default",
+    "trial_id": "h3r2-base-btc_buy_hold-0.5x"
+  },
+  "base-btc_buy_hold-1x": {
+    "cost_multiplier": 1.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "btc_buy_hold/default",
+    "trial_id": "h3r2-base-btc_buy_hold-1x"
+  },
+  "base-btc_buy_hold-2x": {
+    "cost_multiplier": 2.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "btc_buy_hold/default",
+    "trial_id": "h3r2-base-btc_buy_hold-2x"
+  },
+  "base-btc_buy_hold-3x": {
+    "cost_multiplier": 3.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "btc_buy_hold/default",
+    "trial_id": "h3r2-base-btc_buy_hold-3x"
+  },
+  "base-flat-0.5x": {
+    "cost_multiplier": 0.5,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "flat/default",
+    "trial_id": "h3r2-base-flat-0.5x"
+  },
+  "base-flat-1x": {
+    "cost_multiplier": 1.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "flat/default",
+    "trial_id": "h3r2-base-flat-1x"
+  },
+  "base-flat-2x": {
+    "cost_multiplier": 2.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "flat/default",
+    "trial_id": "h3r2-base-flat-2x"
+  },
+  "base-flat-3x": {
+    "cost_multiplier": 3.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "flat/default",
+    "trial_id": "h3r2-base-flat-3x"
+  },
+  "base-market_ew-0.5x": {
+    "cost_multiplier": 0.5,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "market_ew/default",
+    "trial_id": "h3r2-base-market_ew-0.5x"
+  },
+  "base-market_ew-1x": {
+    "cost_multiplier": 1.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "market_ew/default",
+    "trial_id": "h3r2-base-market_ew-1x"
+  },
+  "base-market_ew-2x": {
+    "cost_multiplier": 2.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "market_ew/default",
+    "trial_id": "h3r2-base-market_ew-2x"
+  },
+  "base-market_ew-3x": {
+    "cost_multiplier": 3.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "market_ew/default",
+    "trial_id": "h3r2-base-market_ew-3x"
+  },
+  "base-market_vol_targeted-0.5x": {
+    "cost_multiplier": 0.5,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "market_vol_targeted/default",
+    "trial_id": "h3r2-base-market_vol_targeted-0.5x"
+  },
+  "base-market_vol_targeted-1x": {
+    "cost_multiplier": 1.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "market_vol_targeted/default",
+    "trial_id": "h3r2-base-market_vol_targeted-1x"
+  },
+  "base-market_vol_targeted-2x": {
+    "cost_multiplier": 2.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "market_vol_targeted/default",
+    "trial_id": "h3r2-base-market_vol_targeted-2x"
+  },
+  "base-market_vol_targeted-3x": {
+    "cost_multiplier": 3.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "market_vol_targeted/default",
+    "trial_id": "h3r2-base-market_vol_targeted-3x"
+  },
+  "base-naive_carry-0.5x": {
+    "cost_multiplier": 0.5,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "naive_carry/default",
+    "trial_id": "h3r2-base-naive_carry-0.5x"
+  },
+  "base-naive_carry-1x": {
+    "cost_multiplier": 1.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "naive_carry/default",
+    "trial_id": "h3r2-base-naive_carry-1x"
+  },
+  "base-naive_carry-2x": {
+    "cost_multiplier": 2.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "naive_carry/default",
+    "trial_id": "h3r2-base-naive_carry-2x"
+  },
+  "base-naive_carry-3x": {
+    "cost_multiplier": 3.0,
+    "metrics": null,
+    "reused": true,
+    "strategy_id": "naive_carry/default",
+    "trial_id": "h3r2-base-naive_carry-3x"
+  },
+  "h4a-1x": {
+    "cost_multiplier": 1.0,
+    "metrics": {
+      "annualized_return": 0.035184156623502494,
+      "arithmetic_annualized_return": 0.03588523703889024,
+      "bars": 37944,
+      "calmar": 0.36291246431946084,
+      "costs_share_of_gross": 0.3955484231445969,
+      "drawdown_duration_bars": 11657,
+      "exposure": {
+        "bars": 5652096,
+        "capital_utilization": 0.0010322015154027664,
+        "exposure_fraction": 0.0787920091944652,
+        "long_bars": 221757,
+        "long_fraction": 0.03923447160133161,
+        "short_bars": 223583,
+        "short_fraction": 0.039557537593133595
+      },
+      "extra": {
+        "closed_trades_book": 3602,
+        "cost_multiplier": 1.0,
+        "exposure_unit": "symbol_bars",
+        "fills": 13042,
+        "run_kind": "symbol_set",
+        "strategy_id": "rank_momentum/default"
+      },
+      "fees_share_of_gross": 0.26569078361921,
+      "fees_usd": 460.83778101,
+      "final_equity_usd": 11615.794200492102,
+      "funding_paying_settlements": 30171,
+      "funding_paying_share": 0.4706717419113288,
+      "funding_settlements_in_position": 64102,
+      "funding_share_of_gross": -0.3271162003247537,
+      "funding_usd": -567.37949972,
+      "gross_pnl_usd": 1734.4891483721021,
+      "gross_return": 0.17344891483721023,
+      "gross_sharpe_naive": 0.9906188537247502,
+      "halted": false,
+      "hours": 37944,
+      "initial_equity_usd": 10000.0,
+      "lo_scaling_factor": 1.059480893079188,
+      "max_drawdown_fraction": 0.09694943018691954,
+      "max_drawdown_usd": 1100.9404841555988,
+      "net_pnl_usd": 1615.7942004921024,
+      "net_return": 0.16157942004921025,
+      "sharpe_lo": 0.7440771836314594,
+      "sharpe_naive": 0.7023035417551843,
+      "slippage_share_of_gross": 0.12985763952538693,
+      "slippage_usd": 225.2366665899998,
+      "sortino": 0.9876831462537145,
+      "structure_events": 137785,
+      "tails": {
+        "es_1pct": -0.002112664108968377,
+        "var_1pct": -0.0014805186964086303,
+        "worst_day": "2023-07-13",
+        "worst_day_return": -0.013888219007956115,
+        "worst_hour_close_time_ms": 1704063599999,
+        "worst_hour_return": -0.017973515919568528
+      },
+      "traded_notional_usd": 1152094.4531881812,
+      "trades": {
+        "average_bars_held": 123.20072182113333,
+        "average_loss_usd": -11.629355828865004,
+        "average_win_usd": 13.603888373161116,
+        "closed_trades": 3602,
+        "expectancy_fraction_of_notional": 0.007579115346181342,
+        "expectancy_ratio_of_sums": 0.002903525209861904,
+        "expectancy_usd": 0.4408495459520439,
+        "fees_usd": 460.08836594,
+        "funding_usd": -567.08305615,
+        "gross_pnl_usd": 1480.9453743092624,
+        "long_trades": 1582,
+        "median_bars_held": 48.0,
+        "net_pnl_usd": 1587.940064519262,
+        "open_trades": 12,
+        "profit_factor": 1.0726694155204437,
+        "short_trades": 2020,
+        "win_rate": 0.47834536368684066
+      },
+      "trial_id": "h4-h4a-1x",
+      "turnover": 115.20944531881811,
+      "turnover_per_year": 26.59800603502126
+    },
+    "reused": false,
+    "strategy_id": "rank_momentum/default",
+    "trial_id": "h4-h4a-1x"
+  }
+}

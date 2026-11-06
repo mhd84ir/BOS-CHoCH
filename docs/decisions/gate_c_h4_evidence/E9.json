@@ -1,0 +1,554 @@
+{
+  "experiment": "E9",
+  "kill_criterion": "contribution / |net| > 0.25 for a positive contribution, or net \u2212 contribution \u2264 0",
+  "killed_variants": [],
+  "results": [
+    {
+      "id": "E9",
+      "kill_criterion": "contribution / |net| > 0.25 for a positive contribution, or net \u2212 contribution \u2264 0",
+      "kill_reasons": [],
+      "killed": false,
+      "notes": [],
+      "passed": true,
+      "status": "pass",
+      "title": "Delisting dependence",
+      "trial_ids": [
+        "h4-h4a-1x"
+      ],
+      "values": {
+        "contribution_usd": -20.431283263999983,
+        "delisting_windows": [
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "FILUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 3,
+            "exits": 3,
+            "first_entry_ms": 1645844399999,
+            "symbol": "FLMUSDT",
+            "triggers": [
+              "missing_settlement",
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "FLOWUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 1,
+            "exits": 0,
+            "first_entry_ms": 1724489999999,
+            "symbol": "FRONTUSDT",
+            "triggers": [
+              "zero_volume"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "FTMUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 1,
+            "exits": 1,
+            "first_entry_ms": 1648781999999,
+            "symbol": "GMTUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "GRTUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "GTCUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "HBARUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 1,
+            "exits": 1,
+            "first_entry_ms": 1654941599999,
+            "symbol": "ICPUSDT",
+            "triggers": [
+              "zero_volume"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "IMXUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "IOTAUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "KNCUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "KSMUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "LINAUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "LRCUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "LTCUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "LUNAUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "MANAUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "MASKUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 1,
+            "exits": 0,
+            "first_entry_ms": 1725526799999,
+            "symbol": "MATICUSDT",
+            "triggers": [
+              "zero_volume"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "MKRUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "NEARUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "OCEANUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "OGNUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 3,
+            "exits": 3,
+            "first_entry_ms": 1636693199999,
+            "symbol": "OMGUSDT",
+            "triggers": [
+              "missing_settlement",
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "ONEUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "PEOPLEUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "RLCUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "ROSEUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "RSRUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "RVNUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "SANDUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 3,
+            "exits": 3,
+            "first_entry_ms": 1645844399999,
+            "symbol": "SOLUSDT",
+            "triggers": [
+              "missing_settlement",
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "STORJUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "SUSHIUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "TRBUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "TRXUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "UNFIUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "VETUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "WAVESUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "XLMUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 1,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "XRPUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "YFIIUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "YFIUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "ZECUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "ZENUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          },
+          {
+            "close_decisions": 0,
+            "entries": 2,
+            "exits": 2,
+            "first_entry_ms": 1645844399999,
+            "symbol": "ZILUSDT",
+            "triggers": [
+              "stale_bar"
+            ]
+          }
+        ],
+        "fires_share_rule": false,
+        "fires_without_rule": false,
+        "forced_closed_symbols": [
+          "BNXUSDT"
+        ],
+        "forced_closes": [
+          {
+            "closed_trade_net_usd": 37.447516880000016,
+            "fee_usd": 0.05117952,
+            "fill_price": 1.9992,
+            "position_quantity": 64.0,
+            "reason": "delisted",
+            "successor": null,
+            "successor_effective_ms": null,
+            "successor_net_usd": null,
+            "symbol": "BNXUSDT",
+            "symbol_net_usd": -20.431283263999983,
+            "ts_ms": 1742205599999
+          }
+        ],
+        "killed": false,
+        "labels": [],
+        "net_usd": 1615.7942004921028,
+        "net_without_usd": 1636.225483756103,
+        "renames_in_run": [
+          [
+            "FRONTUSDT",
+            "(none)",
+            1724403599999
+          ],
+          [
+            "MATICUSDT",
+            "POLUSDT",
+            1726229700000
+          ],
+          [
+            "EOSUSDT",
+            "AUSDT",
+            1748419200000
+          ]
+        ],
+        "share_level": 0.25,
+        "share_of_abs_net": -0.01264473115312425,
+        "without_level": 0.0
+      },
+      "variant": "rank_momentum"
+    }
+  ],
+  "title": "Delisting dependence"
+}

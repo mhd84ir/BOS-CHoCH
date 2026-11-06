@@ -146,7 +146,11 @@ campaign whose gate is `docs/decisions/gate_c_h3.md` (FAIL for both variants). A
 and, since the H4 freeze, **205 rows across all splits**: the 122 above and the 83 train-only `H4-dev` rows of
 `config/registered_trials_h4_dev.json` (`docs/decisions/h4_freeze.md` D1, D2; the two E-51 integration runs and the 81 of
 E-52a, E-45's stripping convention, outside the count). `config/preregistration_h4.json` is imported next to H1's and
-H3's records and verified against `docs/HYPOTHESIS_H4.md`. The import is idempotent (task E-36). Automated tests
+H3's records and verified against `docs/HYPOTHESIS_H4.md`. `config/registered_trials_h4_decision_2026-11-04.json` holds
+the one validation-reading trial of H4's decision-window campaign (`h4-h4a-1x`, `rank_momentum` at 1×, killed at E8 on
+the first run so that §9 spent nothing further; `docs/decisions/gate_c_h4.md`, FAIL), exported as stored and counted
+under rule R1: a fresh registry therefore starts at **88** validation-reading trials and **206 rows across all splits**
+since Gate C of H4 (2026-11-04). The import is idempotent (task E-36). Automated tests
 exercise the harness on fixture data (including one committed month of validation data) against
 throwaway registries under `tmp`; they evaluate no configuration and record no number that could
 inform a selection, so they are not trials. The CLI default registry is `state/trials.db`;
@@ -287,6 +291,11 @@ rows (`--adopt base-flat-1x=h3r2-base-flat-1x`, …; `docs/HYPOTHESIS_H4.md` §5
 no new read; since E-53 the runner analyses such a row without writing to it (`H3Campaign.other_family_rows`), because the
 bootstrap restores it from its committed file and refuses a row whose content differs, `updated_utc` included. The gate inputs read a non-finite float the campaign wrote as a string (`"inf"`, T11's minimum backtest
 length for a variant whose Sharpe is not positive) back as a float; before E-52a that crashed `acceptance_gate.py`.
+**The H4 decision campaign (2026-11-04; `docs/decisions/gate_c_h4.md`):** run from a clean checkout of `b67f780` (the
+merge of the freeze) with the twenty H3 baseline rows adopted; the one decision run `h4-h4a-1x` passed E0, E2, E1, E3
+and E9 and fired **E8** (the three largest per-symbol nets 67.1 % of the net PnL), so §9 spent nothing further and Gate C
+is **FAIL** after one validation-reading trial; rule R1's count is 88. Evidence `docs/decisions/gate_c_h4_evidence/`.
+
 **The H4 freeze (E-53, `docs/decisions/h4_freeze.md` A2):** H4b fired E6 on the family's burn-in grid and spends no
 validation-reading trial, so §8.1 `h4.strategies` and `H4_SPEC.variants` name H4a alone and the plan is one decision run,
 the twin at 1×, three re-runs of each, the 18-point grid and at most one inverted run, **27 trials at most** with the twenty

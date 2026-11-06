@@ -1,0 +1,17 @@
+launch 2026-11-04T22:57:31Z from /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1 HEAD=b67f780 prefix=h4 detached (own process session), 20 adopted h3r2-base-* rows, --artifacts-dir /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts
+family H4 (frozen document) on 237 symbols, window 2021-02-01T00:00:00.000Z → 2025-05-31T23:59:59.999Z (train+validation; reads_validation=True), warm-up 8760 bars; 28 base trials (8 new, 20 adopted), 18 grid and 1 inverted trials conditional on survival; exchange step sizes on (219 symbols with a step); registry count_all 87 (rule R1), H4 0 / ceiling 60
+28 base runs planned, 8 new trials; window {'start': '2021-02-01T00:00:00.000Z', 'end': '2025-05-31T23:59:59.999Z'} reads_validation=True document_draft=False exchange_step_sizes=True; registry count_all 87 (rule R1), H4 0
+run h4-h4a-1x: rank_momentum/default 1x purpose=research
+no variant survived E2, E1, E3, E8, E9: the baselines and the cost re-runs are not spent
+E0: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/E0.json
+E2: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/E2.json
+E1: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/E1.json
+E3: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/E3.json
+E8: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/E8.json
+E9: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/E9.json
+gate_inputs_rank_momentum: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/gate_inputs_rank_momentum.json
+h4_analysis_h4a-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/h4_analysis_h4a-1x.json
+runs: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/runs.json
+summary: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/summary.md
+registry_export: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/h4-decision-run1/artifacts/experiments_h4/registry_export.json
+registry count_all after the campaign: 88

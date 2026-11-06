@@ -474,14 +474,16 @@ class TestTheDevelopmentHistoryIsInTheRegistry:
 
     def test_a_fresh_bootstrap_holds_the_83_rows_outside_the_count(self, tmp_path: Path) -> None:
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all() == 87 and reg.count_all(all_splits=True) == 122 + 83 == 205
+            # Gate C of H4 (2026-11-04): the one decision-window trial h4-h4a-1x reads validation and counts (88)
+            assert reg.count_all() == 88 and reg.count_all(all_splits=True) == 122 + 83 + 1 == 206
             assert reg.count("H4-dev") == 0 and reg.count("H4-dev", all_splits=True) == 83
-            assert reg.count("H4") == 0 and reg.count("H4", all_splits=True) == 0, "no trial under H4 itself yet"
+            assert reg.count("H4") == 1 and reg.count("H4", all_splits=True) == 1, "the decision run of Gate C"
             rows = reg.trials("H4-dev")
             assert len(rows) == 83 and not any(t.reads_validation for t in rows)
             assert {t.status for t in rows} == {"completed"}
             assert {t.window_end_ms for t in rows} == {BURN_IN_END_MS}, "2021-01-31T23:59:59.999Z"
-            assert not [t for t in reg.trials(reads_validation=True) if t.hypothesis_id in ("H4", "H4-dev")]
+            h4_reads = [t.trial_id for t in reg.trials(reads_validation=True) if t.hypothesis_id in ("H4", "H4-dev")]
+            assert h4_reads == ["h4-h4a-1x"], "the decision run is the family's only validation-reading trial"
             ids = {t.trial_id for t in rows}
             assert {"e51-rank_momentum-burnin", "e51-rank_momentum_buffered-burnin"} <= ids, "the sheet's D1"
             assert sum(i.startswith("e52-calibration-") for i in ids) == 11, "section 12.1"
@@ -492,7 +494,7 @@ class TestTheDevelopmentHistoryIsInTheRegistry:
                 assert row.metrics is not None and "per_symbol" not in row.metrics, "E-45's stripping convention"
                 assert "per_symbol_data_manifest_hash" not in row.notes
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all(all_splits=True) == 205 and reg.count_all() == 87, "the import is idempotent"
+            assert reg.count_all(all_splits=True) == 206 and reg.count_all() == 88, "the import is idempotent"
 
     def test_the_file_is_the_two_exports_and_the_two_e51_rows(self) -> None:
         calibration = ROOT / "docs" / "HYPOTHESIS_H4_calibration"
