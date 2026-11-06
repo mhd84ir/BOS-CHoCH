@@ -8,15 +8,16 @@ returns (3 for a normal distribution).
 * **Expected maximum Sharpe of N unskilled trials** with variance ``V`` of the trial Sharpes
   ``E[max] = √V · [(1 − γ) Φ⁻¹(1 − 1/N) + γ Φ⁻¹(1 − 1/(N e))]`` (γ the Euler–Mascheroni constant).
 * **Deflated Sharpe ratio** ``DSR = PSR(E[max])``; its p-value is ``1 − DSR`` (criterion T2 compares it
-  with 0.05 when the family's final count is ≤ 100, 0.01 above that).
+  with 0.05 when ``N`` is ≤ 100, 0.01 above that).
 * **Minimum backtest length** (years) ``MinBTL ≈ [((1 − γ) Φ⁻¹(1 − 1/N) + γ Φ⁻¹(1 − 1/(N e))) / SR_annual]²``:
   the shortest history on which an annualised Sharpe of the observed size separates from the
   expected maximum of N noise trials; criterion T11 requires it to be at most the actual length.
 
-The trial count ``N`` is the registry's count of the hypothesis family (every validation-reading
-run, no exclusions, HYPOTHESIS.md §9) and ``V`` the variance of the Sharpe ratios recorded for
-those trials, converted to per-period units (``V_annual / periods``). Trials spanning short
-windows carry noisier Sharpes and inflate ``V``, which makes the deflation more conservative.
+The trial count ``N`` is the registry's count of validation-reading trials of **every** family
+(rule R1, ``TrialRegistry.count_all()``; no exclusions) and ``V`` the variance of the Sharpe ratios
+recorded for the trials of rule R2's scope, converted to per-period units (``V_annual / periods``).
+Trials spanning short windows carry noisier Sharpes and inflate ``V``, which makes the deflation
+more conservative.
 """
 
 from __future__ import annotations

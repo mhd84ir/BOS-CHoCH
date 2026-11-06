@@ -87,7 +87,8 @@ exclusions. When the family's pre-registered ceiling (150 for H1, read from HYPO
 H3**, read from `docs/HYPOTHESIS_H3.md` §8.1) is reached, the registry refuses the next validation-reading
 trial; continuing requires a new pre-registration. The deflated Sharpe ratio does **not** use the family's
 own count: its `N` is `count_all()`, the number of validation-reading trials of **every** family (rule R1,
-§6), so that opening a new family never lowers the multiple-testing penalty.
+§6), so that opening a new family never lowers the multiple-testing penalty. *(2026-11-06: H4's ceiling is **60**,
+read from `docs/HYPOTHESIS_H4.md` §8.1 since its freeze, E-53.)*
 
 **The governing document of a family (task E-47; `cts/validation/families.py`).** A run never names its own
 pre-registration: the family of its `hypothesis_id` — the part before the first `-`, so `H3-dev` belongs to
@@ -755,7 +756,8 @@ burn-in calibration runs behind every number are in `docs/HYPOTHESIS_H3_calibrat
 frozen on 2026-10-28 (E-48):** `registered_utc` set, the SHA-256 of the committed file in `config/preregistration_h3.json`,
 imported by the registry at bootstrap; `docs/HYPOTHESIS_H3_ERRATA.md` holds the three disclosures of the freeze sheet.
 What remains is the first decision-window run — the two §9 decision runs under `H3`, with E0, E2, E1, E3, E8 and E9
-evaluated on them before anything else is spent.
+evaluated on them before anything else is spent. *(2026-11-06: done — the campaign ran 2026-10-31 → 2026-11-03 and
+Gate C failed for both variants, §7; `docs/decisions/gate_c_h3.md`.)*
 
 ### 10.7 Deferred
 
@@ -1192,3 +1194,47 @@ the runner read a trial's files once or several times: the files are the same by
 from a fully loaded run. In code, `RunArtifacts.load` without `lazy` is the eager reader of E-46 to E-49;
 `run.loaded` tells whether the collections are in memory; `run.per_bar` is a `PerBarTable` for a run read from a
 directory and the list a hand-built run was given.
+
+---
+
+## 12. Post-freeze hardening (2026-11-06; branch `claude/tender-turing-yb1anr`, after the tag `h4-frozen`)
+
+An audit of the code the H4 decision-window campaign will run found failure paths and missing guards that can spend or
+corrupt validation-reading trials. The fixes below only refuse earlier on wrong input or record a failure where the code
+recorded success; on every correctly configured path no run directory, campaign output, registry row, gate input or gate
+report changes (each item has a test in the file named, which fails on `515bdb3` and passes here). **None of this code is
+the tag's.** `docs/decisions/h4_freeze.md` D4 runs the campaign from a clean checkout of `h4-frozen`; using this code for
+an H4 trial instead is the user's decision and needs, first, the §11.7 byte-identity check of the H3 campaign against
+`h4-frozen` on the program's data store and a dated line in the freeze record.
+
+| Item | Was | Now | Test |
+|---|---|---|---|
+| interrupted run (Ctrl-C, `SystemExit`) | the harness's `except Exception` missed it: the truncated run was written and its row marked `completed`, and the campaign runner would reuse it as a finished trial | `except BaseException`: the row is `failed` (`KeyboardInterrupt: `) and the retry gets `-r2` | `tests/test_harness_failure_paths.py` |
+| artifact write fails (full disk) in the harness's `finally` | the row stayed `running` forever, the stores open | the trial fails (`artifact write failed: …`), the stores close, the row is completed, the loop's own exception is never replaced; the state dump is best effort | same |
+| the test split's single-opening marker | written by the first passing unlock, before registration: a trial refused at registration (ceiling, duplicate id) consumed the program's one opening | every check still runs before registration; the marker is written once the trial is registered | same |
+| a completed row under a planned id | reused by id alone; a completed row without artifacts under `--artifacts-dir` was silently re-spent as `-r2` | reused only if family, window, strategy, costs, configuration hash and warm-up match; a completed row without artifacts is refused | `tests/test_campaign_guards.py` |
+| `--adopt` | strategy, costs, window, family | also warm-up, risk and execution configuration hashes and the symbol set (the twenty `h3r2-base-*` rows pass against H4's configuration) | same |
+| validation-reading window | `--grid always`, `--inverted always` accepted; `--spend-after-early-kill` refused only after the decision run; `--reps/--seed` unchecked; a missing `--adopt` spent a validation-reading baseline trial | all refused before any trial (and in `--dry-run`), as is a label of §8.1 `baselines_adopted` (`new_reads: 0`) left unadopted | same |
+| E0's funding identity on the decision run | a kill was recorded but stopped nothing | stops the campaign, as E0's hand check on the baseline does | same |
+| the statistics written to registry rows | also to rows restored from `config/registered_trials_*.json`, after which every bootstrap of that registry refuses | not to restored rows, nor rewritten unchanged | same |
+| paired bootstraps (T6, the diagnostic CI) | aligned by position after a length check | the two series must be on the same closes | same |
+| `run_h3_campaign.py` | an `ArtifactsError` / `DecompositionError` ended in a traceback | `refused: …`, exit 2 | same |
+| `acceptance_gate.py` | `--hypothesis` defaulted to H1's document whatever `--hypothesis-id`; `--experiments-dir` to H1's; any `gate_inputs_*.json` was evaluated; the shared default report was overwritten by any family | the document and directory follow the id's family; another family's document or inputs, or a variant the document does not name, are refused; the default report is not overwritten when it records another `hypothesis_id` | `tests/test_acceptance_gate_cli.py` |
+
+**Running from the tag (D4) without these fixes.** The operator's mitigations for the same hazards: run under
+`nohup`/`setsid` and never interrupt a run with Ctrl-C (if it happens, complete the row `failed` with
+`TrialRegistry.complete` before resuming); keep the free-disk rule of `docs/decisions/gate_c_h3.md` §6 (a full disk in the
+artifact write leaves the row `running`; close it the same way); pass all twenty `--adopt base-<b>-<m>x=h3r2-base-<b>-<m>x`
+flags and compare the `--dry-run` listing with `docs/HYPOTHESIS_H4_calibration/dry_run_e53.txt` line by line before the
+real run (a missing flag shows as `[baseline: new]`); pass none of `--grid always`, `--inverted always`,
+`--spend-after-early-kill`, `--reps`, `--seed`; point `--artifacts-dir` at the directory that holds the adopted runs; and
+run the gate with `--hypothesis docs/HYPOTHESIS_H4.md --hypothesis-id H4 --experiments-dir <artifacts>/experiments_h4
+--report <artifacts>/gate_report_h4.json`.
+
+**Found and not changed (changing them would change outputs, or they are frozen design; for the user's decision):**
+`summary.md`'s "first kill" column orders by experiment id, not by
+§9's order; E4's and E6's wording is H1's ("vs donchian", "27-point grid"; accepted at the freeze, sheet B5); the basket
+volatility estimator of `cts/portfolio/weights.py` omits a name that left the basket and is not held; a universe name
+whose funding is not yet known is ranked into a leg the engine then refuses to open; a reduce-only order ignores the
+participation cap and is recorded as a partial fill; `OmsStore.orders()` scans every order at every close (an estimated 10–20
+minutes per decision-window trial). Each is a proposal requiring the §11.7 check.

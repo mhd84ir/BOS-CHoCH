@@ -456,7 +456,10 @@ these files. **Funding intervals are per symbol and change over time**, which ma
 | 2 h | 8 | 0 |
 | 1 h | 37 | 0 |
 
-109 symbols change interval at least once (29 twice, 14 once, up to ten times); 29 of them change
+109 symbols change interval at least once (29 twice, 14 once, up to ten times) *(2026-11-06: the 109 is
+`symbols_with_interval_changes` of `docs/funding_intervals.json`, which also lists observed-spacing entries; by declared
+changes 59 symbols change — 14 once, 29 twice, 16 three to ten times — and 50 of the 109 have no declared change, their
+only entry an equal-value observed `4.0→4.0`, i.e. no change)*; 29 of them change
 inside the decision window (before 2025-06), the earliest on 2021-11-11; 30 are plain 8 h → 4 h
 moves (first `SOLUSDT` 2022-11-09, last `ONEUSDT` 2026-09-22) and 37 symbols have episodes of
 1-hour funding (47 switches to 1 h), all since 2025-05-06 (`LAYERUSDT`), with the observed spacing
@@ -601,7 +604,9 @@ full record including unchanged symbols is `docs/funding_intervals.json`):
    delisting instant must come from the funding data or the last traded bar (§6, §8).
 5. Renames are visible only as klines that stop while funding continues (`EOSUSDT` → `AUSDT`,
    `MATICUSDT` → `POLUSDT`, `FRONTUSDT` → ?); `config/symbol_registry.csv` still has no rename
-   history (§6).
+   history (§6). *(2026-11-06: since E-46 the file carries the three renames, `EOSUSDT->AUSDT`,
+   `MATICUSDT->POLUSDT` and `FRONTUSDT->(none)`, with the windows `cts/data/universe_registry.py` derives;
+   `docs/BACKTEST_PROTOCOL.md` §10.7.)*
 6. The running month (2026-10) has klines and mark klines from daily files but no funding, as in
    §2.3; a symbol-set run clips every symbol to its listing span except active ones, which stay
    open-ended so the daily fallback applies.

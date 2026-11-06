@@ -72,8 +72,11 @@ from cts.backtest.harness import (
     DEFAULT_ARTIFACTS_DIR,
     DEFAULT_WARMUP_BARS,
     HarnessError,
+    _artifact_write_failure,
+    _best_effort,
     _plain,
     _plain_mapping,
+    _raise_finish_errors,
     evaluate_and_submit,
 )
 from cts.backtest.result import (
@@ -91,6 +94,7 @@ from cts.backtest.splits import (
     Splits,
     check_test_unlock,
     declare_test_split_opening,
+    deferred_unlock_passed,
     git_sha,
     guard_family_may_register,
 )
@@ -819,13 +823,35 @@ class PortfolioBacktest:
         return self.splits if self.splits is not None else Splits.load()
 
     def _guard_test_split(self) -> None:
+        """As in the single-symbol harness (E-38): every check runs before registration, and
+        :meth:`_open_test_split` writes the marker once the trial is registered."""
         if self._splits().touches_test(self.spec.start_ms, self.spec.end_ms):
             check_test_unlock(
                 self.spec.unlock_test,
                 self.hypothesis_path,
                 record_path=self.preregistration_path,
                 opening_token=self.trial_id,
+                write_marker=False,
             )
+
+    def _open_test_split(self, registry: TrialRegistry) -> None:
+        """As in the single-symbol harness (:meth:`cts.backtest.harness.Backtest._open_test_split`): the opening is
+        written for a registered trial only; a refusal now completes the registered row as failed."""
+        if not (
+            self._splits().touches_test(self.spec.start_ms, self.spec.end_ms) or deferred_unlock_passed(self.trial_id)
+        ):
+            return
+        try:
+            check_test_unlock(
+                self.spec.unlock_test,
+                self.hypothesis_path,
+                record_path=self.preregistration_path,
+                opening_token=self.trial_id,
+                write_marker=True,
+            )
+        except BaseException as exc:
+            registry.complete(self.trial_id, "failed", error=f"{type(exc).__name__}: {exc}")
+            raise
 
     def _guard_family(self) -> None:
         """A withdrawn family registers nothing; a draft family registers no validation-reading trial (E-47)."""
@@ -907,6 +933,7 @@ class PortfolioBacktest:
         trials = self.registry if self.registry is not None else TrialRegistry(self.registry_path)
         try:
             self._register(trials)
+            self._open_test_split(trials)  # the single opening is recorded for a registered trial only (E-38)
             return self._run(trials)
         finally:
             if owns_registry:
@@ -1020,6 +1047,7 @@ class PortfolioBacktest:
         zero_runs: dict[str, int] = {}  # consecutive zero-quote-volume bars at the end of each symbol's stream
         mark_missing_checks = 0
         status, error = "completed", None
+        loop_error: BaseException | None = None  # propagating from the loop: nothing in the finish replaces it
 
         def market_for(symbol: str, now_ms: int) -> MarketState:
             bar = latest[symbol]
@@ -1254,12 +1282,20 @@ class PortfolioBacktest:
                         )
                     )
             result.cancelled_at_end = sim.end_of_data(last_close)
-        except Exception as exc:
+        except BaseException as exc:
+            # BaseException: a KeyboardInterrupt or SystemExit truncates the run like any error, and a truncated run
+            # is never completed (the campaign runner reuses a completed trial as a finished one)
             status, error = "failed", f"{type(exc).__name__}: {exc}"
+            loop_error = exc
             self._dump_state(book, engine, source, monitor)
             raise
         finally:
-            per_bar_log.close()
+            # as in the single-symbol harness: a failing write fails the trial, the stores are closed and the row is
+            # completed whatever happened, and the loop's own exception is never replaced
+            finish_errors: list[Exception] = []
+            _best_effort(finish_errors, per_bar_log.close)
+            if finish_errors:
+                status, error = "failed", _artifact_write_failure(error, finish_errors[0])
             result.per_bar = per_bar_log.rows
             result.per_bar_summary = per_bar_log.summary
             result.fills = list(sim.stats.fills_log)
@@ -1294,12 +1330,19 @@ class PortfolioBacktest:
                 "delisting_window_exits": 0 if monitor is None else monitor.exits,
                 "delisting_window_open_at_end": [] if monitor is None else sorted(monitor.active()),
             }
-            metrics = result.write(self.out_dir, per_bar_written=True)
-            audit.close()
-            ledger.close()
-            store.close()
+            metrics: dict[str, object] | None = None
+            try:
+                metrics = result.write(self.out_dir, per_bar_written=True)
+            except Exception as exc:
+                finish_errors.append(exc)
+            for close_store in (audit.close, ledger.close, store.close):
+                _best_effort(finish_errors, close_store)
+            if finish_errors:
+                status, error = "failed", _artifact_write_failure(error, finish_errors[0])
+                result.status, result.error = status, error
             trials.complete(self.trial_id, status, metrics=metrics, error=error)
-            self._write_trial_mirror(trials)
+            _best_effort(finish_errors, self._write_trial_mirror, trials)
+            _raise_finish_errors(finish_errors, loop_error)
         return result
 
     def _decide(
@@ -1322,14 +1365,18 @@ class PortfolioBacktest:
         source: DecisionSource,
         monitor: DelistingWindowMonitor | None = None,
     ) -> None:
-        self.out_dir.mkdir(parents=True, exist_ok=True)
-        dump = {
-            "book": book.state_dict(),
-            "risk": engine.state_dict(),
-            "strategy": source.state_dict(),
-            "delisting_window": None if monitor is None else monitor.state_dict(),
-        }
-        (self.out_dir / "state_dump.json").write_text(json.dumps(dump, sort_keys=True, indent=2, default=str))
+        """Best effort, as in the single-symbol harness: a failing dump never replaces the exception it accompanies."""
+        try:
+            self.out_dir.mkdir(parents=True, exist_ok=True)
+            dump = {
+                "book": book.state_dict(),
+                "risk": engine.state_dict(),
+                "strategy": source.state_dict(),
+                "delisting_window": None if monitor is None else monitor.state_dict(),
+            }
+            (self.out_dir / "state_dump.json").write_text(json.dumps(dump, sort_keys=True, indent=2, default=str))
+        except Exception:  # diagnostics only: the run fails with its own exception
+            pass
 
 
 # --------------------------------------------------------------------------------------
@@ -1358,7 +1405,8 @@ def run_set_from_store(
         if spec.trial_id is None:
             spec = replace(spec, trial_id=new_set_trial_id(spec))
         assert spec.trial_id is not None
-        with declare_test_split_opening(spec.trial_id):
+        # the store's reads leave the single-opening marker to the harness, written once the trial is registered (E-38)
+        with declare_test_split_opening(spec.trial_id, defer_marker=True):
             return _run_set_from_store(
                 store,
                 spec,

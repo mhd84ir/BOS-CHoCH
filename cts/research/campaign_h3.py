@@ -44,6 +44,16 @@ baselines, the baseline of E0's hand check and of the diagnostic CI, T6's compar
 whose class says it is buffered), the inverted request (``params.invert_direction``, honoured by every portfolio
 strategy), the E3 reading (H3's restatement for H3, H1's for H4), the output directory ``experiments_<family>`` and
 the summary's wording. H3's outputs stay byte-identical to E-46/E-50's (checked with ``e49_compare.py``).
+
+**Guards on wrong input (2026-11-05 hardening).** Each refuses before a trial is spent and cannot fire on a correctly
+configured campaign: a completed row is reused only for the run it recorded (family, window, strategy, costs,
+configuration hash, warm-up), and a completed row without artifacts under ``--artifacts-dir`` is refused instead of
+retried; an adopted row must also share the warm-up, the risk and execution hashes and the symbol set. On a window that
+reads the validation split under the frozen document (:attr:`H3Campaign.spends_validation_reads`) the development
+settings (``run_grid`` / ``run_inverted`` ``always``, ``spend_after_early_kill``), bootstrap settings other than §8.1
+``t9``'s and a label of §8.1 ``baselines_adopted`` (``new_reads: 0``) left unadopted are refused; E0's funding identity
+on a decision run stops the campaign as its hand check does; the statistics are not written to a row restored from a
+committed file, nor rewritten unchanged.
 """
 
 from __future__ import annotations
@@ -52,7 +62,7 @@ import json
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Final
 
@@ -66,6 +76,7 @@ from cts.backtest.dataset import MarketDataSet
 from cts.backtest.harness import DEFAULT_WARMUP_BARS
 from cts.backtest.portfolio import (
     FORCED_CLOSE_SLIPPAGE_MULTIPLIER,
+    RUN_KIND,
     PortfolioBacktest,
     PortfolioRunSpec,
     run_set_from_store,
@@ -94,13 +105,14 @@ from cts.research.experiments import (
     e8_concentration,
     e9_delisting,
     kills_for_gate,
+    require_same_closes,
 )
 from cts.strategies.catalog import load_strategy, strategy_is_buffered
 from cts.validation.bootstrap import sharpe_difference_ci
 from cts.validation.families import family_of, hypothesis_document_for
 from cts.validation.gate import GateInputs, Thresholds, load_thresholds
 from cts.validation.hypothesis_doc import Preregistered, load_preregistered
-from cts.validation.registry import TrialRegistry
+from cts.validation.registry import TrialRecord, TrialRegistry, committed_trial_ids
 
 #: E3's reading of a family (docs/HYPOTHESIS_H4.md §8.1 ``evaluation_rules.e3_reading``): H3's restatement (carry
 #: collected, price consumption, the paying side; the two ``e3_net_funding_received_min`` /
@@ -383,6 +395,8 @@ class H3Campaign:
         #: adopted rows of another family (H4's twenty H3 baselines): restored at bootstrap from that family's committed
         #: file, which refuses a row whose content differs, so they are read and never written to
         self.other_family_rows: set[str] = set()
+        #: the ids of the rows the bootstrap restores from the committed files, read on the first analysis
+        self._committed_ids: frozenset[str] | None = None
 
     # ---- the window and the guards ---------------------------------------------------------
 
@@ -393,6 +407,71 @@ class H3Campaign:
     @property
     def document_is_draft(self) -> bool:
         return document_is_draft(self.config.hypothesis_path)
+
+    @property
+    def spends_validation_reads(self) -> bool:
+        """The window reads the validation split under the frozen document: every trial is a counted validation read.
+        Under a draft the harness refuses each such trial before registration (the draft lock), so nothing can be
+        spent and the guards below leave the refusal to it."""
+        return self.reads_validation and not self.document_is_draft
+
+    def check_validation_window_settings(self) -> None:
+        """Refuse, before any trial, the settings a validation-reading campaign may not use: the development flags that
+        spend trials out of §9's order (``run_grid`` / ``run_inverted`` ``'always'``, ``spend_after_early_kill``) and
+        bootstrap replications or a seed other than the document's (§8; §8.1 ``<family>.t9`` ``reps`` / ``seed``).
+        Train-only windows are unaffected."""
+        if not self.spends_validation_reads:
+            return
+        cfg, doc = self.config, self.spec.document_name
+        problems = [
+            f"{setting} is a development setting for train-only windows ({doc} §9's order is binding here)"
+            for setting, used in (
+                ("run_grid='always' (--grid always)", cfg.run_grid == "always"),
+                ("run_inverted='always' (--inverted always)", cfg.run_inverted == "always"),
+                ("spend_after_early_kill (--spend-after-early-kill)", cfg.spend_after_early_kill),
+            )
+            if used
+        ]
+        for key, value in (("reps", cfg.reps), ("seed", cfg.seed)):
+            documented = self.pre.t9.get(key)
+            if isinstance(documented, int) and not isinstance(documented, bool) and documented != value:
+                problems.append(f"the bootstrap {key} is {value}, {doc} §8 / §8.1 t9.{key} says {documented}")
+        if problems:
+            raise ExperimentError(
+                "the window reads the validation split under the frozen document: " + "; ".join(problems)
+            )
+
+    def missing_adoptions(self) -> list[str]:
+        """The labels of the base plan that §8.1 ``<family>.baselines_adopted`` (``new_reads: 0``) adopts and that stand
+        on no adopted row: on a validation-reading window each would spend a trial the document says is not spent
+        (H4: the five H3 baselines at the four multipliers). Empty for a train-only window or a document without the
+        block."""
+        block = self.pre.family_block.get("baselines_adopted")
+        if not self.spends_validation_reads or not isinstance(block, Mapping):
+            return []
+        new_reads = block.get("new_reads")
+        strategies = block.get("strategies")
+        if isinstance(new_reads, bool) or new_reads != 0 or not isinstance(strategies, list):
+            return []
+        adopted = {str(s) for s in strategies}
+        return [r.label for r in self.planned_requests() if r.strategy in adopted and r.label not in self.runs]
+
+    def adoption_refusal(self) -> str | None:
+        """Why :meth:`execute` refuses to start (:meth:`missing_adoptions`), naming the ``--adopt`` flags; ``None`` when
+        nothing is missing. The document's ``trial_prefix`` (``h3r2-base``) is the rows' common prefix: the adopted
+        family's campaign prefix (``h3r2``) before the label's ``base-``."""
+        missing = self.missing_adoptions()
+        if not missing:
+            return None
+        block = self.pre.family_block.get("baselines_adopted")
+        assert isinstance(block, Mapping)
+        prefix = str(block.get("trial_prefix") or "").removesuffix("-base")
+        flags = " ".join(f"--adopt {label}={f'{prefix}-{label}' if prefix else '<trial id>'}" for label in missing)
+        return (
+            f"{self.spec.document_name} §8.1 {self.spec.family.lower()}.baselines_adopted (new_reads: 0) adopts "
+            f"{len(missing)} label(s) of this plan that stand on no adopted row, each of which would spend a "
+            f"validation-reading trial; the campaign refuses to start without {flags}"
+        )
 
     def window_utc(self) -> dict[str, str]:
         return {"start": format_utc(self.config.start_ms), "end": format_utc(self.config.end_ms)}
@@ -459,7 +538,8 @@ class H3Campaign:
         )
 
     def adopt(self, label: str, trial_id: str) -> RunArtifacts:
-        """Stand the plan's ``label`` on the completed, registered run ``trial_id`` (same strategy, costs, window)."""
+        """Stand the plan's ``label`` on the completed, registered run ``trial_id`` (same strategy, costs, window, an
+        admitted family, and the warm-up, risk and execution configuration and symbol set of this campaign)."""
         req = next((r for r in self.planned_requests() if r.label == label), None)
         if req is None:
             raise ExperimentError(f"{label!r} is not a label of the base plan")
@@ -483,15 +563,89 @@ class H3Campaign:
             )
         if req.param_overrides:
             raise ExperimentError("only primary-configuration runs can be adopted")
+        differ = self._adoption_mismatches(req, row, run)
+        if differ:
+            raise ExperimentError(
+                f"{trial_id!r} was made under another configuration than this campaign's {label!r}: {'; '.join(differ)}"
+            )
         self.runs[label] = run
         self.reused.append(trial_id)
         if not same_family:
             self.other_family_rows.add(trial_id)
         return run
 
+    def _adoption_mismatches(self, req: H3RunRequest, row: TrialRecord, run: RunArtifacts) -> list[str]:
+        """What :meth:`adopt` compares beyond the strategy, the costs, the window and the family: the warm-up, the risk
+        and execution configuration hashes and the symbol set (the run's ``config.json`` and the row's notes), each
+        against this campaign's. A row of the set harness (``notes.run_kind`` ``symbol_set``) records all of them, and
+        one it lacks is a mismatch; a row that never recorded a field is compared on what it holds. The data manifest
+        is not compared here: this campaign's is known only once a run has loaded its data."""
+        cfg = self.config
+        complete = row.notes.get("run_kind") == RUN_KIND
+        execution = self.sim_config.with_cost_multiplier(Decimal(str(req.cost_multiplier))).config_hash
+        out: list[str] = []
+        for name, recorded, expected in (
+            ("warmup_bars", row.warmup_bars, cfg.warmup_bars),
+            ("risk_config_hash", row.risk_config_hash or None, self.risk_limits.config_hash),
+            ("execution_config_hash", row.execution_config_hash or None, execution),
+        ):
+            if recorded is None:
+                if complete:
+                    out.append(f"{name} not recorded")
+            elif recorded != expected:
+                out.append(f"{name} {recorded!r}, this campaign's {expected!r}")
+        symbols = sorted(set(cfg.symbols))
+        listed = {"config.json": run.config.get("symbols"), "notes": row.notes.get("symbols")}
+        if complete and all(v is None for v in listed.values()):
+            out.append("symbols not recorded")
+        for source, value in listed.items():
+            if value is None:
+                continue
+            names = sorted({str(s) for s in value}) if isinstance(value, list) else []
+            if names != symbols:
+                differing = len(set(names) ^ set(symbols))
+                out.append(f"symbols ({source}): {len(names)}, this campaign's {len(symbols)}, {differing} not in both")
+        return out
+
+    def _reuse_mismatches(self, req: H3RunRequest, row: TrialRecord) -> list[str]:
+        """The fields in which the completed row registered under the planned id differs from the run the plan asks for
+        (family, window, strategy, cost multiplier, configuration hash, and the warm-up when the row records one)."""
+        cfg = self.config
+        try:
+            same_cost = Decimal(row.cost_multiplier) == Decimal(str(req.cost_multiplier))
+        except (InvalidOperation, TypeError, ValueError):
+            same_cost = False
+        expected_hash = self.strategy_config(req).config_hash
+        checks: tuple[tuple[str, object, object, bool], ...] = (
+            ("hypothesis_id", row.hypothesis_id, cfg.hypothesis_id, row.hypothesis_id == cfg.hypothesis_id),
+            (
+                "window",
+                (row.window_start_ms, row.window_end_ms),
+                (cfg.start_ms, cfg.end_ms),
+                (row.window_start_ms, row.window_end_ms) == (cfg.start_ms, cfg.end_ms),
+            ),
+            ("strategy", row.strategy, req.strategy, row.strategy == req.strategy),
+            ("cost_multiplier", row.cost_multiplier, req.cost_multiplier, same_cost),
+            ("config_hash", row.config_hash, expected_hash, row.config_hash == expected_hash),
+            (
+                "warmup_bars",
+                row.warmup_bars,
+                cfg.warmup_bars,
+                row.warmup_bars is None or row.warmup_bars == cfg.warmup_bars,
+            ),
+        )
+        return [
+            f"{name} {recorded!r}, the plan's {expected!r}" for name, recorded, expected, same in checks if not same
+        ]
+
     def _free_trial_id(self, req: H3RunRequest) -> tuple[str, RunArtifacts | None, str]:
         """``(trial id, reused artifacts or None, status)``: a completed trial is reused, a crashed one keeps its row
-        and the retry gets a new id."""
+        and the retry gets a new id.
+
+        A completed row is reused only for the run it recorded (:meth:`_reuse_mismatches`; another family's or window's
+        run under the same id is refused), and a completed row whose run directory is not under ``artifacts_dir`` is
+        refused rather than retried, which would spend a new counted trial on a run that exists. Rows with status
+        ``failed`` or ``running`` get the ``-rN`` retry."""
         base = req.trial_id(self.config.trial_prefix)
         trial_id, attempt = base, 1
         while True:
@@ -499,7 +653,19 @@ class H3Campaign:
             if row is None:
                 return trial_id, None, "new" if attempt == 1 else "retry"
             run_dir = self.config.artifacts_dir / "runs" / trial_id
-            if row.status == "completed" and (run_dir / "metrics.json").is_file():
+            if row.status == "completed":
+                if not (run_dir / "metrics.json").is_file():
+                    raise ExperimentError(
+                        f"completed trial {trial_id} has no artifacts under {self.config.artifacts_dir / 'runs'}: pass "
+                        "the --artifacts-dir it was written to"
+                    )
+                differ = self._reuse_mismatches(req, row)
+                if differ:
+                    raise ExperimentError(
+                        f"completed trial {trial_id} is registered for another run than the plan's {req.label!r}: "
+                        f"{'; '.join(differ)} (a completed trial is reused only for the run it recorded; give another "
+                        "--trial-prefix)"
+                    )
                 return trial_id, RunArtifacts.load(run_dir, lazy=True), "reused"
             attempt += 1
             trial_id = f"{base}-r{attempt}"
@@ -509,9 +675,10 @@ class H3Campaign:
         runs (spent only for a surviving variant)."""
         rows: list[PlannedTrial] = []
         for req in self.planned_requests():
-            trial_id, _existing, status = self._free_trial_id(req)
             if req.label in self.runs:
                 trial_id, status = self.runs[req.label].trial_id, "adopted"
+            else:
+                trial_id, _existing, status = self._free_trial_id(req)
             stage = "decision" if req.purpose == "research" else ("baseline" if req.purpose == "baseline" else "cost")
             rows.append(
                 PlannedTrial(trial_id, req.strategy, req.cost_multiplier, req.purpose, _params_text(req), status, stage)
@@ -639,10 +806,27 @@ class H3Campaign:
             h = analyze_h3_run(run, **self.analysis_settings())  # type: ignore[arg-type]
             self.analyses[label] = h
             metrics = {**dict(run.metrics), **h.analysis.metrics.to_dict()}
-            if run.trial_id not in self.other_family_rows:
+            if self._writes_statistics(run.trial_id, metrics):
                 self.registry.update_metrics(run.trial_id, metrics)  # the statistics join the registry row (rule R2)
             run.release()
         return self.analyses[label]
+
+    def _writes_statistics(self, trial_id: str, metrics: Mapping[str, object]) -> bool:
+        """Whether :meth:`analyze` writes the statistics to the row: not for an adopted row of another family, nor for
+        a row the bootstrap restores from a committed file (``config/registered_trials_*.json``,
+        ``config/historical_trials.json``) — it refuses a row whose content differs from its file, and the write moves
+        ``updated_utc`` — nor when the row already holds exactly these metrics (a resumed campaign), where the write
+        would change ``updated_utc`` alone. Every other row of the campaign's family gets them (rule R2)."""
+        if trial_id in self.other_family_rows:
+            return False
+        if self._committed_ids is None:
+            self._committed_ids = committed_trial_ids()
+        if trial_id in self._committed_ids:
+            return False
+        row = self.registry.get(trial_id)
+        # the text update_metrics stores (cts/validation/registry.py)
+        text = json.dumps(metrics, sort_keys=True, default=str, allow_nan=False)
+        return row is None or row.metrics_json != text
 
     def release_runs(self) -> None:
         """Drop every run's loaded collections (the summaries in ``analyses`` stay)."""
@@ -653,6 +837,12 @@ class H3Campaign:
 
     def execute(self) -> None:
         cfg = self.config
+        # a validation-reading window's guards, before anything is spent: the development settings, the document's
+        # bootstrap, the labels §8.1 baselines_adopted says read nothing new
+        self.check_validation_window_settings()
+        refusal = self.adoption_refusal()
+        if refusal is not None:
+            raise ExperimentError(refusal)
         base_plan = self.planned_requests()
         new = self.budget_check(base_plan)
         cfg.log(
@@ -670,7 +860,12 @@ class H3Campaign:
         survivors: list[str] = []
         for label, strategy in variants.items():
             h = self.analyze(f"{label}-1x")
-            self.results.append(self._e0_funding_identity(strategy, h))
+            e0_identity = self._e0_funding_identity(strategy, h)
+            self.results.append(e0_identity)
+            if e0_identity.killed:  # §8: E0 must pass before anything else is believed, as the hand check below
+                raise ExperimentError(
+                    f"E0 failed on the decision run {h.trial_id}: " + "; ".join(e0_identity.kill_reasons)
+                )
             r2 = e2_costs_h3(strategy, h, self.kill_levels)
             r1 = e1_activity_h3(strategy, h, self.thresholds)
             r3 = self._e3(strategy, h)
@@ -917,6 +1112,7 @@ class H3Campaign:
         other = baselines.get(name)
         if other is None or a.returns.size != other.returns.size or a.returns.size < 10:
             return {}
+        require_same_closes(a, other)
         ci = sharpe_difference_ci(a.returns, other.returns, reps=self.config.reps, seed=self.config.seed)
         return {name: (ci.lower, ci.upper)}
 

@@ -6,9 +6,13 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # cancel superseded pull-request runs only: every merge commit on main keeps its own run
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -25,6 +29,9 @@ jobs:
 
       - name: Install Python (version from .python-version)
         run: uv python install
+
+      - name: Check that uv.lock matches pyproject.toml
+        run: uv lock --check
 
       - name: Sync locked environment
         run: uv sync --frozen --all-extras
