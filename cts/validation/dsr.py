@@ -15,8 +15,9 @@ returns (3 for a normal distribution).
 
 The trial count ``N`` is the registry's count of validation-reading trials of **every** family
 (rule R1, ``TrialRegistry.count_all()``; no exclusions) and ``V`` the variance of the Sharpe ratios
-recorded for the trials of rule R2's scope, converted to per-period units (``V_annual / periods``). Trials spanning short
-windows carry noisier Sharpes and inflate ``V``, which makes the deflation more conservative.
+recorded for the trials of rule R2's scope, converted to per-period units (``V_annual / periods``).
+Trials spanning short windows carry noisier Sharpes and inflate ``V``, which makes the deflation
+more conservative.
 """
 
 from __future__ import annotations
