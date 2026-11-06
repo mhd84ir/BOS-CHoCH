@@ -45,6 +45,17 @@ whose class says it is buffered), the inverted request (``params.invert_directio
 strategy), the E3 reading (H3's restatement for H3, H1's for H4), the output directory ``experiments_<family>`` and
 the summary's wording. H3's outputs stay byte-identical to E-46/E-50's (checked with ``e49_compare.py``).
 
+**Family H5 (task E-54; docs/decisions/h5_proposal.md §3).** :data:`H5_SPEC` is ready for the document E-55 writes:
+until ``docs/HYPOTHESIS_H5.md`` exists the runner refuses ``H5`` and ``H5-dev`` as it refuses any family without a
+readable document, and :func:`family_spec_for` cross-checks the two once it does. The grid's third axis is the per-name
+volatility lookback (``volatility.lookback_days``), not a leg quantile (:data:`GRID_AXIS_VOLATILITY_LOOKBACK`). Its
+baselines are in two groups: :data:`H5_ADOPTED_BASELINES` stand on H3's decision rows as diagnostics, at their 10,000
+USD scale; :data:`H5_SCALE_BASELINES` are run fresh at the H5 scale, at 1× and the three cost re-runs, because H3's
+``market_vol_targeted`` row holds 20 USD per name and is not a benchmark. This refines the proposal's "the five H3 rows
+adopted"; E-55 writes it into the document. **Open for E-55:** :meth:`H3Campaign.adopt` compares a row's risk and
+execution hashes with the campaign's, so H3's rows, made under ``h3.yaml`` and ``h3_research.yaml``, are refused under
+H5's two files; the guard is not weakened here (``tests/test_campaign_h5.py``).
+
 **Guards on wrong input (2026-11-05 hardening).** Each refuses before a trial is spent and cannot fire on a correctly
 configured campaign: a completed row is reused only for the run it recorded (family, window, strategy, costs,
 configuration hash, warm-up), and a completed row without artifacts under ``--artifacts-dir`` is refused instead of
@@ -120,6 +131,9 @@ from cts.validation.registry import TrialRecord, TrialRegistry, committed_trial_
 E3_READING_H3_RESTATED: Final[str] = "h3_restated"
 E3_READING_H1: Final[str] = "h1"
 H3_ONLY_E3_KEYS: Final[tuple[str, ...]] = ("e3_net_funding_received_min", "e3_price_consumption_of_net_funding_max")
+#: the grid's third axis: the leg quantile of H3 and H4 (``legs.entry_quantile``) or H5's per-name volatility lookback
+GRID_AXIS_LEG_QUANTILE: Final[str] = "leg_quantile"
+GRID_AXIS_VOLATILITY_LOOKBACK: Final[str] = "volatility_lookback"
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,6 +163,10 @@ class FamilySpec:
     #: sentences the summary states under the decision table, in the document's wording: facts of the record that no
     #: run of the plan recomputes (H4b's burn-in kill); none for H3, whose summary stays byte-identical
     summary_notes: tuple[str, ...] = ()
+    grid_third_axis: str = GRID_AXIS_LEG_QUANTILE
+    #: the baselines of this plan that may stand on another family's row (:meth:`H3Campaign.adopt`); empty: every
+    #: baseline may (H4). H5 names four: its twin and its passive benchmark must be run at the family's own scale
+    adoptable_baselines: tuple[str, ...] = ()
 
     @property
     def document_name(self) -> str:
@@ -156,12 +174,12 @@ class FamilySpec:
 
     @property
     def output_dir_name(self) -> str:
-        """``experiments_h3`` / ``experiments_h4`` under the artifacts directory."""
+        """``experiments_h3`` / ``experiments_h4`` / ``experiments_h5`` under the artifacts directory."""
         return f"experiments_{self.family.lower()}"
 
     @property
     def analysis_file_prefix(self) -> str:
-        """``h3_analysis_<label>.json`` / ``h4_analysis_<label>.json``."""
+        """``h3_analysis_<label>.json`` / ``h4_analysis_<label>.json`` / ``h5_analysis_<label>.json``."""
         return f"{self.family.lower()}_analysis"
 
 
@@ -170,6 +188,8 @@ H3B: Final[str] = "rank_carry_buffered"
 H4A: Final[str] = "rank_momentum"
 #: H4b: killed on the burn-in grid (docs/HYPOTHESIS_H4.md §9), no variant of the plan; its YAML stays the frozen record
 H4B: Final[str] = "rank_momentum_buffered"
+H5A: Final[str] = "tsm_vol_scaled"
+H5B: Final[str] = "tsm_vol_scaled_banded"
 #: label → strategy of the two variants (docs/HYPOTHESIS_H3.md §1.3)
 H3_VARIANTS: Final[Mapping[str, str]] = {"h3a": H3A, "h3b": H3B}
 H3_VARIANT_LABEL: Final[Mapping[str, str]] = {H3A: "H3a", H3B: "H3b"}
@@ -179,6 +199,14 @@ H3_BASELINES: Final[tuple[str, ...]] = ("flat", "market_ew", "market_vol_targete
 H4_VARIANTS: Final[Mapping[str, str]] = {"h4a": H4A}
 H4_VARIANT_LABEL: Final[Mapping[str, str]] = {H4A: "H4a"}
 H4_BASELINES: Final[tuple[str, ...]] = (*H3_BASELINES, "naive_momentum")
+#: docs/decisions/h5_proposal.md §3: two variants at the 100,000 USD research scale
+H5_VARIANTS: Final[Mapping[str, str]] = {"h5a": H5A, "h5b": H5B}
+H5_VARIANT_LABEL: Final[Mapping[str, str]] = {H5A: "H5a", H5B: "H5b"}
+#: diagnostics adopted from H3's decision rows (their scale is 10,000 USD; nothing new is read)
+H5_ADOPTED_BASELINES: Final[tuple[str, ...]] = ("flat", "market_ew", "naive_carry", "btc_buy_hold")
+#: run fresh at the H5 scale, 1× and the three cost re-runs each (8 trials): T6's comparison set
+H5_SCALE_BASELINES: Final[tuple[str, ...]] = ("market_vol_targeted", "naive_tsm")
+H5_BASELINES: Final[tuple[str, ...]] = (*H5_ADOPTED_BASELINES, *H5_SCALE_BASELINES)
 COST_RERUNS: Final[tuple[float, ...]] = (0.5, 2.0, 3.0)
 DEFAULT_TRIAL_PREFIX: Final[str] = "h3"
 DIAGNOSTIC_CI_BASELINE: Final[str] = "market_ew"
@@ -213,7 +241,20 @@ H4_SPEC: Final[FamilySpec] = FamilySpec(
         "pre-registered kill (docs/decisions/h4_freeze.md A2).",
     ),
 )
-FAMILY_SPECS: Final[Mapping[str, FamilySpec]] = {spec.family: spec for spec in (H3_SPEC, H4_SPEC)}
+H5_SPEC: Final[FamilySpec] = FamilySpec(
+    family="H5",
+    variants=H5_VARIANTS,
+    variant_labels=H5_VARIANT_LABEL,
+    baselines=H5_BASELINES,
+    e0_hand_check_baseline=E0_HAND_CHECK_BASELINE,
+    diagnostic_ci_baseline=DIAGNOSTIC_CI_BASELINE,
+    e3_reading=E3_READING_H1,
+    default_trial_prefix="h5",
+    adopt_from_families=("H3",),
+    grid_third_axis=GRID_AXIS_VOLATILITY_LOOKBACK,
+    adoptable_baselines=H5_ADOPTED_BASELINES,
+)
+FAMILY_SPECS: Final[Mapping[str, FamilySpec]] = {spec.family: spec for spec in (H3_SPEC, H4_SPEC, H5_SPEC)}
 
 
 def family_spec_for(pre: Preregistered) -> FamilySpec:
@@ -499,8 +540,25 @@ class H3Campaign:
     def grid_requests(self, strategy: str) -> list[H3RunRequest]:
         """The 18 points of §2 (lookback × top_n × leg quantile); a buffered variant (H3b): exit = min(2 × entry,
         0.5). The override keys are the same for both families (``signal.lookback_days``, ``universe.top_n``,
-        ``legs.entry_quantile`` / ``exit_quantile``); H4's ``signal.skip_days`` stays at the YAML's value."""
+        ``legs.entry_quantile`` / ``exit_quantile``); H4's ``signal.skip_days`` stays at the YAML's value. H5's third
+        axis is the per-name volatility lookback (``volatility.lookback_days``; the allocator's basket estimator and
+        the band stay at the YAML's values)."""
         label = self.spec.variant_labels[strategy].lower()
+        if self.spec.grid_third_axis == GRID_AXIS_VOLATILITY_LOOKBACK:
+            return [
+                H3RunRequest(
+                    f"grid-{label}-l{lookback}n{top_n}v{volatility_days}",
+                    strategy,
+                    1.0,
+                    "plateau",
+                    {
+                        "signal": {"lookback_days": lookback},
+                        "universe": {"top_n": top_n},
+                        "volatility": {"lookback_days": volatility_days},
+                    },
+                )
+                for lookback, top_n, volatility_days in self.pre.grid_points()
+            ]
         buffered = strategy_is_buffered(strategy)
         out: list[H3RunRequest] = []
         for lookback, top_n, q_pct in self.pre.grid_points():
@@ -560,6 +618,12 @@ class H3Campaign:
             raise ExperimentError(
                 f"{trial_id!r} was made on another window or family than this campaign's (adoptable families: "
                 f"{cfg.hypothesis_id!r}{''.join(f', {f!r}' for f in self.spec.adopt_from_families)})"
+            )
+        adoptable_baselines = self.spec.adoptable_baselines
+        if not same_family and adoptable_baselines and req.strategy not in adoptable_baselines:
+            raise ExperimentError(
+                f"{req.strategy} is run at family {self.spec.family}'s own scale and cannot stand on {trial_id!r} of "
+                f"another family (adoptable baselines: {list(adoptable_baselines)})"
             )
         if req.param_overrides:
             raise ExperimentError("only primary-configuration runs can be adopted")
@@ -936,12 +1000,12 @@ class H3Campaign:
                 for req in reqs:
                     self.run(req)
                     p = req.param_overrides
-                    signal, universe, legs = p["signal"], p["universe"], p["legs"]
-                    assert isinstance(signal, Mapping) and isinstance(universe, Mapping) and isinstance(legs, Mapping)
+                    signal, universe = p["signal"], p["universe"]
+                    assert isinstance(signal, Mapping) and isinstance(universe, Mapping)
                     key = (
                         int(str(signal["lookback_days"])),
                         int(str(universe["top_n"])),
-                        int(round(float(str(legs["entry_quantile"])) * 100)),
+                        self._grid_third_coordinate(p),
                     )
                     grid_analyses[key] = self.analyze(req.label).analysis
                 r6, plat = e6_plateau(strategy, grid_analyses, self.thresholds, self.kill_levels)
@@ -1039,6 +1103,16 @@ class H3Campaign:
                 "variance_scope": "not_evaluated_killed_before_the_baselines",
             },
         )
+
+    def _grid_third_coordinate(self, overrides: Mapping[str, object]) -> int:
+        """The third coordinate of a grid point from a request of :meth:`grid_requests` (the family's third axis)."""
+        if self.spec.grid_third_axis == GRID_AXIS_VOLATILITY_LOOKBACK:
+            volatility = overrides["volatility"]
+            assert isinstance(volatility, Mapping)
+            return int(str(volatility["lookback_days"]))
+        legs = overrides["legs"]
+        assert isinstance(legs, Mapping)
+        return int(round(float(str(legs["entry_quantile"])) * 100))
 
     def _e3(self, strategy: str, h: H3RunAnalysis) -> ExperimentResult:
         """E3 as the family reads it: H3's restatement, or H1's reading for a family that does not collect carry."""
@@ -1298,6 +1372,8 @@ __all__ = [
     "E3_READING_H1",
     "E3_READING_H3_RESTATED",
     "FAMILY_SPECS",
+    "GRID_AXIS_LEG_QUANTILE",
+    "GRID_AXIS_VOLATILITY_LOOKBACK",
     "H3A",
     "H3B",
     "H3_BASELINES",
@@ -1310,6 +1386,14 @@ __all__ = [
     "H4_SPEC",
     "H4_VARIANTS",
     "H4_VARIANT_LABEL",
+    "H5A",
+    "H5B",
+    "H5_ADOPTED_BASELINES",
+    "H5_BASELINES",
+    "H5_SCALE_BASELINES",
+    "H5_SPEC",
+    "H5_VARIANTS",
+    "H5_VARIANT_LABEL",
     "FamilySpec",
     "H3Campaign",
     "H3CampaignConfig",

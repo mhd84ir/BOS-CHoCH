@@ -202,7 +202,7 @@ class TestHypothesisDocumentOfTheFamily:
 class TestExperimentsDirOfTheFamily:
     def test_the_default_is_where_each_familys_campaign_writes(self, tmp_path: Path) -> None:
         assert cli.default_experiments_dir(tmp_path, "H1") == tmp_path / "experiments"
-        assert sorted(FAMILY_SPECS) == ["H3", "H4"]
+        assert sorted(FAMILY_SPECS) == ["H3", "H4", "H5"]
         for family, spec in FAMILY_SPECS.items():
             assert cli.default_experiments_dir(tmp_path, family) == tmp_path / spec.output_dir_name
 
