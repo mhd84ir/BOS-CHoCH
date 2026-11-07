@@ -31,10 +31,11 @@ import numpy as np
 sys.path.insert(0, str(Path.cwd()))
 
 from cts.analytics.artifacts import RunArtifacts  # noqa: E402
-from cts.analytics.decomposition import decompose, full_book_decision_days  # noqa: E402
+from cts.analytics.decomposition import decompose, designed_universe_size, full_book_decision_days  # noqa: E402
 from cts.analytics.h3 import envelope_summary  # noqa: E402
 from cts.analytics.metrics import annualized_sharpe, max_drawdown  # noqa: E402
 from cts.config.loader import load_risk_limits  # noqa: E402
+from cts.core.time import format_utc  # noqa: E402
 
 BTC_MINIMUM_USD, ETH_MINIMUM_USD = 50.0, 20.0
 
@@ -231,6 +232,25 @@ def section_d(loaded: list[RunArtifacts]) -> None:
             print(
                 f"  ETHUSDT: median {statistics.median(eth):,.2f} USD over {len(eth)} decisions, "
                 f"{sum(n < ETH_MINIMUM_USD for n in eth)} below its {ETH_MINIMUM_USD:.0f} USDT minimum"
+            )
+        top_n = designed_universe_size(run)
+        at_top_n = [a for a in decisions if _count_or_length(a.get("universe_size")) == top_n > 0]
+        if at_top_n:
+            print(
+                f"  universe at top_n = {top_n} on {len(at_top_n)} decisions, the first "
+                f"{format_utc(int(str(at_top_n[0]['decision_time_ms'])))}; first warm decision "
+                f"{format_utc(int(str(warm[0]['decision_time_ms'])))}"
+            )
+        nets = [
+            sum(float(Decimal(str(w))) for w in a["weights"].values())  # type: ignore[attr-defined]
+            for a in decisions
+            if a.get("weights")
+        ]
+        if nets and any(_count_or_length(a.get("names_short")) for a in decisions):
+            print(
+                f"  net of the unit-gross weights: mean {statistics.fmean(nets):+.3f}, min {min(nets):+.3f}, max "
+                f"{max(nets):+.3f}; decisions with no short {sum(n >= 0.999999 for n in nets)}, with no long "
+                f"{sum(n <= -0.999999 for n in nets)}, of {len(nets)} with a book"
             )
         print(
             f"  f (warm decisions) mean {statistics.fmean(scales) if scales else 0:.4f}; gross mean "

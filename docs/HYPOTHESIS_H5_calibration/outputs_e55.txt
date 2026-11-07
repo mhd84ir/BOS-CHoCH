@@ -58,6 +58,7 @@ e55-calibration-market_vol_targeted-burnin-2020H2-1x: decisions 184 (warm 184)
   the 10 USD threshold's drift at the median name: 4.51% of the position; median / 5 USDT 44.3, / 20 USDT 11.1, / 50 USDT 4.4
   BTCUSDT: median 224.70 USD over 184 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 224.70 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
   f (warm decisions) mean 0.0702; gross mean 0.0697 max 0.1316; turnover / day 0.0045; traded notional 82,688.65 USD
   dust: 2118 skipped of 5282 attempted (40.1%), 12,498.15 USD in total
   participation cap: 49 clips, 6,834.80 USD rejected, 8.3% of the traded notional; capacity_limited True
@@ -67,6 +68,8 @@ e55-calibration-naive_tsm-burnin-2020H2-1x: decisions 184 (warm 184)
   the 10 USD threshold's drift at the median name: 3.22% of the position; median / 5 USDT 62.2, / 20 USDT 15.6, / 50 USDT 6.2
   BTCUSDT: median 316.20 USD over 184 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 316.20 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.187, min -0.933, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
   f (warm decisions) mean 0.1001; gross mean 0.0976 max 0.1883; turnover / day 0.0277; traded notional 508,900.48 USD
   dust: 1399 skipped of 5850 attempted (23.9%), 8,615.81 USD in total
   participation cap: 303 clips, 58,980.61 USD rejected, 11.6% of the traded notional; capacity_limited True
@@ -76,6 +79,8 @@ e55-calibration-tsm_vol_scaled-burnin-2020H2-1x: decisions 184 (warm 184)
   the 10 USD threshold's drift at the median name: 3.06% of the position; median / 5 USDT 65.3, / 20 USDT 16.3, / 50 USDT 6.5
   BTCUSDT: median 635.90 USD over 184 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 415.80 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.179, min -0.943, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
   f (warm decisions) mean 0.1117; gross mean 0.1082 max 0.2311; turnover / day 0.0323; traded notional 593,464.52 USD
   dust: 1296 skipped of 5850 attempted (22.2%), 8,941.36 USD in total
   participation cap: 345 clips, 85,551.41 USD rejected, 14.4% of the traded notional; capacity_limited True
@@ -85,6 +90,8 @@ e55-calibration-tsm_vol_scaled-burnin-2020H2-2x: decisions 184 (warm 184)
   the 10 USD threshold's drift at the median name: 3.07% of the position; median / 5 USDT 65.2, / 20 USDT 16.3, / 50 USDT 6.5
   BTCUSDT: median 634.68 USD over 184 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 415.14 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.179, min -0.943, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
   f (warm decisions) mean 0.1117; gross mean 0.1082 max 0.2311; turnover / day 0.0322; traded notional 592,524.14 USD
   dust: 1297 skipped of 5850 attempted (22.2%), 8,924.16 USD in total
   participation cap: 345 clips, 85,309.36 USD rejected, 14.4% of the traded notional; capacity_limited True
@@ -94,6 +101,8 @@ e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma03: decisions 184 (warm 184)
   the 10 USD threshold's drift at the median name: 5.17% of the position; median / 5 USDT 38.7, / 20 USDT 9.7, / 50 USDT 3.9
   BTCUSDT: median 376.32 USD over 184 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 245.64 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.179, min -0.943, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
   f (warm decisions) mean 0.0670; gross mean 0.0658 max 0.1379; turnover / day 0.0195; traded notional 358,056.72 USD
   dust: 1889 skipped of 5850 attempted (32.3%), 10,739.83 USD in total
   participation cap: 180 clips, 22,739.23 USD rejected, 6.4% of the traded notional; capacity_limited True
@@ -103,6 +112,8 @@ e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma08: decisions 184 (warm 184)
   the 10 USD threshold's drift at the median name: 1.87% of the position; median / 5 USDT 106.8, / 20 USDT 26.7, / 50 USDT 10.7
   BTCUSDT: median 1,032.70 USD over 184 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 680.80 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.179, min -0.943, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
   f (warm decisions) mean 0.1787; gross mean 0.1692 max 0.3733; turnover / day 0.0503; traded notional 925,457.33 USD
   dust: 890 skipped of 5850 attempted (15.2%), 6,637.96 USD in total
   participation cap: 572 clips, 235,694.25 USD rejected, 25.5% of the traded notional; capacity_limited True
@@ -112,6 +123,8 @@ e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-1x: decisions 184 (warm 184)
   the 10 USD threshold's drift at the median name: 2.30% of the position; median / 5 USDT 86.9, / 20 USDT 21.7, / 50 USDT 8.7
   BTCUSDT: median 753.81 USD over 121 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 565.58 USD over 112 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.302, min -1.000, max +1.000; decisions with no short 62, with no long 5, of 184 with a book
   f (warm decisions) mean 0.0866; gross mean 0.0821 max 0.1488; turnover / day 0.0411; traded notional 756,936.01 USD
   dust: 263 skipped of 3674 attempted (7.2%), 1,963.98 USD in total
   participation cap: 366 clips, 108,109.01 USD rejected, 14.3% of the traded notional; capacity_limited True
@@ -122,6 +135,8 @@ e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-2x: decisions 184 (warm 184)
   the 10 USD threshold's drift at the median name: 2.31% of the position; median / 5 USDT 86.7, / 20 USDT 21.7, / 50 USDT 8.7
   BTCUSDT: median 752.00 USD over 121 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 565.11 USD over 112 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.302, min -1.000, max +1.000; decisions with no short 62, with no long 5, of 184 with a book
   f (warm decisions) mean 0.0866; gross mean 0.0822 max 0.1488; turnover / day 0.0411; traded notional 755,434.99 USD
   dust: 263 skipped of 3674 attempted (7.2%), 2,008.95 USD in total
   participation cap: 364 clips, 107,720.49 USD rejected, 14.3% of the traded notional; capacity_limited True
@@ -180,6 +195,7 @@ e55-campaign-base-market_vol_targeted-1x: decisions 366 (warm 307)
   the 10 USD threshold's drift at the median name: 4.27% of the position; median / 5 USDT 46.9, / 20 USDT 11.7, / 50 USDT 4.7
   BTCUSDT: median 239.48 USD over 307 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 239.48 USD over 307 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 156 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-03-31T00:59:59.999Z
   f (warm decisions) mean 0.0647; gross mean 0.0540 max 0.1314; turnover / day 0.0031; traded notional 111,801.44 USD
   dust: 3414 skipped of 8292 attempted (41.2%), 20,335.41 USD in total
   participation cap: 66 clips, 6,052.66 USD rejected, 5.4% of the traded notional; capacity_limited True
@@ -189,6 +205,8 @@ e55-campaign-base-naive_tsm-1x: decisions 366 (warm 307)
   the 10 USD threshold's drift at the median name: 3.38% of the position; median / 5 USDT 59.1, / 20 USDT 14.8, / 50 USDT 5.9
   BTCUSDT: median 297.17 USD over 307 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 297.17 USD over 307 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 156 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-03-31T00:59:59.999Z
+  net of the unit-gross weights: mean +0.217, min -1.000, max +1.000; decisions with no short 58, with no long 32, of 337 with a book
   f (warm decisions) mean 0.0895; gross mean 0.0731 max 0.1883; turnover / day 0.0187; traded notional 683,034.61 USD
   dust: 2456 skipped of 9094 attempted (27.0%), 14,940.67 USD in total
   participation cap: 519 clips, 96,234.97 USD rejected, 14.1% of the traded notional; capacity_limited True
@@ -198,6 +216,8 @@ e55-campaign-h5a-1x: decisions 366 (warm 307)
   the 10 USD threshold's drift at the median name: 3.33% of the position; median / 5 USDT 60.1, / 20 USDT 15.0, / 50 USDT 6.0
   BTCUSDT: median 559.45 USD over 307 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 343.99 USD over 307 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 156 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-03-31T00:59:59.999Z
+  net of the unit-gross weights: mean +0.199, min -1.000, max +1.000; decisions with no short 58, with no long 32, of 337 with a book
   f (warm decisions) mean 0.0975; gross mean 0.0791 max 0.2311; turnover / day 0.0214; traded notional 784,638.89 USD
   dust: 2301 skipped of 9094 attempted (25.3%), 15,149.21 USD in total
   participation cap: 576 clips, 127,609.14 USD rejected, 16.3% of the traded notional; capacity_limited True
@@ -207,6 +227,8 @@ e55-campaign-h5b-1x: decisions 366 (warm 307)
   the 10 USD threshold's drift at the median name: 2.51% of the position; median / 5 USDT 79.8, / 20 USDT 19.9, / 50 USDT 8.0
   BTCUSDT: median 664.04 USD over 187 decisions, 0 below its 50 USDT minimum
   ETHUSDT: median 509.24 USD over 199 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 156 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-03-31T00:59:59.999Z
+  net of the unit-gross weights: mean +0.297, min -1.000, max +1.000; decisions with no short 138, with no long 43, of 337 with a book
   f (warm decisions) mean 0.0768; gross mean 0.0592 max 0.1488; turnover / day 0.0294; traded notional 1,077,754.92 USD
   dust: 470 skipped of 5747 attempted (8.2%), 3,511.07 USD in total
   participation cap: 782 clips, 241,955.97 USD rejected, 22.4% of the traded notional; capacity_limited True

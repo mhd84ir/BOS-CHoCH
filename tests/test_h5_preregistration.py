@@ -120,6 +120,26 @@ class TestParsesAndGoverns:
         assert h5_numbers == h4_numbers
         assert sum(ln.startswith("### ") for ln in lines) == 27, "H4's sub-headings; 8.1 carries the block"
 
+    def test_the_prose_is_written_and_the_pending_blocks_are_marked(self) -> None:
+        text = " ".join(H5_DOC.read_text(encoding="utf-8").split())
+        for placeholder in ("DRAFT skeleton (E-55)", "@@", "TODO"):
+            assert placeholder not in text, placeholder
+        assert "DECISION PENDING: user — recommended: Option A" in text, "section 11: replaced from the sheet at E-56"
+        assert "DECISION PENDING: user — recommended: the primary configuration's principle" in text, "section 2"
+        assert "(21, 30, 30) is not a grid point" in text
+        assert "**H5a fires E6**" in text and "**H5b fires E6**" in text, "the burn-in's fact, stated and not acted on"
+        for cited in ("outputs_e55.txt", "campaign_e55.txt", "gate_report_e55_burnin.json", "power_dsr_h5_e55.txt"):
+            assert cited in text and (ROOT / "docs" / "HYPOTHESIS_H5_calibration" / cited).is_file(), cited
+        assert (ROOT / "docs" / "HYPOTHESIS_H5_calibration" / "funding_regime_e55.txt").is_file()
+        assert (ROOT / "docs" / "HYPOTHESIS_H5_calibration" / "registry_rows_e55.json").is_file()
+
+    def test_the_sheet_is_a_draft_with_every_item(self) -> None:
+        sheet = ROOT / "docs" / "decisions" / "h5_freeze.md"
+        text = sheet.read_text(encoding="utf-8")
+        assert text.splitlines()[2].startswith("**Status: DRAFT"), "drafted by E-55; answered before the freeze (E-56)"
+        for item in ("A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8"):
+            assert f"### {item}. " in text, item
+
     def test_the_spec_accepts_the_document(self, pre: Preregistered) -> None:
         assert family_spec_for(pre) is H5_SPEC
         files = pre.family_block["config_files"]
