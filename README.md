@@ -176,9 +176,10 @@ every H3 parameter is fixed by the H3 pre-registration `docs/HYPOTHESIS_H3.md` โ
 SHA-256 is in `config/preregistration_h3.json`, the user's decisions in `docs/decisions/h3_freeze.md`, deviations go to
 `docs/HYPOTHESIS_H3_ERRATA.md`; its burn-in calibration is `docs/HYPOTHESIS_H3_calibration/`). Family H5
 (`tsm_vol_scaled`, `tsm_vol_scaled_banded` and their twin `naive_tsm`: time-series momentum per symbol, volatility-scaled and
-directional, at a 100,000 USD research scale, tasks E-54 and E-55) is fixed by `docs/HYPOTHESIS_H5.md`, **a draft**: its
-`H5-dev` runs are train-only, a validation read is refused, and no decision-window run exists. Its burn-in calibration is
-`docs/HYPOTHESIS_H5_calibration/` (nothing there is evidence of anything), and the user's sheet is `docs/decisions/h5_freeze.md`:
+directional, at a 100,000 USD research scale, tasks E-54 and E-55) is fixed by `docs/HYPOTHESIS_H5.md`, **closed before its
+freeze on 2026-11-07** (`docs/decisions/gate_c_h5.md`): its `H5-dev` runs are train-only, a validation read is refused, and
+no decision-window run exists. Its burn-in calibration is `docs/HYPOTHESIS_H5_calibration/` (nothing there is evidence of
+anything), and the user's sheet is `docs/decisions/h5_freeze.md`:
 
 ```bash
 uv run python -m cts.backtest --strategy rank_carry --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H3-dev --purpose integration
@@ -229,6 +230,12 @@ burn-in record of E-52a is `docs/HYPOTHESIS_H4_calibration/` (nothing there is e
 uv run python scripts/experiments/run_h3_campaign.py --window burn_in --hypothesis-id H4-dev --spend-after-early-kill --grid always --inverted always   # train-only, H4-dev
 uv run python scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H4.md --hypothesis-id H4 --experiments-dir artifacts/experiments_h4
 ```
+
+**Outcome (2026-11-07).** Family H5 is **closed before its freeze**: both variants fired E6 on the burn-in grid, the kill
+ยง2 pre-registers there, and the user decided that the rule stands (`docs/decisions/gate_c_h5.md`,
+`docs/decisions/h5_freeze.md` A2). No validation-reading trial was spent, and nothing was frozen or run on the decision
+window, so this says nothing about per-name trend after 2021. **The program after five families:** H1 FAIL, H2 withdrawn,
+H3 FAIL, H4 FAIL, H5 closed before the freeze; rule R1's count `N` = 88; the test split stays locked.
 
 **Outcome (2026-11-04).** The H4 decision-window campaign ran from a clean checkout of `b67f780` with the twenty H3
 baseline rows adopted; its one decision run `h4-h4a-1x` passed E0, E2, E1, E3 and E9 and **fired E8** (three names,

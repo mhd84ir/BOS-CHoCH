@@ -150,11 +150,12 @@ H3's records and verified against `docs/HYPOTHESIS_H4.md`. `config/registered_tr
 the one validation-reading trial of H4's decision-window campaign (`h4-h4a-1x`, `rank_momentum` at 1×, killed at E8 on
 the first run so that §9 spent nothing further; `docs/decisions/gate_c_h4.md`, FAIL), exported as stored and counted
 under rule R1: a fresh registry therefore starts at **88** validation-reading trials and **206 rows across all splits**
-since Gate C of H4 (2026-11-04). Family H5 adds nothing to a fresh registry yet: `docs/HYPOTHESIS_H5.md` is a draft, its
-train-only `H5-dev` rows (the E-54 smoke runs and the E-55 calibration and burn-in campaign, exported in
-`docs/HYPOTHESIS_H5_calibration/registry_rows_e55.json`) sit in those sessions' scratch registries and are imported into
-the program registry at its freeze (E-56, as `config/registered_trials_h5_dev.json`), outside the count. The import is
-idempotent (task E-36). Automated tests
+since Gate C of H4 (2026-11-04). `config/registered_trials_h5_dev.json` holds the 69 train-only `H5-dev` rows of family
+H5, which closed before its freeze on 2026-11-07 with no validation-reading trial (`docs/decisions/gate_c_h5.md`; the two
+E-54 smoke runs and the 67 of E-55, E-45's stripping convention, outside the count): a fresh registry therefore holds
+**88** validation-reading trials and **275 rows across all splits**, no row under `H5`, and no
+`config/preregistration_h5.json` exists, the document never having been frozen. The import is idempotent (task E-36).
+Automated tests
 exercise the harness on fixture data (including one committed month of validation data) against
 throwaway registries under `tmp`; they evaluate no configuration and record no number that could
 inform a selection, so they are not trials. The CLI default registry is `state/trials.db`;
@@ -307,7 +308,7 @@ H3 rows adopted; the kill is not recomputed: `FamilySpec.summary_notes` states i
 `h4b` entry back in the document is refused by `family_spec_for`. H3's spec and outputs are untouched
 (`docs/HYPOTHESIS_H4_calibration/byte_identity_e53.txt`).
 
-**Family H5 in the runner (E-54, E-55; `docs/HYPOTHESIS_H5.md`, a draft).** `H5_SPEC`: the two variants `tsm_vol_scaled` and
+**Family H5 in the runner (E-54, E-55; `docs/HYPOTHESIS_H5.md`, closed before its freeze, below).** `H5_SPEC`: the two variants `tsm_vol_scaled` and
 `tsm_vol_scaled_banded`; three baselines, `btc_buy_hold` (E0's hand check on the family's own row), `market_vol_targeted` (T6's
 passive comparison and the diagnostic CI) and `naive_tsm` (T6's difference CI), all run at the family's 100,000 USD scale at
 1× and the three cost re-runs; **nothing adopted** (`adopt_from_families` is empty: the adoption guard compares a row's risk
@@ -317,6 +318,15 @@ estimator's lookback and the band staying at the YAML's values; E3 under H1's re
 before any grid. **E8 on a directional book:** the rule is H3's and its level cannot be loosened, and proposal §1 item 4 explains
 why it is the family's likely first kill: its denominator is the net, its numerator the dispersion of per-name outcomes, so
 for a diversified book with a small net E8 acts as a Sharpe test (`docs/HYPOTHESIS_H5.md` §8).
+
+**The closure of H5 (E-56, 2026-11-07; `docs/decisions/gate_c_h5.md`):** the burn-in grid fired E6 for both variants (H5a
+plateau 0.598 and six cliffs, H5b six cliffs, every cliff on the 7 → 14-day step) and the user decided that the rule
+stands (`docs/decisions/h5_freeze.md` A2, option (i)). No validation-reading trial was spent, `N` stays 88, and the
+document was never frozen, so the code still reads it as a draft and a validation-reading `H5` or `H5-dev` trial is
+refused. **The E6-on-the-burn-in precedent has now been applied twice**: to H4b, which left H4a to run, and to both
+variants of H5, which left the family nothing to run. **The program after five families:** H1 FAIL, H2 withdrawn, H3 FAIL
+(E4 / E6 / E7), H4 FAIL (E8), H5 closed before the freeze at E6 on the burn-in; rule R1's count is 88, so T2's threshold
+for a later family stays 0.05 until the count passes 100.
 
 ## 8. Reproducibility (plan G.7)
 
@@ -675,7 +685,7 @@ decision hour of the three YAMLs are H3's, copied verbatim):
   rate is for `naive_carry`); sized through the same volatility target as `rank_momentum` so the
   comparison isolates the ranking; its record carries `funding_per_day` as the ranked strategies' do. All three
   declare `hedged_book = True` (§10.4's E-45 limits apply), as `naive_carry` does.
-* **`tsm_vol_scaled` (H5a, `cts/strategies/tsm.py`, E-54; `docs/HYPOTHESIS_H5.md` §1.2–§1.3, a draft).** Every universe name
+* **`tsm_vol_scaled` (H5a, `cts/strategies/tsm.py`, E-54; `docs/HYPOTHESIS_H5.md` §1.2–§1.3, closed before its freeze).** Every universe name
   with a signal and a volatility on the side of its own 21-1 return (`MomentumSignal`, H4a's), with the weight `sign(rᵢ) / σ̂ᵢ`
   normalised to unit gross; `σ̂ᵢ` (`RealisedVolatility`) is the sample standard deviation of the trailing `volatility.lookback_days`
   daily close-to-close returns ending at `d − 1` × √365 (31 closes at 30; a missing day or a zero variance means no volatility;
