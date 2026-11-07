@@ -1,12 +1,14 @@
-"""E-55: docs/HYPOTHESIS_H5.md (a DRAFT) parses, governs H5 and H5-dev, is never looser than H1, carries H3's windows,
-costs, regimes and thresholds with T6's and T13's baselines named for the family, and matches the configuration files.
+"""E-55, E-56: docs/HYPOTHESIS_H5.md (closed before its freeze, 2026-11-07) parses, governs H5 and H5-dev, is never
+looser than H1, carries H3's windows, costs, regimes and thresholds with T6's and T13's baselines named for the family,
+and matches the configuration files.
 
-The document is a draft (``registered_utc`` unset): the tests pin the family map, the ceiling (60), the budget from
-``N`` = 88, the draft status and the lock it puts on the family — a validation-reading H5 trial is refused before
-registration, a train-only one is admitted — the agreement of the three strategy YAMLs with ``primary_params`` and of
-``config/risk/h5.yaml`` with ``h5.envelope``, the E3 reading (H1's) and the baseline decision of 2026-11-06 (three, all
-run at the H5 scale, nothing adopted). No decision-window number exists. At the freeze (E-56) the status assertions
-become FROZEN / DECIDED and the lock's tests move to a draft copy, as E-48 and E-53 did for H3 and H4.
+The document was never frozen (``registered_utc`` unset), so the code reads it as a draft: the tests pin the family map,
+the ceiling (60), the budget from ``N`` = 88, the status and the lock it puts on the family — a validation-reading H5
+trial is refused before registration, a train-only one is admitted — the agreement of the three strategy YAMLs with
+``primary_params`` and of ``config/risk/h5.yaml`` with ``h5.envelope``, the E3 reading (H1's) and the baseline decision
+of 2026-11-06 (three, all run at the H5 scale, nothing adopted). No decision-window number exists. E-56 (the sheet's A2,
+option (i)) closed the family: the CLOSED status, the record ``docs/decisions/gate_c_h5.md``, the 69 train-only rows and
+``count_all()`` 88 are pinned here.
 """
 
 from __future__ import annotations
@@ -56,6 +58,7 @@ H5_RECORD = ROOT / "config" / "preregistration_h5.json"
 H5_RISK = ROOT / "config" / "risk" / "h5.yaml"
 H5_EXECUTION = ROOT / "config" / "execution" / "h5_research.yaml"
 H5_DEV_ROWS = ROOT / "config" / "registered_trials_h5_dev.json"
+H5_GATE_C = ROOT / "docs" / "decisions" / "gate_c_h5.md"
 BURN_IN_END_MS = 1_612_137_599_999  # 2021-01-31T23:59:59.999Z
 H3_ONLY_E3_KEYS = ("e3_net_funding_received_min", "e3_price_consumption_of_net_funding_max")
 
@@ -71,9 +74,9 @@ def h4() -> Preregistered:
 
 
 class TestParsesAndGoverns:
-    def test_family_ceiling_budget_and_draft_status(self, pre: Preregistered) -> None:
+    def test_family_ceiling_budget_and_the_status_of_a_document_never_frozen(self, pre: Preregistered) -> None:
         assert pre.hypothesis_family == "H5"
-        assert pre.registered_utc == "DRAFT" and not pre.is_frozen
+        assert pre.registered_utc == "DRAFT" and not pre.is_frozen, "the closure left registered_utc unset (E-56)"
         assert document_status(H5_DOC) == STATUS_DRAFT and document_is_draft(H5_DOC)
         assert pre.trial_ceiling == 60 and pre.planned_total == 20
         budget = pre.trial_budget
@@ -103,7 +106,7 @@ class TestParsesAndGoverns:
             g = governing_paths(hid)
             assert g.family == "H5" and g.document == H5_DOC and g.record == H5_RECORD
             assert trial_ceiling_for(hid) == 60, "a draft still carries its ceiling (E-47)"
-        assert not H5_RECORD.exists(), "the record is written at the freeze (E-56), not by the draft"
+        assert not H5_RECORD.exists(), "the family closed before its freeze (E-56): no record was ever written"
         assert H5_RECORD not in preregistration_record_files()
         assert trial_ceiling_for("H5", H4_DOC) is None, "H4's document governs no other family"
 
@@ -111,9 +114,19 @@ class TestParsesAndGoverns:
         text = H5_DOC.read_text(encoding="utf-8")
         lines = text.splitlines()
         assert lines[0].startswith("# Pre-registration — hypothesis family H5")
-        assert lines[2].startswith("**Status: DRAFT (E-55, 2026-11-06).**")
-        assert "`registered_utc` is unset" in lines[2] and "nothing here is frozen" in lines[2]
-        assert "config/preregistration_h5.json" in text
+        assert lines[2].startswith("**Status: CLOSED BEFORE THE FREEZE (E-56, 2026-11-07).**")
+        status = " ".join(text.split("\n\n")[1].split())
+        for phrase in (
+            "**never frozen**",
+            "`registered_utc` stays unset",
+            "no `config/preregistration_h5.json` exists",
+            "**both variants fire E6**",
+            "the sheet's A2, option (i)",
+            "`docs/decisions/gate_c_h5.md`",
+            "rule R1's count still 88",
+            "were never decided and are moot",
+        ):
+            assert phrase in status, phrase
         h5_headings = [ln for ln in lines if ln.startswith("## ")]
         h4_lines = H4_DOC.read_text(encoding="utf-8").splitlines()
         h4_headings = [ln for ln in h4_lines if ln.startswith("## ")]
@@ -128,12 +141,12 @@ class TestParsesAndGoverns:
         assert h5_numbers == h4_numbers
         assert sum(ln.startswith("### ") for ln in lines) == 27, "H4's sub-headings; 8.1 carries the block"
 
-    def test_the_prose_is_written_and_the_pending_blocks_are_marked(self) -> None:
+    def test_the_prose_is_written_and_the_pending_blocks_stay_as_the_drafts_record(self) -> None:
         text = " ".join(H5_DOC.read_text(encoding="utf-8").split())
         for placeholder in ("DRAFT skeleton (E-55)", "@@", "TODO"):
             assert placeholder not in text, placeholder
-        assert "DECISION PENDING: user — recommended: Option A" in text, "section 11: replaced from the sheet at E-56"
-        assert "DECISION PENDING: user — recommended: the primary configuration's principle" in text, "section 2"
+        assert "DECISION PENDING: user — recommended: Option A" in text, "section 11: moot, the status paragraph says"
+        assert "DECISION PENDING: user — recommended: the primary configuration's principle" in text, "section 2: moot"
         assert "(21, 30, 30) is not a grid point" in text
         assert "**H5a fires E6**" in text and "**H5b fires E6**" in text, "the burn-in's fact, stated and not acted on"
         for cited in ("outputs_e55.txt", "campaign_e55.txt", "gate_report_e55_burnin.json", "power_dsr_h5_e55.txt"):
@@ -238,7 +251,7 @@ class TestParsesAndGoverns:
             entry = block["baselines_new"][name]  # type: ignore[index]
             assert entry["trials"] == 4 and entry["cost_multipliers"] == [1.0, 0.5, 2.0, 3.0]
         pending = block["decisions_pending_user"]
-        assert isinstance(pending, Mapping) and pending["status"] == "pending"
+        assert isinstance(pending, Mapping) and pending["status"] == "moot_closed_before_the_freeze_2026-11-07"
         assert pending["record"] == "docs/decisions/h5_freeze.md"
         assert set(pending["pending"]) == {"inconclusive_unlock", "primary_configuration_principle"}  # type: ignore[arg-type]
         for key in ("sigma_target", "research_scale_usd", "envelope_source"):
@@ -424,8 +437,65 @@ class TestRegistry:
         assert (calibration / "build_registered_trials_e56.py").is_file()
 
 
+class TestTheClosure:
+    """E-56 (the sheet's A2, option (i), 2026-11-07): the record, and its numbers against the committed campaign."""
+
+    def test_the_record_states_the_closure_in_the_terms_of_section_11(self) -> None:
+        text = " ".join(H5_GATE_C.read_text(encoding="utf-8").split())
+        for phrase in (
+            "**Decision: H5 is closed before the freeze",
+            "no validation-reading trial was spent",
+            "rule R1's count stays 88",
+            "the document was never frozen",
+            "a kill at E1–E9, including E6 on the burn-in grid",
+            "«قاعده بماند، ببند»",
+            "is a post-hoc family on the burn-in that defeats the E6 rule and is not offered",
+        ):
+            assert phrase in text, phrase
+        document = " ".join(H5_DOC.read_text(encoding="utf-8").split())
+        assert "a kill at E1–E9, including E6 on the burn-in grid" in document, "the record quotes section 11"
+
+    @pytest.mark.parametrize(
+        ("label", "marker", "plateau"),
+        [
+            ("H5a", "### E6 · tsm_vol_scaled · kill", "0.598"),
+            ("H5b", "### E6 · tsm_vol_scaled_banded · kill", "0.703"),
+        ],
+    )
+    def test_the_records_grid_is_the_campaigns(self, label: str, marker: str, plateau: str) -> None:
+        """The 2 × 18 table against ``campaign_e55.txt``'s values, and E6 recomputed from them: the rule fires."""
+        campaign = (ROOT / "docs" / "HYPOTHESIS_H5_calibration" / "campaign_e55.txt").read_text(encoding="utf-8")
+        block = campaign[campaign.index(marker) :]
+        block = block[: block.index("t7_passed")]
+        found = re.findall(r"^\s+(\d+)/(\d+)/(\d+): ([0-9.]+)$", block, re.MULTILINE)
+        grid = {(int(lb), int(n), int(v)): float(s) for lb, n, v, s in found}
+        assert len(grid) == 18
+        record = H5_GATE_C.read_text(encoding="utf-8")
+        for lookback in (7, 14, 28):
+            row = next(ln for ln in record.splitlines() if ln.startswith(f"| {label}") and f"{lookback} days |" in ln)
+            cells = [c.strip().strip("*") for c in row.strip("|").split("|")[1:]]
+            expected = [f"{grid[(lookback, n, v)]:.3f}" for n in (20, 30, 40) for v in (30, 60)]
+            assert cells == expected, row
+        top = max(grid.values())
+        assert f"{sum(grid.values()) / 18 / top:.3f}" == plateau
+        drops = {
+            (lb, n, v): abs(grid[(lb, n, v)] - grid[(next_lb, n, v)]) / top
+            for lb, next_lb in ((7, 14), (14, 28))
+            for n in (20, 30, 40)
+            for v in (30, 60)
+        }
+        assert sum(d > 0.3 for d in drops.values()) == 6, "the six cliffs of the record"
+        assert all(d > 0.3 for key, d in drops.items() if key[0] == 7), "every one on the 7 → 14-day step"
+
+    def test_the_closed_document_still_refuses_a_validation_read(self) -> None:
+        assert document_status(H5_DOC) == STATUS_DRAFT, "CLOSED is prose; the code reads an unfrozen text as a draft"
+        with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H5"):
+            guard_family_may_register("H5", H5_DOC, reads_validation=True, trial_id="t")
+
+
 class TestTheDraftLockBindsH5:
-    """E-54 left ``H5-dev`` restricted only by the test-split lock while no document existed; the draft closes it."""
+    """E-54 left ``H5-dev`` restricted only by the test-split lock while no document existed; the draft closed it, and
+    the closure, which froze nothing, leaves the lock in place."""
 
     def test_the_guard_refuses_a_validation_read_and_admits_a_train_only_trial(self) -> None:
         with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H5.md"):
