@@ -34,8 +34,9 @@ with a non-zero signal, whether or not they could be held), ``held_long``, ``hel
 names without a usable signal), H5a and H5b also ``no_volatility``, H5b also ``banded``. So
 ``signalled = held_long + held_short + no_volatility + banded`` and ``signalled + no_signal`` is the universe.
 :func:`cts.analytics.decomposition.full_book_decision_days` reads the ``all_signalled`` rule from these counts (the
-class attribute :attr:`TsmVolScaledStrategy.full_book_rule`). ``funding_regime_record`` is carried as in family H4, so
-T8's funding family and E5 read an H5 run as they read an H4 one.
+class attribute :attr:`TsmVolScaledStrategy.full_book_rule`) and, for T4's count, also asks for the universe at
+``top_n`` and a warm basket estimator (``docs/HYPOTHESIS_H5.md`` §1.5). ``funding_regime_record`` is carried as in
+family H4, so T8's funding family and E5 read an H5 run as they read an H4 one.
 
 Every value is configuration with the values of ``docs/decisions/h5_proposal.md`` §3
 (``config/strategies/tsm_vol_scaled*.yaml``, ``naive_tsm.yaml``), which the H5 document (E-55) fixes; nothing here is

@@ -150,7 +150,11 @@ H3's records and verified against `docs/HYPOTHESIS_H4.md`. `config/registered_tr
 the one validation-reading trial of H4's decision-window campaign (`h4-h4a-1x`, `rank_momentum` at 1×, killed at E8 on
 the first run so that §9 spent nothing further; `docs/decisions/gate_c_h4.md`, FAIL), exported as stored and counted
 under rule R1: a fresh registry therefore starts at **88** validation-reading trials and **206 rows across all splits**
-since Gate C of H4 (2026-11-04). The import is idempotent (task E-36). Automated tests
+since Gate C of H4 (2026-11-04). Family H5 adds nothing to a fresh registry yet: `docs/HYPOTHESIS_H5.md` is a draft, its
+train-only `H5-dev` rows (the E-54 smoke runs and the E-55 calibration and burn-in campaign, exported in
+`docs/HYPOTHESIS_H5_calibration/registry_rows_e55.json`) sit in those sessions' scratch registries and are imported into
+the program registry at its freeze (E-56, as `config/registered_trials_h5_dev.json`), outside the count. The import is
+idempotent (task E-36). Automated tests
 exercise the harness on fixture data (including one committed month of validation data) against
 throwaway registries under `tmp`; they evaluate no configuration and record no number that could
 inform a selection, so they are not trials. The CLI default registry is `state/trials.db`;
@@ -302,6 +306,17 @@ the twin at 1×, three re-runs of each, the 18-point grid and at most one invert
 H3 rows adopted; the kill is not recomputed: `FamilySpec.summary_notes` states it in the campaign's summary, and an
 `h4b` entry back in the document is refused by `family_spec_for`. H3's spec and outputs are untouched
 (`docs/HYPOTHESIS_H4_calibration/byte_identity_e53.txt`).
+
+**Family H5 in the runner (E-54, E-55; `docs/HYPOTHESIS_H5.md`, a draft).** `H5_SPEC`: the two variants `tsm_vol_scaled` and
+`tsm_vol_scaled_banded`; three baselines, `btc_buy_hold` (E0's hand check on the family's own row), `market_vol_targeted` (T6's
+passive comparison and the diagnostic CI) and `naive_tsm` (T6's difference CI), all run at the family's 100,000 USD scale at
+1× and the three cost re-runs; **nothing adopted** (`adopt_from_families` is empty: the adoption guard compares a row's risk
+and execution hashes with the campaign's, the user kept it on 2026-11-06, and a `--adopt` of another family's row is refused);
+the grid's third axis is the per-name volatility lookback (`grid_third_axis`, labels `grid-h5a-l28n40v60`), the basket
+estimator's lookback and the band staying at the YAML's values; E3 under H1's reading. The base plan is 2 + 6 + 12 = 20 trials
+before any grid. **E8 on a directional book:** the rule is H3's and its level cannot be loosened, and proposal §1 item 4 explains
+why it is the family's likely first kill: its denominator is the net, its numerator the dispersion of per-name outcomes, so
+for a diversified book with a small net E8 acts as a Sharpe test (`docs/HYPOTHESIS_H5.md` §8).
 
 ## 8. Reproducibility (plan G.7)
 
@@ -584,7 +599,7 @@ union (fixture and real data). Because the history counts come from the loaded b
 warm-up must cover at least the 60-day minimum (the 2,400-bar warm-up of the integration runs,
 100 days, also warms the volatility target) for the universe to be exact at the window start.
 
-### 10.3 The strategies (`cts/strategies/carry.py`, `cts/strategies/momentum.py`; catalog names in `strategy_ids()`)
+### 10.3 The strategies (`cts/strategies/carry.py`, `cts/strategies/momentum.py`, `cts/strategies/tsm.py`; catalog names in `strategy_ids()`)
 
 Every strategy decides at the **decision close** — the close of the hourly bar that opened at
 `decision_hour_utc` (placeholder 0: the 00:00–01:00 UTC bar, so the 00:00 settlement is known and
@@ -660,6 +675,21 @@ decision hour of the three YAMLs are H3's, copied verbatim):
   rate is for `naive_carry`); sized through the same volatility target as `rank_momentum` so the
   comparison isolates the ranking; its record carries `funding_per_day` as the ranked strategies' do. All three
   declare `hedged_book = True` (§10.4's E-45 limits apply), as `naive_carry` does.
+* **`tsm_vol_scaled` (H5a, `cts/strategies/tsm.py`, E-54; `docs/HYPOTHESIS_H5.md` §1.2–§1.3, a draft).** Every universe name
+  with a signal and a volatility on the side of its own 21-1 return (`MomentumSignal`, H4a's), with the weight `sign(rᵢ) / σ̂ᵢ`
+  normalised to unit gross; `σ̂ᵢ` (`RealisedVolatility`) is the sample standard deviation of the trailing `volatility.lookback_days`
+  daily close-to-close returns ending at `d − 1` × √365 (31 closes at 30; a missing day or a zero variance means no volatility;
+  nothing interpolated). The book is directional: `hedged_book = False`, so §10.4's net-drift and BTC-equivalent limits are
+  recorded and not applied. The record carries `signalled`, `held_long`, `held_short`, `no_signal`, `no_volatility` beside
+  `trailing_return`, `volatility` and `funding_per_day`.
+* **`tsm_vol_scaled_banded` (H5b).** H5a with a no-trade band, a plain threshold without hysteresis or state: a name is held
+  long only while `zᵢ = rᵢ / (σ̂ᵢ √(lookback / 365)) ≥ +band.z` (0.5), short only while `zᵢ ≤ −band.z`, else flat and counted
+  under `banded`.
+* **`naive_tsm`** (H5's mechanistic twin). `naive_momentum`'s rule exactly on an unhedged book (`hedged_book = False`): the sign of
+  the same return, `± 1 / n`, the same basket volatility target; it differs from H5a in the per-name volatility scaling alone.
+  The three declare `full_book_rule = "all_signalled"` (`cts/analytics/decomposition.py`): a day on which every signalled name is
+  held or banded; T4's count also asks for the day's universe at `top_n` and a warm basket estimator
+  (`docs/HYPOTHESIS_H5.md` §1.5), and the rule alone is reported beside it.
 
 ### 10.4 The weights allocator (`cts/portfolio/weights.py`)
 

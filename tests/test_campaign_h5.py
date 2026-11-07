@@ -1,15 +1,13 @@
-"""E-54: family H5's specification in the campaign runner. ``docs/HYPOTHESIS_H5.md`` does not exist yet (E-55 writes
-it), so the runner refuses ``H5`` and ``H5-dev`` and that refusal is tested as it stands; the rest of the plan runs on a
-draft copy derived from the frozen H4 document, which is a test double and pre-registers nothing: the spec's internal
-consistency, the plan and its ids, the volatility axis of the grid, E3 under H1's reading, the outputs, the adoption
-rules, and the two flags that name H5's risk and execution files.
-
-**E-55 replaces** ``test_the_runner_refuses_while_the_document_does_not_exist``: its draft makes that dry run
-resolve."""
+"""E-54, E-55: family H5's specification in the campaign runner, on a draft copy of ``docs/HYPOTHESIS_H5.md``: the
+spec's internal consistency, the plan and its ids, the volatility axis of the grid, E3 under H1's reading, the outputs,
+the refusal of every adoption of another family's row (the user's decision of 2026-11-06), and the two flags that name
+H5's risk and execution files. The document's own contents are ``tests/test_h5_preregistration.py``'s."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -28,9 +26,8 @@ from cts.research.campaign_h3 import (
     GRID_AXIS_VOLATILITY_LOOKBACK,
     H3_SPEC,
     H4_SPEC,
-    H5_ADOPTED_BASELINES,
     H5_BASELINES,
-    H5_SCALE_BASELINES,
+    H5_DIAGNOSTIC_CI_BASELINE,
     H5_SPEC,
     H5_VARIANTS,
     H5A,
@@ -47,7 +44,6 @@ from cts.validation.registry import TrialRecord, TrialRegistry
 from tests.h3_helpers import h3_fixture_set, write_h3_registry
 from tests.test_portfolio_strategy_runs import h3_test_limits
 
-H4_DOC = ROOT / "docs" / "HYPOTHESIS_H4.md"
 H5_DOC = ROOT / "docs" / "HYPOTHESIS_H5.md"
 H5_RISK = ROOT / "config" / "risk" / "h5.yaml"
 H5_EXECUTION = ROOT / "config" / "execution" / "h5_research.yaml"
@@ -55,27 +51,12 @@ REPS = 60
 
 
 def draft_h5_document(root: Path, *extra: tuple[str, str]) -> Path:
-    """A draft §8.1 block for family H5, derived from H4's: a test double of E-55's document, registering nothing."""
-    baselines = ", ".join(f"config/strategies/{b}.yaml" for b in H5_BASELINES)
-    text = H4_DOC.read_text(encoding="utf-8")
-    for old, new in (
-        ("hypothesis_family: H4", "hypothesis_family: H5"),
-        ('registered_utc: "2026-11-04T21:54:49Z"', 'registered_utc: "DRAFT"'),
-        ("leg_quantile_pct: [20, 30]", "vol_lookback_days: [30, 60]"),
-        ("baseline_superiority: [market_ew, naive_momentum]", "baseline_superiority: [market_vol_targeted, naive_tsm]"),
-        ("sharpe_difference_ci_excludes_zero_vs: naive_momentum", "sharpe_difference_ci_excludes_zero_vs: naive_tsm"),
-        ("\nh4:\n", "\nh5:\n"),
-        ("strategies: {h4a: rank_momentum}", f"strategies: {{h5a: {H5A}, h5b: {H5B}}}"),
-        (
-            "baselines: [config/strategies/flat.yaml, config/strategies/market_ew.yaml, "
-            "config/strategies/market_vol_targeted.yaml, config/strategies/naive_carry.yaml, "
-            "config/strategies/btc_buy_hold.yaml, config/strategies/naive_momentum.yaml]",
-            f"baselines: [{baselines}]",
-        ),
-        ("execution: config/execution/h3_research.yaml", "execution: config/execution/h5_research.yaml"),
-        ("risk: config/risk/h3.yaml", "risk: config/risk/h5.yaml"),
-        *extra,
-    ):
+    """A copy of docs/HYPOTHESIS_H5.md with ``extra`` replaced, as a draft whichever way the document stands."""
+    text = H5_DOC.read_text(encoding="utf-8")
+    registered = re.search(r"^registered_utc: .*$", text, re.MULTILINE)
+    assert registered is not None
+    text = text.replace(registered.group(0), 'registered_utc: "DRAFT"')
+    for old, new in extra:
         assert text.count(old) == 1, old
         text = text.replace(old, new)
     doc = root / "HYPOTHESIS_H5_draft.md"
@@ -162,25 +143,14 @@ class TestSpec:
         assert H5_SPEC.variant_labels == {H5A: "H5a", H5B: "H5b"}
         assert set(H5_SPEC.variants.values()) == set(H5_SPEC.variant_labels)
         assert not set(H5_SPEC.variants.values()) & set(H5_SPEC.baselines)
-        # the twin and the passive benchmark run at the H5 scale; the other four stand on H3's rows as diagnostics
-        assert H5_SPEC.baselines == (
-            "flat",
-            "market_ew",
-            "naive_carry",
-            "btc_buy_hold",
-            "market_vol_targeted",
-            "naive_tsm",
-        )
-        assert (
-            H5_SPEC.adoptable_baselines == H5_ADOPTED_BASELINES == ("flat", "market_ew", "naive_carry", "btc_buy_hold")
-        )
-        assert H5_SCALE_BASELINES == ("market_vol_targeted", "naive_tsm")
-        assert not set(H5_SCALE_BASELINES) & set(H5_SPEC.adoptable_baselines)
-        assert set(H5_SCALE_BASELINES) | set(H5_ADOPTED_BASELINES) == set(H5_BASELINES) == set(H5_SPEC.baselines)
-        # the roles stand on adopted rows: the hand check stands as H3's, the diagnostic CI reads an adopted row
-        assert H5_SPEC.e0_hand_check_baseline == "btc_buy_hold" and H5_SPEC.diagnostic_ci_baseline == "market_ew"
-        assert {H5_SPEC.e0_hand_check_baseline, H5_SPEC.diagnostic_ci_baseline} <= set(H5_ADOPTED_BASELINES)
-        assert H5_SPEC.e3_reading == E3_READING_H1 and H5_SPEC.adopt_from_families == ("H3",)
+        # the user's decision of 2026-11-06: three baselines, all run at the H5 scale, nothing adopted
+        assert H5_SPEC.baselines == H5_BASELINES == ("btc_buy_hold", "market_vol_targeted", "naive_tsm")
+        assert H5_SPEC.adopt_from_families == () and H5_SPEC.adoptable_baselines == ()
+        # the roles stand on H5's own baselines: E0's hand check and the comparable-risk passive exposure's CI
+        assert H5_SPEC.e0_hand_check_baseline == "btc_buy_hold"
+        assert H5_SPEC.diagnostic_ci_baseline == H5_DIAGNOSTIC_CI_BASELINE == "market_vol_targeted"
+        assert {H5_SPEC.e0_hand_check_baseline, H5_SPEC.diagnostic_ci_baseline} <= set(H5_SPEC.baselines)
+        assert H5_SPEC.e3_reading == E3_READING_H1
         assert H5_SPEC.default_trial_prefix == "h5" and H5_SPEC.grid_third_axis == GRID_AXIS_VOLATILITY_LOOKBACK
         assert H5_SPEC.document_name == "docs/HYPOTHESIS_H5.md" and H5_SPEC.output_dir_name == "experiments_h5"
         assert H5_SPEC.analysis_file_prefix == "h5_analysis"
@@ -189,6 +159,8 @@ class TestSpec:
         assert FAMILY_SPECS == {"H3": H3_SPEC, "H4": H4_SPEC, "H5": H5_SPEC}
         for spec in (H3_SPEC, H4_SPEC):
             assert spec.grid_third_axis == GRID_AXIS_LEG_QUANTILE and spec.adoptable_baselines == ()
+            assert spec.diagnostic_ci_baseline == "market_ew"
+        assert H3_SPEC.adopt_from_families == () and H4_SPEC.adopt_from_families == ("H3",)
 
     def test_the_spec_resolves_from_a_document_that_names_it(self, tmp_path: Path) -> None:
         pre = load_preregistered(draft_h5_document(tmp_path))
@@ -204,14 +176,31 @@ class TestSpec:
             family_spec_for(load_preregistered(wrong_baselines))
 
 
-class TestWithoutADocument:
-    """How ``H5-dev`` stands until E-55 writes its draft: the precedent of ``H4-dev`` before E-52."""
+class TestWithAndWithoutADocument:
+    """A family without a readable document stands as ``H5-dev`` stood until E-55's draft; the draft closes the gap."""
 
-    def test_the_runner_refuses_while_the_document_does_not_exist(self, capsys: pytest.CaptureFixture[str]) -> None:
+    def test_the_runner_refuses_a_document_it_cannot_read(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         assert governing_paths("H5-dev").document == H5_DOC and governing_paths("H5").document == H5_DOC
-        rc = campaign_cli.main(["--dry-run", "--hypothesis-id", "H5-dev"])
+        rc = campaign_cli.main(["--dry-run", "--hypothesis-id", "H5-dev", "--hypothesis", str(tmp_path / "missing.md")])
         err = capsys.readouterr().err
-        assert rc == 2 and err.startswith("refused: cannot read") and "HYPOTHESIS_H5.md" in err
+        assert rc == 2 and err.startswith("refused: cannot read") and "missing.md" in err
+
+    def test_the_runner_resolves_the_draft_from_the_id(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (tmp_path / "data").mkdir()
+        rc = campaign_cli.main(
+            [
+                "--dry-run",
+                *("--hypothesis-id", "H5-dev"),
+                *("--data-dir", str(tmp_path / "data")),
+                *("--registry", str(tmp_path / "trials.db")),
+                *("--artifacts-dir", str(tmp_path / "artifacts")),
+            ]
+        )
+        assert rc == 0 and "family H5-dev (draft document)" in capsys.readouterr().out
 
     def test_the_campaign_class_refuses_a_missing_document(self, tmp_path: Path) -> None:
         with (
@@ -222,8 +211,8 @@ class TestWithoutADocument:
 
     def test_the_harness_does_not_restrict_a_family_without_a_document(self, tmp_path: Path) -> None:
         """A run of ``python -m cts.backtest`` is not stopped by any guard: no ceiling, no draft lock. The window-end
-        discipline is manual, exactly as for ``H4-dev`` before its draft existed (E-51's hand-over, item 5); the draft
-        closes it, and the test split stays locked throughout (``tests/test_splits*``)."""
+        discipline was manual, as for ``H4-dev`` before its draft existed (E-51's hand-over, item 5), until E-55's draft
+        closed it; the test split stays locked throughout (``tests/test_splits*``)."""
         missing = tmp_path / "missing.md"
         guard_family_may_register("H5-dev", missing, reads_validation=False)
         guard_family_may_register("H5-dev", missing, reads_validation=True)
@@ -235,7 +224,7 @@ class TestWithoutADocument:
         guard_family_may_register("H5-dev", draft, reads_validation=False)
         with pytest.raises(UnfrozenPreregistrationError, match="reads the validation split"):
             guard_family_may_register("H5-dev", draft, reads_validation=True)
-        assert trial_ceiling_for("H5-dev", draft) == 60, "H4's ceiling in this double; E-55 fixes H5's"
+        assert trial_ceiling_for("H5-dev", draft) == 60, "§9's ceiling"
 
     def test_a_validation_window_is_refused_through_the_runner_under_the_draft(self, tmp_path: Path) -> None:
         validation = Splits.load().get("validation")
@@ -276,12 +265,12 @@ class TestPlan:
             assert c.spec is H5_SPEC and c.config.trial_prefix == "h5" and c.document_is_draft
             plan = c.plan()
             requests = c.planned_requests()
-        assert [r.trial_id for r in plan[:8]] == [
+        assert [r.trial_id for r in plan[:5]] == [
             "h5-h5a-1x",
             "h5-h5b-1x",
             *(f"h5-base-{b}-1x" for b in H5_BASELINES),
         ]
-        assert len(requests) == (2 + 6) * (1 + len(COST_RERUNS))
+        assert len(requests) == (2 + 3) * (1 + len(COST_RERUNS))
         grid = [r for r in plan if r.stage == "grid"]
         assert len(grid) == 36 and len({r.trial_id for r in grid}) == 36, "18 points per variant"
         assert [r.trial_id for r in plan if r.stage == "inverted"] == ["h5-inv-h5a", "h5-inv-h5b"]
@@ -303,41 +292,69 @@ class TestPlan:
         assert params["band"] == {"z": 0.5}, "the band stays fixed"
         assert params["sizing"]["vol_target"]["lookback_days"] == 30, "the basket estimator stays at the YAML's value"  # type: ignore[index]
 
-    def test_with_the_four_h3_baselines_adopted_the_base_plan_spends_16_trials(self, tmp_path: Path) -> None:
-        """The proposal's arithmetic: two decision runs, their six cost re-runs, eight baseline runs at the H5 scale."""
+    def test_the_base_plan_spends_20_trials_before_any_grid(self, tmp_path: Path) -> None:
+        """§9's arithmetic: two decision runs, their six cost re-runs, twelve baseline runs at the H5 scale, none
+        adopted; 18 grid points per variant and one inverted run each stay conditional on survival."""
         with TrialRegistry(tmp_path / "trials.db") as registry:
             c = _campaign(tmp_path, registry, trial_prefix="", baseline_cost_reruns=True)
-            for baseline in H5_ADOPTED_BASELINES:
-                for m in (0.5, 1.0, 2.0, 3.0):
-                    label = f"base-{baseline}-{m:g}x"
-                    row = _h3_row(c, label, baseline, m)  # no recorded hashes: this double says nothing about the scale
-                    _register_h3_row(tmp_path, registry, row)
-                    c.adopt(label, row.trial_id)
             plan = c.plan()
-            assert c.budget_check(c.planned_requests()) == 16
+            assert c.budget_check(c.planned_requests()) == 20
         spent = [r for r in plan if r.status == "new"]
-        assert len(spent) == 16 and sum(r.status == "adopted" for r in plan) == 16
-        assert {r.strategy for r in spent} == {H5A, H5B, *H5_SCALE_BASELINES}
-        assert sum(r.stage == "baseline" for r in spent) == 2 and sum(r.stage == "cost" for r in spent) == 12
+        assert len(spent) == 20 and not [r for r in plan if r.status == "adopted"]
+        assert {r.strategy for r in spent} == {H5A, H5B, *H5_BASELINES}
+        assert sum(r.stage == "decision" for r in spent) == 2
+        assert sum(r.stage == "baseline" for r in spent) == 3
+        assert sum(r.stage == "cost" for r in spent) == 15, "3 × (2 variants + 3 baselines): 6 + 9"
         assert all(r.stage in ("grid", "inverted") for r in plan if r.status == "conditional")
+        assert not any(r.strategy in ("flat", "market_ew", "naive_carry") for r in plan), "not baselines of H5"
 
-    @pytest.mark.parametrize("baseline", H5_SCALE_BASELINES)
-    def test_the_twin_and_the_benchmark_cannot_stand_on_another_familys_row(
-        self, tmp_path: Path, baseline: str
-    ) -> None:
+    def test_nothing_is_adopted_the_document_lists_no_adoption(self, tmp_path: Path) -> None:
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            c = _campaign(tmp_path, registry)
+            assert c.missing_adoptions() == [] and c.adoption_refusal() is None
+
+    @pytest.mark.parametrize("baseline", H5_BASELINES)
+    def test_no_baseline_can_stand_on_another_familys_row(self, tmp_path: Path, baseline: str) -> None:
+        """H5 adopts nothing: a row of H3 is refused whatever it recorded, here one with no hashes at all."""
         with TrialRegistry(tmp_path / "trials.db") as registry:
             c = _campaign(tmp_path, registry)
             label = f"base-{baseline}-1x"
             row = _h3_row(c, label, baseline, 1.0)
             _register_h3_row(tmp_path, registry, row)
-            with pytest.raises(ExperimentError, match="at family H5's own scale"):
+            with pytest.raises(ExperimentError, match="another window or family"):
                 c.adopt(label, row.trial_id)
-            assert label not in c.runs
+            assert label not in c.runs and not c.other_family_rows
 
-    def test_the_adoption_guard_refuses_an_h3_row_made_under_h3s_files(self, tmp_path: Path) -> None:
-        """OPEN FOR E-55: the guard of 2026-11-05 compares the risk and execution hashes with the campaign's, so a real
-        H3 row (10,000 USD, ``h3.yaml``) is refused under H5's two files and the four adoptions cannot stand as things
-        are. The guard is not weakened here; E-55 decides how the document and the runner resolve it."""
+    def test_a_cli_adopt_of_an_h3_row_is_refused(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        """``--adopt`` of the committed row ``h3r2-base-btc_buy_hold-1x``, on its own window: the guard refuses it."""
+        (tmp_path / "data").mkdir()
+        run_dir = tmp_path / "artifacts" / "runs" / "h3r2-base-btc_buy_hold-1x"
+        run_dir.mkdir(parents=True)
+        (run_dir / "metrics.json").write_text('{"initial_equity_usd": 10000}', encoding="utf-8")
+        (run_dir / "config.json").write_text(
+            json.dumps({"strategy": "btc_buy_hold", "cost_multiplier": "1.0"}), encoding="utf-8"
+        )
+        (run_dir / "equity.csv").write_text(
+            "close_time_ms,equity_usd,cash_usd,fees_usd,funding_usd,realized_usd,unrealized_usd\n", encoding="utf-8"
+        )
+        rc = campaign_cli.main(
+            [
+                "--dry-run",
+                *("--hypothesis-id", "H5-dev"),
+                *("--hypothesis", str(draft_h5_document(tmp_path))),
+                *("--window", "decision"),
+                *("--data-dir", str(tmp_path / "data")),
+                *("--registry", str(tmp_path / "trials.db")),
+                *("--artifacts-dir", str(tmp_path / "artifacts")),
+                *("--adopt", "base-btc_buy_hold-1x=h3r2-base-btc_buy_hold-1x"),
+            ]
+        )
+        err = capsys.readouterr().err
+        assert rc == 2 and err.startswith("refused:") and "another window or family" in err
+
+    def test_the_adoption_guard_still_compares_the_files_of_an_admitted_row(self, tmp_path: Path) -> None:
+        """The guard of 2026-11-05 stays as it is (the user's decision of 2026-11-06): the campaign's own family may
+        still stand a label on a row of its own, and a row made under H3's two files is refused under H5's."""
         risk = load_risk_limits(H5_RISK)
         execution = SimConfig.from_yaml(H5_EXECUTION)
         h3_risk = load_risk_limits(ROOT / "config" / "risk" / "h3.yaml").config_hash
@@ -364,19 +381,22 @@ class TestPlan:
                 symbol_registry=write_h3_registry(tmp_path / "registry.csv", ds),
                 splits=Splits.load(),
             )
-            row = _h3_row(
-                c,
-                "base-market_ew-1x",
-                "market_ew",
-                1.0,
-                warmup_bars=ds.warmup_bars,
-                risk_config_hash=h3_risk,
-                execution_config_hash=h3_execution,
-                notes_json=json.dumps({"run_kind": "symbol_set", "symbols": list(ds.symbols)}),
+            row = dataclasses.replace(
+                _h3_row(
+                    c,
+                    "base-btc_buy_hold-1x",
+                    "btc_buy_hold",
+                    1.0,
+                    warmup_bars=ds.warmup_bars,
+                    risk_config_hash=h3_risk,
+                    execution_config_hash=h3_execution,
+                    notes_json=json.dumps({"run_kind": "symbol_set", "symbols": list(ds.symbols)}),
+                ),
+                hypothesis_id="H5-dev",
             )
             _register_h3_row(tmp_path, registry, row)
             with pytest.raises(ExperimentError, match="risk_config_hash.*execution_config_hash"):
-                c.adopt("base-market_ew-1x", row.trial_id)
+                c.adopt("base-btc_buy_hold-1x", row.trial_id)
 
 
 @pytest.fixture(scope="module")
@@ -428,6 +448,9 @@ class TestExecution:
         assert c.thresholds.baseline_superiority == ("market_vol_targeted", "naive_tsm")
         for r in (r for r in c.results if r.id == "E4"):
             assert set(r.values["baseline_sharpes"]) == set(H5_BASELINES)
+        assert len(c.gate_inputs) == 2
+        for inputs in c.gate_inputs.values():
+            assert set(inputs.diagnostic_sharpe_diff_cis) == {"market_vol_targeted"}
 
     def test_the_full_book_rule_and_the_funding_regime(
         self, executed: tuple[Path, H3Campaign, dict[str, Path]]
@@ -485,14 +508,14 @@ class TestCli:
         assert rc == 0 and "family H5-dev (draft document)" in out and "reads_validation=False" in out
         assert "h5-h5a-1x" in out and "h5-h5b-1x" in out and "h5-base-naive_tsm-1x" in out
         assert "h5-base-market_vol_targeted-3x" in out and "h5-grid-h5b-l28n40v60" in out and "h5-inv-h5b" in out
-        assert "32 base trials" in out and "36 grid and 2 inverted" in out and "exchange step sizes off" in out
-        assert "rank_momentum" not in out
+        assert "20 base trials (20 new, 0 adopted)" in out and "36 grid and 2 inverted" in out
+        assert "exchange step sizes off" in out and "rank_momentum" not in out
+        assert "h5-base-flat" not in out and "h5-base-market_ew" not in out and "h5-base-naive_carry" not in out
 
     def test_the_flags_name_the_h5_files(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """The default files are the document's §8.1 ``config_files``: no document names them yet, so a run names them
-        by the two flags; once a document does, they are its defaults (below, on the double)."""
+        """The default files are the document's §8.1 ``config_files``; the two flags name the same files explicitly."""
         (tmp_path / "data").mkdir()
         seen: dict[str, object] = {}
         real = campaign_cli.H3Campaign
@@ -510,7 +533,7 @@ class TestCli:
         assert seen["sim_config"].config_hash == expected_execution  # type: ignore[attr-defined]
         assert seen["sim_config"].initial_equity_usd == Decimal(100_000)  # type: ignore[attr-defined]
         seen.clear()
-        assert campaign_cli.main(self._args(tmp_path)) == 0, "the double's config_files names the same two files"
+        assert campaign_cli.main(self._args(tmp_path)) == 0, "the document's config_files names the same two files"
         assert seen["risk_limits"].config_hash == expected_risk  # type: ignore[attr-defined]
         assert seen["sim_config"].config_hash == expected_execution  # type: ignore[attr-defined]
         capsys.readouterr()

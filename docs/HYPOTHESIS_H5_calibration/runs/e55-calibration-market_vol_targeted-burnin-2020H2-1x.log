@@ -1,0 +1,21 @@
+trial e55-calibration-market_vol_targeted-burnin-2020H2-1x: market_vol_targeted/default on 237 symbols 1h train
+artifacts: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/runs/e55-calibration-market_vol_targeted-burnin-2020H2-1x
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 249474,
+  "fills": 2551,
+  "closed_trades": 43,
+  "forced_closes": 1,
+  "final_equity_usd": "105942.5584059391280415219982",
+  "net_pnl_usd": "5942.5584059391280415219982",
+  "net_return": "0.059425584059391280415219982",
+  "fees_usd": "33.07546076",
+  "funding_usd": "900.64705102",
+  "max_drawdown_fraction": "0.03186151874091989370622174023",
+  "rejected_decisions": 614,
+  "capacity_limited": true,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}

@@ -1,0 +1,853 @@
+# E-55: the family-aware campaign runner (cts/research/campaign_h3.py) on family H5's §8.1 burn-in window, train-only,
+# H5-dev, from a clean detached checkout of the branch at 903440e; docs/HYPOTHESIS_H5_calibration/run_campaign.sh:
+# run_h3_campaign.py --window burn_in --hypothesis-id H5-dev --trial-prefix e55-campaign --risk-config config/risk/h5.yaml
+# --execution-config config/execution/h5_research.yaml --spend-after-early-kill --grid always --inverted always
+# (development only: every stage of §9 ran although both variants were killed on the burn-in; the 36 grid points and
+# the 2 inverted runs are train-only). The exchange step sizes are off on the burn-in. Nothing here decides anything
+# except what section 2's rule pre-registers for the burn-in grid, which is left to the sheet: twelve months of train data.
+
+## scripts/experiments/run_h3_campaign.py (stdout)
+family H5-dev (draft document) on 237 symbols, window 2020-02-01T00:00:00.000Z → 2021-01-31T23:59:59.999Z (train; reads_validation=False), warm-up 2400 bars; 20 base trials (20 new, 0 adopted), 36 grid and 2 inverted trials conditional on survival; exchange step sizes off (0 symbols with a step); registry count_all 88 (rule R1), H5-dev 0 / ceiling 60
+20 base runs planned, 20 new trials; window {'start': '2020-02-01T00:00:00.000Z', 'end': '2021-01-31T23:59:59.999Z'} reads_validation=False document_draft=True exchange_step_sizes=False; registry count_all 88 (rule R1), H5-dev 0
+run e55-campaign-h5a-1x: tsm_vol_scaled/default 1x purpose=research
+run e55-campaign-h5b-1x: tsm_vol_scaled_banded/default 1x purpose=research
+no variant survived the early kills; spend_after_early_kill: the remaining stages run anyway
+run e55-campaign-base-btc_buy_hold-1x: btc_buy_hold/default 1x purpose=baseline
+run e55-campaign-base-market_vol_targeted-1x: market_vol_targeted/default 1x purpose=baseline
+run e55-campaign-base-naive_tsm-1x: naive_tsm/default 1x purpose=baseline
+run e55-campaign-h5a-0.5x: tsm_vol_scaled/default 0.5x purpose=cost_sensitivity
+run e55-campaign-h5b-0.5x: tsm_vol_scaled_banded/default 0.5x purpose=cost_sensitivity
+run e55-campaign-base-btc_buy_hold-0.5x: btc_buy_hold/default 0.5x purpose=cost_sensitivity
+run e55-campaign-base-market_vol_targeted-0.5x: market_vol_targeted/default 0.5x purpose=cost_sensitivity
+run e55-campaign-base-naive_tsm-0.5x: naive_tsm/default 0.5x purpose=cost_sensitivity
+run e55-campaign-h5a-2x: tsm_vol_scaled/default 2x purpose=cost_sensitivity
+run e55-campaign-h5b-2x: tsm_vol_scaled_banded/default 2x purpose=cost_sensitivity
+run e55-campaign-base-btc_buy_hold-2x: btc_buy_hold/default 2x purpose=cost_sensitivity
+run e55-campaign-base-market_vol_targeted-2x: market_vol_targeted/default 2x purpose=cost_sensitivity
+run e55-campaign-base-naive_tsm-2x: naive_tsm/default 2x purpose=cost_sensitivity
+run e55-campaign-h5a-3x: tsm_vol_scaled/default 3x purpose=cost_sensitivity
+run e55-campaign-h5b-3x: tsm_vol_scaled_banded/default 3x purpose=cost_sensitivity
+run e55-campaign-base-btc_buy_hold-3x: btc_buy_hold/default 3x purpose=cost_sensitivity
+run e55-campaign-base-market_vol_targeted-3x: market_vol_targeted/default 3x purpose=cost_sensitivity
+run e55-campaign-base-naive_tsm-3x: naive_tsm/default 3x purpose=cost_sensitivity
+run e55-campaign-grid-h5a-l7n20v30: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l7n20v60: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l7n30v30: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l7n30v60: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l7n40v30: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l7n40v60: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l14n20v30: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l14n20v60: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l14n30v30: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l14n30v60: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l14n40v30: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l14n40v60: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l28n20v30: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l28n20v60: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l28n30v30: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l28n30v60: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l28n40v30: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-grid-h5a-l28n40v60: tsm_vol_scaled/default 1x purpose=plateau
+run e55-campaign-inv-h5a: tsm_vol_scaled/default 1x purpose=inverted_signal
+run e55-campaign-grid-h5b-l7n20v30: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l7n20v60: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l7n30v30: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l7n30v60: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l7n40v30: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l7n40v60: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l14n20v30: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l14n20v60: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l14n30v30: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l14n30v60: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l14n40v30: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l14n40v60: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l28n20v30: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l28n20v60: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l28n30v30: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l28n30v60: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l28n40v30: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-grid-h5b-l28n40v60: tsm_vol_scaled_banded/default 1x purpose=plateau
+run e55-campaign-inv-h5b: tsm_vol_scaled_banded/default 1x purpose=inverted_signal
+E0: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E0.json
+E2: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E2.json
+E1: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E1.json
+E3: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E3.json
+E8: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E8.json
+E9: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E9.json
+E4: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E4.json
+E5: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E5.json
+E6: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E6.json
+E7: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/E7.json
+gate_inputs_tsm_vol_scaled: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/gate_inputs_tsm_vol_scaled.json
+gate_inputs_tsm_vol_scaled_banded: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/gate_inputs_tsm_vol_scaled_banded.json
+h5_analysis_base-btc_buy_hold-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-btc_buy_hold-0.5x.json
+h5_analysis_base-btc_buy_hold-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-btc_buy_hold-1x.json
+h5_analysis_base-btc_buy_hold-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-btc_buy_hold-2x.json
+h5_analysis_base-btc_buy_hold-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-btc_buy_hold-3x.json
+h5_analysis_base-market_vol_targeted-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-market_vol_targeted-0.5x.json
+h5_analysis_base-market_vol_targeted-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-market_vol_targeted-1x.json
+h5_analysis_base-market_vol_targeted-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-market_vol_targeted-2x.json
+h5_analysis_base-market_vol_targeted-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-market_vol_targeted-3x.json
+h5_analysis_base-naive_tsm-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-naive_tsm-0.5x.json
+h5_analysis_base-naive_tsm-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-naive_tsm-1x.json
+h5_analysis_base-naive_tsm-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-naive_tsm-2x.json
+h5_analysis_base-naive_tsm-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_base-naive_tsm-3x.json
+h5_analysis_grid-h5a-l14n20v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l14n20v30.json
+h5_analysis_grid-h5a-l14n20v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l14n20v60.json
+h5_analysis_grid-h5a-l14n30v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l14n30v30.json
+h5_analysis_grid-h5a-l14n30v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l14n30v60.json
+h5_analysis_grid-h5a-l14n40v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l14n40v30.json
+h5_analysis_grid-h5a-l14n40v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l14n40v60.json
+h5_analysis_grid-h5a-l28n20v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l28n20v30.json
+h5_analysis_grid-h5a-l28n20v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l28n20v60.json
+h5_analysis_grid-h5a-l28n30v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l28n30v30.json
+h5_analysis_grid-h5a-l28n30v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l28n30v60.json
+h5_analysis_grid-h5a-l28n40v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l28n40v30.json
+h5_analysis_grid-h5a-l28n40v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l28n40v60.json
+h5_analysis_grid-h5a-l7n20v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l7n20v30.json
+h5_analysis_grid-h5a-l7n20v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l7n20v60.json
+h5_analysis_grid-h5a-l7n30v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l7n30v30.json
+h5_analysis_grid-h5a-l7n30v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l7n30v60.json
+h5_analysis_grid-h5a-l7n40v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l7n40v30.json
+h5_analysis_grid-h5a-l7n40v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5a-l7n40v60.json
+h5_analysis_grid-h5b-l14n20v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l14n20v30.json
+h5_analysis_grid-h5b-l14n20v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l14n20v60.json
+h5_analysis_grid-h5b-l14n30v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l14n30v30.json
+h5_analysis_grid-h5b-l14n30v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l14n30v60.json
+h5_analysis_grid-h5b-l14n40v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l14n40v30.json
+h5_analysis_grid-h5b-l14n40v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l14n40v60.json
+h5_analysis_grid-h5b-l28n20v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l28n20v30.json
+h5_analysis_grid-h5b-l28n20v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l28n20v60.json
+h5_analysis_grid-h5b-l28n30v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l28n30v30.json
+h5_analysis_grid-h5b-l28n30v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l28n30v60.json
+h5_analysis_grid-h5b-l28n40v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l28n40v30.json
+h5_analysis_grid-h5b-l28n40v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l28n40v60.json
+h5_analysis_grid-h5b-l7n20v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l7n20v30.json
+h5_analysis_grid-h5b-l7n20v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l7n20v60.json
+h5_analysis_grid-h5b-l7n30v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l7n30v30.json
+h5_analysis_grid-h5b-l7n30v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l7n30v60.json
+h5_analysis_grid-h5b-l7n40v30: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l7n40v30.json
+h5_analysis_grid-h5b-l7n40v60: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_grid-h5b-l7n40v60.json
+h5_analysis_h5a-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_h5a-0.5x.json
+h5_analysis_h5a-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_h5a-1x.json
+h5_analysis_h5a-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_h5a-2x.json
+h5_analysis_h5a-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_h5a-3x.json
+h5_analysis_h5b-0.5x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_h5b-0.5x.json
+h5_analysis_h5b-1x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_h5b-1x.json
+h5_analysis_h5b-2x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_h5b-2x.json
+h5_analysis_h5b-3x: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_h5b-3x.json
+h5_analysis_inv-h5a: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_inv-h5a.json
+h5_analysis_inv-h5b: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/h5_analysis_inv-h5b.json
+runs: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/runs.json
+summary: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/summary.md
+registry_export: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/experiments_h5/registry_export.json
+registry count_all after the campaign: 88
+
+# /usr/bin/time -l of the campaign
+    10315.44 real      8653.55 user       287.51 sys
+           541278208  maximum resident set size
+
+## artifacts/experiments_h5/summary.md
+# H5 campaign (docs/HYPOTHESIS_H5.md §9) — summary
+
+Family `H5-dev` on 237 symbols, window 2020-02-01T00:00:00.000Z → 2021-01-31T23:59:59.999Z (split `train`, reads_validation=False, document draft=True, exchange step sizes off), warm-up 2400 bars, costs at 1× unless stated; bootstrap 2000 replications, seed 20261017.
+Registry: count_all 88 validation-reading trials of every family (rule R1); H5-dev: 0 validation-reading, 58 executed in this campaign, 0 reused.
+
+## Decision per variant
+
+| variant | first kill | E0 | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| H5a `tsm_vol_scaled` | E3 | pass | pass | pass | **KILL** | **KILL** | **KILL** | **KILL** | **KILL** | pass | pass |
+| H5b `tsm_vol_scaled_banded` | E3 | pass | pass | pass | **KILL** | **KILL** | **KILL** | **KILL** | **KILL** | pass | pass |
+
+## Headline metrics of the 1× runs
+
+| run | trial | Sharpe | gross | net return | max DD | closed symbol-trades | full-book days | funding share of net | labels |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| base-btc_buy_hold-1x | `e55-campaign-base-btc_buy_hold-1x` | 1.407 | 1.412 | 11.12% | 6.66% | 2 | 0 | -0.1838 | long-leg price, not carry, concentrated |
+| base-market_vol_targeted-1x | `e55-campaign-base-market_vol_targeted-1x` | 2.093 | 2.106 | 10.64% | 3.18% | 58 | 0 | -0.1267 | long-leg price, not carry |
+| base-naive_tsm-1x | `e55-campaign-base-naive_tsm-1x` | 1.033 | 1.111 | 5.23% | 3.61% | 862 | 156 | -0.1896 | long-leg price, not carry |
+| h5a-1x | `e55-campaign-h5a-1x` | 1.120 | 1.209 | 5.72% | 3.55% | 862 | 156 | -0.1772 | long-leg price, not carry |
+| h5b-1x | `e55-campaign-h5b-1x` | 1.783 | 1.911 | 8.89% | 2.87% | 795 | 156 | -0.0990 | long-leg price, not carry |
+
+## Experiments
+
+### E0 (H5a) — Harness sanity on the decision run (decomposition tie-out, funding identity): **PASS**
+
+Kill criterion: the reconstruction does not tie to metrics.json to the cent, or a payment ≠ position × mark × rate
+
+Trials: `e55-campaign-h5a-1x`
+
+### E2 (H5a) — Cost domination (expectancy as a ratio of sums): **PASS**
+
+Kill criterion: net Sharpe ≤ 0, or gross − net Sharpe > 0.5, or Σ net PnL ÷ Σ entry notional of the closed symbol-trades < 0.12%
+
+Trials: `e55-campaign-h5a-1x`
+
+### E1 (H5a) — Activity (T4 restated: full-book decision days and closed symbol-trades): **PASS**
+
+Kill criterion: < 100 full-book decision days or < 500 closed symbol-trades
+
+Trials: `e55-campaign-h5a-1x`
+
+### E3 (H5a) — Funding drag (H1's reading: the paid share of gross PnL, the paying side): **KILL**
+
+Kill criterion: funding paid > 50% of gross PnL, or net funding paid > 0 and paying at ≥ 50% of the in-position settlements
+
+- KILL: (b) structurally on the paying side: net funding paid 1013.53 USD, paying at 60% of the in-position settlements (≥ 50%)
+
+Trials: `e55-campaign-h5a-1x`
+
+### E8 (H5a) — Concentration: **PASS**
+
+Kill criterion: when net > 0: Σ of the three largest per-symbol nets / net > 0.5, or net − Σ ≤ 0
+
+Trials: `e55-campaign-h5a-1x`
+
+### E9 (H5a) — Delisting dependence: **PASS**
+
+Kill criterion: contribution / |net| > 0.25 for a positive contribution, or net − contribution ≤ 0
+
+Trials: `e55-campaign-h5a-1x`
+
+### E0 (H5b) — Harness sanity on the decision run (decomposition tie-out, funding identity): **PASS**
+
+Kill criterion: the reconstruction does not tie to metrics.json to the cent, or a payment ≠ position × mark × rate
+
+Trials: `e55-campaign-h5b-1x`
+
+### E2 (H5b) — Cost domination (expectancy as a ratio of sums): **PASS**
+
+Kill criterion: net Sharpe ≤ 0, or gross − net Sharpe > 0.5, or Σ net PnL ÷ Σ entry notional of the closed symbol-trades < 0.12%
+
+Trials: `e55-campaign-h5b-1x`
+
+### E1 (H5b) — Activity (T4 restated: full-book decision days and closed symbol-trades): **PASS**
+
+Kill criterion: < 100 full-book decision days or < 500 closed symbol-trades
+
+Trials: `e55-campaign-h5b-1x`
+
+### E3 (H5b) — Funding drag (H1's reading: the paid share of gross PnL, the paying side): **KILL**
+
+Kill criterion: funding paid > 50% of gross PnL, or net funding paid > 0 and paying at ≥ 50% of the in-position settlements
+
+- KILL: (b) structurally on the paying side: net funding paid 880.01 USD, paying at 67% of the in-position settlements (≥ 50%)
+
+Trials: `e55-campaign-h5b-1x`
+
+### E8 (H5b) — Concentration: **PASS**
+
+Kill criterion: when net > 0: Σ of the three largest per-symbol nets / net > 0.5, or net − Σ ≤ 0
+
+Trials: `e55-campaign-h5b-1x`
+
+### E9 (H5b) — Delisting dependence: **PASS**
+
+Kill criterion: contribution / |net| > 0.25 for a positive contribution, or net − contribution ≤ 0
+
+Trials: `e55-campaign-h5b-1x`
+
+### E0 — Infrastructure sanity (buy-and-hold hand check): **PASS**
+
+Kill criterion: PnL mismatch > 0.01 % of capital, or funding ≠ Σ rate × notional, or look-ahead tests red
+
+Trials: `e55-campaign-base-btc_buy_hold-1x`
+
+### E4 (H5a) — Baseline superiority: **KILL**
+
+Kill criterion: not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0
+
+- KILL: net Sharpe 1.120 not above market_vol_targeted (2.093)
+- KILL: Sharpe-difference CI vs donchian [-0.232, 0.409] includes 0
+
+Trials: `e55-campaign-h5a-1x`, `e55-campaign-base-btc_buy_hold-1x`, `e55-campaign-base-market_vol_targeted-1x`, `e55-campaign-base-naive_tsm-1x`
+
+### E5 (H5a) — Regime dependence (market regimes, funding regimes, calendar years): **KILL**
+
+Kill criterion: positive in only one market regime and below -0.5 in another; or positive in only one funding regime and below -0.5 in the other; or net PnL positive in fewer than 2 years
+
+- KILL: funding regimes: positive in 1 regime and -4.88 in the other
+
+Trials: `e55-campaign-h5a-1x`
+
+### E6 (H5a) — Parameter fragility (27-point grid): **KILL**
+
+Kill criterion: plateau score < 0.6 or any cliff > 30 % (acceptance T7: > 0.8)
+
+- KILL: plateau score 0.598 < 0.6
+- KILL: 6 cliff(s) larger than 30% of the maximum
+
+Trials: `e55-campaign-grid-h5a-l7n20v30`, `e55-campaign-grid-h5a-l7n20v60`, `e55-campaign-grid-h5a-l7n30v30`, `e55-campaign-grid-h5a-l7n30v60`, `e55-campaign-grid-h5a-l7n40v30`, `e55-campaign-grid-h5a-l7n40v60`, `e55-campaign-grid-h5a-l14n20v30`, `e55-campaign-grid-h5a-l14n20v60`, `e55-campaign-grid-h5a-l14n30v30`, `e55-campaign-grid-h5a-l14n30v60`, `e55-campaign-grid-h5a-l14n40v30`, `e55-campaign-grid-h5a-l14n40v60`, `e55-campaign-grid-h5a-l28n20v30`, `e55-campaign-grid-h5a-l28n20v60`, `e55-campaign-grid-h5a-l28n30v30`, `e55-campaign-grid-h5a-l28n30v60`, `e55-campaign-grid-h5a-l28n40v30`, `e55-campaign-grid-h5a-l28n40v60`
+
+### E7 (H5a) — Statistical significance: **KILL**
+
+Kill criterion: T1 CI lower bound ≤ 0, or T2 DSR p ≥ threshold, or T10 inverted profitable, or T11 too short
+
+- KILL: T1: CI lower bound -0.641 ≤ 0
+- KILL: T2: DSR p-value 0.6668 ≥ 0.05 with N = 88 validation-reading trials of every family (V from 47 trials, full_decision_window_validation_trials_all_families)
+- KILL: T11: minimum backtest length 43,147 h > actual 8784 h
+
+Trials: `e55-campaign-h5a-1x`, `e55-campaign-inv-h5a`
+
+### E4 (H5b) — Baseline superiority: **KILL**
+
+Kill criterion: not above donchian_20_55 and buy_hold on net Sharpe, or diff CI vs Donchian includes 0
+
+- KILL: net Sharpe 1.783 not above market_vol_targeted (2.093)
+
+Trials: `e55-campaign-h5b-1x`, `e55-campaign-base-btc_buy_hold-1x`, `e55-campaign-base-market_vol_targeted-1x`, `e55-campaign-base-naive_tsm-1x`
+
+### E5 (H5b) — Regime dependence (market regimes, funding regimes, calendar years): **KILL**
+
+Kill criterion: positive in only one market regime and below -0.5 in another; or positive in only one funding regime and below -0.5 in the other; or net PnL positive in fewer than 2 years
+
+- KILL: funding regimes: positive in 1 regime and -1.33 in the other
+
+Trials: `e55-campaign-h5b-1x`
+
+### E6 (H5b) — Parameter fragility (27-point grid): **KILL**
+
+Kill criterion: plateau score < 0.6 or any cliff > 30 % (acceptance T7: > 0.8)
+
+- KILL: 6 cliff(s) larger than 30% of the maximum
+
+Trials: `e55-campaign-grid-h5b-l7n20v30`, `e55-campaign-grid-h5b-l7n20v60`, `e55-campaign-grid-h5b-l7n30v30`, `e55-campaign-grid-h5b-l7n30v60`, `e55-campaign-grid-h5b-l7n40v30`, `e55-campaign-grid-h5b-l7n40v60`, `e55-campaign-grid-h5b-l14n20v30`, `e55-campaign-grid-h5b-l14n20v60`, `e55-campaign-grid-h5b-l14n30v30`, `e55-campaign-grid-h5b-l14n30v60`, `e55-campaign-grid-h5b-l14n40v30`, `e55-campaign-grid-h5b-l14n40v60`, `e55-campaign-grid-h5b-l28n20v30`, `e55-campaign-grid-h5b-l28n20v60`, `e55-campaign-grid-h5b-l28n30v30`, `e55-campaign-grid-h5b-l28n30v60`, `e55-campaign-grid-h5b-l28n40v30`, `e55-campaign-grid-h5b-l28n40v60`
+
+### E7 (H5b) — Statistical significance: **KILL**
+
+Kill criterion: T1 CI lower bound ≤ 0, or T2 DSR p ≥ threshold, or T10 inverted profitable, or T11 too short
+
+- KILL: T2: DSR p-value 0.4127 ≥ 0.05 with N = 88 validation-reading trials of every family (V from 47 trials, full_decision_window_validation_trials_all_families)
+- KILL: T11: minimum backtest length 17,018 h > actual 8784 h
+
+Trials: `e55-campaign-h5b-1x`, `e55-campaign-inv-h5b`
+
+## scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H5.md --hypothesis-id H5 on the burn-in gate inputs
+## (a mechanical evaluation of train-only inputs: the registry's count_all is 88, nothing is decided)
+family H5: 2 variant(s); restatements {'min_full_book_decision_days': 100, 'funding_regime_nonnegative_min_count': 1, 'funding_regime_sharpe_floor': -0.5, 'max_drawdown_p95_readings': ['usd_pnl_additive', 'returns_on_equity_compounded']}
+tsm_vol_scaled: FAIL (trial e55-campaign-h5a-1x, registry count 88)
+  T4 pass  activity: full-book decision days and closed symbol-trades: full-book days 156, closed symbol-trades 862 | threshold ≥ 100 full-book days and ≥ 500 closed symbol-trades
+  T5 pass  cost sensitivity: Sharpe 1× 1.120, 2× 1.031, 3× 0.942 | threshold Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0
+  T9 pass  max-drawdown bootstrap 95th percentile: (a1) USD PnL 7.42%, (a2) returns compounded 6.95% of capital | threshold < 25% of capital under both readings (USD PnL additive; returns on equity compounded)
+  T10 pass  inverted-signal sanity: inverted CI lower bound -3.129 | threshold must not exceed 0
+  E1 pass  Activity (T4 restated: full-book decision days and closed symbol-trades): passed | threshold must not fire
+  E2 pass  Cost domination (expectancy as a ratio of sums): passed | threshold must not fire
+  E8 pass  Concentration: passed | threshold must not fire
+  E9 pass  Delisting dependence: passed | threshold must not fire
+  T1 FAIL  bootstrap 95 % CI for Sharpe, lower bound: [-0.641, 2.958] (point 1.120) | threshold > 0
+  T2 FAIL  deflated Sharpe p-value: 0.6668 | threshold < 0.05 (N = 88 validation-reading trials of every family; rule: ≤ 100 → 0.05, > 100 → 0.01)
+  T3 NOT_APPLICABLE  PBO (CSCV, S = 16): – | threshold < 0.3
+  T6 FAIL  baseline superiority: Sharpe 1.120 vs market_vol_targeted 2.093, naive_tsm 1.033; diff CI vs naive_tsm [-0.232, 0.409]; diagnostic diff CI vs market_vol_targeted [-2.909, 0.935] | threshold net Sharpe above market_vol_targeted and naive_tsm; 95 % CI of the Sharpe difference vs naive_tsm excludes 0 (not above both baselines)
+  T7 FAIL  plateau score and cliffs over the 18-point grid: score 0.598, max adjacent drop 0.883 | threshold > 0.8; no adjacent drop > 30% of the neighbourhood max
+  T8 FAIL  regime slices (UNKNOWN excluded), market and funding families: BEAR_HIGH_VOL 11.67, BEAR_LOW_VOL 21.48, BULL_HIGH_VOL 4.84, BULL_LOW_VOL -2.15, SIDEWAYS 0.11; funding HIGH_FUNDING 2.49, LOW_FUNDING -4.88 | threshold Sharpe ≥ 0 in ≥ 3 of 5 regimes, none below -0.5; funding regimes: Sharpe ≥ -0.5 in both and ≥ 0 in at least 1 (market-regime rule fails)
+  T11 FAIL  minimum backtest length: 43,147 h | threshold ≤ 8784 h (actual validation length)
+  T12 DEFERRED  walk-forward (Gate D): – | threshold SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive
+  T13 DEFERRED  test split (opened once): – | threshold net Sharpe > 0 and above market_vol_targeted and flat
+  E3 FAIL  Funding drag (H1's reading: the paid share of gross PnL, the paying side): fired | threshold must not fire ((b) structurally on the paying side: net funding paid 1013.53 USD, paying at 60% of the in-position settlements (≥ 50%))
+  E4 FAIL  Baseline superiority: fired | threshold must not fire (net Sharpe 1.120 not above market_vol_targeted (2.093); Sharpe-difference CI vs donchian [-0.232, 0.409] includes 0)
+  E5 FAIL  Regime dependence (market regimes, funding regimes, calendar years): fired | threshold must not fire (funding regimes: positive in 1 regime and -4.88 in the other)
+  E6 FAIL  Parameter fragility (27-point grid): fired | threshold must not fire (plateau score 0.598 < 0.6; 6 cliff(s) larger than 30% of the maximum)
+  E7 FAIL  Statistical significance: fired | threshold must not fire (T1: CI lower bound -0.641 ≤ 0; T2: DSR p-value 0.6668 ≥ 0.05 with N = 88 validation-reading trials of every family (V from 47 trials, full_decision_window_validation_trials_all_families); T11: minimum backtest length 43,147 h > actual 8784 h)
+tsm_vol_scaled_banded: FAIL (trial e55-campaign-h5b-1x, registry count 88)
+  T1 pass  bootstrap 95 % CI for Sharpe, lower bound: [0.024, 3.653] (point 1.783) | threshold > 0
+  T4 pass  activity: full-book decision days and closed symbol-trades: full-book days 156, closed symbol-trades 795 | threshold ≥ 100 full-book days and ≥ 500 closed symbol-trades
+  T5 pass  cost sensitivity: Sharpe 1× 1.783, 2× 1.655, 3× 1.528 | threshold Sharpe(2×) ≥ 0.5 × Sharpe(1×) and Sharpe(3×) > 0
+  T9 pass  max-drawdown bootstrap 95th percentile: (a1) USD PnL 5.62%, (a2) returns compounded 5.30% of capital | threshold < 25% of capital under both readings (USD PnL additive; returns on equity compounded)
+  T10 pass  inverted-signal sanity: inverted CI lower bound -3.917 | threshold must not exceed 0
+  E1 pass  Activity (T4 restated: full-book decision days and closed symbol-trades): passed | threshold must not fire
+  E2 pass  Cost domination (expectancy as a ratio of sums): passed | threshold must not fire
+  E8 pass  Concentration: passed | threshold must not fire
+  E9 pass  Delisting dependence: passed | threshold must not fire
+  T2 FAIL  deflated Sharpe p-value: 0.4127 | threshold < 0.05 (N = 88 validation-reading trials of every family; rule: ≤ 100 → 0.05, > 100 → 0.01)
+  T3 NOT_APPLICABLE  PBO (CSCV, S = 16): – | threshold < 0.3
+  T6 FAIL  baseline superiority: Sharpe 1.783 vs market_vol_targeted 2.093, naive_tsm 1.033; diff CI vs naive_tsm [0.118, 1.438]; diagnostic diff CI vs market_vol_targeted [-2.112, 1.349] | threshold net Sharpe above market_vol_targeted and naive_tsm; 95 % CI of the Sharpe difference vs naive_tsm excludes 0 (not above both baselines)
+  T7 FAIL  plateau score and cliffs over the 18-point grid: score 0.703, max adjacent drop 0.656 | threshold > 0.8; no adjacent drop > 30% of the neighbourhood max
+  T8 FAIL  regime slices (UNKNOWN excluded), market and funding families: BEAR_HIGH_VOL 13.45, BEAR_LOW_VOL 18.81, BULL_HIGH_VOL 7.19, BULL_LOW_VOL -1.87, SIDEWAYS 0.46; funding HIGH_FUNDING 3.91, LOW_FUNDING -1.33 | threshold Sharpe ≥ 0 in ≥ 3 of 5 regimes, none below -0.5; funding regimes: Sharpe ≥ -0.5 in both and ≥ 0 in at least 1 (market-regime rule fails)
+  T11 FAIL  minimum backtest length: 17,018 h | threshold ≤ 8784 h (actual validation length)
+  T12 DEFERRED  walk-forward (Gate D): – | threshold SD/mean < 0.5; decay corr > −0.3; ≥ 60 % windows positive
+  T13 DEFERRED  test split (opened once): – | threshold net Sharpe > 0 and above market_vol_targeted and flat
+  E3 FAIL  Funding drag (H1's reading: the paid share of gross PnL, the paying side): fired | threshold must not fire ((b) structurally on the paying side: net funding paid 880.01 USD, paying at 67% of the in-position settlements (≥ 50%))
+  E4 FAIL  Baseline superiority: fired | threshold must not fire (net Sharpe 1.783 not above market_vol_targeted (2.093))
+  E5 FAIL  Regime dependence (market regimes, funding regimes, calendar years): fired | threshold must not fire (funding regimes: positive in 1 regime and -1.33 in the other)
+  E6 FAIL  Parameter fragility (27-point grid): fired | threshold must not fire (6 cliff(s) larger than 30% of the maximum)
+  E7 FAIL  Statistical significance: fired | threshold must not fire (T2: DSR p-value 0.4127 ≥ 0.05 with N = 88 validation-reading trials of every family (V from 47 trials, full_decision_window_validation_trials_all_families); T11: minimum backtest length 17,018 h > actual 8784 h)
+GATE C: FAIL
+report: docs/HYPOTHESIS_H5_calibration/gate_report_e55_burnin.json
+gate exit 1
+
+## docs/HYPOTHESIS_H5_calibration/campaign_digest.py artifacts/experiments_h5 (the values behind the kills)
+
+### E1 · tsm_vol_scaled · pass
+closed_symbol_trades: 862
+closed_trades_book: 862
+decision_days: 366
+designed_leg_size: 0
+fills: 6009
+full_book_decision_days: 156
+full_book_decision_days_by_days_own_k: 337
+full_book_rule: "all_signalled"
+halted: false
+
+### E1 · tsm_vol_scaled_banded · pass
+closed_symbol_trades: 795
+closed_trades_book: 795
+decision_days: 366
+designed_leg_size: 0
+fills: 5079
+full_book_decision_days: 156
+full_book_decision_days_by_days_own_k: 337
+full_book_rule: "all_signalled"
+halted: false
+
+### E2 · tsm_vol_scaled · pass
+expectancy_mean_of_ratios: 0.036379027719883904
+expectancy_ratio_of_sums: 0.010394919792527626
+expectancy_usd: 3.9710020088802116
+fees_usd: 313.85555654
+gross_minus_net: 0.0892304280965941
+gross_sharpe: 1.2090650747532037
+net_sharpe: 1.1198346466566096
+round_trip_cost_fraction: 0.0012000000000000001
+slippage_usd: 152.13795775999986
+turnover_per_year: 7.824950695989501
+
+### E2 · tsm_vol_scaled_banded · pass
+expectancy_mean_of_ratios: 0.03647612203684099
+expectancy_ratio_of_sums: 0.018496555427194236
+expectancy_usd: 9.164499676852085
+fees_usd: 431.1019693
+gross_minus_net: 0.12756514001223285
+gross_sharpe: 1.9106875657818596
+net_sharpe: 1.7831224257696268
+round_trip_cost_fraction: 0.0012000000000000001
+slippage_usd: 209.73111512999995
+turnover_per_year: 10.748102380028232
+
+### E3 · tsm_vol_scaled · kill
+kill: (b) structurally on the paying side: net funding paid 1013.53 USD, paying at 60% of the in-position settlements (≥ 50%)
+funding_paid_usd: 1926.50897917
+funding_received_usd: 912.97410922
+funding_share_of_gross: 0.1408132417005577
+funding_share_of_net: -0.17724731927197437
+funding_usd: 1013.53486995
+gross_pnl_usd: 7197.724146606205
+labels: ["long-leg price, not carry"]
+long_leg:
+  fees_usd: 167.70530275000033
+  funding_paid_usd: 1789.3891377000004
+  funding_received_usd: 298.0314023100003
+  funding_usd: -1491.35773539
+  net_usd: 10917.110087411584
+  price_pnl_usd: 12576.173125551584
+net_funding_received_usd: -1013.53486995
+paying_settlements: 14824
+paying_share: 0.603042876901798
+paying_share_min: 0.5
+price_pnl_usd: 7045.586188846199
+reading: "h1"
+settlements_in_position: 24582
+short_leg:
+  fees_usd: 146.1502537900001
+  funding_paid_usd: 137.11984147000027
+  funding_received_usd: 614.9427069100001
+  funding_usd: 477.8228654399998
+  net_usd: -5198.914325055386
+  price_pnl_usd: -5530.586936705386
+
+### E3 · tsm_vol_scaled_banded · kill
+kill: (b) structurally on the paying side: net funding paid 880.01 USD, paying at 67% of the in-position settlements (≥ 50%)
+funding_paid_usd: 1598.1066996499999
+funding_received_usd: 718.10157912
+funding_share_of_gross: 0.08454295168490532
+funding_share_of_net: -0.09900899937666349
+funding_usd: 880.00512053
+gross_pnl_usd: 10408.970860277168
+labels: ["long-leg price, not carry"]
+long_leg:
+  fees_usd: 274.41515604000074
+  funding_paid_usd: 1533.0775590499984
+  funding_received_usd: 377.5520752600001
+  funding_usd: -1155.5254837899984
+  net_usd: 11128.03442586863
+  price_pnl_usd: 12557.975065698629
+net_funding_received_usd: -880.0051205299999
+paying_settlements: 9823
+paying_share: 0.6673233695652174
+paying_share_min: 0.5
+price_pnl_usd: 10199.239745147168
+reading: "h1"
+settlements_in_position: 14720
+short_leg:
+  fees_usd: 156.6868132600001
+  funding_paid_usd: 65.02914060000002
+  funding_received_usd: 340.54950385999985
+  funding_usd: 275.52036325999984
+  net_usd: -2239.9017705514607
+  price_pnl_usd: -2358.7353205514605
+
+### E8 · tsm_vol_scaled · pass
+bottom:
+  - {"fees_usd": 14.150768670000009, "fills": 258, "funding_paid_usd": 88.98163365999999, "funding_received_usd": 61.90186557999998, "funding_usd": -27.079768080000008, "held_bars": 7103, "long_bars": 5303, "net_usd": -273.9527013751476, "price_pnl_usd": -232.72216462514763, "settlements": 887, "short_bars": 1800, "symbol": "BNBUSDT"}
+  - {"fees_usd": 14.965242980000003, "fills": 175, "funding_paid_usd": 94.63526954000005, "funding_received_usd": 25.208903520000003, "funding_usd": -69.42636602000005, "held_bars": 7343, "long_bars": 4632, "net_usd": -292.1582374619847, "price_pnl_usd": -207.76662846198462, "settlements": 917, "short_bars": 2711, "symbol": "BCHUSDT"}
+  - {"fees_usd": 1.98735462, "fills": 71, "funding_paid_usd": 13.089713670000004, "funding_received_usd": 14.2067315, "funding_usd": 1.1170178299999964, "held_bars": 2207, "long_bars": 1464, "net_usd": -297.6763006156022, "price_pnl_usd": -296.8059638256022, "settlements": 275, "short_bars": 743, "symbol": "YFIUSDT"}
+  - {"fees_usd": 2.220177869999999, "fills": 62, "funding_paid_usd": 11.789399320000001, "funding_received_usd": 13.800780369999996, "funding_usd": 2.0113810499999953, "held_bars": 1776, "long_bars": 696, "net_usd": -313.2541301522937, "price_pnl_usd": -313.04533333229375, "settlements": 222, "short_bars": 1080, "symbol": "YFIIUSDT"}
+  - {"fees_usd": 16.52313578, "fills": 234, "funding_paid_usd": 73.57543940999999, "funding_received_usd": 34.986951919999996, "funding_usd": -38.58848748999999, "held_bars": 7343, "long_bars": 3912, "net_usd": -366.02681682362476, "price_pnl_usd": -310.91519355362476, "settlements": 917, "short_bars": 3431, "symbol": "EOSUSDT"}
+effective_names: 31.726512744533697
+evaluated: true
+fires_share_rule: false
+fires_without_rule: false
+hhi: 0.03151937964478288
+killed: false
+labels: []
+net_usd: 5718.195762356198
+net_without_top3_usd: 3333.9489751888905
+one_sided: []
+share_level: 0.5
+symbols_negative: 24
+symbols_positive: 29
+top:
+  - {"fees_usd": 20.127150820000008, "fills": 127, "funding_paid_usd": 98.23003959999993, "funding_received_usd": 19.574780360000016, "funding_usd": -78.6552592399999, "held_bars": 7343, "long_bars": 5520, "net_usd": 1007.7782579065583, "price_pnl_usd": 1106.5606679665582, "settlements": 917, "short_bars": 1823, "symbol": "BTCUSDT"}
+  - {"fees_usd": 11.473894209999997, "fills": 148, "funding_paid_usd": 108.23686470000007, "funding_received_usd": 9.595320660000008, "funding_usd": -98.64154404000006, "held_bars": 7367, "long_bars": 5711, "net_usd": 806.0571410986884, "price_pnl_usd": 916.1725793486885, "settlements": 920, "short_bars": 1656, "symbol": "ETHUSDT"}
+  - {"fees_usd": 9.281207489999998, "fills": 234, "funding_paid_usd": 66.92301351999998, "funding_received_usd": 22.915594139999996, "funding_usd": -44.00741937999999, "held_bars": 7367, "long_bars": 5471, "net_usd": 570.4113881620615, "price_pnl_usd": 623.7000150320615, "settlements": 920, "short_bars": 1896, "symbol": "ADAUSDT"}
+  - {"fees_usd": 2.4787982600000005, "fills": 78, "funding_paid_usd": 11.022129449999996, "funding_received_usd": 47.26188091999998, "funding_usd": 36.23975146999999, "held_bars": 2448, "long_bars": 1824, "net_usd": 528.4375016099617, "price_pnl_usd": 494.67654839996163, "settlements": 306, "short_bars": 624, "symbol": "WAVESUSDT"}
+  - {"fees_usd": 1.0981507499999998, "fills": 63, "funding_paid_usd": 14.825262390000002, "funding_received_usd": 3.4304396099999988, "funding_usd": -11.394822780000004, "held_bars": 2159, "long_bars": 1943, "net_usd": 495.79520420521936, "price_pnl_usd": 508.2881777352194, "settlements": 269, "short_bars": 216, "symbol": "SUSHIUSDT"}
+  - {"fees_usd": 17.57802723, "fills": 228, "funding_paid_usd": 69.52319012000001, "funding_received_usd": 34.97557858, "funding_usd": -34.54761154000001, "held_bars": 7343, "long_bars": 4152, "net_usd": 462.5355098390722, "price_pnl_usd": 514.6611486090721, "settlements": 917, "short_bars": 3191, "symbol": "XRPUSDT"}
+  - {"fees_usd": 3.9573308000000003, "fills": 57, "funding_paid_usd": 18.508476100000006, "funding_received_usd": 5.93503811, "funding_usd": -12.573437990000006, "held_bars": 1727, "long_bars": 1271, "net_usd": 425.19692296579535, "price_pnl_usd": 441.7276917557954, "settlements": 215, "short_bars": 456, "symbol": "MKRUSDT"}
+  - {"fees_usd": 8.10607715, "fills": 214, "funding_paid_usd": 43.313898179999974, "funding_received_usd": 28.064337809999998, "funding_usd": -15.249560369999976, "held_bars": 6695, "long_bars": 4559, "net_usd": 392.0629432695081, "price_pnl_usd": 415.41858078950804, "settlements": 836, "short_bars": 2136, "symbol": "VETUSDT"}
+top3_share_of_net: 0.4169578808167408
+top3_symbols: ["BTCUSDT", "ETHUSDT", "ADAUSDT"]
+top3_usd: 2384.246787167308
+without_level: 0.0
+
+### E8 · tsm_vol_scaled_banded · pass
+bottom:
+  - {"fees_usd": 2.0269804700000003, "fills": 25, "funding_paid_usd": 2.00077441, "funding_received_usd": 2.8838231800000003, "funding_usd": 0.8830487700000003, "held_bars": 480, "long_bars": 192, "net_usd": -118.19840485416874, "price_pnl_usd": -117.05447315416875, "settlements": 60, "short_bars": 288, "symbol": "KAVAUSDT"}
+  - {"fees_usd": 20.553703020000007, "fills": 185, "funding_paid_usd": 58.50257512999994, "funding_received_usd": 16.239587329999996, "funding_usd": -42.26298779999995, "held_bars": 3960, "long_bars": 3216, "net_usd": -147.61936986776425, "price_pnl_usd": -84.80267904776429, "settlements": 495, "short_bars": 744, "symbol": "TRXUSDT"}
+  - {"fees_usd": 4.610677669999999, "fills": 55, "funding_paid_usd": 15.511298499999999, "funding_received_usd": 2.96409476, "funding_usd": -12.547203739999999, "held_bars": 1224, "long_bars": 576, "net_usd": -151.9928166547312, "price_pnl_usd": -134.8349352447312, "settlements": 153, "short_bars": 648, "symbol": "BANDUSDT"}
+  - {"fees_usd": 20.73428398000001, "fills": 170, "funding_paid_usd": 48.49359723000001, "funding_received_usd": 15.58283158, "funding_usd": -32.910765650000016, "held_bars": 3480, "long_bars": 2064, "net_usd": -231.73395522826135, "price_pnl_usd": -178.08890559826133, "settlements": 435, "short_bars": 1416, "symbol": "EOSUSDT"}
+  - {"fees_usd": 18.060129999999997, "fills": 163, "funding_paid_usd": 49.86648680999997, "funding_received_usd": 44.193037800000006, "funding_usd": -5.673449009999963, "held_bars": 3912, "long_bars": 2472, "net_usd": -296.3294734246074, "price_pnl_usd": -272.5958944146074, "settlements": 489, "short_bars": 1440, "symbol": "ETCUSDT"}
+effective_names: 22.73569428016067
+evaluated: true
+fires_share_rule: false
+fires_without_rule: false
+hhi: 0.043983701912837875
+killed: false
+labels: []
+net_usd: 8888.132655317168
+net_without_top3_usd: 5977.188587600913
+one_sided: []
+share_level: 0.5
+symbols_negative: 20
+symbols_positive: 33
+top:
+  - {"fees_usd": 22.395680629999998, "fills": 149, "funding_paid_usd": 99.75069450000001, "funding_received_usd": 10.397199359999997, "funding_usd": -89.35349514, "held_bars": 4463, "long_bars": 3816, "net_usd": 1176.5620346089015, "price_pnl_usd": 1288.3112103789015, "settlements": 557, "short_bars": 647, "symbol": "BTCUSDT"}
+  - {"fees_usd": 14.88349778, "fills": 205, "funding_paid_usd": 60.733564709999996, "funding_received_usd": 17.502869430000004, "funding_usd": -43.23069527999999, "held_bars": 4944, "long_bars": 3960, "net_usd": 988.0321103719643, "price_pnl_usd": 1046.1463034319643, "settlements": 618, "short_bars": 984, "symbol": "ADAUSDT"}
+  - {"fees_usd": 6.391661539999998, "fills": 87, "funding_paid_usd": 9.459159420000002, "funding_received_usd": 58.90714855, "funding_usd": 49.447989129999996, "held_bars": 1992, "long_bars": 1608, "net_usd": 746.3499227353889, "price_pnl_usd": 703.2935951453888, "settlements": 249, "short_bars": 384, "symbol": "WAVESUSDT"}
+  - {"fees_usd": 20.938520379999996, "fills": 181, "funding_paid_usd": 111.83023881999989, "funding_received_usd": 2.5083351900000004, "funding_usd": -109.3219036299999, "held_bars": 4728, "long_bars": 4248, "net_usd": 711.5485613613082, "price_pnl_usd": 841.808985371308, "settlements": 591, "short_bars": 480, "symbol": "ETHUSDT"}
+  - {"fees_usd": 2.49067147, "fills": 63, "funding_paid_usd": 17.597980669999995, "funding_received_usd": 3.8499216800000005, "funding_usd": -13.748058989999993, "held_bars": 1799, "long_bars": 1679, "net_usd": 618.0912238688895, "price_pnl_usd": 634.3299543288896, "settlements": 224, "short_bars": 120, "symbol": "SUSHIUSDT"}
+  - {"fees_usd": 5.89139433, "fills": 50, "funding_paid_usd": 17.975130669999988, "funding_received_usd": 4.13985202, "funding_usd": -13.835278649999989, "held_bars": 1223, "long_bars": 935, "net_usd": 570.7623976351465, "price_pnl_usd": 590.4890706151465, "settlements": 152, "short_bars": 288, "symbol": "MKRUSDT"}
+  - {"fees_usd": 17.098857829999996, "fills": 193, "funding_paid_usd": 48.21621016, "funding_received_usd": 37.455887159999996, "funding_usd": -10.760323000000007, "held_bars": 4128, "long_bars": 3720, "net_usd": 568.775936901538, "price_pnl_usd": 596.635117731538, "settlements": 516, "short_bars": 408, "symbol": "XMRUSDT"}
+  - {"fees_usd": 16.123332700000002, "fills": 166, "funding_paid_usd": 45.42485698, "funding_received_usd": 18.011767669999998, "funding_usd": -27.413089310000004, "held_bars": 4391, "long_bars": 3503, "net_usd": 557.2256869567493, "price_pnl_usd": 600.7621089667493, "settlements": 548, "short_bars": 888, "symbol": "LINKUSDT"}
+top3_share_of_net: 0.32750907087045267
+top3_symbols: ["BTCUSDT", "ADAUSDT", "WAVESUSDT"]
+top3_usd: 2910.9440677162547
+without_level: 0.0
+
+### E9 · tsm_vol_scaled · pass
+contribution_usd: 33.29098383487236
+delisting_windows: []
+fires_share_rule: false
+fires_without_rule: false
+forced_closed_symbols: ["LENDUSDT"]
+forced_closes:
+  - {"closed_trade_net_usd": 11.979639277320171, "fee_usd": 0.07546812, "fill_price": 0.49779904, "position_quantity": -379.00894643, "reason": "delisted", "successor": null, "successor_effective_ms": null, "successor_net_usd": null, "symbol": "LENDUSDT", "symbol_net_usd": 33.29098383487236, "ts_ms": 1602287999999}
+killed: false
+labels: []
+net_usd: 5718.195762356198
+net_without_usd: 5684.904778521326
+renames_in_run: [["MATICUSDT", "POLUSDT", 1726229700000], ["EOSUSDT", "AUSDT", 1748419200000]]
+share_level: 0.25
+share_of_abs_net: 0.005821938460734809
+without_level: 0.0
+
+### E9 · tsm_vol_scaled_banded · pass
+contribution_usd: -5.451690609162825
+delisting_windows: []
+fires_share_rule: false
+fires_without_rule: false
+forced_closed_symbols: ["LENDUSDT"]
+forced_closes:
+  - {"closed_trade_net_usd": 0.16139567103206515, "fee_usd": 0.19181054, "fill_price": 0.49779904, "position_quantity": -963.2930182, "reason": "delisted", "successor": null, "successor_effective_ms": null, "successor_net_usd": null, "symbol": "LENDUSDT", "symbol_net_usd": -5.451690609162825, "ts_ms": 1602287999999}
+killed: false
+labels: []
+net_usd: 8888.132655317168
+net_without_usd: 8893.58434592633
+renames_in_run: [["MATICUSDT", "POLUSDT", 1726229700000], ["EOSUSDT", "AUSDT", 1748419200000]]
+share_level: 0.25
+share_of_abs_net: -0.0006133673765435362
+without_level: 0.0
+
+### E0 · tsm_vol_scaled · pass
+funding_identity_mismatches: 0
+hand_recomputation: "two settlements per named symbol from the raw funding file: the operator's step (\u00a78 E0 (b))"
+settlements_checked: 24582
+symbols_named: {"ADAUSDT": 920, "BTCUSDT": 917, "ETHUSDT": 920}
+tie_outs:
+  - {"computed": 7045.586188846199, "difference": -1.8189894035458565e-12, "quantity": "gross_pnl_usd", "recorded": 7045.5861888462005, "ties_to_the_cent": true}
+  - {"computed": -1013.53486995, "difference": 0.0, "quantity": "funding_usd", "recorded": -1013.53486995, "ties_to_the_cent": true}
+  - {"computed": 313.85555654, "difference": 0.0, "quantity": "fees_usd", "recorded": 313.85555654, "ties_to_the_cent": true}
+  - {"computed": 912.97410922, "difference": 0.0, "quantity": "funding_received_usd", "recorded": 912.97410922, "ties_to_the_cent": true}
+  - {"computed": 1926.50897917, "difference": 0.0, "quantity": "funding_paid_usd", "recorded": 1926.50897917, "ties_to_the_cent": true}
+  - {"computed": 5718.195762356198, "difference": -1.8189894035458565e-12, "quantity": "net_pnl_usd", "recorded": 5718.1957623562, "ties_to_the_cent": true}
+
+### E0 · tsm_vol_scaled_banded · pass
+funding_identity_mismatches: 0
+hand_recomputation: "two settlements per named symbol from the raw funding file: the operator's step (\u00a78 E0 (b))"
+settlements_checked: 14720
+symbols_named: {"ADAUSDT": 618, "BTCUSDT": 557, "ETHUSDT": 591}
+tie_outs:
+  - {"computed": 10199.239745147168, "difference": -1.8189894035458565e-12, "quantity": "gross_pnl_usd", "recorded": 10199.23974514717, "ties_to_the_cent": true}
+  - {"computed": -880.0051205299999, "difference": 1.1368683772161603e-13, "quantity": "funding_usd", "recorded": -880.00512053, "ties_to_the_cent": true}
+  - {"computed": 431.10196930000006, "difference": 5.684341886080802e-14, "quantity": "fees_usd", "recorded": 431.1019693, "ties_to_the_cent": true}
+  - {"computed": 718.10157912, "difference": 0.0, "quantity": "funding_received_usd", "recorded": 718.10157912, "ties_to_the_cent": true}
+  - {"computed": 1598.1066996499999, "difference": -2.2737367544323206e-13, "quantity": "funding_paid_usd", "recorded": 1598.10669965, "ties_to_the_cent": true}
+  - {"computed": 8888.132655317168, "difference": -3.637978807091713e-12, "quantity": "net_pnl_usd", "recorded": 8888.132655317171, "ties_to_the_cent": true}
+
+### E0 · None · pass
+fills: 31
+final_equity_usd: 111115.3295834776
+funding_events: 1004
+funding_paid_usd: 2043.08079082
+funding_quality_flags: ["ok"]
+gap_fraction_of_capital: 0.0
+hand_calculated_equity_usd: 111115.3295834776
+lookahead_tests: "tests/test_lookahead.py, tests/test_determinism.py (CI)"
+trial_id: "e55-campaign-base-btc_buy_hold-1x"
+
+### E4 · tsm_vol_scaled · kill
+kill: net Sharpe 1.120 not above market_vol_targeted (2.093)
+kill: Sharpe-difference CI vs donchian [-0.232, 0.409] includes 0
+baseline_sharpes: {"btc_buy_hold": 1.4074517689852544, "market_vol_targeted": 2.093008464476647, "naive_tsm": 1.0329969984037253}
+baseline_trial_ids:
+  btc_buy_hold: "e55-campaign-base-btc_buy_hold-1x"
+  market_vol_targeted: "e55-campaign-base-market_vol_targeted-1x"
+  naive_tsm: "e55-campaign-base-naive_tsm-1x"
+sharpe: 1.1198346466566096
+sharpe_difference_ci_vs_donchian: [-0.2324076849633903, 0.4093444912375188]
+sharpe_difference_point: 0.08683764825288431
+
+### E4 · tsm_vol_scaled_banded · kill
+kill: net Sharpe 1.783 not above market_vol_targeted (2.093)
+baseline_sharpes: {"btc_buy_hold": 1.4074517689852544, "market_vol_targeted": 2.093008464476647, "naive_tsm": 1.0329969984037253}
+baseline_trial_ids:
+  btc_buy_hold: "e55-campaign-base-btc_buy_hold-1x"
+  market_vol_targeted: "e55-campaign-base-market_vol_targeted-1x"
+  naive_tsm: "e55-campaign-base-naive_tsm-1x"
+sharpe: 1.7831224257696268
+sharpe_difference_ci_vs_donchian: [0.11796623232582519, 1.4383116108831866]
+sharpe_difference_point: 0.7501254273659015
+
+### E5 · tsm_vol_scaled · kill
+kill: funding regimes: positive in 1 regime and -4.88 in the other
+calendar_years:
+  bars_by_year: {"2020": 8040, "2021": 744}
+  net_pnl_by_year: {"2020": 4185.2299154563225, "2021": 1532.9658468998823}
+  positive_years: 2
+  sharpe_by_year: {"2020": 0.9299250503942673, "2021": 2.752064941412094}
+  years: 2
+funding_regime_counts: {"HIGH_FUNDING": 75, "LOW_FUNDING": 12, "UNKNOWN": 279}
+funding_share_by_regime: {"HIGH_FUNDING": 0.204804189435337, "LOW_FUNDING": 0.03278688524590164, "UNKNOWN": 0.7624089253187614}
+funding_sharpe_by_regime: {"HIGH_FUNDING": 2.4895424003867594, "LOW_FUNDING": -4.8848179728857355}
+market:
+  evaluable: true
+  labelled_regimes: 5
+  minimum_sharpe: -2.1468091209314735
+  nonnegative_count: 4
+  passed: false
+  share_by_regime:
+    BEAR_HIGH_VOL: 0.02925774134790528
+    BEAR_LOW_VOL: 0.003529143897996357
+    BULL_HIGH_VOL: 0.0883424408014572
+    BULL_LOW_VOL: 0.044740437158469946
+    SIDEWAYS: 0.5909608378870674
+  sharpe_by_regime:
+    BEAR_HIGH_VOL: 11.667448881700787
+    BEAR_LOW_VOL: 21.479456849969985
+    BULL_HIGH_VOL: 4.841416991358307
+    BULL_LOW_VOL: -2.1468091209314735
+    SIDEWAYS: 0.10886487082193314
+  unknown_share: 0.24316939890710382
+not_evaluable: []
+t8_market_passed: false
+
+### E5 · tsm_vol_scaled_banded · kill
+kill: funding regimes: positive in 1 regime and -1.33 in the other
+calendar_years:
+  bars_by_year: {"2020": 8040, "2021": 744}
+  net_pnl_by_year: {"2020": 6003.701142639315, "2021": 2884.431512677853}
+  positive_years: 2
+  sharpe_by_year: {"2020": 1.3917300334801619, "2021": 4.892356119767047}
+  years: 2
+funding_regime_counts: {"HIGH_FUNDING": 75, "LOW_FUNDING": 12, "UNKNOWN": 279}
+funding_share_by_regime: {"HIGH_FUNDING": 0.204804189435337, "LOW_FUNDING": 0.03278688524590164, "UNKNOWN": 0.7624089253187614}
+funding_sharpe_by_regime: {"HIGH_FUNDING": 3.9096809343747148, "LOW_FUNDING": -1.3300963977172375}
+market:
+  evaluable: true
+  labelled_regimes: 5
+  minimum_sharpe: -1.8682286524296776
+  nonnegative_count: 4
+  passed: false
+  share_by_regime:
+    BEAR_HIGH_VOL: 0.02925774134790528
+    BEAR_LOW_VOL: 0.003529143897996357
+    BULL_HIGH_VOL: 0.0883424408014572
+    BULL_LOW_VOL: 0.044740437158469946
+    SIDEWAYS: 0.5909608378870674
+  sharpe_by_regime:
+    BEAR_HIGH_VOL: 13.44996943964617
+    BEAR_LOW_VOL: 18.813028547300757
+    BULL_HIGH_VOL: 7.186220999750502
+    BULL_LOW_VOL: -1.8682286524296776
+    SIDEWAYS: 0.4591173833919842
+  unknown_share: 0.24316939890710382
+not_evaluable: []
+t8_market_passed: false
+
+### E6 · tsm_vol_scaled · kill
+kill: plateau score 0.598 < 0.6
+kill: 6 cliff(s) larger than 30% of the maximum
+best_point: [14, 20, 60]
+cliffs:
+  - ["7/20/30", "14/20/30", 0.8188153439951646]
+  - ["7/20/60", "14/20/60", 0.8830716644749637]
+  - ["7/30/30", "14/30/30", 0.7234872284074227]
+  - ["7/30/60", "14/30/60", 0.744763006780336]
+  - ["7/40/30", "14/40/30", 0.7396299631972355]
+  - ["7/40/60", "14/40/60", 0.7445534011764039]
+grid_points: 18
+grid_sharpes:
+  14/20/30: 1.7778653137564098
+  14/20/60: 1.9345406287068279
+  14/30/30: 1.7117701195042072
+  14/30/60: 1.7835517333247692
+  14/40/30: 1.7030311338155337
+  14/40/60: 1.7623350460913716
+  28/20/30: 1.567490376702409
+  28/20/60: 1.7231289111103782
+  28/30/30: 1.3066051186343501
+  28/30/60: 1.4797096978257884
+  28/40/30: 1.135860888744877
+  28/40/60: 1.27464673242282
+  7/20/30: 0.19383376338920646
+  7/20/60: 0.22620261572024689
+  7/30/30: 0.3121546817995513
+  7/30/60: 0.3427774379503506
+  7/40/30: 0.2721869198015459
+  7/40/60: 0.3219662412737642
+max_adjacent_drop: 0.8830716644749637
+plateau_score: 0.5981798311840718
+t7_passed: false
+
+### E6 · tsm_vol_scaled_banded · kill
+kill: 6 cliff(s) larger than 30% of the maximum
+best_point: [28, 20, 30]
+cliffs:
+  - ["7/20/30", "14/20/30", 0.4788967574470094]
+  - ["7/20/60", "14/20/60", 0.6245771400969458]
+  - ["7/30/30", "14/30/30", 0.5415030402062392]
+  - ["7/30/60", "14/30/60", 0.6556381498819912]
+  - ["7/40/30", "14/40/30", 0.4831828330908637]
+  - ["7/40/60", "14/40/60", 0.5605803461880584]
+grid_points: 18
+grid_sharpes:
+  14/20/30: 1.5979489366190358
+  14/20/60: 1.8751467201255916
+  14/30/30: 2.0538237710086626
+  14/30/60: 2.194061446440219
+  14/40/30: 1.9581330639179635
+  14/40/60: 2.1339383752547065
+  28/20/30: 2.213079561946935
+  28/20/60: 2.150025834785342
+  28/30/30: 1.9966528626292617
+  28/30/60: 2.0212156648510224
+  28/40/30: 1.6663642381171437
+  28/40/60: 1.734179090563608
+  7/20/30: 0.5381123104304008
+  7/20/60: 0.49290781651777354
+  7/30/30: 0.8554344599961053
+  7/30/60: 0.7430820569036831
+  7/40/30: 0.888811011320956
+  7/40/60: 0.8933294682767772
+max_adjacent_drop: 0.6556381498819912
+plateau_score: 0.7030486479680471
+t7_passed: false
+
+### E7 · tsm_vol_scaled · kill
+kill: T1: CI lower bound -0.641 ≤ 0
+kill: T2: DSR p-value 0.6668 ≥ 0.05 with N = 88 validation-reading trials of every family (V from 47 trials, full_decision_window_validation_trials_all_families)
+kill: T11: minimum backtest length 43,147 h > actual 8784 h
+actual_hours: 8784
+deflation:
+  decision_window_utc: {"end": "2025-05-31T23:59:59.999Z", "start": "2021-02-01T00:00:00.000Z"}
+  family_count: 0
+  n_trials: 88
+  n_trials_scope: "validation_reading_trials_all_families"
+  variance_scope: "full_decision_window_validation_trials_all_families"
+  variance_sharpes: 47
+dsr:
+  dsr: 0.33317228875840454
+  expected_max_sharpe_annual: 1.5576203595728397
+  expected_max_sharpe_period: 0.016642154981788844
+  kurtosis: 54.74306846520359
+  n_trials: 88
+  observations: 8784
+  p_value: 0.6668277112415955
+  passed: false
+  psr_vs_zero: 0.8649674467011444
+  sharpe_annual: 1.1198346466566096
+  sharpe_period: 0.011964700916433124
+  skew: -2.6498633285283755
+  threshold: 0.05
+  var_trial_sharpes_period: 4.4839762771277194e-05
+inverted: {"sharpe": -1.285092457331087, "sharpe_ci": [-3.128669765759959, 0.49193089979328786], "trial_id": "e55-campaign-inv-h5a"}
+min_backtest_length_hours: 43147.15094493033
+registered_sharpes: 47
+registry_count: 88
+sharpe_ci: [-0.6407404340683968, 2.958338569452773]
+sharpe_ci_block: {"automatic": 9.972333015757798, "minimum": 16, "selected": 16}
+sharpe_ci_reported_from: "automatic"
+
+### E7 · tsm_vol_scaled_banded · kill
+kill: T2: DSR p-value 0.4127 ≥ 0.05 with N = 88 validation-reading trials of every family (V from 47 trials, full_decision_window_validation_trials_all_families)
+kill: T11: minimum backtest length 17,018 h > actual 8784 h
+actual_hours: 8784
+deflation:
+  decision_window_utc: {"end": "2025-05-31T23:59:59.999Z", "start": "2021-02-01T00:00:00.000Z"}
+  family_count: 0
+  n_trials: 88
+  n_trials_scope: "validation_reading_trials_all_families"
+  variance_scope: "full_decision_window_validation_trials_all_families"
+  variance_sharpes: 47
+dsr:
+  dsr: 0.5872736831327321
+  expected_max_sharpe_annual: 1.5576203595728397
+  expected_max_sharpe_period: 0.016642154981788844
+  kurtosis: 46.66230988830175
+  n_trials: 88
+  observations: 8784
+  p_value: 0.4127263168672679
+  passed: false
+  psr_vs_zero: 0.9594087053201742
+  sharpe_annual: 1.7831224257696268
+  sharpe_period: 0.01905149709862514
+  skew: -2.316440922093586
+  threshold: 0.05
+  var_trial_sharpes_period: 4.4839762771277194e-05
+inverted: {"sharpe": -2.0409385229331773, "sharpe_ci": [-3.917380938163883, -0.2751657356165024], "trial_id": "e55-campaign-inv-h5b"}
+min_backtest_length_hours: 17017.572130257548
+registered_sharpes: 47
+registry_count: 88
+sharpe_ci: [0.023826992851117584, 3.6533354072049655]
+sharpe_ci_block: {"automatic": 9.056572416743652, "minimum": 16, "selected": 16}
+sharpe_ci_reported_from: "automatic"

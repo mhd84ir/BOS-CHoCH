@@ -1,0 +1,236 @@
+## (A) the §12.1 table
+| trial id | strategy / costs / risk | window (UTC) | config · risk · execution · data · git | net return | Sharpe net | max DD | fills · closed symbol-trades · forced | funding received / paid · fees | f mean · σ̂ mean · gross mean / max | skipped · refused · halts | band share | BTC-equiv. > 10 % (decisions) |
+|---|---|---|---|---:|---:|---:|---|---|---|---|---:|---:|
+| `e55-calibration-btc_buy_hold-burnin-2020H2-1x` | btc_buy_hold / 1.0× / h5.yaml | 2020-07-01 → 2020-12-31T23:59:59Z | `6b813c81` · `e6e5d76f` · `bae6186d` · `ff40aa4b` · `903440ef` | +11.56% | 4.06 | 1.89% | 14 · 0 · 0 | 28 / 1018 · 6 | 0.100 · — · 0.088 / 0.149 | 0 · 0 · 0 | — | 0 |
+| `e55-calibration-market_vol_targeted-burnin-2020H2-1x` | market_vol_targeted / 1.0× / h5.yaml | 2020-07-01 → 2020-12-31T23:59:59Z | `4610b700` · `e6e5d76f` · `bae6186d` · `ff40aa4b` · `903440ef` | +5.94% | 2.03 | 3.19% | 2551 · 43 · 1 | 272 / 1173 · 33 | 0.070 · 0.775 · 0.070 / 0.132 | 2118 · 614 · 0 | — | 44 |
+| `e55-calibration-naive_tsm-burnin-2020H2-1x` | naive_tsm / 1.0× / h5.yaml | 2020-07-01 → 2020-12-31T23:59:59Z | `27dffe26` · `e6e5d76f` · `bae6186d` · `ff40aa4b` · `903440ef` | +3.29% | 1.13 | 3.61% | 4013 · 612 · 1 | 633 / 1304 · 204 | 0.100 · 0.561 · 0.098 / 0.188 | 1399 · 439 · 0 | — | 38 |
+| `e55-calibration-tsm_vol_scaled-burnin-2020H2-1x` | tsm_vol_scaled / 1.0× / h5.yaml | 2020-07-01 → 2020-12-31T23:59:59Z | `8e14c198` · `e6e5d76f` · `bae6186d` · `ff40aa4b` · `903440ef` | +3.81% | 1.30 | 3.55% | 4081 · 612 · 1 | 660 / 1351 · 237 | 0.112 · 0.514 · 0.108 / 0.231 | 1296 · 474 · 0 | — | 38 |
+| `e55-calibration-tsm_vol_scaled-burnin-2020H2-2x` | tsm_vol_scaled / 2.0× / h5.yaml | 2020-07-01 → 2020-12-31T23:59:59Z | `8e14c198` · `e6e5d76f` · `0ddc581a` · `ff40aa4b` · `903440ef` | +3.46% | 1.18 | 3.66% | 4081 · 612 · 1 | 659 / 1349 · 474 | 0.112 · 0.514 · 0.108 / 0.231 | 1297 · 473 · 0 | — | 38 |
+| `e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma03` | tsm_vol_scaled / 1.0× / h5.yaml | 2020-07-01 → 2020-12-31T23:59:59Z | `381afa75` · `e6e5d76f` · `bae6186d` · `ff40aa4b` · `903440ef` | +2.27% | 1.28 | 2.15% | 3332 · 612 · 1 | 396 / 806 · 143 | 0.067 · 0.514 · 0.066 / 0.138 | 1889 · 630 · 0 | — | 10 |
+| `e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma08` | tsm_vol_scaled / 1.0× / h5.yaml | 2020-07-01 → 2020-12-31T23:59:59Z | `45cdb830` · `e6e5d76f` · `bae6186d` · `ff40aa4b` · `903440ef` | +6.13% | 1.31 | 5.64% | 4678 · 612 · 1 | 1052 / 2175 · 370 | 0.179 · 0.514 · 0.169 / 0.373 | 890 · 283 · 0 | — | 74 |
+| `e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-1x` | tsm_vol_scaled_banded / 1.0× / h5.yaml | 2020-07-01 → 2020-12-31T23:59:59Z | `01a8e892` · `e6e5d76f` · `bae6186d` · `ff40aa4b` · `903440ef` | +5.39% | 1.88 | 2.88% | 3301 · 517 · 1 | 542 / 1075 · 303 | 0.087 · 0.623 · 0.082 / 0.149 | 263 · 111 · 0 | 39.7% | 37 |
+| `e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-2x` | tsm_vol_scaled_banded / 2.0× / h5.yaml | 2020-07-01 → 2020-12-31T23:59:59Z | `01a8e892` · `e6e5d76f` · `0ddc581a` · `ff40aa4b` · `903440ef` | +4.93% | 1.73 | 3.05% | 3301 · 517 · 1 | 541 / 1073 · 604 | 0.087 · 0.623 · 0.082 / 0.149 | 263 · 111 · 0 | 39.7% | 37 |
+
+## (B) mechanics (in-window decisions; counts, not evidence)
+| trial id | universe size (mean, range) | names L / S mean (range) | no_signal · no_volatility name-days | full-book days: T4's count / the rule alone / decision days | turnover / day | names entering, leaving or flipping / day | attempted orders = intents + dust skips · dust skips (share of attempted) · refused < 10 USD (share) · other refusals | envelope: halts · resumes · stop · risk flatten · risk reduce decisions · approved reductions | net-drift trims / breaches · β scale-downs / breaches (BTC-equiv. max, largest |Σ wβ|) · delisting-window entries · participation clips |
+|---|---|---|---|---|---:|---:|---|---|---|
+| `e55-calibration-btc_buy_hold-burnin-2020H2-1x` | 0.0 (0–0) | 1.00 / 0.00 (1–1 / 0–0) | 0 · 0 | 0 / 0 / 1 (no_legs) | 0.0009 | 0.00 | 1 · 0 (0%) · 0 (0%) · 0 | 0 · 0 · no · 0 · 13 · {} | 0 / 0 · 0 / 0 (10.0%, 1.000) · 0 · 0 |
+|  ↳ refusal reasons | {} | | | | | | | | |
+| `e55-calibration-market_vol_targeted-burnin-2020H2-1x` | 28.5 (24–30) | 28.48 / 0.00 (24–30 / 0–0) | 0 · 0 | 0 / 0 / 184 (no_legs) | 0.0045 | 0.50 | 5282 · 2118 (40%) · 582 (11%) · 32 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 44 (17.9%, 2.124) · 0 · 49 |
+|  ↳ refusal reasons | {'abnormal_volatility': 14, 'bar_flagged': 17, 'below_min_order_notional': 582, 'funding_rate_too_high_for_long': 1} | | | | | | | | |
+| `e55-calibration-naive_tsm-burnin-2020H2-1x` | 28.5 (24–30) | 16.59 / 11.88 (1–30 / 0–29) | 1 · 0 | 125 / 184 / 184 (all_signalled) | 0.0277 | 6.75 | 5850 · 1399 (24%) · 384 (7%) · 55 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 38 (27.4%, 1.794) · 0 · 303 |
+|  ↳ refusal reasons | {'abnormal_volatility': 23, 'bar_flagged': 25, 'below_min_order_notional': 384, 'funding_rate_too_high_for_long': 4, 'funding_rate_too_negative_for_short': 3} | | | | | | | | |
+| `e55-calibration-tsm_vol_scaled-burnin-2020H2-1x` | 28.5 (24–30) | 16.59 / 11.88 (1–30 / 0–29) | 1 · 0 | 125 / 184 / 184 (all_signalled) | 0.0323 | 6.75 | 5850 · 1296 (22%) · 420 (7%) · 54 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 38 (27.9%, 1.649) · 0 · 345 |
+|  ↳ refusal reasons | {'abnormal_volatility': 21, 'bar_flagged': 25, 'below_min_order_notional': 420, 'funding_rate_too_high_for_long': 4, 'funding_rate_too_negative_for_short': 4} | | | | | | | | |
+| `e55-calibration-tsm_vol_scaled-burnin-2020H2-2x` | 28.5 (24–30) | 16.59 / 11.88 (1–30 / 0–29) | 1 · 0 | 125 / 184 / 184 (all_signalled) | 0.0322 | 6.75 | 5850 · 1297 (22%) · 419 (7%) · 54 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 38 (27.9%, 1.649) · 0 · 345 |
+|  ↳ refusal reasons | {'abnormal_volatility': 21, 'bar_flagged': 25, 'below_min_order_notional': 419, 'funding_rate_too_high_for_long': 4, 'funding_rate_too_negative_for_short': 4} | | | | | | | | |
+| `e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma03` | 28.5 (24–30) | 16.59 / 11.88 (1–30 / 0–29) | 1 · 0 | 125 / 184 / 184 (all_signalled) | 0.0195 | 6.75 | 5850 · 1889 (32%) · 583 (10%) · 47 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 10 (16.8%, 1.649) · 0 · 180 |
+|  ↳ refusal reasons | {'abnormal_volatility': 19, 'bar_flagged': 21, 'below_min_order_notional': 583, 'funding_rate_too_high_for_long': 4, 'funding_rate_too_negative_for_short': 3} | | | | | | | | |
+| `e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma08` | 28.5 (24–30) | 16.59 / 11.88 (1–30 / 0–29) | 1 · 0 | 125 / 184 / 184 (all_signalled) | 0.0503 | 6.75 | 5850 · 890 (15%) · 223 (4%) · 60 | 0 · 0 · no · 0 · 0 · {} | 0 / 5 · 0 / 74 (44.7%, 1.649) · 0 · 572 |
+|  ↳ refusal reasons | {'abnormal_volatility': 23, 'bar_flagged': 27, 'below_min_order_notional': 223, 'funding_rate_too_high_for_long': 5, 'funding_rate_too_negative_for_short': 5} | | | | | | | | |
+| `e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-1x` | 28.5 (24–30) | 11.20 / 5.97 (0–30 / 0–26) | 1 · 0 | 125 / 184 / 184 (all_signalled) | 0.0411 | 5.73 | 3674 · 263 (7%) · 72 (2%) · 39 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 37 (17.9%, 1.742) · 0 · 366 |
+|  ↳ refusal reasons | {'abnormal_volatility': 18, 'bar_flagged': 18, 'below_min_order_notional': 72, 'funding_rate_too_high_for_long': 2, 'funding_rate_too_negative_for_short': 1} | | | | | | | | |
+| `e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-2x` | 28.5 (24–30) | 11.20 / 5.97 (0–30 / 0–26) | 1 · 0 | 125 / 184 / 184 (all_signalled) | 0.0411 | 5.73 | 3674 · 263 (7%) · 72 (2%) · 39 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 37 (17.9%, 1.742) · 0 · 364 |
+|  ↳ refusal reasons | {'abnormal_volatility': 18, 'bar_flagged': 18, 'below_min_order_notional': 72, 'funding_rate_too_high_for_long': 2, 'funding_rate_too_negative_for_short': 1} | | | | | | | | |
+
+## (C) E0 on every run: the tie-out to the cent and the identity payment = position × mark × rate
+e55-calibration-btc_buy_hold-burnin-2020H2-1x: ties True; long net +11555.57 (price +12552.39, funding received 27.89 / paid 1018.31); short net +0.00 (price +0.00, funding received 0.00 / paid 0.00); net funding received -990.42; funding share of net -8.6%; settlements 551 (551 in position), identity mismatches 0
+e55-calibration-market_vol_targeted-burnin-2020H2-1x: ties True; long net +5942.56 (price +6876.28, funding received 272.34 / paid 1172.98); short net +0.00 (price +0.00, funding received 0.00 / paid 0.00); net funding received -900.65; funding share of net -15.2%; settlements 15683 (15683 in position), identity mismatches 0
+e55-calibration-naive_tsm-burnin-2020H2-1x: ties True; long net +6145.40 (price +7161.67, funding received 252.97 / paid 1164.04); short net -2858.82 (price -3000.33, funding received 380.23 / paid 140.35); net funding received -671.19; funding share of net -20.4%; settlements 15638 (15638 in position), identity mismatches 0
+e55-calibration-tsm_vol_scaled-burnin-2020H2-1x: ties True; long net +7135.73 (price +8259.18, funding received 224.77 / paid 1224.37); short net -3321.69 (price -3516.94, funding received 435.63 / paid 126.83); net funding received -690.81; funding share of net -18.1%; settlements 15638 (15638 in position), identity mismatches 0
+e55-calibration-tsm_vol_scaled-burnin-2020H2-2x: ties True; long net +6940.53 (price +8186.17, funding received 224.37 / paid 1222.68); short net -3482.95 (price -3564.61, funding received 434.92 / paid 126.58); net funding received -689.97; funding share of net -20.0%; settlements 15638 (15638 in position), identity mismatches 0
+e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma03: ties True; long net +4212.04 (price +4883.45, funding received 133.47 / paid 730.27); short net -1943.48 (price -2061.84, funding received 262.41 / paid 75.44); net funding received -409.83; funding share of net -18.1%; settlements 15638 (15638 in position), identity mismatches 0
+e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma08: ties True; long net +11545.81 (price +13345.58, funding received 363.94 / paid 1969.90); short net -5412.30 (price -5718.93, funding received 688.15 / paid 205.14); net funding received -1122.96; funding share of net -18.3%; settlements 15638 (15638 in position), identity mismatches 0
+e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-1x: ties True; long net +7138.11 (price +8032.91, funding received 293.92 / paid 1011.27); short net -1744.59 (price -1804.35, funding received 248.48 / paid 63.41); net funding received -532.27; funding share of net -9.9%; settlements 9411 (9411 in position), identity mismatches 0
+e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-2x: ties True; long net +6861.00 (price +7931.46, funding received 293.30 / paid 1009.62); short net -1927.35 (price -1861.90, funding received 248.00 / paid 63.26); net funding received -531.57; funding share of net -10.8%; settlements 9411 (9411 in position), identity mismatches 0
+
+## (D) the scale and capacity arithmetic (warm decisions; the notionals are the allocator's targets)
+e55-calibration-btc_buy_hold-burnin-2020H2-1x: decisions 1 (warm 0)
+  per-name target USD: median 10,000.00, p10 10,000.00, p90 10,000.00, max 10,000.00 over 1 name-decisions
+  the 10 USD threshold's drift at the median name: 0.10% of the position; median / 5 USDT 2000.0, / 20 USDT 500.0, / 50 USDT 200.0
+  BTCUSDT: median 10,000.00 USD over 1 decisions, 0 below its 50 USDT minimum
+  f (warm decisions) mean 0.0000; gross mean 0.0883 max 0.1492; turnover / day 0.0009; traded notional 16,019.55 USD
+  dust: 0 skipped of 1 attempted (0.0%), 0.00 USD in total
+  participation cap: 0 clips, 0.00 USD rejected, 0.0% of the traded notional; capacity_limited False
+  BTC-equivalent above 10 % of equity on 0 decisions, scale-downs 0; max 10.0% of equity; largest |Σ wβ| 1.000; net-drift max 10.0%
+e55-calibration-market_vol_targeted-burnin-2020H2-1x: decisions 184 (warm 184)
+  per-name target USD: median 221.63, p10 163.06, p90 423.01, max 507.30 over 5240 name-decisions
+  the 10 USD threshold's drift at the median name: 4.51% of the position; median / 5 USDT 44.3, / 20 USDT 11.1, / 50 USDT 4.4
+  BTCUSDT: median 224.70 USD over 184 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 224.70 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  f (warm decisions) mean 0.0702; gross mean 0.0697 max 0.1316; turnover / day 0.0045; traded notional 82,688.65 USD
+  dust: 2118 skipped of 5282 attempted (40.1%), 12,498.15 USD in total
+  participation cap: 49 clips, 6,834.80 USD rejected, 8.3% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 44 decisions, scale-downs 0; max 17.9% of equity; largest |Σ wβ| 2.124; net-drift max 9.4%
+e55-calibration-naive_tsm-burnin-2020H2-1x: decisions 184 (warm 184)
+  per-name target USD: median 311.01, p10 217.02, p90 590.67, max 777.60 over 5239 name-decisions
+  the 10 USD threshold's drift at the median name: 3.22% of the position; median / 5 USDT 62.2, / 20 USDT 15.6, / 50 USDT 6.2
+  BTCUSDT: median 316.20 USD over 184 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 316.20 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.187, min -0.933, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
+  f (warm decisions) mean 0.1001; gross mean 0.0976 max 0.1883; turnover / day 0.0277; traded notional 508,900.48 USD
+  dust: 1399 skipped of 5850 attempted (23.9%), 8,615.81 USD in total
+  participation cap: 303 clips, 58,980.61 USD rejected, 11.6% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 38 decisions, scale-downs 0; max 27.4% of equity; largest |Σ wβ| 1.794; net-drift max 7.2%
+e55-calibration-tsm_vol_scaled-burnin-2020H2-1x: decisions 184 (warm 184)
+  per-name target USD: median 326.71, p10 178.97, p90 751.82, max 1,845.01 over 5239 name-decisions
+  the 10 USD threshold's drift at the median name: 3.06% of the position; median / 5 USDT 65.3, / 20 USDT 16.3, / 50 USDT 6.5
+  BTCUSDT: median 635.90 USD over 184 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 415.80 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.179, min -0.943, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
+  f (warm decisions) mean 0.1117; gross mean 0.1082 max 0.2311; turnover / day 0.0323; traded notional 593,464.52 USD
+  dust: 1296 skipped of 5850 attempted (22.2%), 8,941.36 USD in total
+  participation cap: 345 clips, 85,551.41 USD rejected, 14.4% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 38 decisions, scale-downs 0; max 27.9% of equity; largest |Σ wβ| 1.649; net-drift max 8.8%
+e55-calibration-tsm_vol_scaled-burnin-2020H2-2x: decisions 184 (warm 184)
+  per-name target USD: median 326.08, p10 178.61, p90 750.34, max 1,843.77 over 5239 name-decisions
+  the 10 USD threshold's drift at the median name: 3.07% of the position; median / 5 USDT 65.2, / 20 USDT 16.3, / 50 USDT 6.5
+  BTCUSDT: median 634.68 USD over 184 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 415.14 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.179, min -0.943, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
+  f (warm decisions) mean 0.1117; gross mean 0.1082 max 0.2311; turnover / day 0.0322; traded notional 592,524.14 USD
+  dust: 1297 skipped of 5850 attempted (22.2%), 8,924.16 USD in total
+  participation cap: 345 clips, 85,309.36 USD rejected, 14.4% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 38 decisions, scale-downs 0; max 27.9% of equity; largest |Σ wβ| 1.649; net-drift max 8.8%
+e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma03: decisions 184 (warm 184)
+  per-name target USD: median 193.32, p10 105.97, p90 447.09, max 1,103.13 over 5239 name-decisions
+  the 10 USD threshold's drift at the median name: 5.17% of the position; median / 5 USDT 38.7, / 20 USDT 9.7, / 50 USDT 3.9
+  BTCUSDT: median 376.32 USD over 184 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 245.64 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.179, min -0.943, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
+  f (warm decisions) mean 0.0670; gross mean 0.0658 max 0.1379; turnover / day 0.0195; traded notional 358,056.72 USD
+  dust: 1889 skipped of 5850 attempted (32.3%), 10,739.83 USD in total
+  participation cap: 180 clips, 22,739.23 USD rejected, 6.4% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 10 decisions, scale-downs 0; max 16.8% of equity; largest |Σ wβ| 1.649; net-drift max 5.3%
+e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma08: decisions 184 (warm 184)
+  per-name target USD: median 533.91, p10 291.95, p90 1,211.03, max 2,965.22 over 5239 name-decisions
+  the 10 USD threshold's drift at the median name: 1.87% of the position; median / 5 USDT 106.8, / 20 USDT 26.7, / 50 USDT 10.7
+  BTCUSDT: median 1,032.70 USD over 184 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 680.80 USD over 184 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.179, min -0.943, max +1.000; decisions with no short 21, with no long 0, of 184 with a book
+  f (warm decisions) mean 0.1787; gross mean 0.1692 max 0.3733; turnover / day 0.0503; traded notional 925,457.33 USD
+  dust: 890 skipped of 5850 attempted (15.2%), 6,637.96 USD in total
+  participation cap: 572 clips, 235,694.25 USD rejected, 25.5% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 74 decisions, scale-downs 0; max 44.7% of equity; largest |Σ wβ| 1.649; net-drift max 14.2%
+e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-1x: decisions 184 (warm 184)
+  per-name target USD: median 434.69, p10 225.34, p90 921.94, max 2,412.25 over 3158 name-decisions
+  the 10 USD threshold's drift at the median name: 2.30% of the position; median / 5 USDT 86.9, / 20 USDT 21.7, / 50 USDT 8.7
+  BTCUSDT: median 753.81 USD over 121 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 565.58 USD over 112 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.302, min -1.000, max +1.000; decisions with no short 62, with no long 5, of 184 with a book
+  f (warm decisions) mean 0.0866; gross mean 0.0821 max 0.1488; turnover / day 0.0411; traded notional 756,936.01 USD
+  dust: 263 skipped of 3674 attempted (7.2%), 1,963.98 USD in total
+  participation cap: 366 clips, 108,109.01 USD rejected, 14.3% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 37 decisions, scale-downs 0; max 17.9% of equity; largest |Σ wβ| 1.742; net-drift max 9.8%
+  band share of the signalled name-decisions 39.7%; per decision min 0.0%, median 40.0%, max 83.3%
+e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-2x: decisions 184 (warm 184)
+  per-name target USD: median 433.53, p10 224.84, p90 919.76, max 2,411.22 over 3158 name-decisions
+  the 10 USD threshold's drift at the median name: 2.31% of the position; median / 5 USDT 86.7, / 20 USDT 21.7, / 50 USDT 8.7
+  BTCUSDT: median 752.00 USD over 121 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 565.11 USD over 112 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 125 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-07-01T00:59:59.999Z
+  net of the unit-gross weights: mean +0.302, min -1.000, max +1.000; decisions with no short 62, with no long 5, of 184 with a book
+  f (warm decisions) mean 0.0866; gross mean 0.0822 max 0.1488; turnover / day 0.0411; traded notional 755,434.99 USD
+  dust: 263 skipped of 3674 attempted (7.2%), 2,008.95 USD in total
+  participation cap: 364 clips, 107,720.49 USD rejected, 14.3% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 37 decisions, scale-downs 0; max 17.9% of equity; largest |Σ wβ| 1.742; net-drift max 9.8%
+  band share of the signalled name-decisions 39.7%; per decision min 0.0%, median 40.0%, max 83.3%
+
+## (E) σ_target sensitivity (tsm_vol_scaled at 1×): scale factor f, gross, dust skips
+e55-calibration-tsm_vol_scaled-burnin-2020H2-1x: σ_target 0.05; f mean 0.112; gross mean 0.108 max 0.231; dust skips 1296 of 5850 attempted orders (22%); refused 474; risk flatten decisions 0; clips 345
+e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma03: σ_target 0.03; f mean 0.067; gross mean 0.066 max 0.138; dust skips 1889 of 5850 attempted orders (32%); refused 630; risk flatten decisions 0; clips 180
+e55-calibration-tsm_vol_scaled-burnin-2020H2-sigma08: σ_target 0.08; f mean 0.179; gross mean 0.169 max 0.373; dust skips 890 of 5850 attempted orders (15%); refused 283; risk flatten decisions 0; clips 572
+
+# ================================================================================================
+# THE TWELVE-MONTH BURN-IN CAMPAIGN (the §8.1 window 2020-02-01 → 2021-01-31), the five 1× base runs
+# ================================================================================================
+## (A) the §12.1 table
+| trial id | strategy / costs / risk | window (UTC) | config · risk · execution · data · git | net return | Sharpe net | max DD | fills · closed symbol-trades · forced | funding received / paid · fees | f mean · σ̂ mean · gross mean / max | skipped · refused · halts | band share | BTC-equiv. > 10 % (decisions) |
+|---|---|---|---|---:|---:|---:|---|---|---|---|---:|---:|
+| `e55-campaign-base-btc_buy_hold-1x` | btc_buy_hold / 1.0× / h5.yaml | 2020-02-01 → 2021-01-31T23:59:59Z | `6b813c81` · `e6e5d76f` · `bae6186d` · `e55175ae` · `903440ef` | +11.12% | 1.41 | 6.66% | 31 · 2 · 0 | 145 / 2188 · 26 | 0.100 · 0.395 · 0.080 / 0.201 | 0 · 748 · 0 | — | 0 |
+| `e55-campaign-base-market_vol_targeted-1x` | market_vol_targeted / 1.0× / h5.yaml | 2020-02-01 → 2021-01-31T23:59:59Z | `4610b700` · `e6e5d76f` · `bae6186d` · `e55175ae` · `903440ef` | +10.64% | 2.09 | 3.18% | 3892 · 58 · 1 | 360 / 1709 · 45 | 0.054 · 0.866 · 0.054 / 0.131 | 3414 · 987 · 0 | — | 44 |
+| `e55-campaign-base-naive_tsm-1x` | naive_tsm / 1.0× / h5.yaml | 2020-02-01 → 2021-01-31T23:59:59Z | `27dffe26` · `e6e5d76f` · `bae6186d` · `e55175ae` · `903440ef` | +5.23% | 1.03 | 3.61% | 5925 · 862 · 1 | 887 / 1878 · 273 | 0.075 · 0.668 · 0.073 / 0.188 | 2456 · 714 · 0 | — | 41 |
+| `e55-campaign-h5a-1x` | tsm_vol_scaled / 1.0× / h5.yaml | 2020-02-01 → 2021-01-31T23:59:59Z | `8e14c198` · `e6e5d76f` · `bae6186d` · `e55175ae` · `903440ef` | +5.72% | 1.12 | 3.55% | 6009 · 862 · 1 | 913 / 1927 · 314 | 0.082 · 0.633 · 0.079 / 0.231 | 2301 · 785 · 0 | — | 41 |
+| `e55-campaign-h5b-1x` | tsm_vol_scaled_banded / 1.0× / h5.yaml | 2020-02-01 → 2021-01-31T23:59:59Z | `01a8e892` · `e6e5d76f` · `bae6186d` · `e55175ae` · `903440ef` | +8.89% | 1.78 | 2.87% | 5079 · 795 · 1 | 718 / 1598 · 431 | 0.064 · 0.726 · 0.059 / 0.149 | 470 · 199 · 0 | 38.9% | 36 |
+
+## (B) mechanics (in-window decisions; counts, not evidence)
+| trial id | universe size (mean, range) | names L / S mean (range) | no_signal · no_volatility name-days | full-book days: T4's count / the rule alone / decision days | turnover / day | names entering, leaving or flipping / day | attempted orders = intents + dust skips · dust skips (share of attempted) · refused < 10 USD (share) · other refusals | envelope: halts · resumes · stop · risk flatten · risk reduce decisions · approved reductions | net-drift trims / breaches · β scale-downs / breaches (BTC-equiv. max, largest |Σ wβ|) · delisting-window entries · participation clips |
+|---|---|---|---|---|---:|---:|---|---|---|
+| `e55-campaign-base-btc_buy_hold-1x` | 0.0 (0–0) | 1.00 / 0.00 (1–1 / 0–0) | 0 · 0 | 0 / 0 / 751 (no_legs) | 0.0018 | 0.00 | 751 · 0 (0%) · 0 (0%) · 748 | 0 · 0 · no · 2 · 26 · {} | 0 / 0 · 0 / 0 (10.0%, 1.000) · 0 · 0 |
+|  ↳ refusal reasons | {'abnormal_volatility': 44, 'bar_flagged': 2, 'daily_loss_limit': 8, 'liquidity_measure_unknown': 694} | | | | | | | | |
+| `e55-campaign-base-market_vol_targeted-1x` | 23.1 (0–30) | 23.09 / 0.00 (0–30 / 0–0) | 0 · 0 | 0 / 0 / 366 (no_legs) | 0.0031 | 0.40 | 8292 · 3414 (41%) · 919 (11%) · 68 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 44 (17.9%, 2.124) · 0 · 66 |
+|  ↳ refusal reasons | {'abnormal_volatility': 26, 'bar_flagged': 41, 'below_min_order_notional': 919, 'funding_rate_too_high_for_long': 1} | | | | | | | | |
+| `e55-campaign-base-naive_tsm-1x` | 23.1 (0–30) | 14.75 / 8.34 (0–30 / 0–29) | 2 · 0 | 156 / 337 / 366 (all_signalled) | 0.0187 | 4.84 | 9094 · 2456 (27%) · 622 (7%) · 92 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 41 (27.4%, 1.794) · 0 · 519 |
+|  ↳ refusal reasons | {'abnormal_volatility': 36, 'bar_flagged': 47, 'below_min_order_notional': 622, 'funding_rate_too_high_for_long': 4, 'funding_rate_too_negative_for_short': 5} | | | | | | | | |
+| `e55-campaign-h5a-1x` | 23.1 (0–30) | 14.75 / 8.34 (0–30 / 0–29) | 2 · 0 | 156 / 337 / 366 (all_signalled) | 0.0214 | 4.84 | 9094 · 2301 (25%) · 692 (8%) · 93 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 41 (27.9%, 1.649) · 0 · 576 |
+|  ↳ refusal reasons | {'abnormal_volatility': 35, 'bar_flagged': 49, 'below_min_order_notional': 692, 'funding_rate_too_high_for_long': 4, 'funding_rate_too_negative_for_short': 5} | | | | | | | | |
+| `e55-campaign-h5b-1x` | 23.1 (0–30) | 9.92 / 4.19 (0–30 / 0–26) | 2 · 0 | 156 / 337 / 366 (all_signalled) | 0.0294 | 4.48 | 5747 · 470 (8%) · 113 (2%) · 86 | 0 · 0 · no · 0 · 0 · {} | 0 / 0 · 0 / 36 (18.0%, 1.742) · 0 · 782 |
+|  ↳ refusal reasons | {'abnormal_volatility': 39, 'bar_flagged': 42, 'below_min_order_notional': 113, 'funding_rate_too_high_for_long': 4, 'funding_rate_too_negative_for_short': 1} | | | | | | | | |
+
+## (C) E0 on every run: the tie-out to the cent and the identity payment = position × mark × rate
+e55-campaign-base-btc_buy_hold-1x: ties True; long net +11115.33 (price +13184.04, funding received 144.67 / paid 2187.75); short net +0.00 (price +0.00, funding received 0.00 / paid 0.00); net funding received -2043.08; funding share of net -18.4%; settlements 1004 (1004 in position), identity mismatches 0
+e55-campaign-base-market_vol_targeted-1x: ties True; long net +10644.64 (price +12037.82, funding received 360.06 / paid 1708.51); short net +0.00 (price +0.00, funding received 0.00 / paid 0.00); net funding received -1348.46; funding share of net -12.7%; settlements 24656 (24656 in position), identity mismatches 0
+e55-campaign-base-naive_tsm-1x: ties True; long net +10074.45 (price +11606.96, funding received 338.80 / paid 1725.92); short net -4846.64 (price -5114.70, funding received 548.08 / paid 152.20); net funding received -991.24; funding share of net -19.0%; settlements 24582 (24582 in position), identity mismatches 0
+e55-campaign-h5a-1x: ties True; long net +10917.11 (price +12576.17, funding received 298.03 / paid 1789.39); short net -5198.91 (price -5530.59, funding received 614.94 / paid 137.12); net funding received -1013.53; funding share of net -17.7%; settlements 24582 (24582 in position), identity mismatches 0
+e55-campaign-h5b-1x: ties True; long net +11128.03 (price +12557.98, funding received 377.55 / paid 1533.08); short net -2239.90 (price -2358.74, funding received 340.55 / paid 65.03); net funding received -880.01; funding share of net -9.9%; settlements 14720 (14720 in position), identity mismatches 0
+
+## (D) the scale and capacity arithmetic (warm decisions; the notionals are the allocator's targets)
+e55-campaign-base-btc_buy_hold-1x: decisions 751 (warm 722)
+  per-name target USD: median 10,000.00, p10 10,000.00, p90 10,000.00, max 11,199.62 over 722 name-decisions
+  the 10 USD threshold's drift at the median name: 0.10% of the position; median / 5 USDT 2000.0, / 20 USDT 500.0, / 50 USDT 200.0
+  BTCUSDT: median 10,000.00 USD over 722 decisions, 0 below its 50 USDT minimum
+  f (warm decisions) mean 0.1000; gross mean 0.0798 max 0.2013; turnover / day 0.0018; traded notional 64,071.59 USD
+  dust: 0 skipped of 751 attempted (0.0%), 0.00 USD in total
+  participation cap: 0 clips, 0.00 USD rejected, 0.0% of the traded notional; capacity_limited False
+  BTC-equivalent above 10 % of equity on 0 decisions, scale-downs 0; max 10.0% of equity; largest |Σ wβ| 1.000; net-drift max 10.0%
+e55-campaign-base-market_vol_targeted-1x: decisions 366 (warm 307)
+  per-name target USD: median 234.32, p10 161.09, p90 400.39, max 517.66 over 8235 name-decisions
+  the 10 USD threshold's drift at the median name: 4.27% of the position; median / 5 USDT 46.9, / 20 USDT 11.7, / 50 USDT 4.7
+  BTCUSDT: median 239.48 USD over 307 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 239.48 USD over 307 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 156 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-03-31T00:59:59.999Z
+  f (warm decisions) mean 0.0647; gross mean 0.0540 max 0.1314; turnover / day 0.0031; traded notional 111,801.44 USD
+  dust: 3414 skipped of 8292 attempted (41.2%), 20,335.41 USD in total
+  participation cap: 66 clips, 6,052.66 USD rejected, 5.4% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 44 decisions, scale-downs 0; max 17.9% of equity; largest |Σ wβ| 2.124; net-drift max 2.6%
+e55-campaign-base-naive_tsm-1x: decisions 366 (warm 307)
+  per-name target USD: median 295.42, p10 216.52, p90 581.74, max 781.29 over 8233 name-decisions
+  the 10 USD threshold's drift at the median name: 3.38% of the position; median / 5 USDT 59.1, / 20 USDT 14.8, / 50 USDT 5.9
+  BTCUSDT: median 297.17 USD over 307 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 297.17 USD over 307 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 156 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-03-31T00:59:59.999Z
+  net of the unit-gross weights: mean +0.217, min -1.000, max +1.000; decisions with no short 58, with no long 32, of 337 with a book
+  f (warm decisions) mean 0.0895; gross mean 0.0731 max 0.1883; turnover / day 0.0187; traded notional 683,034.61 USD
+  dust: 2456 skipped of 9094 attempted (27.0%), 14,940.67 USD in total
+  participation cap: 519 clips, 96,234.97 USD rejected, 14.1% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 41 decisions, scale-downs 0; max 27.4% of equity; largest |Σ wβ| 1.794; net-drift max 6.5%
+e55-campaign-h5a-1x: decisions 366 (warm 307)
+  per-name target USD: median 300.32, p10 173.22, p90 668.84, max 1,851.63 over 8233 name-decisions
+  the 10 USD threshold's drift at the median name: 3.33% of the position; median / 5 USDT 60.1, / 20 USDT 15.0, / 50 USDT 6.0
+  BTCUSDT: median 559.45 USD over 307 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 343.99 USD over 307 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 156 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-03-31T00:59:59.999Z
+  net of the unit-gross weights: mean +0.199, min -1.000, max +1.000; decisions with no short 58, with no long 32, of 337 with a book
+  f (warm decisions) mean 0.0975; gross mean 0.0791 max 0.2311; turnover / day 0.0214; traded notional 784,638.89 USD
+  dust: 2301 skipped of 9094 attempted (25.3%), 15,149.21 USD in total
+  participation cap: 576 clips, 127,609.14 USD rejected, 16.3% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 41 decisions, scale-downs 0; max 27.9% of equity; largest |Σ wβ| 1.649; net-drift max 7.9%
+e55-campaign-h5b-1x: decisions 366 (warm 307)
+  per-name target USD: median 398.79, p10 214.81, p90 890.36, max 2,558.76 over 4953 name-decisions
+  the 10 USD threshold's drift at the median name: 2.51% of the position; median / 5 USDT 79.8, / 20 USDT 19.9, / 50 USDT 8.0
+  BTCUSDT: median 664.04 USD over 187 decisions, 0 below its 50 USDT minimum
+  ETHUSDT: median 509.24 USD over 199 decisions, 0 below its 20 USDT minimum
+  universe at top_n = 30 on 156 decisions, the first 2020-08-29T00:59:59.999Z; first warm decision 2020-03-31T00:59:59.999Z
+  net of the unit-gross weights: mean +0.297, min -1.000, max +1.000; decisions with no short 138, with no long 43, of 337 with a book
+  f (warm decisions) mean 0.0768; gross mean 0.0592 max 0.1488; turnover / day 0.0294; traded notional 1,077,754.92 USD
+  dust: 470 skipped of 5747 attempted (8.2%), 3,511.07 USD in total
+  participation cap: 782 clips, 241,955.97 USD rejected, 22.4% of the traded notional; capacity_limited True
+  BTC-equivalent above 10 % of equity on 36 decisions, scale-downs 0; max 18.0% of equity; largest |Σ wβ| 1.742; net-drift max 7.5%
+  band share of the signalled name-decisions 38.9%; per decision min 0.0%, median 36.7%, max 87.5%
