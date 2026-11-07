@@ -1,8 +1,9 @@
 # Proposal — a sixth family after H5, or the end of the family search (2026-11-07)
 
-**Status: written for the user's decision; no item of section 7 is decided. Nothing here is pre-registered; no document
-exists; no task starts until item 1 is answered.** It was written the day H5 was closed (`docs/decisions/gate_c_h5.md`,
-2026-11-07) and follows `docs/decisions/h5_proposal.md` (2026-11-06), `docs/decisions/h4_proposal.md` (2026-11-03) and
+**Status: item 1 of section 7 DECIDED by the user on 2026-11-08: stop («توقف، E-58», "stop, E-58"); items 2–7 are moot.
+The closing record is `docs/decisions/program_closure.md` (E-58). Nothing here is pre-registered; no H6 task starts.**
+It was written the day H5 was closed (`docs/decisions/gate_c_h5.md`, 2026-11-07) and follows
+`docs/decisions/h5_proposal.md` (2026-11-06), `docs/decisions/h4_proposal.md` (2026-11-03) and
 `docs/decisions/next_family_proposal.md` (2026-10-18). Every number below is measured (source named) or a labelled
 assumption; **nothing is a backtest result of a candidate: no family offered here has been run on any window.** The
 measurements are of three kinds, all in `docs/decisions/h6_proposal_evidence/` with their commands: the gate's

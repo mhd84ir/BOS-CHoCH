@@ -1,0 +1,219 @@
+# The closing record of the family search (E-58, 2026-11-08)
+
+**Status: DECIDED (E-58, 2026-11-08).** On 2026-11-08 the user answered item 1 of `docs/decisions/h6_proposal.md` §7
+("Spend validation-reading trials on a sixth family at all?") with **«توقف، E-58»** ("stop, E-58"), in reply to the
+orchestrator session's question «برای برنامه کدام مسیر را انتخاب می‌کنید؟» ("which path do you choose for the
+program?"), relayed and recorded by the orchestrator session. **The search stops and the platform stays**: no sixth
+family is pre-registered, no `docs/HYPOTHESIS_H6.md` is drafted, no validation-reading trial is spent, **rule R1's count
+stays 88**, and **the test split stays locked**. Items 2–7 of the proposal's §7 are moot, as its item 1 said they would
+be. This record is the program's result, written as section 3.1 of the proposal outlines it. It applies a decision and
+measures nothing: for it no code under `cts/` or `scripts/` changed, nothing was run, no market data was read and no
+registry was touched.
+
+| Item | Value |
+|---|---|
+| Decision | the proposal's §7 item 1, "stop" (section 1); main at `1794f20`, the merge of the proposal (PR #34) |
+| Families | five: H1 FAIL (Gate C), H2 withdrawn, H3 FAIL (E4 / E6 / E7), H4 FAIL (E8), H5 closed before its freeze (E6 on the burn-in) (section 2) |
+| Rule R1's count | **88** validation-reading trials: H1 39, H3 48, H4 1, H5 0; **275** rows across all splits (section 3) |
+| Test split | 2025-06-01T00:00:00.000Z → 2026-10-15T23:59:59.999Z (`config/splits.json`), never opened; `config/test_split_opened.json` never written (section 4) |
+| Live and paper paths | none built; `Settings.live_trading_enabled` defaults to False (section 4) |
+| Pre-registered after H5 | nothing: no H6 document, no `config/preregistration_h6.json`, no row under `H5` or any `H6*` id |
+| Evidence | committed files, cited where used; the disk facts of section 8 were measured on 2026-11-08 and are in no committed file |
+| Open | E-57 (post-H5 hygiene, reserved by the proposal's §4) has not been started; section 9 lists what it would find |
+
+## 1. The decision
+
+| Date | Decision | Source |
+|---|---|---|
+| 2026-11-07 | The proposal written for the user's decision: recommended stop, with this record (E-58); in outline, H6 (betting against volatility) if the user preferred to spend | `docs/decisions/h6_proposal.md`, merged as PR #34 |
+| 2026-11-08 | **§7 item 1: «توقف، E-58»** ("stop, E-58"), in reply to «برای برنامه کدام مسیر را انتخاب می‌کنید؟» ("which path do you choose for the program?"), relayed and recorded by the orchestrator session | the proposal's status block |
+
+The item as the proposal worded its recommendation:
+
+> *(Recommended: stop, and write the closing record of section 3.1, E-58. Items 2–7 are then moot and are recorded as
+> moot.)*
+
+Items 2–7 (which family, the budget shape, the scale, the baselines, what INCONCLUSIVE unlocks, the primary
+configuration's principle) were never decided; item 1 makes them moot. Section 3.2's H6 outline stays as the
+proposal's text and governs nothing; the E-58 to E-60 plan of its §4 for the "yes" case does not start.
+
+## 2. The record
+
+| Family | Outcome, and where it was decided | Date | Validation-reading trials (rule R1) | Train-only rows in the bootstrap | Record | Decision window read |
+|---|---|---|---:|---:|---|---|
+| **H1** BOS/CHoCH on BTCUSDT 1 h | **FAIL**, both variants killed at **E1** (27 / 26 closed trades against 100); no baseline passed | 2026-10-17 | **39**: 37 at its gate (8 probes, 29 campaign runs), then the 2026-10-23 audit's un-halted buy-and-hold (`config/registered_trials_h1_audit.json`) and `probe-h1-val`, one validation day on 2026-10-24 (`config/registered_trials_orchestrator_probes_2026-10-24.json`) | 0 | `docs/decisions/gate_c.md` | its validation split 2024-02-01 → 2025-05-31, BTCUSDT only: the last 16 months of the later families' window |
+| **H2** BOS/CHoCH under a calibrated envelope | **withdrawn before its freeze**, by the user, on its train-split calibration and H1's result | 2026-10-18 | **0** | 0 (its 8 train-only calibration runs, `bos_choch_closure.md` §1, are in no bootstrap file) | `docs/HYPOTHESIS_H2.md` status line; `docs/decisions/bos_choch_closure.md` | no: "no validation bar was read for H2" |
+| **H3** carry, `rank_carry` / `rank_carry_buffered`, 237 symbols | **FAIL**: H3a at **E4** and **E7**, H3b at **E6** and **E7** | 2026-11-03 | **48**: the 47 `h3r2` rows and the first attempt `h3-h3a-1x`, killed for memory (`docs/HYPOTHESIS_H3_ERRATA.md` E4) | 35 `H3-dev` (34 and `probe-h3dev-train`) | `docs/decisions/gate_c_h3.md` | yes, all of 2021-02-01 → 2025-05-31, by 47 runs |
+| **H4** cross-sectional momentum, `rank_momentum` | **FAIL**: **E8** on the one decision run; H4b had been killed by E6 on the burn-in before the freeze (`docs/decisions/h4_freeze.md` A2) | 2026-11-04 (gate run 2026-11-06) | **1**: `h4-h4a-1x` | 83 `H4-dev` | `docs/decisions/gate_c_h4.md` | yes, by one run |
+| **H5** time-series momentum per symbol | **closed before its freeze**, a FAIL under its §11: **E6 on the burn-in grid** for both variants | 2026-11-07 | **0** | 69 `H5-dev` | `docs/decisions/gate_c_h5.md` | no |
+
+The ceilings left unused stay unused: H3 32 of 80, H4 59 of 60, H5 60 of 60 (`gate_c_h3.md` §1, `gate_c_h4.md` §7,
+`gate_c_h5.md` §6). No family's thresholds were loosened and no grid was used to pick a point; the bootstrap verifies each
+frozen document's SHA-256 against its record (`config/preregistration.json`, `_h3.json`, `_h4.json`) on every import.
+
+## 3. The count
+
+**Rule R1, in the program's words.** `docs/BACKTEST_PROTOCOL.md` §6: "**R1 — the count never resets.** `N` =
+`count_all()`, the number of validation-reading trials in the registry **across all hypothesis families**, with no
+exclusions, at the moment the gate is evaluated […]. Opening a new family never lowers the penalty." §5: "The deflated
+Sharpe ratio does **not** use the family's own count: its `N` is `count_all()`, the number of validation-reading trials
+of **every** family (rule R1, §6), so that opening a new family never lowers the multiple-testing penalty." The rule's
+origin is `docs/HYPOTHESIS.md` §9, which does not name it: "DSR (T2) uses the full count with no exclusions, and the
+conditional rule in T2 is decided by the final count at the time the gate is evaluated." The name and the program-wide
+reading date from H3 (`docs/HYPOTHESIS_H3.md` §8, "Rule R1 — the deflation count never resets"; protocol §6, "R1 and R2
+apply from the next family on").
+
+* **`N` = 88** = 39 (H1) + 48 (H3) + 1 (H4) + 0 (H5), the split of `h6_proposal.md` §1 item 1 and of a fresh
+  `bootstrap_registry`. **275 rows across all splits** = 88 + 35 `H3-dev` + 83 `H4-dev` + 69 `H5-dev`
+  (`docs/BACKTEST_PROTOCOL.md` §5). Pre-registration records: H1, H3 and H4. `tests/test_program_closure.py` pins both
+  counts and the absence of any `H5` or `H6*` row.
+* **The count does not reset with this closure.** A later family starts at 88. T2's threshold is 0.05 while `N` ≤ 100,
+  so **twelve validation-reading trials are left at p < 0.05 and the thirteenth takes the count to 101 and T2 to 0.01**;
+  there T2 needs a net Sharpe of 2.39 / 2.71 / 3.66 at a full-window spread of 0.50 / 0.63 (realised) / 1.00, and T1
+  needs 0.94 on the 37,944-hour window (`docs/decisions/h6_proposal_evidence/power_dsr_h6.txt` (A); h6_proposal §1
+  item 2). Stopping spends none of the twelve.
+
+## 4. What stays locked
+
+* **The test split.** 2025-06-01T00:00:00.000Z → 2026-10-15T23:59:59.999Z, "confirmation only; opened exactly once for
+  one configuration" (`config/splits.json`), by the single-opening rule of `docs/HYPOTHESIS.md` §6. No family passed
+  its validation criteria, so it has not been opened for any. `cts/backtest/splits.py::check_test_unlock` refuses any
+  window that intersects it unless `unlock_test` is set and the governing family's document exists **and is frozen**;
+  the loader (`cts/data/loader.py::SilverStore.require_unlocked`) and both harnesses call it before reading or
+  registering. The program-wide marker **`config/test_split_opened.json` has never been written**
+  (`docs/BACKTEST_PROTOCOL.md` §5). After 2026-10-15 lies data nobody has read (section 7).
+* **The live path.** `cts/config/settings.py`: `Settings.live_trading_enabled` defaults to **False** and is "one of the
+  three independent live gates planned for the live path (plan K.1, E-31)". The other two exist only as plans: the same
+  docstring says "the approval file and the CLI confirmation are not built", and `.env.example` calls them "the signed
+  approval file and the CLI confirmation […] planned, not implemented". Nothing in `cts` reads the flag, and no exchange
+  client or order path exists: `cts/execution/` holds `book.py`, `oms.py` and `sim.py`, the simulated exchange, and the
+  `ccxt_adapter` that `oms.py`'s docstring names "later" does not exist. So the proposals' "three live-disable points"
+  are one boolean, False by default, and two planned gates; what keeps the program off any exchange is that no live
+  path was ever built.
+* **No paper-trading path was built.** Option A of `docs/HYPOTHESIS_H3.md` §11 and `docs/HYPOTHESIS_H4.md` §11 (paper
+  trading at the research scale for 12 months, test split locked, no live path) was unlocked only by an INCONCLUSIVE,
+  which no family reached; H5's Option A was never decided (`gate_c_h5.md` §6). No paper runner exists in `cts/`.
+
+## 5. What was established, as diagnostics and nothing more
+
+On the decision window 2021-02-01 → 2025-05-31 (37,944 hours, standard error about 0.48 on an annualised Sharpe) unless
+stated, 1× costs, the pre-registered readings; each figure is a diagnostic of a closed family and recommends nothing.
+
+| Variant | Net Sharpe | T1 (95 % CI) | T2 | What else failed | Source |
+|---|---:|---|---|---|---|
+| H3b `rank_carry_buffered` | **1.844** | [0.864, 2.888]: passes | p = **0.285** at `N` = 87: fails | **T7**: plateau 0.690, the largest cliff **36.5 %** (four cliffs, three of them on `top_n` 30 → 40); **T8**: BEAR_LOW_VOL **−2.92**. T6 passed: difference CI against `naive_carry` [0.313, 2.593] | `gate_c_h3.md` §3–§5 |
+| H3a `rank_carry` | **1.457** | [0.500, 2.475]: passes | p = **0.547** at `N` = 78: fails | **T6 / E4**: difference CI against `naive_carry` **[−0.070, 2.172]** | the same |
+| H4a `rank_momentum` | **0.702** (gross 0.991) | [−0.253, 1.665]: fails | not evaluated | **E8**: TRBUSDT, AXSUSDT, SOLUSDT 1,084.85 of **1,615.79 USD**, **67.1 %**, on a book of 81.5 effective names; T8: BEAR_HIGH_VOL −3.85 | `gate_c_h4.md` §3–§5 |
+| H1a / H1b (validation split, 11,664 hours) | 0.153 / 0.275 (buy-and-hold 0.595) | [−1.557, 1.844] / [−1.492, 1.959]: fail | p = 1.000 at 37 trials: fails | E1 (27 / 26 closed trades) | `gate_c.md` §3–§5 |
+
+**No baseline passed the gate in any family**: H1's five (`gate_c.md`); H3's five, every T1 interval including 0
+(`gate_c_h3.md` §7); H4 adopted H3's rows and never ran its twin `naive_momentum` (`gate_c_h4.md` §7); H5's three
+never ran on the decision window (`gate_c_h5.md` §6). No baseline inherits the protocol.
+
+**What is not claimed.** Not that any family has an edge: H3b's 1.84 is distinguishable from zero and not from the best
+of 87 tries, and its surface and regimes failed; H4a's net came from three names. Not that none has: each record applies
+a rule to a construction, and a kill says the construction failed that rule, not that the source of return is absent.
+**H5's question, "does per-name trend exist on this universe after 2021?", stays unasked**, and so does every candidate
+of the proposal's §2 (betting against volatility, illiquidity, BTC leads alts, regime and term structure, reversal, the
+taker-buy share, positioning, new-listing drift, seasonality): none was run on any window. Derivatives of H3's, H4's or
+H5's results are post hoc on the windows they read and are not offered (`gate_c_h4.md` §7, `gate_c_h5.md` §6).
+
+## 6. The methods record
+
+What five families taught about the program's own rules, kept for whoever designs the next one (h6_proposal §1, §2).
+
+1. **E8 is a level test.** Its denominator is the net PnL and its numerator the dispersion of per-name outcomes, so for
+   a diversified book with a small net it acts as a Sharpe test: H4a had 81.5 effective names and three of them were
+   67.1 % of +1,615.79 USD; H3b, at +4,796.43 USD, passed with 41.3 %. A book of three names or fewer fires it by
+   construction. Its level cannot be loosened (`cts/validation/gate.py::looser_than_h1`). (h6_proposal §1 item 4.)
+2. **E6 is a level test as well, and on the burn-in it has ended three variants before any read of the decision window.**
+   A cliff is measured against 30 % of the grid's own maximum and a grid with no positive point fires outright
+   (`cts/research/experiments.py::e6_plateau`). The record: H4a's burn-in grid passed (plateau 0.806, largest drop
+   22.9 %); H4b fired (one cliff, 30.4 %; `h4_freeze.md` A2); H5a (plateau 0.598, six cliffs, largest 88.3 %) and H5b
+   (six cliffs, largest 65.6 %) fired (`gate_c_h5.md` §2); H3b fired on the decision window after 19 grid trials
+   (`gate_c_h3.md` §4). **Synthetic, not a result of any family** (`h6_proposal_evidence/grid_kill_simulation.txt`,
+   40,000 simulations per cell, the noise correlation an assumption anchored on the recorded grids' adjacent
+   differences): on a flat true surface, where every firing is a false kill, a true net Sharpe of 1.0 fires E6 on the
+   12-month burn-in **89.0 % to 63.5 %** of the time on H5's 3 × 3 × 2 shape (first-axis ρ 0.71 to 0.93) and 85.7 % to
+   55.9 % on a 5 × 3 grid at a ×√2 step (A); the chain P(no E6 on the burn-in) × P(T1) × P(T7 on the window's grid),
+   an upper bound with E2, E3, E5, E8, E9, T2, T6, T8 and T10 left out, is 1.3 – 9.9 % and 1.8 – 14.2 % at a true
+   Sharpe of 1.0 (D). This is not a finding that H4b or H5 had an edge, and it reopens neither.
+3. **The grid-resolution lesson.** Every H5 cliff sat on the 7 → 14-day step. On the signal alone, on the burn-in,
+   70.8 % of the universe names keep their side between 7 and 14 days under H5's sign rule, 75.6 % between 14 and 28,
+   78 to 82 % at a ×1.4 step (`burnin_facts.txt` (6c), train-only). With no noise, a true linear fall along an axis must
+   be 60 % to fire E6 on three points and 81 % on five (`grid_kill_simulation.txt` (C)): **a finer grid is a weaker
+   kill, and the trade between false kills and power is chosen before a freeze, with each axis's step recorded by what
+   neighbours share on the signal, never after a run** (h6_proposal §1 item 6).
+4. **The turnover arithmetic and its check.** The Sharpe cost of turnover alone is about 43.8 % × q × f / 5 %, for the
+   share q of each leg replaced per decision and the ex-ante scale factor f (`burnin_facts.txt` (3)). Its floor is
+   close to what the burn-in campaigns recorded: 0.32 for H3a against a gross − net gap of 5.150 − 4.820 = 0.33 on
+   2020H2 (`docs/HYPOTHESIS_H3_calibration/campaign_e46.txt`), 0.21 for H4a against 2.936 − 2.709 = 0.23 on twelve
+   months (`docs/HYPOTHESIS_H4_calibration/campaign_e52.txt`); both are train-only. On it the 1-day reversal (q 0.781,
+   drag 0.88) is priced out and the 7-day form (q 0.300, drag 0.33) is not (h6_proposal §2).
+5. **The facts of `docs/decisions/h6_proposal_evidence/`**, each with its command: `power_dsr_h6.txt` is the gate's
+   arithmetic, from committed registry rows and no run; `grid_kill_simulation.txt` is synthetic; **`burnin_facts.txt`
+   is train-only**: partitions 2020-01 → 2021-01 only (585 kline partitions of 237 symbols, last bar close
+   2021-01-31T23:59:59.999Z), trailing cross-sections, no forward return, no PnL, no Sharpe. Among them: BTCUSDT in the
+   low-σ̂ leg on 99.4 % of 156 full-universe decisions; H3's short leg holding 1.22 of the 6 high-σ̂ names against 1.18
+   by chance; Spearman ρ(σ̂, funding) −0.068; BTC +254 % over the burn-in. None is evidence about any window's edge.
+6. **E6 on the burn-in was not changed.** As the proposal's §6 says, the code checks kill levels and not where E6 runs;
+   leaving the burn-in grid out of a later document would be a loosening made after seeing the rule act; any change to
+   it is a program-level decision to take before any family is drawn, not after, and H4b and H5 stay closed either way.
+
+## 7. What would reopen the search
+
+Only a new proposal, for the user's decision, with these rules stated in it before anything is drafted:
+
+* **`N` resumes at 88** (rule R1, section 3), with the twelve slots at p < 0.05 and T2 at 0.01 from the thirteenth.
+* **Every record above is disclosed** in the new document's provenance, as H5's §0 disclosed H4 and the proposal's §5
+  disclosed what its designer had seen: the decision window has been read by H1 (its last 16 months), H3 and H4, and the
+  burn-in by 35 `H3-dev`, 83 `H4-dev` and 69 `H5-dev` rows.
+* **A mechanism or data the proposal's §2 survey did not have**: positioning, once it has a burn-in and a window of its
+  own (the `metrics` files start 2020-09 for BTCUSDT and 2021-12 for ETHUSDT and SOLUSDT, `h5_proposal.md` §2, and are
+  not in the store); or **the data after 2026-10-15, a window nobody has read, which grows by a year a year**.
+* **The closed documents are not reopened.** H1 to H5 stay as recorded; a new family gets a new document
+  (`docs/HYPOTHESIS_<F>.md` under the family map of `docs/BACKTEST_PROTOCOL.md` §5), its own ceiling and a new freeze.
+  The test split's rule (`docs/HYPOTHESIS.md` §6) is unchanged.
+
+## 8. Keeping the platform
+
+Nothing is deleted by this record. **Any deletion is the user's decision, file by file; this record recommends none.**
+The sizes below were measured on 2026-11-08 (`du -sh`, `ls -l`, `git`) and are in no committed file.
+
+| What | Where | State on 2026-11-08 |
+|---|---|---|
+| The suite, the harness, the registry bootstrap | `tests/`; `cts/backtest/`; `cts/validation/registry.py::bootstrap_registry` | runnable; a fresh bootstrap gives 88 / 275 (section 3) |
+| The research store and its manifest | `data/` (bronze, raw, silver) and `state/manifest.db` of the main checkout | **2.5 GB**; not committed |
+| The program registry | `state/trials.db` of the main checkout | not touched by this task; it takes the 69 `H5-dev` rows at its next bootstrap (`gate_c_h5.md` §4 item 3) |
+| H3's 47 run directories and outputs | `.claude/worktrees/h3-decision-run2/artifacts/` | **8.7 GB**: 32 GB at `gate_c_h3.md` §6 item 4, after the audit compression it records (25.72 → 2.07 GB) and the per-bar compression that followed (26.93 → 2.25 GB) |
+| H4's run directory and outputs | `.claude/worktrees/h4-decision-run1/artifacts/` | **219 MB**, of which `runs/h4-h4a-1x` 190 MB (`gate_c_h4.md` §6 item 3: "about 0.1 GB"); the twenty adopted H3 directories there are symbolic links |
+| H5's run directories (E-55's 6.6 GB, E-54's smoke runs) | the E-55 and E-54 worktrees | **no longer exist**: deleted with their worktrees on 2026-11-07, when the three H5 sessions were archived on the user's word, as `gate_c_h5.md` §4 item 5 anticipated; a re-run from `903440e` reproduces them, and the 69 rows are committed in `config/registered_trials_h5_dev.json` |
+| The two H5 scratch registries, copied before that | `state/scratch_e54_trials.db` (11.6 MB), `state/scratch_e55_trials.db` (23.4 MB), main checkout | gitignored |
+| Tags | `h3-frozen`, `h4-frozen` | exist |
+| Merged branches | `origin/claude/*` on GitHub | 28 remain (the orchestrator's tooling cannot delete remote branches) |
+
+## 9. Known slips and leftovers, recorded not fixed
+
+The proposal's §4 reserves E-57 for a post-H5 hygiene task, which the user has not started. None of these files is
+edited by E-58.
+
+1. **H5's CLOSED status is prose only.** `document_status(docs/HYPOTHESIS_H5.md)` is `STATUS_DRAFT`, so a
+   validation-reading `H5` or `H5-dev` trial is refused and a train-only one is still admitted
+   (`tests/test_h5_preregistration.py::test_the_closed_document_still_refuses_a_validation_read`,
+   `::test_the_guard_refuses_a_validation_read_and_admits_a_train_only_trial`). Nothing but the record stops one.
+2. **Stale "freeze" wording about H5.** `scripts/experiments/run_h3_campaign.py`'s module docstring (line 15): "H5's
+   document is to name `config/risk/h5.yaml` and `config/execution/h5_research.yaml`"; and
+   `docs/HYPOTHESIS_H5_calibration/export_rows_e55.py` lines 12 and 32, with the `note` of `registry_rows_e55.json`
+   (line 7): the rows are "imported into the program registry at the H5 freeze, E-56". There was no freeze; E-56
+   imports them through `config/registered_trials_h5_dev.json`.
+3. **`docs/decisions/gate_c_h3.md` §4's closing line** says H3's burn-in grid "was run before the freeze". It was not:
+   `docs/decisions/h3_freeze.md` C14 ("nothing is spent before the freeze"), E6 `SKIPPED` for both variants in
+   `docs/HYPOTHESIS_H3_calibration/campaign_e46.txt`, and none of the 34 rows of `config/registered_trials_h3_dev.json`
+   has purpose `plateau`. Flagged by the proposal (§1 item 5); an erratum is the user's call.
+4. **`README.md`'s portfolio-strategy paragraph** still calls H4 "**frozen at E-53**, no decision-window run yet"; H4's
+   decision run and gate are of 2026-11-04 (`gate_c_h4.md`).
+5. **The proposal's list of stages left out of its chain** (§1 item 5 and the recommendation: "E2, E3, E5, E8, E9, T6,
+   T8 and T10") omits T2, which `grid_kill_simulation.txt` (D) lists; the figures are the file's and unchanged.
+6. **The proposal's §3.1 retention figures** (32 GB for H3, 6.6 GB for E-55) are superseded by section 8.
+7. **`docs/decisions/gate_c_h3.md` §5** says H3b's cliffs "all sit on the same edge", `top_n` 30 → 40; its own §4 E6
+   row lists one of the four, 1/30/20 → 3/30/20 (33.7 %), on the lookback axis.
