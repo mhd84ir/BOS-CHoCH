@@ -237,6 +237,10 @@ uv run python scripts/acceptance_gate.py --hypothesis docs/HYPOTHESIS_H4.md --hy
 window, so this says nothing about per-name trend after 2021. **The program after five families:** H1 FAIL, H2 withdrawn,
 H3 FAIL, H4 FAIL, H5 closed before the freeze; rule R1's count `N` = 88; the test split stays locked.
 
+**The next decision (2026-11-07).** Whether to pre-register a sixth family or to stop the family search is the user's, on
+`docs/decisions/h6_proposal.md` (recommended: stop, with a closing record; if not, betting against volatility). Nothing there
+is pre-registered and no task has started; its numbers are in `docs/decisions/h6_proposal_evidence/`.
+
 **Outcome (2026-11-04).** The H4 decision-window campaign ran from a clean checkout of `b67f780` with the twenty H3
 baseline rows adopted; its one decision run `h4-h4a-1x` passed E0, E2, E1, E3 and E9 and **fired E8** (three names,
 TRB, AXS and SOL, 67.1 % of the net PnL), so §9 spent nothing further and Gate C is **FAIL** after one
