@@ -1,6 +1,11 @@
-# Decision sheet — the H5 freeze (E-56) — DRAFT
+# Decision sheet — the H5 freeze (E-56) — DECIDED: closed before the freeze (2026-11-07)
 
-**Status: DRAFT (E-55, 2026-11-06) — nothing here is decided that the user had not decided.** This sheet lists every
+**Status: DECIDED (closure), E-56, 2026-11-07.** The user decided A2 on 2026-11-07, option (i): the rule stands, both
+variants are killed on the burn-in, and H5 closes with `N` = 88 and nothing frozen (`docs/decisions/gate_c_h5.md`). A1 and
+A3 stay as recorded on 2026-11-06. A4–A8 and Parts B–E are moot by A2, each with one line. Everything else below is the
+sheet as E-55 drafted it, kept as the record.
+
+**As drafted (E-55, 2026-11-06): nothing here is decided that the user had not decided.** This sheet lists every
 decision the freeze of `docs/HYPOTHESIS_H5.md` waits on, with the facts on record, the options, the document's working
 text where it names one, and a recommendation. It was drafted by the E-55 session from the record of
 `docs/HYPOTHESIS_H5_calibration/` (train-only) and the proposal (`docs/decisions/h5_proposal.md`; items 1–5 of its §7
@@ -98,7 +103,7 @@ burn-in runs).
   measures.** It is the user's decision and this draft has not acted on it: the document's budget stands as decided on
   2026-11-06 until this line is filled.
 
-**Decision:**
+**Decision:** **(i)** — the rule stands: both variants are killed on the burn-in and spend no validation-reading trial; H5 closes with `N` = 88, its record `docs/decisions/gate_c_h5.md`; nothing is frozen. — the user, 2026-11-07 («قاعده بماند، ببند» — "the rule stands, close it" — relayed and recorded by the orchestrator).
 
 **Reason (optional):**
 
@@ -131,7 +136,7 @@ burn-in runs).
 - **Recommendation:** **Option A**, as decided twice: it is the only path on which the family's most likely good outcome
   produces evidence.
 
-**Decision (A / B):**
+**Decision (A / B):** moot by A2 (2026-11-07): no H5 outcome can be INCONCLUSIVE, and neither option was chosen.
 
 ### A5. The primary configuration's principle and the grid axes (§1.2, §1.3, §2; proposal §7 item 7) — moot under A2 (i)
 
@@ -150,7 +155,7 @@ burn-in runs).
 - **Recommendation:** **(i)**. The axes were fixed in the proposal before any run; changing them with this grid in view
   is the objection of A2 (iii).
 
-**Decision:**
+**Decision:** moot by A2 (2026-11-07): no freeze to confirm the principle at; the axes stand as the grid that was run.
 
 ### A6. T4's full-book rule as restated (§1.5; §8.1 `h5.full_book_rule`) — moot under A2 (i)
 
@@ -167,7 +172,7 @@ burn-in runs).
   count, for example a minimum share of the universe held, which for H5b would read the band and is not recommended.
 - **Recommendation:** **(i)**.
 
-**Decision:**
+**Decision:** moot by A2 (2026-11-07): T4 is never evaluated on a decision window for H5.
 
 ### A7. The band (§1.3; proposal §3) — moot under A2 (i)
 
@@ -185,7 +190,7 @@ burn-in runs).
   123).
 - **Recommendation:** **(i)**. The band was fixed before any run and the document records what it does.
 
-**Decision:**
+**Decision:** moot by A2 (2026-11-07): H5b is killed with the plain threshold as pre-registered; no change is made.
 
 ### A8. Spend validation-reading trials on H5 at all — the confirmation, with the facts in front (§0's prior; §8's power statement; §9's budget; rule R1)
 
@@ -211,7 +216,7 @@ burn-in runs).
 - **What a decision-window trial costs the program:** under rule R1 every validation-reading trial raises `N` for every
   later family, permanently.
 
-**Decision (close / proceed / defer):**
+**Decision (close / proceed / defer):** moot by A2 (2026-11-07): closed, with no validation-reading trial spent.
 
 **Reason (optional):**
 
@@ -233,6 +238,8 @@ burn-in runs).
 | B10 | `FullBookDays.full_book_days_by_days_own_k` | carries the rule alone for a directional book, the field's name being H3's; reported, not T4 | confirm |
 | B11 | Under A2 (ii) or (iii), §8.1 | `trial_budget` and §9 restated if the shape changes; `h5.strategies` keeps what stands; a killed variant's YAML stays the record, as H4b's | as A2 says |
 
+**Part B, decision:** moot by A2 (2026-11-07): nothing was frozen, so no reading was confirmed or amended; the table is the record of the working readings.
+
 ---
 
 ## Part C — the H3 and H4 freeze interpretations that bind H5 unchanged
@@ -240,7 +247,8 @@ burn-in runs).
 `docs/decisions/h3_freeze.md` B1–B6, C1–C14 and `docs/decisions/h4_freeze.md` Part B and C where they concern the
 harness, the envelope's readings, T9's semantics, the decomposition, the funding regime's mechanism (A6 of H4's sheet:
 `funding_per_day` at the fixed 3-day lookback), the exchange step sizes on a decision window (B6), the bootstrap and
-rule R2, carry over as the document cites them. **Decision (confirm whole / amend an item):**
+rule R2, carry over as the document cites them. **Decision (confirm whole / amend an item):** moot by A2 (2026-11-07):
+there is no H5 campaign for them to bind.
 
 ---
 
@@ -262,6 +270,8 @@ rule R2, carry over as the document cites them. **Decision (confirm whole / amen
   freeze's export is verified, then remove them; the record is the committed files, and a re-run reproduces them.
   **Decision:**
 
+**Part D, decision:** moot by A2 (2026-11-07) as decisions: the rows of D1 and D2 are in `config/registered_trials_h5_dev.json` as Part E's closure step, D3 stands as §12's disclosure, D4 has no campaign to place, and D5's directories stay until the worktrees are removed (`docs/decisions/gate_c_h5.md` §4).
+
 ---
 
 ## Part E — what the freeze session does once this sheet is filled (no decisions; the checklist of §13)
@@ -272,6 +282,8 @@ burn-in, `N` = 88, zero validation-reading trials; `docs/BACKTEST_PROTOCOL.md` a
 document is also frozen (`registered_utc`, record, tag), as H4's record of a killed variant was, is E-56's to propose;
 no decision-window run exists to protect, and the test split stays locked. **If A2 is (ii) or (iii):** the checklist of
 §13 in full, the `--dry-run` on a copy of the program registry, the tag `h5-frozen`, the campaign and the gate.
+
+**Part E, under A2 (i) (2026-11-07):** the freeze's checklist is moot; E-56 did the closure's steps, in one narrower shape: the document is not frozen, and its status paragraph, §13 and §8.1 `decisions_pending_user.status` state the closure while §0, §2, §9 and §11 stay the draft's text.
 
 ---
 

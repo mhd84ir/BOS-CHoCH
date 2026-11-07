@@ -1,16 +1,25 @@
 # Pre-registration — hypothesis family H5 (time-series momentum per symbol across Binance USDⓈ-M perpetuals)
 
-**Status: DRAFT (E-55, 2026-11-06).** `registered_utc` is unset in section 8.1; nothing here is frozen; no
-`config/preregistration_h5.json` exists; no decision-window run has been made and no bar of the validation split
-(2024-02-01 →) or the test split (2025-06-01 →) has been read by any H5 strategy, universe or signal. Every number in
-this document is either fixed a priori with its reasoning, carried over from `docs/HYPOTHESIS_H3.md` or
-`docs/HYPOTHESIS_H4.md` with the section that carries it named, or measured on the burn-in window 2020-02-01 →
-2021-01-31 (train data only) by the runs of section 12, whose scripts, captured outputs and registry rows are in
-`docs/HYPOTHESIS_H5_calibration/`; **no number measured there is evidence of anything**. The document governs H5 runs
-(`cts/validation/families.py`: `--hypothesis-id H5` and `H5-dev` resolve to this file, its ceiling of section 9 binds
-from the first run) and, while it is a draft, refuses validation-reading trials under both ids (section 6). The
-family-aware campaign runner (`cts/research/campaign_h3.py`, `scripts/experiments/run_h3_campaign.py --hypothesis-id
-H5`) takes its variants, baselines, grid, E3 reading and campaign order from here.
+**Status: CLOSED BEFORE THE FREEZE (E-56, 2026-11-07).** This document was **never frozen**: `registered_utc` stays
+unset in section 8.1, no `config/preregistration_h5.json` exists and no tag was made. The reading of sections 2 and 8 was
+applied to the burn-in grid of section 12.2: **both variants fire E6** (H5a plateau score 0.598 and six cliffs, H5b six
+cliffs, every cliff on the 7 → 14-day step), so no variant qualifies for a decision-window run. On **2026-11-07** the
+user decided the sheet's A2, option (i): the rule stands and the family closes (`docs/decisions/h5_freeze.md`). The
+record is **`docs/decisions/gate_c_h5.md`**: a FAIL under section 11 at E6 on the burn-in, no validation-reading trial
+spent, rule R1's count still 88, the train-only `H5-dev` rows in `config/registered_trials_h5_dev.json`. The two pending
+blocks (section 2, the primary configuration's principle; section 11, Option A) were never decided and are moot. **Every
+paragraph and section below is the draft's text as E-55 left it, kept as the record: where it speaks of a freeze to come,
+of the sheet as unanswered or of a budget that stands, this paragraph supersedes it.** No decision-window run has been
+made and no bar of the validation split (2024-02-01 →) or the test split (2025-06-01 →) has been read by any H5 strategy,
+universe or signal. Every number in this document is either fixed a priori with its reasoning, carried over from
+`docs/HYPOTHESIS_H3.md` or `docs/HYPOTHESIS_H4.md` with the section that carries it named, or measured on the burn-in
+window 2020-02-01 → 2021-01-31 (train data only) by the runs of section 12, whose scripts, captured outputs and registry
+rows are in `docs/HYPOTHESIS_H5_calibration/`; **no number measured there is evidence of anything**. The document governs
+H5 runs (`cts/validation/families.py`: `--hypothesis-id H5` and `H5-dev` resolve to this file, its ceiling of section 9
+binds from the first run) and, never having been frozen, still reads as a draft to the code and refuses
+validation-reading trials under both ids (section 6). The family-aware campaign runner (`cts/research/campaign_h3.py`,
+`scripts/experiments/run_h3_campaign.py --hypothesis-id H5`) takes its variants, baselines, grid, E3 reading and campaign
+order from here.
 
 **The user's decisions to date.** On **2026-11-06** the user accepted items 1–5 of `docs/decisions/h5_proposal.md` §7
 ("yes, as recommended"): to spend validation-reading trials on a fifth family on the cheap-kill understanding of
@@ -1081,7 +1090,7 @@ h5:
     campaign_order: [E0, decision_runs, E2, E1, E3, E8, E9, baselines, cost_reruns, E4, E5, grid_burn_in, grid_decision_window_one_variant, E6, inverted, E7, gate]
   decisions_pending_user:
     record: docs/decisions/h5_freeze.md
-    status: pending
+    status: moot_closed_before_the_freeze_2026-11-07
     accepted_2026-11-06: {spend_validation_reading_trials_on_a_fifth_family: proposal_7_1, family: proposal_7_2_time_series_momentum_per_symbol, budget_shape: proposal_7_3_two_variants, research_scale_and_envelope: proposal_7_4_100000_h5_yaml, baselines: three_at_the_h5_scale_no_adoption}
     pending: {inconclusive_unlock: proposal_7_6_option_a, primary_configuration_principle: proposal_7_7}
   warmup_bars: {decision_window_runs: 8760, calibration_runs: 2400}
@@ -1428,7 +1437,8 @@ their tests keep passing. Task numbers continue the plan's E-series.
 |---|---|---|
 | **E-54 the strategies** — **done 2026-11-06** (branch `claude/e54-tsm-458cb0`, merged as PR #31, `30b5355`) | `cts/strategies/tsm.py` (`tsm_vol_scaled`, `tsm_vol_scaled_banded`, `naive_tsm`, `RealisedVolatility`), `config/strategies/tsm_vol_scaled*.yaml`, `naive_tsm.yaml`, `config/execution/h5_research.yaml`, `config/risk/h5.yaml`, `H5_SPEC` with `grid_third_axis` and `adoptable_baselines`, the `all_signalled` rule, two smoke runs (`e54_smoke_runs.txt`) | `tests/test_tsm_strategies.py`, `tests/test_h5_configs.py`, `tests/test_campaign_h5.py`; the whole suite 1169 passed, 5 skipped at the merge |
 | **E-55 this draft and its calibration** — **done 2026-11-06** (branch `claude/e55-h5-document-ebff66`) | the baseline decision in the runner (`H5_BASELINES`, no adoption, the diagnostic CI against `market_vol_targeted`); T4's full-book count in `cts/analytics/decomposition.py`; this document, no placeholder left, with the §8.1 block; `tests/test_h5_preregistration.py`; `docs/HYPOTHESIS_H5_calibration/` (the nine runs, the twelve-month campaign with the 36-point burn-in grid, the pre-flight, the funding-regime counts, `power_dsr_h5.py`, `registry_rows_e55.json`); `docs/decisions/h5_freeze.md` drafted (nothing decided that the user had not decided); `docs/BACKTEST_PROTOCOL.md` §5, §7, §10.3; README | the tests green on this text; every number of this document in a committed output file |
-| **E-56 the freeze and the campaign** — open | the user's answers of `docs/decisions/h5_freeze.md` copied into sections 0, 2, 9, 11 and 8.1 `decisions_pending_user` (the pending blocks replaced); `registered_utc` set; `config/preregistration_h5.json` with the SHA-256 and the commit, imported by the registry at bootstrap; `config/registered_trials_h5_dev.json` with every train-only `H5-dev` row (the two E-54 rows exported from the E-54 worktree's registry, the rest from `registry_rows_e55.json`; E-45's stripping; built as `docs/HYPOTHESIS_H4_calibration/build_registered_trials_e53.py` did); the `--dry-run` of the campaign on a copy of the program registry; tag `h5-frozen` on the record's commit after the merge; `docs/BACKTEST_PROTOCOL.md` and README; then the campaign from a clean detached checkout of the tag, the gate and `docs/decisions/gate_c_h5.md` | the checklist below is green, each item naming its evidence |
+| **E-56 the freeze and the campaign** — **not executed**: the draft's plan, superseded by the closure in the next row | the user's answers of `docs/decisions/h5_freeze.md` copied into sections 0, 2, 9, 11 and 8.1 `decisions_pending_user` (the pending blocks replaced); `registered_utc` set; `config/preregistration_h5.json` with the SHA-256 and the commit, imported by the registry at bootstrap; `config/registered_trials_h5_dev.json` with every train-only `H5-dev` row (the two E-54 rows exported from the E-54 worktree's registry, the rest from `registry_rows_e55.json`; E-45's stripping; built as `docs/HYPOTHESIS_H4_calibration/build_registered_trials_e53.py` did); the `--dry-run` of the campaign on a copy of the program registry; tag `h5-frozen` on the record's commit after the merge; `docs/BACKTEST_PROTOCOL.md` and README; then the campaign from a clean detached checkout of the tag, the gate and `docs/decisions/gate_c_h5.md` | the checklist below is green, each item naming its evidence |
+| **E-56 the closure** — **done 2026-11-07** (branch `claude/e56-h5-closure-141924`) | the user's decision of 2026-11-07 (`docs/decisions/h5_freeze.md` A2, option (i)): both variants killed at E6 on the burn-in grid, nothing frozen, no campaign; `docs/decisions/gate_c_h5.md`; this document's status paragraph, this row and section 8.1 `decisions_pending_user.status`, with `registered_utc` unset and every other section left as the draft's record; `config/registered_trials_h5_dev.json` (the 69 train-only `H5-dev` rows, built by `docs/HYPOTHESIS_H5_calibration/build_registered_trials_e56.py`); the sheet DECIDED; `docs/BACKTEST_PROTOCOL.md` §5, §7; README. The checklist below was never run | `tests/test_h5_preregistration.py`: a fresh registry's `count_all()` 88, `count_all(all_splits=True)` 275, no row under `H5`, no record file; the document still parses and a validation-reading `H5` trial is still refused |
 
 **Freeze checklist (all true before the first decision-window H5 trial):**
 

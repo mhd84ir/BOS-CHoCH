@@ -618,7 +618,9 @@ def program(tmp_path_factory: pytest.TempPathFactory) -> Path:
     committed files except the H4 decision row (count_all 87, every planned trial new) and an artifacts directory
     holding the headers of the twenty ``h3r2-base`` runs as the H3 decision campaign wrote them (strategy, cost
     multiplier, symbols). The CLI bootstraps the registry it is given from the same file list
-    (``TestProgramCli.before_gate_c``); the row of Gate C of H4 is tested in ``TestProgramCliAfterGateC``."""
+    (``TestProgramCli.before_gate_c``); the row of Gate C of H4 is tested in ``TestProgramCliAfterGateC``. The 69
+    train-only ``H5-dev`` rows of H5's closure (2026-11-07) are in the list and change no line of the recorded dry run:
+    they are outside ``count_all`` and none is a planned trial id."""
     root = tmp_path_factory.mktemp("program")
     assert len(ADOPTED) == len(set(ADOPTED)) == 20
     files = [p for p in registered_trial_files() if p != H4_DECISION_ROW]
@@ -823,7 +825,7 @@ class TestProgramCliAfterGateC:
         registry = tmp_path / "trials.db"
         bootstrap_registry(registry).close()  # every committed file, the decision row included
         before = _snapshot(registry)
-        assert before[0] == 88 and before[1] == 206
+        assert before[0] == 88 and before[1] == 275
         with TrialRegistry(registry) as reg:
             row = reg.get("h4-h4a-1x")
             assert row is not None and row.status == "completed" and row.hypothesis_id == "H4" and row.reads_validation
