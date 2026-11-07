@@ -32,9 +32,11 @@ campaign of 2026-10-31 → 2026-11-03 (``registered_trials_h3_decision_2026-11-0
 killed at the desktop app's restart, errata E5; Gate C FAIL for both variants, docs/decisions/gate_c_h3.md), and the
 one trial of H4's decision-window campaign of 2026-11-04 (``registered_trials_h4_decision_2026-11-04.json``:
 ``h4-h4a-1x``, killed at E8 on the first run; Gate C FAIL, docs/decisions/gate_c_h4.md; the 83 train-only ``H4-dev``
-rows of ``registered_trials_h4_dev.json`` are outside the count). A fresh registry therefore starts at **88**
+rows of ``registered_trials_h4_dev.json`` are outside the count), and the 69 train-only ``H5-dev`` rows of family H5,
+closed before its freeze with no validation-reading trial (``registered_trials_h5_dev.json``; 2026-11-07,
+docs/decisions/gate_c_h5.md), also outside the count. A fresh registry therefore starts at **88**
 validation-reading trials (rule R1's ``N``: 39 at the H3 freeze, the failed first H3 trial, the 47 of H3's campaign and
-H4's one) and 206 rows across all splits, and every later family is deflated against them (docs/BACKTEST_PROTOCOL.md §5,
+H4's one) and 275 rows across all splits, and every later family is deflated against them (docs/BACKTEST_PROTOCOL.md §5,
 the family-independent count).
 
 Concurrency: each :class:`TrialRegistry` instance owns one connection; several processes or

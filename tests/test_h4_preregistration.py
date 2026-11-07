@@ -474,8 +474,9 @@ class TestTheDevelopmentHistoryIsInTheRegistry:
 
     def test_a_fresh_bootstrap_holds_the_83_rows_outside_the_count(self, tmp_path: Path) -> None:
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            # Gate C of H4 (2026-11-04): the one decision-window trial h4-h4a-1x reads validation and counts (88)
-            assert reg.count_all() == 88 and reg.count_all(all_splits=True) == 122 + 83 + 1 == 206
+            # Gate C of H4 (2026-11-04): the one decision-window trial h4-h4a-1x reads validation and counts (88);
+            # the closure of H5 (2026-11-07): 69 train-only H5-dev rows, outside the count
+            assert reg.count_all() == 88 and reg.count_all(all_splits=True) == 122 + 83 + 1 + 69 == 275
             assert reg.count("H4-dev") == 0 and reg.count("H4-dev", all_splits=True) == 83
             assert reg.count("H4") == 1 and reg.count("H4", all_splits=True) == 1, "the decision run of Gate C"
             rows = reg.trials("H4-dev")
@@ -494,7 +495,7 @@ class TestTheDevelopmentHistoryIsInTheRegistry:
                 assert row.metrics is not None and "per_symbol" not in row.metrics, "E-45's stripping convention"
                 assert "per_symbol_data_manifest_hash" not in row.notes
         with bootstrap_registry(tmp_path / "t.db") as reg:
-            assert reg.count_all(all_splits=True) == 206 and reg.count_all() == 88, "the import is idempotent"
+            assert reg.count_all(all_splits=True) == 275 and reg.count_all() == 88, "the import is idempotent"
 
     def test_the_file_is_the_two_exports_and_the_two_e51_rows(self) -> None:
         calibration = ROOT / "docs" / "HYPOTHESIS_H4_calibration"

@@ -11,6 +11,7 @@ become FROZEN / DECIDED and the lock's tests move to a draft copy, as E-48 and E
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 from decimal import Decimal
@@ -38,7 +39,12 @@ from cts.strategies.catalog import load_strategy
 from cts.validation.families import governing_paths
 from cts.validation.gate import GATE_CONSTANTS, KILL_LEVELS, GateError, load_thresholds, looser_than_h1
 from cts.validation.hypothesis_doc import Preregistered, load_preregistered, trial_ceiling_for
-from cts.validation.registry import TrialRegistry, bootstrap_registry, preregistration_record_files
+from cts.validation.registry import (
+    TrialRegistry,
+    bootstrap_registry,
+    preregistration_record_files,
+    registered_trial_files,
+)
 from tests.h3_helpers import h3_fixture_set, write_h3_registry
 from tests.test_portfolio_harness import set_spec
 from tests.test_portfolio_strategy_runs import h3_test_limits
@@ -49,6 +55,8 @@ H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
 H5_RECORD = ROOT / "config" / "preregistration_h5.json"
 H5_RISK = ROOT / "config" / "risk" / "h5.yaml"
 H5_EXECUTION = ROOT / "config" / "execution" / "h5_research.yaml"
+H5_DEV_ROWS = ROOT / "config" / "registered_trials_h5_dev.json"
+BURN_IN_END_MS = 1_612_137_599_999  # 2021-01-31T23:59:59.999Z
 H3_ONLY_E3_KEYS = ("e3_net_funding_received_min", "e3_price_consumption_of_net_funding_max")
 
 
@@ -376,13 +384,44 @@ class TestConfigurationFilesMatchTheDocument:
 
 
 class TestRegistry:
-    def test_a_fresh_registry_counts_88_and_has_no_h5_row(self, tmp_path: Path) -> None:
+    """The sheet's D1, D2; docs/decisions/gate_c_h5.md §1: the 69 train-only H5-dev rows, outside rule R1's count."""
+
+    def test_a_fresh_registry_counts_88_with_the_69_rows_and_no_h5_row(self, tmp_path: Path) -> None:
         with bootstrap_registry(tmp_path / "trials.db") as reg:
             assert reg.count_all() == 88, "rule R1's count; nothing of H5 enters it"
-            assert reg.count("H5") == 0 and reg.count("H5", all_splits=True) == 0
-            assert reg.count("H5-dev") == 0 and reg.count("H5-dev", all_splits=True) == 0
-            assert not [t.trial_id for t in reg.trials() if t.hypothesis_id in ("H5", "H5-dev")]
+            assert reg.count_all(all_splits=True) == 206 + 69 == 275
+            assert reg.count("H5") == 0 and reg.count("H5", all_splits=True) == 0, "no validation-reading trial spent"
+            assert reg.count("H5-dev") == 0 and reg.count("H5-dev", all_splits=True) == 69
+            assert not [t.trial_id for t in reg.trials() if t.hypothesis_id == "H5"]
+            rows = reg.trials("H5-dev")
+            assert len(rows) == 69 and not any(t.reads_validation for t in rows)
+            assert {t.status for t in rows} == {"completed"}
+            assert all(t.window_end_ms is not None and t.window_end_ms <= BURN_IN_END_MS for t in rows)
+            ids = {t.trial_id for t in rows}
+            assert {"e54-tsm_vol_scaled-smoke", "e54-tsm_vol_scaled_banded-smoke"} <= ids, "the sheet's D1"
+            assert sum(i.startswith("e55-calibration-") for i in ids) == 9, "section 12.1"
+            assert sum(i.startswith("e55-campaign-") for i in ids) == 58, "section 12.2"
+            assert sum(i.startswith("e55-campaign-grid-") for i in ids) == 36, "the burn-in grid E6 was read on"
+            for row in rows:
+                assert row.metrics is not None and "per_symbol" not in row.metrics, "E-45's stripping convention"
+                assert "per_symbol_data_manifest_hash" not in row.notes
             assert "H5" not in [r.hypothesis_id for r in reg.preregistrations()]
+        with bootstrap_registry(tmp_path / "trials.db") as reg:
+            assert reg.count_all(all_splits=True) == 275 and reg.count_all() == 88, "the import is idempotent"
+
+    def test_the_file_is_the_export_and_the_two_e54_rows(self) -> None:
+        calibration = ROOT / "docs" / "HYPOTHESIS_H5_calibration"
+        raw = json.loads(H5_DEV_ROWS.read_text(encoding="utf-8"))
+        assert len(raw["trials"]) == 69 and "D1 and D2" in str(raw["note"]) and H5_DEV_ROWS in registered_trial_files()
+        exported = json.loads((calibration / "registry_rows_e55.json").read_text(encoding="utf-8"))["rows"]
+        ids = {str(t["trial_id"]) for t in raw["trials"]}
+        assert len(exported) == 67 and {str(r["trial_id"]) for r in exported} <= ids
+        assert ids - {str(r["trial_id"]) for r in exported} == {
+            "e54-tsm_vol_scaled-smoke",
+            "e54-tsm_vol_scaled_banded-smoke",
+        }
+        assert all(t["hypothesis_id"] == "H5-dev" and t["reads_validation"] is False for t in raw["trials"])
+        assert (calibration / "build_registered_trials_e56.py").is_file()
 
 
 class TestTheDraftLockBindsH5:
