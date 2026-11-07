@@ -1,0 +1,21 @@
+trial e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-2x: tsm_vol_scaled_banded/default on 237 symbols 1h train
+artifacts: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/runs/e55-calibration-tsm_vol_scaled_banded-burnin-2020H2-2x
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 249474,
+  "fills": 3301,
+  "closed_trades": 517,
+  "forced_closes": 1,
+  "final_equity_usd": "104933.6432280112774855280001",
+  "net_pnl_usd": "4933.6432280112774855280001",
+  "net_return": "0.049336432280112774855280001",
+  "fees_usd": "604.34798920",
+  "funding_usd": "531.57104320",
+  "max_drawdown_fraction": "0.03052250611660478219740538567",
+  "rejected_decisions": 111,
+  "capacity_limited": true,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}

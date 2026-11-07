@@ -1,0 +1,21 @@
+trial e55-calibration-naive_tsm-burnin-2020H2-1x: naive_tsm/default on 237 symbols 1h train
+artifacts: /Users/mhd84.ir/Desktop/github/indicator/.claude/worktrees/e55-h5-document-ebff66/artifacts/runs/e55-calibration-naive_tsm-burnin-2020H2-1x
+{
+  "symbol_count": 237,
+  "closes": 4416,
+  "symbol_bars": 249474,
+  "fills": 4013,
+  "closed_trades": 612,
+  "forced_closes": 1,
+  "final_equity_usd": "103286.5814865116333409479991",
+  "net_pnl_usd": "3286.5814865116333409479991",
+  "net_return": "0.032865814865116333409479991",
+  "fees_usd": "203.56019267",
+  "funding_usd": "671.19106394",
+  "max_drawdown_fraction": "0.03609617086548528887235402775",
+  "rejected_decisions": 439,
+  "capacity_limited": true,
+  "mark_missing": 0,
+  "halted": false,
+  "status": "completed"
+}

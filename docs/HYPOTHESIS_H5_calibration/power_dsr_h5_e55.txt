@@ -1,0 +1,70 @@
+# E-55: docs/HYPOTHESIS_H5_calibration/power_dsr_h5.py, from the committed registered-trial files and Gate C evidence and the factors of outputs_e55.txt; no run read, no market data read
+decision window 2021-02-01 → 2025-05-31: 1581 days = 37944 hours = 4.332 years
+(A) max drawdown of a driftless path over T as a multiple of σ√T: mean 1.223 (continuous-time theory √(π/2) = 1.2533), p95 2.214, p99 2.768 (20000 daily-step paths, seed 20261017)
+    halt bound: 1.2533 σ √T ≤ 15% → σ ≤ 0.0575; budget bound (T9): p95 ≤ 25% → σ ≤ 0.0543; the smaller, floored to the 0.5% step → σ_target = 0.050 (H3 §3.2, unchanged)
+    at σ = 3.0%: expected max drawdown 7.83%, p95 13.82%, p99 17.28%; the 15 % halt is a 2.40 σ√T event
+    at σ = 5.0%: expected max drawdown 13.04%, p95 23.04%, p99 28.80%; the 15 % halt is a 1.44 σ√T event
+    at σ = 8.0%: expected max drawdown 20.87%, p95 36.86%, p99 46.08%; the 15 % halt is a 0.90 σ√T event
+(B) research scale 100,000 USD; mean per-name notional = f × equity / (names held):
+    H5a σ 3 %                  f = 0.067, 30 names:     223 USD per name =   44.7 × 5 USDT (alts),  11.2 × 20 USDT (ETH/LTC/LINK/BCH/ETC),   4.5 × 50 USDT (BTC)
+    H5a σ 3 %                  f = 0.067, 25 names:     268 USD per name =   53.6 × 5 USDT (alts),  13.4 × 20 USDT (ETH/LTC/LINK/BCH/ETC),   5.4 × 50 USDT (BTC)
+    H5a σ 3 %                  f = 0.067, 20 names:     335 USD per name =   67.0 × 5 USDT (alts),  16.8 × 20 USDT (ETH/LTC/LINK/BCH/ETC),   6.7 × 50 USDT (BTC)
+    H5a σ 5 % (carried over)   f = 0.112, 30 names:     373 USD per name =   74.7 × 5 USDT (alts),  18.7 × 20 USDT (ETH/LTC/LINK/BCH/ETC),   7.5 × 50 USDT (BTC)
+    H5a σ 5 % (carried over)   f = 0.112, 25 names:     448 USD per name =   89.6 × 5 USDT (alts),  22.4 × 20 USDT (ETH/LTC/LINK/BCH/ETC),   9.0 × 50 USDT (BTC)
+    H5a σ 5 % (carried over)   f = 0.112, 20 names:     560 USD per name =  112.0 × 5 USDT (alts),  28.0 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  11.2 × 50 USDT (BTC)
+    H5a σ 8 %                  f = 0.179, 30 names:     597 USD per name =  119.3 × 5 USDT (alts),  29.8 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  11.9 × 50 USDT (BTC)
+    H5a σ 8 %                  f = 0.179, 25 names:     716 USD per name =  143.2 × 5 USDT (alts),  35.8 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  14.3 × 50 USDT (BTC)
+    H5a σ 8 %                  f = 0.179, 20 names:     895 USD per name =  179.0 × 5 USDT (alts),  44.8 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  17.9 × 50 USDT (BTC)
+    H5b σ 5 %                  f = 0.087, 30 names:     290 USD per name =   58.0 × 5 USDT (alts),  14.5 × 20 USDT (ETH/LTC/LINK/BCH/ETC),   5.8 × 50 USDT (BTC)
+    H5b σ 5 %                  f = 0.087, 25 names:     348 USD per name =   69.6 × 5 USDT (alts),  17.4 × 20 USDT (ETH/LTC/LINK/BCH/ETC),   7.0 × 50 USDT (BTC)
+    H5b σ 5 %                  f = 0.087, 20 names:     435 USD per name =   87.0 × 5 USDT (alts),  21.8 × 20 USDT (ETH/LTC/LINK/BCH/ETC),   8.7 × 50 USDT (BTC)
+    full factor                f = 1.000, 30 names:    3333 USD per name =  666.7 × 5 USDT (alts), 166.7 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  66.7 × 50 USDT (BTC)
+    full factor                f = 1.000, 25 names:    4000 USD per name =  800.0 × 5 USDT (alts), 200.0 × 20 USDT (ETH/LTC/LINK/BCH/ETC),  80.0 × 50 USDT (BTC)
+    full factor                f = 1.000, 20 names:    5000 USD per name = 1000.0 × 5 USDT (alts), 250.0 × 20 USDT (ETH/LTC/LINK/BCH/ETC), 100.0 × 50 USDT (BTC)
+    a rebalance delta is executed only above max(exchange minimum, 10 USD risk minimum): the book may drift from its target by up to 10 USD per name per day, 2.7% of a 373 USD position at f = 0.112 and 0.30% at f = 1
+    per-asset and order caps: 15,000 USD = 15 % of the scale; at the full factor a name is 3,333 USD on the equal weight, 1/30 of equity
+(C) se(annualised Sharpe) ≈ √(8760 / 37944) = 0.480 (iid); T1 (95 % CI lower bound > 0) needs SR > 0.94
+    for comparison, se on the six-month calibration window of §12.1 (4416 hours) ≈ 1.41
+    for comparison, se on the twelve-month §8.1 burn-in window (8784 hours) ≈ 1.00
+    registry: 88 validation-reading trials (rule R1 starts N at 88), 47 span H5's full decision window with a Sharpe (H3's 46 and h4-h4a-1x), sd 0.627 per year from 0.00 (h3r2-base-flat-1x) to 1.99 (h3r2-h3b-0.5x): rule R2's V exists before the first H5 decision run
+    return moments used: H3b's hourly returns on the whole decision window (gate_c_h3_evidence/E7.json) skew -0.13, kurtosis 15.8 (non-excess, as sample_moments reports it); and normal (0, 3)
+    T2 (DSR p < 0.05 for N ≤ 100, < 0.01 above): net annualised Sharpe required on the decision window
+      N   | threshold | E[max SR] at sd 0.63 | sd 0.50 | realised sd 0.63 | sd 1.00 (H3b's moments)
+       88 |      0.05 |                 1.56 |    2.03 |             2.35 |    3.28
+       90 |      0.05 |                 1.56 |    2.04 |             2.36 |    3.29
+      100 |      0.05 |                 1.59 |    2.06 |             2.38 |    3.32
+      101 |      0.01 |                 1.59 |    2.39 |             2.71 |    3.66
+      108 |      0.01 |                 1.60 |    2.40 |             2.72 |    3.68
+      123 |      0.01 |                 1.63 |    2.42 |             2.75 |    3.73
+      126 |      0.01 |                 1.64 |    2.43 |             2.76 |    3.73
+      128 |      0.01 |                 1.64 |    2.43 |             2.76 |    3.74
+    the same under a normal (0, 3): sd 0.50 | realised | sd 1.00
+       88 |      0.05 |    2.03 |    2.35 |    3.28
+       90 |      0.05 |    2.04 |    2.35 |    3.28
+      100 |      0.05 |    2.06 |    2.38 |    3.32
+      101 |      0.01 |    2.39 |    2.71 |    3.65
+      108 |      0.01 |    2.40 |    2.72 |    3.68
+      123 |      0.01 |    2.42 |    2.75 |    3.72
+      126 |      0.01 |    2.42 |    2.75 |    3.73
+      128 |      0.01 |    2.43 |    2.76 |    3.73
+    the proposal's table (docs/decisions/h5_proposal.md §1 item 2; the check)
+       88 | 0.05 |    2.03 |             2.35 |    3.28
+       90 | 0.05 |    2.04 |             2.36 |    3.29
+       96 | 0.05 |    2.05 |             2.37 |    3.31
+      100 | 0.05 |    2.06 |             2.38 |    3.32
+      101 | 0.01 |    2.39 |             2.71 |    3.66
+      114 | 0.01 |    2.41 |             2.74 |    3.70
+      118 | 0.01 |    2.42 |             2.74 |    3.71
+      120 | 0.01 |    2.42 |             2.75 |    3.72
+      130 | 0.01 |    2.43 |             2.76 |    3.75
+    T11 (MinBTL ≤ actual hours): required annualised Sharpe
+      N =  88: SR ≥ 1.19 (MinBTL at SR 1.0: 54,108 h; at 1.5: 24,048 h)
+      N =  90: SR ≥ 1.20 (MinBTL at SR 1.0: 54,457 h; at 1.5: 24,203 h)
+      N = 100: SR ≥ 1.22 (MinBTL at SR 1.0: 56,099 h; at 1.5: 24,933 h)
+      N = 101: SR ≥ 1.22 (MinBTL at SR 1.0: 56,254 h; at 1.5: 25,002 h)
+      N = 108: SR ≥ 1.23 (MinBTL at SR 1.0: 57,300 h; at 1.5: 25,467 h)
+      N = 123: SR ≥ 1.25 (MinBTL at SR 1.0: 59,336 h; at 1.5: 26,372 h)
+      N = 126: SR ≥ 1.25 (MinBTL at SR 1.0: 59,714 h; at 1.5: 26,540 h)
+      N = 128: SR ≥ 1.26 (MinBTL at SR 1.0: 59,961 h; at 1.5: 26,649 h)
+    no deflation (PSR vs 0 at p < 0.05, normal): SR > 0.79
+    the INCONCLUSIVE band (docs/HYPOTHESIS_H5.md §8, §11): a net Sharpe above T1's 0.94 and T11's requirement but below T2's at the count the gate sees

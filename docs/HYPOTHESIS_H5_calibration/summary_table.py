@@ -111,9 +111,9 @@ def table_b(loaded: list[RunArtifacts]) -> None:
         "| trial id | universe size (mean, range) | names L / S mean (range) | no_signal · no_volatility name-days "
         "| full-book days: T4's count / the rule alone / decision days | turnover / day | names entering, leaving or "
         "flipping / day | attempted orders = intents + dust skips · dust skips (share of attempted) · refused < 10 USD "
-        "(share) · other refusals | envelope: halts · resumes · stop · risk flatten decisions · risk reductions | "
-        "net-drift trims / breaches · β scale-downs / breaches (BTC-equiv. max, largest |Σ wβ|) · delisting-window "
-        "entries · participation clips |"
+        "(share) · other refusals | envelope: halts · resumes · stop · risk flatten · risk reduce decisions · "
+        "approved reductions | net-drift trims / breaches · β scale-downs / breaches (BTC-equiv. max, largest |Σ wβ|) "
+        "· delisting-window entries · participation clips |"
     )
     print("|---|---|---|---|---|---:|---:|---|---|---|")
     for run in loaded:
@@ -154,7 +154,8 @@ def table_b(loaded: list[RunArtifacts]) -> None:
             f"{_f(m.get('turnover_per_day')):.4f} | {per_day:.2f} | "
             f"{attempted} · {skipped} ({skipped / attempted:.0%}) · {below} ({below / attempted:.0%}) · {other} | "
             f"{m.get('halts', 0)} · {m.get('resumes', 0)} · {'yes' if m.get('stopped') else 'no'} · "
-            f"{m.get('risk_flatten_decisions', 0)} · {m.get('approved_reductions', 0)} | "
+            f"{m.get('risk_flatten_decisions', 0)} · {m.get('risk_reduce_decisions', 0)} · "
+            f"{m.get('approved_reductions', 0)} | "
             f"{int(_f(alloc.get('net_drift_trims')))} / {int(_f(alloc.get('net_drift_breaches')))} · "
             f"{int(_f(alloc.get('beta_scale_downs')))} / {int(_f(alloc.get('beta_breaches')))} "
             f"({_pct(env.get('btc_equivalent_fraction_max'))}, {_f(alloc.get('sum_w_beta_abs_max')):.3f}) · "  # type: ignore[arg-type]

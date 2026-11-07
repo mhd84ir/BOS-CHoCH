@@ -1,0 +1,44 @@
+# E-55: docs/HYPOTHESIS_H4_calibration/funding_regime_counts.py on the funding regime of H5's runs (mechanics only; docs/HYPOTHESIS_H5.md §4.2)
+
+## e55-calibration-tsm_vol_scaled-burnin-2020H2-1x (tsm_vol_scaled/default; artifacts/runs/e55-calibration-tsm_vol_scaled-burnin-2020H2-1x)
+median_key funding_per_day; trailing_days 365; min_observations 250
+decisions 284 (warm-up 100, in window 184); with an observation m_d: 224
+in-window counts: {'HIGH_FUNDING': 0, 'LOW_FUNDING': 0, 'UNKNOWN': 184}
+bars in force: {'HIGH_FUNDING': 0, 'LOW_FUNDING': 0, 'UNKNOWN': 4416} of 4416 closes
+first labelled decision: none (fewer than the minimum observations throughout)
+
+## e55-campaign-h5a-1x (tsm_vol_scaled/default; artifacts/runs/e55-campaign-h5a-1x)
+median_key funding_per_day; trailing_days 365; min_observations 250
+decisions 397 (warm-up 31, in window 366); with an observation m_d: 337
+in-window counts: {'HIGH_FUNDING': 75, 'LOW_FUNDING': 12, 'UNKNOWN': 279}
+bars in force: {'HIGH_FUNDING': 1799, 'LOW_FUNDING': 288, 'UNKNOWN': 6697} of 8784 closes
+first labelled decision: 2020-11-06T00:59:59.999Z LOW_FUNDING (trailing observations 250, m_d 0.000138433, trailing median 0.0003)
+  2021-01-27T00:59:59.999Z HIGH_FUNDING m_d 0.00108484 trailing median 0.000315102 over 332
+  2021-01-28T00:59:59.999Z HIGH_FUNDING m_d 0.000861395 trailing median 0.000315232 over 333
+  2021-01-29T00:59:59.999Z HIGH_FUNDING m_d 0.000600938 trailing median 0.000315439 over 334
+  2021-01-30T00:59:59.999Z HIGH_FUNDING m_d 0.00124803 trailing median 0.000315647 over 335
+  2021-01-31T00:59:59.999Z HIGH_FUNDING m_d 0.00183953 trailing median 0.000317874 over 336
+
+## e55-campaign-h5b-1x (tsm_vol_scaled_banded/default; artifacts/runs/e55-campaign-h5b-1x)
+median_key funding_per_day; trailing_days 365; min_observations 250
+decisions 397 (warm-up 31, in window 366); with an observation m_d: 337
+in-window counts: {'HIGH_FUNDING': 75, 'LOW_FUNDING': 12, 'UNKNOWN': 279}
+bars in force: {'HIGH_FUNDING': 1799, 'LOW_FUNDING': 288, 'UNKNOWN': 6697} of 8784 closes
+first labelled decision: 2020-11-06T00:59:59.999Z LOW_FUNDING (trailing observations 250, m_d 0.000138433, trailing median 0.0003)
+  2021-01-27T00:59:59.999Z HIGH_FUNDING m_d 0.00108484 trailing median 0.000315102 over 332
+  2021-01-28T00:59:59.999Z HIGH_FUNDING m_d 0.000861395 trailing median 0.000315232 over 333
+  2021-01-29T00:59:59.999Z HIGH_FUNDING m_d 0.000600938 trailing median 0.000315439 over 334
+  2021-01-30T00:59:59.999Z HIGH_FUNDING m_d 0.00124803 trailing median 0.000315647 over 335
+  2021-01-31T00:59:59.999Z HIGH_FUNDING m_d 0.00183953 trailing median 0.000317874 over 336
+
+## e55-campaign-base-naive_tsm-1x (naive_tsm/default; artifacts/runs/e55-campaign-base-naive_tsm-1x)
+median_key funding_per_day; trailing_days 365; min_observations 250
+decisions 397 (warm-up 31, in window 366); with an observation m_d: 337
+in-window counts: {'HIGH_FUNDING': 75, 'LOW_FUNDING': 12, 'UNKNOWN': 279}
+bars in force: {'HIGH_FUNDING': 1799, 'LOW_FUNDING': 288, 'UNKNOWN': 6697} of 8784 closes
+first labelled decision: 2020-11-06T00:59:59.999Z LOW_FUNDING (trailing observations 250, m_d 0.000138433, trailing median 0.0003)
+  2021-01-27T00:59:59.999Z HIGH_FUNDING m_d 0.00108484 trailing median 0.000315102 over 332
+  2021-01-28T00:59:59.999Z HIGH_FUNDING m_d 0.000861395 trailing median 0.000315232 over 333
+  2021-01-29T00:59:59.999Z HIGH_FUNDING m_d 0.000600938 trailing median 0.000315439 over 334
+  2021-01-30T00:59:59.999Z HIGH_FUNDING m_d 0.00124803 trailing median 0.000315647 over 335
+  2021-01-31T00:59:59.999Z HIGH_FUNDING m_d 0.00183953 trailing median 0.000317874 over 336
