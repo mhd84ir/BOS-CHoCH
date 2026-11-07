@@ -47,9 +47,10 @@ proposal's text and governs nothing; the E-58 to E-60 plan of its §4 for the "y
 | **H4** cross-sectional momentum, `rank_momentum` | **FAIL**: **E8** on the one decision run; H4b had been killed by E6 on the burn-in before the freeze (`docs/decisions/h4_freeze.md` A2) | 2026-11-04 (gate run 2026-11-06) | **1**: `h4-h4a-1x` | 83 `H4-dev` | `docs/decisions/gate_c_h4.md` | yes, by one run |
 | **H5** time-series momentum per symbol | **closed before its freeze**, a FAIL under its §11: **E6 on the burn-in grid** for both variants | 2026-11-07 | **0** | 69 `H5-dev` | `docs/decisions/gate_c_h5.md` | no |
 
-The ceilings left unused stay unused: H3 32 of 80, H4 59 of 60, H5 60 of 60 (`gate_c_h3.md` §1, `gate_c_h4.md` §7,
-`gate_c_h5.md` §6). No family's thresholds were loosened and no grid was used to pick a point; the bootstrap verifies each
-frozen document's SHA-256 against its record (`config/preregistration.json`, `_h3.json`, `_h4.json`) on every import.
+The slots left under each family's ceiling stay unused: H3's 32 of 80, H4's 59 of 60, H5's 60 of 60 (`gate_c_h3.md`
+§1, `gate_c_h4.md` §7, `gate_c_h5.md` §6). No family's thresholds were loosened and no grid was used to pick a point;
+the bootstrap verifies each frozen document's SHA-256 against its record (`config/preregistration.json`, `_h3.json`,
+`_h4.json`) on every import.
 
 ## 3. The count
 
@@ -91,8 +92,9 @@ apply from the next family on").
   are one boolean, False by default, and two planned gates; what keeps the program off any exchange is that no live
   path was ever built.
 * **No paper-trading path was built.** Option A of `docs/HYPOTHESIS_H3.md` §11 and `docs/HYPOTHESIS_H4.md` §11 (paper
-  trading at the research scale for 12 months, test split locked, no live path) was unlocked only by an INCONCLUSIVE,
-  which no family reached; H5's Option A was never decided (`gate_c_h5.md` §6). No paper runner exists in `cts/`.
+  trading at the research scale for 12 months, test split locked, no live path) was unlocked only by an INCONCLUSIVE
+  with T1 passing, which no family reached; H5's Option A was never decided (`gate_c_h5.md` §6). No paper runner
+  exists in `cts/`.
 
 ## 5. What was established, as diagnostics and nothing more
 
@@ -131,7 +133,7 @@ What five families taught about the program's own rules, kept for whoever design
    (`cts/research/experiments.py::e6_plateau`). The record: H4a's burn-in grid passed (plateau 0.806, largest drop
    22.9 %); H4b fired (one cliff, 30.4 %; `h4_freeze.md` A2); H5a (plateau 0.598, six cliffs, largest 88.3 %) and H5b
    (six cliffs, largest 65.6 %) fired (`gate_c_h5.md` §2); H3b fired on the decision window after 19 grid trials
-   (`gate_c_h3.md` §4). **Synthetic, not a result of any family** (`h6_proposal_evidence/grid_kill_simulation.txt`,
+   (`gate_c_h3.md` §1, §4). **Synthetic, not a result of any family** (`h6_proposal_evidence/grid_kill_simulation.txt`,
    40,000 simulations per cell, the noise correlation an assumption anchored on the recorded grids' adjacent
    differences): on a flat true surface, where every firing is a false kill, a true net Sharpe of 1.0 fires E6 on the
    12-month burn-in **89.0 % to 63.5 %** of the time on H5's 3 × 3 × 2 shape (first-axis ρ 0.71 to 0.93) and 85.7 % to
@@ -205,7 +207,7 @@ edited by E-58.
    document is to name `config/risk/h5.yaml` and `config/execution/h5_research.yaml`"; and
    `docs/HYPOTHESIS_H5_calibration/export_rows_e55.py` lines 12 and 32, with the `note` of `registry_rows_e55.json`
    (line 7): the rows are "imported into the program registry at the H5 freeze, E-56". There was no freeze; E-56
-   imports them through `config/registered_trials_h5_dev.json`.
+   built `config/registered_trials_h5_dev.json`, which every bootstrap imports.
 3. **`docs/decisions/gate_c_h3.md` §4's closing line** says H3's burn-in grid "was run before the freeze". It was not:
    `docs/decisions/h3_freeze.md` C14 ("nothing is spent before the freeze"), E6 `SKIPPED` for both variants in
    `docs/HYPOTHESIS_H3_calibration/campaign_e46.txt`, and none of the 34 rows of `config/registered_trials_h3_dev.json`
