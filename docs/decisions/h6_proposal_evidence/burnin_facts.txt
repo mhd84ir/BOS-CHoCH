@@ -1,0 +1,84 @@
+# command: CTS_DATA_DIR=<the main checkout>/data .venv/bin/python docs/decisions/h6_proposal_evidence/burnin_facts.py (from the repository root; the store is read, never written)
+opened 585 kline partitions of 237 symbols, months 2020-01 … 2021-01
+sha-256 over the opened kline and funding partitions, sorted: 0df55842ef526443086736775ee768b9707d1b8072849992219bb5739427131d
+latest bar close read 2021-01-31T23:59:59.999000+00:00 (≤ the burn-in's end)
+
+(0) the check: the universe rule against H5's recorded counts (outputs_e55.txt (B), (D))
+    decisions 366; universe mean 23.1, range 0–30; at top_n 30 on 156 decisions, the first 2020-08-29 (recorded: 366, 23.1, 0–30, 156, 2020-08-29)
+    the facts below use those 156 full-universe decisions unless stated
+
+(1) the highest-volatility names against the highest-funding names (30-day σ̂ vs H3's 3-day funding per day)
+    of the 6 names of H3's short leg, in the high-σ̂ leg: mean 1.22 (chance 1.18); of H3's long leg, in the low-σ̂ leg: mean 1.02; high-σ̂ leg in H3's long leg: mean 1.59
+    Spearman ρ(σ̂, funding per day) across the universe: mean -0.068, positive on 35.9% of decisions, quartiles -0.199 / 0.066
+    the funding spread (high-σ̂ leg − low-σ̂ leg, trailing 3-day rate per day): mean -0.00032, i.e. -5.9% of unit gross per year on a long-low / short-high book
+
+(2) the long-low-σ̂ / short-high-σ̂ book: leg names, trailing β, ex-ante scale factor, BTC-equivalent exposure
+    BTCUSDT in the low-σ̂ leg on 99.4% of decisions, ETHUSDT on 37.2%; the names most often in each leg:
+      low-σ̂: BTCUSDT 99%, ETCUSDT 66%, BNBUSDT 63%, XRPUSDT 54%, XMRUSDT 46%, TRXUSDT 43%, EOSUSDT 38%, ETHUSDT 37%
+      high-σ̂: CRVUSDT 51%, SUSHIUSDT 40%, XRPUSDT 39%, OMGUSDT 38%, XLMUSDT 35%, YFIUSDT 31%, LINKUSDT 31%, SXPUSDT 28%
+    trailing β on BTC: low-σ̂ leg mean 0.84, high-σ̂ leg mean 1.37; the dollar-neutral book's Σwβ mean -0.264, range -1.053 … 0.257
+    ex-ante scale factor f mean 0.099 (σ_target 5 %); |Σwβ| × f mean 0.030, max 0.111; above the 10 % BTC-equivalent cap of §7.4 on 2.6% of decisions
+    per name at 12 names: 82 USD at the 10,000 USD scale, 823 USD at 100,000 USD (minimums 50 USDT BTC, 20 USDT ETH and others, 5 USDT the rest; the rebalance threshold 10 USD)
+    the β-balanced book (legs scaled so that Σwβ = 0 on trailing β): long leg's share of gross mean 0.586, target net mean +0.171 of gross, ex-ante f mean 0.142
+
+(3) the share of each leg replaced per decision, q, and what it costs (no price outcome is read)
+    cost of a full replacement of both legs: 2 × q × gross traded per day at 6 bp per side = 43.8 % × q of gross per year; Sharpe drag ≈ 43.8 % × q × f / 5 %; E2 kills at a gross − net gap above 0.5
+    signal                         | q      | ex-ante f | drag on Sharpe (q and f alone; a floor) 
+    30-day σ̂ (betting against volatility) |  0.058 |     0.099 |  0.05
+    30-day median quote volume             |  0.063 |     0.195 |  0.11
+    3-day funding (H3a, reference)         |  0.220 |     0.165 |  0.32
+    21-1 return (H4a, reference)           |  0.188 |     0.129 |  0.21
+    7-day return (weekly reversal)         |  0.300 |     0.124 |  0.33
+    1-day return (daily reversal)          |  0.781 |     0.129 |  0.88
+    7-day taker-buy share                  |  0.160 |     0.170 |  0.24
+    1-day taker-buy share                  |  0.543 |     0.185 |  0.88
+
+(4) the low-volume leg against the high-σ̂ leg, and the fill bar's capacity at the 0.1 % participation cap
+    of the 6 lowest-volume names, in the high-σ̂ leg: mean 0.66; of the 6 highest-volume names, in the low-σ̂ leg: mean 1.94; Spearman ρ(σ̂, volume) mean -0.112
+    the 01:00 fill bar at the 0.1 % cap, median per name: 555 USD for the 6 lowest-volume names, 14,833 USD for the 6 highest (the union holds ranks to about 40 only: DATA_NOTES §7)
+
+(5) BTC's unconditional move, and the slope a BTC-leads-alts rule must clear (no alt return is read)
+    mean |hourly return| 0.4713% over 9527 hours; mean |daily return| 2.601%
+    a rule holding the alts on the sign of BTC's last hour flips on about half the bars: 0.06% of gross per hour, 526% of gross per year; break-even slope of the next alt hour on BTC's last hour 0.13
+    the same on the daily decision: 0.06% of gross per day, 21.9% of gross per year; break-even slope 0.023
+
+(6) the taker columns on the burn-in (`taker_buy_quote_volume`, no strategy reads it: grep cts/strategies)
+    symbol-days with volume 16,625; taker share of quote volume mean 0.475, p5 0.431, p95 0.519; zero on 0.00%
+
+(6b) rank relations at the decision, trailing only (is a candidate's signal another family's signal?)
+    7-day taker share vs 3-day funding: Spearman ρ mean -0.298; top legs share 0.48 names, bottom legs 0.55 (chance 1.17)
+    7-day taker share vs 21-1 return: Spearman ρ mean +0.318; top legs share 2.76 names, bottom legs 1.71 (chance 1.18)
+    7-day taker share vs the 7-day return itself: Spearman ρ mean +0.322; top legs share 2.73 names, bottom legs 1.70 (chance 1.18)
+    7-day taker share vs 30-day σ̂: Spearman ρ mean +0.002; top legs share 1.63 names, bottom legs 0.84 (chance 1.18)
+    30-day σ̂ vs 21-1 return: Spearman ρ mean +0.067; top legs share 1.94 names, bottom legs 1.16 (chance 1.20)
+    30-day σ̂ vs the 7-day return itself: Spearman ρ mean -0.074; top legs share 1.60 names, bottom legs 0.78 (chance 1.20)
+
+(6c) what neighbouring grid points share, by the step between them (signal only; no run, no Sharpe)
+    the sign of the trailing return per name (H5's signal), the share of universe names on the same side:
+       7 vs 14 days (×2.00; iid signal correlation √(L1/L2) = 0.71): 0.708
+      14 vs 28 days (×2.00; iid signal correlation √(L1/L2) = 0.71): 0.756
+      10 vs 14 days (×1.40; iid signal correlation √(L1/L2) = 0.85): 0.782
+      14 vs 20 days (×1.43; iid signal correlation √(L1/L2) = 0.84): 0.800
+      20 vs 28 days (×1.40; iid signal correlation √(L1/L2) = 0.85): 0.822
+    the share of the legs (20 % quantile, top_n 30) two lookbacks hold in common:
+      σ̂ 15 vs 30 days (×2.00): 0.779
+      σ̂ 30 vs 60 days (×2.00): 0.796
+      σ̂ 15 vs 21 days (×1.40): 0.824
+      σ̂ 21 vs 30 days (×1.43): 0.858
+      σ̂ 30 vs 42 days (×1.40): 0.868
+      σ̂ 42 vs 60 days (×1.43): 0.882
+      taker share  3 vs  7 days (×2.33): 0.716
+      taker share  7 vs 14 days (×2.00): 0.746
+      taker share  5 vs  7 days (×1.40): 0.833
+      taker share  7 vs 10 days (×1.43): 0.832
+      taker share 10 vs 14 days (×1.40): 0.836
+    the share of the σ̂ legs (of the smaller leg) two top_n hold in common, 30-day σ̂:
+      top_n 20 vs 30: 0.965
+      top_n 30 vs 40: 0.562
+      top_n 24 vs 30: 0.995
+      top_n 30 vs 36: 0.629
+
+(7) the check of the approximation: H5a's weights on 2020H2, ex-ante f against the recorded 0.112
+    ex-ante f mean 0.170 over 184 decisions (recorded: outputs_e55.txt (E), f mean 0.112)
+    the same for H4a's legs: ex-ante f mean 0.147 over 184 decisions (recorded: outputs_e52.txt, f mean 0.126): the approximation is close for a hedged book and high for H5a's directional one
+    BTCUSDT close 2020-01-31 9,364.51, close 2021-01-31 33,126.21: +254% over the burn-in (the path, not a result of any rule)

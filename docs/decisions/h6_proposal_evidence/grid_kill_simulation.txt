@@ -1,0 +1,96 @@
+# command: .venv/bin/python docs/decisions/h6_proposal_evidence/grid_kill_simulation.py (from the repository root; synthetic, reads committed registry rows for section (0) only)
+# synthetic, 40000 simulations per cell, seed 20261107; se per run 0.999 on the burn-in, 0.480 on the decision window; the other axes' ρ 0.97 between neighbours (assumption, (0))
+the vectorised measures equal cts/research/experiments.py::plateau on 200 simulated grids
+
+(0) what the recorded grids' adjacent differences imply (their size only; a real difference lowers the figure)
+    H5a, burn-in: 18 points, se per run 0.999
+      lookback    7 → 14: rms step 1.505, implied ρ -0.135
+      lookback   14 → 28: rms step 0.388, implied ρ +0.924
+      top_n      20 → 30: rms step 0.174, implied ρ +0.985
+      top_n      30 → 40: rms step 0.111, implied ρ +0.994
+      third axis 30 → 60: rms step 0.111, implied ρ +0.994
+    H5b, burn-in: 18 points, se per run 0.999
+      lookback    7 → 14: rms step 1.242, implied ρ +0.226
+      lookback   14 → 28: rms step 0.349, implied ρ +0.939
+      top_n      20 → 30: rms step 0.299, implied ρ +0.955
+      top_n      30 → 40: rms step 0.195, implied ρ +0.981
+      third axis 30 → 60: rms step 0.130, implied ρ +0.992
+    H4a, burn-in: 18 points, se per run 0.999
+      lookback    7 → 14: rms step 0.287, implied ρ +0.959
+      lookback   14 → 28: rms step 0.371, implied ρ +0.931
+      top_n      20 → 30: rms step 0.357, implied ρ +0.936
+      top_n      30 → 40: rms step 0.177, implied ρ +0.984
+      third axis 20 → 30: rms step 0.266, implied ρ +0.964
+    H4b, burn-in: 18 points, se per run 0.999
+      lookback    7 → 14: rms step 0.382, implied ρ +0.927
+      lookback   14 → 28: rms step 0.435, implied ρ +0.905
+      top_n      20 → 30: rms step 0.468, implied ρ +0.890
+      top_n      30 → 40: rms step 0.163, implied ρ +0.987
+      third axis 20 → 30: rms step 0.145, implied ρ +0.989
+    H3b, decision window: 18 points, se per run 0.480
+      lookback    1 →  3: rms step 0.403, implied ρ +0.648
+      lookback    3 →  7: rms step 0.215, implied ρ +0.900
+      top_n      20 → 30: rms step 0.304, implied ρ +0.800
+      top_n      30 → 40: rms step 0.545, implied ρ +0.358
+      third axis 20 → 30: rms step 0.194, implied ρ +0.918
+
+(A) P(E6 fires on the 12-month burn-in) on a flat true surface: every firing is a false kill
+    grid, first-axis ρ          | SR 0.0 | SR 0.5 | SR 1.0 | SR 1.5 | SR 2.0 | SR 3.0
+    3×3×2, 2× step, ρ 0.71       |  98.3% |  95.3% |  89.0% |  79.2% |  66.7% |  40.2%
+    5×3,   ×√2 step, ρ 0.84      |  98.0% |  94.2% |  85.7% |  73.6% |  57.6% |  26.8%
+    5×3×2, ×√2 step, ρ 0.84      |  98.4% |  94.9% |  87.7% |  76.2% |  60.8% |  28.6%
+    3×3×2, 2× step, ρ 0.93       |  90.6% |  79.4% |  63.5% |  45.2% |  28.2% |   6.9%
+    5×3,   ×√2 step, ρ 0.96      |  87.0% |  73.7% |  55.9% |  36.7% |  20.3% |   3.9%
+    5×3×2, ×√2 step, ρ 0.96      |  88.3% |  75.7% |  58.5% |  38.9% |  21.5% |   3.9%
+
+(B) sensitivity on H5's 3×3×2 shape: the first axis's ρ and the other axes' ρ
+    first 0.71, others 0.99       |  97.0% |  92.8% |  85.2% |  74.9% |  61.9% |  36.1%
+    first 0.93, others 0.90       |  97.3% |  92.4% |  83.1% |  68.7% |  50.9% |  18.9%
+    first 0.93, others 0.99       |  86.5% |  74.0% |  57.1% |  39.2% |  24.1% |   6.1%
+    first 0.99, others 0.99       |  71.2% |  52.7% |  33.6% |  17.7% |   7.7% |   0.8%
+
+(C) what a finer grid gives up: the rule on a true surface with no noise, then with the burn-in's noise
+    the smallest true linear fall along the axis that fires E6 with no noise: 60 % on 3 points, 81 % on 5 points (both by the cliff rule on 3 points, by the plateau rule on 5)
+    a fall of one half all on one adjacent step fires on either grid with no noise: a real cliff stays a cliff
+    P(E6 fires on the burn-in), ρ from 0.93 at a 2× step:
+    grid, first-axis ρ          surface | SR 1.0 | SR 1.5 | SR 2.0 | SR 3.0
+    3×3×2, 2× step, ρ 0.93       sloped  |  76.8% |  70.0% |  65.2% |  58.8%
+    3×3×2, 2× step, ρ 0.93       stepped |  79.7% |  79.6% |  82.8% |  91.0%
+    5×3,   ×√2 step, ρ 0.96      sloped  |  67.4% |  55.7% |  45.1% |  27.7%
+    5×3,   ×√2 step, ρ 0.96      stepped |  74.7% |  77.3% |  82.8% |  93.0%
+    5×3×2, ×√2 step, ρ 0.96      sloped  |  69.5% |  59.0% |  48.2% |  29.9%
+    5×3×2, ×√2 step, ρ 0.96      stepped |  76.1% |  77.4% |  82.7% |  92.7%
+
+(D) the chain on a flat true surface (an upper bound: E2, E3, E5, E8, E9, T2, T6, T8 and T10 are left out)
+    P(no E6 on the burn-in) × P(T1 on the decision run: 95 % CI above 0) × P(T7 on the decision-window grid)
+    grid, first-axis ρ          | true SR | no E6 burn-in |    T1 |    T7 | product
+    3×3×2, 2× step, ρ 0.71       |     0.5 |          4.8% | 18.1% |  5.6% |   0.0%
+    3×3×2, 2× step, ρ 0.71       |     1.0 |         11.0% | 54.7% | 21.9% |   1.3%
+    3×3×2, 2× step, ρ 0.71       |     1.5 |         20.8% | 87.8% | 48.4% |   8.8%
+    3×3×2, 2× step, ρ 0.71       |     2.0 |         33.0% | 98.6% | 72.9% |  23.7%
+    3×3×2, 2× step, ρ 0.71       |     3.0 |         60.1% | 100.0% | 95.9% |  57.7%
+    5×3,   ×√2 step, ρ 0.84      |     0.5 |          6.1% | 17.9% |  5.3% |   0.1%
+    5×3,   ×√2 step, ρ 0.84      |     1.0 |         14.0% | 54.7% | 23.0% |   1.8%
+    5×3,   ×√2 step, ρ 0.84      |     1.5 |         26.4% | 87.9% | 51.4% |  11.9%
+    5×3,   ×√2 step, ρ 0.84      |     2.0 |         42.5% | 98.6% | 77.3% |  32.4%
+    5×3,   ×√2 step, ρ 0.84      |     3.0 |         72.8% | 100.0% | 97.2% |  70.8%
+    5×3×2, ×√2 step, ρ 0.84      |     0.5 |          5.0% | 17.9% |  3.1% |   0.0%
+    5×3×2, ×√2 step, ρ 0.84      |     1.0 |         11.9% | 55.0% | 15.9% |   1.0%
+    5×3×2, ×√2 step, ρ 0.84      |     1.5 |         23.9% | 87.7% | 42.2% |   8.9%
+    5×3×2, ×√2 step, ρ 0.84      |     2.0 |         39.6% | 98.6% | 69.6% |  27.1%
+    5×3×2, ×√2 step, ρ 0.84      |     3.0 |         71.1% | 100.0% | 95.9% |  68.1%
+    3×3×2, 2× step, ρ 0.93       |     0.5 |         20.3% | 17.9% | 19.1% |   0.7%
+    3×3×2, 2× step, ρ 0.93       |     1.0 |         36.0% | 54.7% | 50.4% |   9.9%
+    3×3×2, 2× step, ρ 0.93       |     1.5 |         54.5% | 87.8% | 80.3% |  38.4%
+    3×3×2, 2× step, ρ 0.93       |     2.0 |         71.9% | 98.5% | 95.1% |  67.3%
+    3×3×2, 2× step, ρ 0.93       |     3.0 |         93.0% | 100.0% | 99.9% |  92.9%
+    5×3,   ×√2 step, ρ 0.96      |     0.5 |         26.1% | 18.0% | 24.5% |   1.1%
+    5×3,   ×√2 step, ρ 0.96      |     1.0 |         44.3% | 54.8% | 58.5% |  14.2%
+    5×3,   ×√2 step, ρ 0.96      |     1.5 |         63.3% | 87.7% | 85.9% |  47.6%
+    5×3,   ×√2 step, ρ 0.96      |     2.0 |         79.5% | 98.6% | 96.8% |  75.9%
+    5×3,   ×√2 step, ρ 0.96      |     3.0 |         96.1% | 100.0% | 99.9% |  96.1%
+    5×3×2, ×√2 step, ρ 0.96      |     0.5 |         24.2% | 17.9% | 16.0% |   0.7%
+    5×3×2, ×√2 step, ρ 0.96      |     1.0 |         41.6% | 54.9% | 45.7% |  10.4%
+    5×3×2, ×√2 step, ρ 0.96      |     1.5 |         61.3% | 87.5% | 76.9% |  41.3%
+    5×3×2, ×√2 step, ρ 0.96      |     2.0 |         78.2% | 98.6% | 94.1% |  72.5%
+    5×3×2, ×√2 step, ρ 0.96      |     3.0 |         96.1% | 100.0% | 99.9% |  95.9%

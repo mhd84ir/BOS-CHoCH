@@ -1,0 +1,42 @@
+# command: .venv/bin/python docs/decisions/h6_proposal_evidence/power_dsr_h6.py (from the repository root)
+# docs/decisions/h6_proposal_evidence/power_dsr_h6.py, from the committed registered-trial files and gate_c_h3_evidence/E7.json; no run read, no market data read
+decision window 2021-02-01 → 2025-05-31: 1581 days = 37944 hours; se(annualised Sharpe) ≈ 0.480
+T1 (95 % CI lower bound > 0) needs SR > 0.94
+registry: 88 validation-reading trials (rule R1's N), 47 span the full decision window with a Sharpe, sd 0.627 per year from 0.00 (h3r2-base-flat-1x) to 1.99 (h3r2-h3b-0.5x)
+return moments: H3b's hourly returns on the whole decision window, skew -0.13, kurtosis 15.8
+
+(A) T2's requirement: the net annualised Sharpe the gate needs, by the count it sees
+   N | p    | sd 0.50 | realised 0.63 | sd 1.00 | T11 | E[max SR] at 0.63 | what reaches it
+  88 | 0.05 |    2.03 |          2.35 |    3.28 | 1.19 |           1.56 | no new trial
+  89 | 0.05 |    2.04 |          2.35 |    3.28 | 1.20 |           1.56 | one variant killed on its decision run
+  90 | 0.05 |    2.04 |          2.36 |    3.29 | 1.20 |           1.56 | two variants killed on their decision runs
+ 100 | 0.05 |    2.06 |          2.38 |    3.32 | 1.22 |           1.59 | 12 trials: the last count at p < 0.05
+ 101 | 0.01 |    2.39 |          2.71 |    3.66 | 1.22 |           1.59 | the 13th trial: the first count at p < 0.01
+ 112 | 0.01 |    2.41 |          2.73 |    3.69 | 1.23 |           1.61 | one variant + twin + 15-point grid + 1 inverted: 1 + 3 + 4 + 15 + 1 = 24
+ 117 | 0.01 |    2.41 |          2.74 |    3.71 | 1.24 |           1.62 | two variants + twin + 15-point grid + 2 inverted: 2 + 6 + 4 + 15 + 2 = 29
+ 120 | 0.01 |    2.42 |          2.75 |    3.72 | 1.25 |           1.63 | the same with an 18-point grid: 32
+ 125 | 0.01 |    2.43 |          2.76 |    3.73 | 1.25 |           1.63 | two variants, 15-point grid, three baselines at a new scale: 2 + 6 + 12 + 15 + 2 = 37
+
+(B) power on the 4.3-year window: P(measured SR clears the hurdle | true net SR), iid se, the realised sd
+   hurdle                     | SR 0.5 | SR 1.0 | SR 1.5 | SR 2.0 | SR 2.5 | SR 3.0
+   T1 (the INCONCLUSIVE band's floor) |  17.9% |  54.8% |  87.7% |  98.6% |  99.9% | 100.0%
+   T2 at N = 100 (needs 2.38)         |   0.0% |   0.2% |   3.4% |  21.5% |  60.0% |  90.2%
+   T2 at N = 101 (needs 2.71)         |   0.0% |   0.0% |   0.6% |   7.0% |  33.1% |  72.7%
+   T2 at N = 117 (needs 2.74)         |   0.0% |   0.0% |   0.5% |   6.1% |  30.7% |  70.4%
+   T2 at N = 125 (needs 2.76)         |   0.0% |   0.0% |   0.4% |   5.8% |  29.7% |  69.4%
+
+(C) a shorter window, as a family on data that starts later would have (T2 at N = 101, the realised sd if R2 held)
+   2022-01-01 → 2025-05-31: 1247 days = 29928 hours = 3.42 years, se 0.541, T1 needs 1.06, T2 at N = 101 needs 2.85, T11 1.37 (positioning data for most names (h5_proposal.md §2), no burn-in)
+   2023-01-01 → 2025-05-31: 882 days = 21168 hours = 2.42 years, se 0.643, T1 needs 1.26, T2 at N = 101 needs 3.09, T11 1.63 (the same with 2022 cut off as a burn-in)
+   rule R2's V counts the validation-reading trials whose window equals the family's full decision window: none of the 47 rows has that window, so V would be the family's own rows, and the gate refuses T2 under the fallback scope
+
+(D) the check: docs/decisions/h5_proposal.md §1 item 2's table (h5_proposal_evidence/power_dsr_h5.txt)
+    88 | 0.05 |    2.03 |    2.35 |    3.28
+    90 | 0.05 |    2.04 |    2.36 |    3.29
+    96 | 0.05 |    2.05 |    2.37 |    3.31
+   100 | 0.05 |    2.06 |    2.38 |    3.32
+   101 | 0.01 |    2.39 |    2.71 |    3.66
+   114 | 0.01 |    2.41 |    2.74 |    3.70
+   118 | 0.01 |    2.42 |    2.74 |    3.71
+   120 | 0.01 |    2.42 |    2.75 |    3.72
+   130 | 0.01 |    2.43 |    2.76 |    3.75
