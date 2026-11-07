@@ -328,6 +328,15 @@ variants of H5, which left the family nothing to run. **The program after five f
 (E4 / E6 / E7), H4 FAIL (E8), H5 closed before the freeze at E6 on the burn-in; rule R1's count is 88, so T2's threshold
 for a later family stays 0.05 until the count passes 100.
 
+**The closure of the program (E-58, 2026-11-08; `docs/decisions/program_closure.md`):** the user answered
+`docs/decisions/h6_proposal.md` §7 item 1 with «توقف، E-58» ("stop, E-58"), so the family search stops and no sixth
+family is pre-registered; items 2–7 are moot. No kill level, threshold or rule of this section changed, and E6 on the
+burn-in stands as written: any change to it is a program-level decision to take before a family is drawn. A fresh
+registry holds **88** validation-reading trials (H1 39, H3 48, H4 1, H5 0) and **275 rows across all splits** (§5);
+rule R1's count never resets, so a later proposal starts at 88, with twelve trials left at T2's 0.05 and the thirteenth
+taking it to 0.01. The test split stays locked and its single-opening marker unwritten (§5); no paper or live path
+exists.
+
 ## 8. Reproducibility (plan G.7)
 
 `uv.lock` pins every dependency. Every run writes `artifacts/runs/<trial_id>/` with
