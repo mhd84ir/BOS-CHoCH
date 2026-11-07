@@ -154,12 +154,16 @@ class TestParsesAndGoverns:
         assert (ROOT / "docs" / "HYPOTHESIS_H5_calibration" / "funding_regime_e55.txt").is_file()
         assert (ROOT / "docs" / "HYPOTHESIS_H5_calibration" / "registry_rows_e55.json").is_file()
 
-    def test_the_sheet_is_a_draft_with_every_item(self) -> None:
+    def test_the_sheet_is_decided_for_the_closure_with_every_item(self) -> None:
         sheet = ROOT / "docs" / "decisions" / "h5_freeze.md"
         text = sheet.read_text(encoding="utf-8")
-        assert text.splitlines()[2].startswith("**Status: DRAFT"), "drafted by E-55; answered before the freeze (E-56)"
+        assert text.splitlines()[2].startswith("**Status: DECIDED (closure)"), "drafted by E-55, answered for E-56"
         for item in ("A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8"):
             assert f"### {item}. " in text, item
+        assert "**Decision:** **(i)** — the rule stands" in text and "«قاعده بماند، ببند»" in text, "A2, 2026-11-07"
+        assert text.count("moot by A2 (2026-11-07)") == 8, "A4–A8 and Parts B, C and D, each with one line"
+        assert "**Part E, under A2 (i) (2026-11-07):**" in text
+        assert text.count("**Decision:** recorded as the user's of 2026-11-06.") == 2, "A1 and A3 as recorded"
 
     def test_the_spec_accepts_the_document(self, pre: Preregistered) -> None:
         assert family_spec_for(pre) is H5_SPEC
