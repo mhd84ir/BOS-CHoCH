@@ -169,8 +169,8 @@ uv run python -m cts.backtest --strategy buy_hold --symbol ADAUSDT --symbol ATOM
 A **portfolio strategy** of family H3 (`rank_carry`, `rank_carry_buffered`) or one of its baselines
 (`market_ew`, `market_vol_targeted`, `naive_carry`, `btc_buy_hold`, `flat`), or of family H4
 (`rank_momentum`, `rank_momentum_buffered` and their twin `naive_momentum`: cross-sectional price momentum on H3's
-universe, envelope and costs, task E-51 — values fixed by `docs/HYPOTHESIS_H4.md`, **frozen at E-53**, no decision-window
-run yet), decides daily over the
+universe, envelope and costs, task E-51 — values fixed by `docs/HYPOTHESIS_H4.md`, **frozen at E-53**, **FAIL** at E8 on
+its one decision-window run of 2026-11-04, `docs/decisions/gate_c_h4.md`), decides daily over the
 causal universe of the set and is sized by the weights allocator (`docs/BACKTEST_PROTOCOL.md` §10;
 every H3 parameter is fixed by the H3 pre-registration `docs/HYPOTHESIS_H3.md` — **frozen on 2026-10-28 (E-48)**: its
 SHA-256 is in `config/preregistration_h3.json`, the user's decisions in `docs/decisions/h3_freeze.md`, deviations go to
@@ -179,7 +179,9 @@ SHA-256 is in `config/preregistration_h3.json`, the user's decisions in `docs/de
 directional, at a 100,000 USD research scale, tasks E-54 and E-55) is fixed by `docs/HYPOTHESIS_H5.md`, **closed before its
 freeze on 2026-11-07** (`docs/decisions/gate_c_h5.md`): its `H5-dev` runs are train-only, a validation read is refused, and
 no decision-window run exists. Its burn-in calibration is `docs/HYPOTHESIS_H5_calibration/` (nothing there is evidence of
-anything), and the user's sheet is `docs/decisions/h5_freeze.md`:
+anything), and the user's sheet is `docs/decisions/h5_freeze.md`. Since E-57 (2026-11-08) the code reads the document's
+CLOSED status line (`cts/backtest/splits.py::document_status`), and no trial at all, train-only included, is registered
+under `H5` or `H5-dev`:
 
 ```bash
 uv run python -m cts.backtest --strategy rank_carry --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H3-dev --purpose integration

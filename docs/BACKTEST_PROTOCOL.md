@@ -109,8 +109,11 @@ document governs nothing (no ceiling, `trial_ceiling_for` returns `None`) and **
 registered under the family (`WithdrawnFamilyError`); a **draft** family admits train-only trials and refuses
 any trial whose window intersects the validation split (`UnfrozenPreregistrationError`, naming the document
 and the freeze) — the pre-freeze lock is code, not policy; a frozen or unknown document and a family without
-one are not restricted here. A draft also **cannot unlock the test split** (`check_test_unlock`). The CLI
-reports both refusals as `refused:` with exit code 3, like the lock. The parser
+one are not restricted here. A draft also **cannot unlock the test split** (`check_test_unlock`). Since E-57 a
+document is *closed* when its header's status line opens with `CLOSED` or §8.1 carries `status: CLOSED`
+(`docs/HYPOTHESIS_H5.md`): it still parses and keeps its ceiling, but, like a withdrawn one, it governs no new trial
+(`ClosedFamilyError`, train-only included, naming the family's record `docs/decisions/gate_c_<f>.md`) and never
+unlocks the test split. The CLI reports these refusals as `refused:` with exit code 3, like the lock. The parser
 (`cts/validation/hypothesis_doc.py`) accepts a family without a fixed `unit_notional_usd` (a portfolio sized
 by a volatility target) and a grid with any axes; what it returns for H1 is unchanged. The gate
 (`cts/validation/gate.py::load_thresholds`) requires the H1 document to equal its constants and any other
@@ -323,10 +326,11 @@ for a diversified book with a small net E8 acts as a Sharpe test (`docs/HYPOTHES
 plateau 0.598 and six cliffs, H5b six cliffs, every cliff on the 7 → 14-day step) and the user decided that the rule
 stands (`docs/decisions/h5_freeze.md` A2, option (i)). No validation-reading trial was spent, `N` stays 88, and the
 document was never frozen, so the code still reads it as a draft and a validation-reading `H5` or `H5-dev` trial is
-refused. **The E6-on-the-burn-in precedent has now been applied twice**: to H4b, which left H4a to run, and to both
-variants of H5, which left the family nothing to run. **The program after five families:** H1 FAIL, H2 withdrawn, H3 FAIL
-(E4 / E6 / E7), H4 FAIL (E8), H5 closed before the freeze at E6 on the burn-in; rule R1's count is 88, so T2's threshold
-for a later family stays 0.05 until the count passes 100.
+refused. Since E-57 (2026-11-08) the code reads the document's CLOSED status line (§5), and no trial at all, train-only
+included, is registered under `H5` or `H5-dev`. **The E6-on-the-burn-in precedent has now been applied twice**: to H4b,
+which left H4a to run, and to both variants of H5, which left the family nothing to run. **The program after five
+families:** H1 FAIL, H2 withdrawn, H3 FAIL (E4 / E6 / E7), H4 FAIL (E8), H5 closed before the freeze at E6 on the
+burn-in; rule R1's count is 88, so T2's threshold for a later family stays 0.05 until the count passes 100.
 
 **The closure of the program (E-58, 2026-11-08; `docs/decisions/program_closure.md`):** the user answered
 `docs/decisions/h6_proposal.md` §7 item 1 with «توقف، E-58» ("stop, E-58"), so the family search stops and no sixth

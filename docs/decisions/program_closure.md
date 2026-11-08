@@ -219,3 +219,19 @@ edited by E-58.
 6. **The proposal's §3.1 retention figures** (32 GB for H3, 6.6 GB for E-55) are superseded by section 8.
 7. **`docs/decisions/gate_c_h3.md` §5** says H3b's cliffs "all sit on the same edge", `top_n` 30 → 40; its own §4 E6
    row lists one of the four, 1/30/20 → 3/30/20 (33.7 %), on the lookback axis.
+
+**E-57 (2026-11-08).** The hygiene task the proposal's §4 reserved, on main `ed72ad4` (branch
+`claude/e57-hygiene-51d13d`); it supersedes the summary table's "Open" row and this section's opening sentence, which
+stay as the record of E-58. **Fixed:** item 1 — `cts/backtest/splits.py` reads the CLOSED status line
+(`STATUS_CLOSED`); `guard_family_may_register` refuses **every** trial under `H5` and `H5-dev`, train-only included
+(`ClosedFamilyError`, naming `docs/decisions/gate_c_h5.md`), the campaign runner refuses the family's dry run and run
+before anything is planned, and `check_test_unlock` says closed, not draft. The document still parses and keeps its
+ceiling (`trial_ceiling_for` does not take the withdrawn branch), it is not edited, and the bootstrap still restores
+the 69 `H5-dev` rows: a fresh registry counts 88 / 275. The two tests item 1 cites keep their names and now pin the
+CLOSED reading; what a draft H5 admits is pinned on a draft copy (`tests/h5_helpers.py`). Item 2's runner line, the
+module docstring of `scripts/experiments/run_h3_campaign.py`. Item 4, `README.md`'s H4 clause (the decision run is of
+2026-11-04; `gate_c_h4.md` records the gate as run on 2026-11-06). **Stay as recorded:** item 2's
+`docs/HYPOTHESIS_H5_calibration/export_rows_e55.py` and the `note` of `registry_rows_e55.json`, the record of what E-55
+produced (a re-run of the script must still reproduce the JSON's `note`); items 3 and 7, an erratum to `gate_c_h3.md`
+being the user's call; items 5 and 6, the proposal's text. No guard refuses new trials under H1 to H4: that would be a
+program-level decision for the user, not hygiene.
