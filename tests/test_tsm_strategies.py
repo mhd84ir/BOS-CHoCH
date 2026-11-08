@@ -45,6 +45,7 @@ from cts.strategies.tsm import (
 from cts.validation.registry import TrialRegistry
 from tests.carry_fixtures import DAY0_MS, carry_set, market
 from tests.h3_helpers import write_h3_registry
+from tests.h5_helpers import draft_h5_document
 from tests.momentum_fixtures import bars_with_daily_closes, day_close_ms, momentum_bars, momentum_closes
 from tests.synthetic import q2, shuffle_after
 from tests.test_momentum_strategies import _day, expected_signals, view_at
@@ -581,7 +582,8 @@ class TestRuns:
         self, tmp_path: Path, fixture_set: tuple[MarketDataSet, dict[str, list[Bar]]]
     ) -> None:
         """The two committed H5 files: the book starts at 100,000 USD and E-45's two hedged limits are recorded as not
-        applying, by the strategy's declaration."""
+        applying, by the strategy's declaration. Moved at E-57 onto a draft copy of H5's document (``hypothesis_path``):
+        the real one reads CLOSED and registers no ``H5-dev`` trial, train-only included."""
         ds = fixture_set[0]
         spec = PortfolioRunSpec(
             strategy_config=strategy_config("tsm_vol_scaled"),
@@ -599,7 +601,14 @@ class TestRuns:
             registry=write_h3_registry(tmp_path / "registry.csv", ds),
         )
         with TrialRegistry(tmp_path / "trials.db") as trials:
-            res = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=trials, keep_per_bar=True).run()
+            res = PortfolioBacktest(
+                spec,
+                ds,
+                artifacts_dir=tmp_path / "art",
+                registry=trials,
+                keep_per_bar=True,
+                hypothesis_path=draft_h5_document(tmp_path),
+            ).run()
             row = trials.get("h5-envelope")
         assert res.status == "completed" and res.compute_metrics()["initial_equity_usd"] == "100000"
         assert row is not None and row.hypothesis_id == "H5-dev" and not row.reads_validation

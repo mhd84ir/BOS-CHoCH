@@ -147,7 +147,8 @@ class TestWhatStaysLocked:
             store.require_unlocked(test.start_ms, test.end_ms)
         with pytest.raises(LockedTestSplitError, match="locked"):
             check_test_unlock(False, marker_path=tmp_path / "m.json")
-        with pytest.raises(LockedTestSplitError, match="draft"):
+        # moved at E-57 from match="draft": the code reads H5's CLOSED status now, and a closed document never unlocks
+        with pytest.raises(LockedTestSplitError, match="is CLOSED"):
             check_test_unlock(True, H5_DOC, marker_path=tmp_path / "m.json", opening_token="x")
         with pytest.raises(LockedTestSplitError, match="without the pre-registration document"):
             check_test_unlock(True, H6_DOC, marker_path=tmp_path / "m.json", opening_token="x")

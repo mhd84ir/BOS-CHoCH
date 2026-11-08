@@ -2,13 +2,15 @@
 looser than H1, carries H3's windows, costs, regimes and thresholds with T6's and T13's baselines named for the family,
 and matches the configuration files.
 
-The document was never frozen (``registered_utc`` unset), so the code reads it as a draft: the tests pin the family map,
-the ceiling (60), the budget from ``N`` = 88, the status and the lock it puts on the family — a validation-reading H5
-trial is refused before registration, a train-only one is admitted — the agreement of the three strategy YAMLs with
+The document was never frozen (``registered_utc`` unset): the tests pin the family map, the ceiling (60), the budget
+from ``N`` = 88, the status and the lock it puts on the family, the agreement of the three strategy YAMLs with
 ``primary_params`` and of ``config/risk/h5.yaml`` with ``h5.envelope``, the E3 reading (H1's) and the baseline decision
 of 2026-11-06 (three, all run at the H5 scale, nothing adopted). No decision-window number exists. E-56 (the sheet's A2,
 option (i)) closed the family: the CLOSED status, the record ``docs/decisions/gate_c_h5.md``, the 69 train-only rows and
-``count_all()`` 88 are pinned here.
+``count_all()`` 88 are pinned here. Until E-57 the code read the unfrozen text as a draft (a validation-reading H5 trial
+refused, a train-only one admitted); since E-57 it reads the status line as CLOSED, and no trial at all, train-only
+included, is registered under ``H5`` or ``H5-dev``. What a draft H5 document admits is pinned on a draft copy
+(``tests/h5_helpers.py``), as H4's lock is since its freeze.
 """
 
 from __future__ import annotations
@@ -25,7 +27,9 @@ import scripts.experiments.run_h3_campaign as campaign_cli
 from cts.backtest.portfolio import PortfolioBacktest
 from cts.backtest.splits import (
     ROOT,
+    STATUS_CLOSED,
     STATUS_DRAFT,
+    ClosedFamilyError,
     LockedTestSplitError,
     Splits,
     UnfrozenPreregistrationError,
@@ -48,6 +52,7 @@ from cts.validation.registry import (
     registered_trial_files,
 )
 from tests.h3_helpers import h3_fixture_set, write_h3_registry
+from tests.h5_helpers import draft_h5_document
 from tests.test_portfolio_harness import set_spec
 from tests.test_portfolio_strategy_runs import h3_test_limits
 
@@ -77,7 +82,8 @@ class TestParsesAndGoverns:
     def test_family_ceiling_budget_and_the_status_of_a_document_never_frozen(self, pre: Preregistered) -> None:
         assert pre.hypothesis_family == "H5"
         assert pre.registered_utc == "DRAFT" and not pre.is_frozen, "the closure left registered_utc unset (E-56)"
-        assert document_status(H5_DOC) == STATUS_DRAFT and document_is_draft(H5_DOC)
+        assert document_status(H5_DOC) == STATUS_CLOSED, "moved at E-57 from STATUS_DRAFT: the code reads CLOSED now"
+        assert document_is_draft(H5_DOC), "a closed document never unlocks the test split, as a draft does not"
         assert pre.trial_ceiling == 60 and pre.planned_total == 20
         budget = pre.trial_budget
         assert budget["count_all_at_draft"] == 88, "rule R1's count when the family was proposed (gate_c_h4.md §7)"
@@ -105,7 +111,7 @@ class TestParsesAndGoverns:
         for hid in ("H5", "H5-dev"):
             g = governing_paths(hid)
             assert g.family == "H5" and g.document == H5_DOC and g.record == H5_RECORD
-            assert trial_ceiling_for(hid) == 60, "a draft still carries its ceiling (E-47)"
+            assert trial_ceiling_for(hid) == 60, "a draft carries its ceiling (E-47), a closed document keeps it (E-57)"
         assert not H5_RECORD.exists(), "the family closed before its freeze (E-56): no record was ever written"
         assert H5_RECORD not in preregistration_record_files()
         assert trial_ceiling_for("H5", H4_DOC) is None, "H4's document governs no other family"
@@ -492,24 +498,40 @@ class TestTheClosure:
         assert all(d > 0.3 for key, d in drops.items() if key[0] == 7), "every one on the 7 → 14-day step"
 
     def test_the_closed_document_still_refuses_a_validation_read(self) -> None:
-        assert document_status(H5_DOC) == STATUS_DRAFT, "CLOSED is prose; the code reads an unfrozen text as a draft"
-        with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H5"):
-            guard_family_may_register("H5", H5_DOC, reads_validation=True, trial_id="t")
+        """Moved at E-57: the status was ``STATUS_DRAFT`` ("CLOSED is prose") and the refusal the draft lock's; the code
+        reads CLOSED now and the refusal is the closed family's, for every trial."""
+        assert document_status(H5_DOC) == STATUS_CLOSED
+        for hid in ("H5", "H5-dev"):
+            with pytest.raises(ClosedFamilyError, match=r"HYPOTHESIS_H5\.md is CLOSED.*docs/decisions/gate_c_h5\.md"):
+                guard_family_may_register(hid, H5_DOC, reads_validation=True, trial_id="t")
 
 
 class TestTheDraftLockBindsH5:
     """E-54 left ``H5-dev`` restricted only by the test-split lock while no document existed; the draft closed it, and
-    the closure, which froze nothing, leaves the lock in place."""
+    the closure, which froze nothing, left the lock in place. Since E-57 the closed document refuses every trial, so the
+    draft lock itself is exercised on a draft copy (``tests/h5_helpers.py``), as H4's is since its freeze."""
 
-    def test_the_guard_refuses_a_validation_read_and_admits_a_train_only_trial(self) -> None:
-        with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H5.md"):
-            guard_family_may_register("H5-dev", H5_DOC, reads_validation=True, trial_id="t")
+    def test_the_guard_refuses_a_validation_read_and_admits_a_train_only_trial(self, tmp_path: Path) -> None:
+        """Moved at E-57: the train-only admission held on the real document while it read as a draft; it holds on a
+        draft copy now, and the real document refuses the train-only trial too (``ClosedFamilyError``)."""
+        draft = draft_h5_document(tmp_path)
+        assert document_status(draft) == STATUS_DRAFT and document_is_draft(draft)
+        with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H5_draft.md"):
+            guard_family_may_register("H5-dev", draft, reads_validation=True, trial_id="t")
         with pytest.raises(UnfrozenPreregistrationError, match="freeze"):
-            guard_family_may_register("H5", H5_DOC, reads_validation=True)
-        guard_family_may_register("H5-dev", H5_DOC, reads_validation=False)
-        guard_family_may_register("H5", H5_DOC, reads_validation=False)  # H4's draft stood the same way
+            guard_family_may_register("H5", draft, reads_validation=True)
+        guard_family_may_register("H5-dev", draft, reads_validation=False)
+        guard_family_may_register("H5", draft, reads_validation=False)  # H4's draft stood the same way
+        for hid in ("H5", "H5-dev"):
+            for reads_validation in (False, True):
+                with pytest.raises(ClosedFamilyError, match="train-only included"):
+                    guard_family_may_register(hid, H5_DOC, reads_validation=reads_validation)
 
     def test_the_harness_resolves_the_document_from_the_id_and_applies_the_lock(self, tmp_path: Path) -> None:
+        """Moved at E-57: the harness resolved the real document from ``H5-dev`` and registered the train-only trial;
+        it still resolves it and now refuses both windows before registration, and the draft lock (the validation
+        window refused, the train-only one registered) runs on a draft copy passed as ``hypothesis_path``."""
+        draft = draft_h5_document(tmp_path)
         validation = Splits.load().get("validation")
         ds, _ = h3_fixture_set(day0_ms=validation.start_ms)  # the fixture calendar inside the validation split
         reg = write_h3_registry(tmp_path / "registry.csv", ds)
@@ -526,10 +548,14 @@ class TestTheDraftLockBindsH5:
             )
             bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "v", registry=trials)
             assert bt.hypothesis_path == H5_DOC
+            with pytest.raises(ClosedFamilyError, match="CLOSED"):
+                bt.run()
+            bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "v", registry=trials, hypothesis_path=draft)
             with pytest.raises(UnfrozenPreregistrationError, match="DRAFT"):
                 bt.run()
             assert trials.count_all(all_splits=True) == 0 and not (tmp_path / "v" / "runs").exists()
-            # the same strategy on a train-only window registers under H5-dev with reads_validation = 0
+            # the same strategy on a train-only window: refused under the real document, registered under H5-dev
+            # with reads_validation = 0 under the draft copy
             ds_train, _ = h3_fixture_set()
             reg_train = write_h3_registry(tmp_path / "registry_train.csv", ds_train)
             spec = set_spec(
@@ -541,7 +567,12 @@ class TestTheDraftLockBindsH5:
                 risk_limits=h3_test_limits(),
                 sim_config=sim,
             )
-            result = PortfolioBacktest(spec, ds_train, artifacts_dir=tmp_path / "t", registry=trials).run()
+            with pytest.raises(ClosedFamilyError, match="train-only included"):
+                PortfolioBacktest(spec, ds_train, artifacts_dir=tmp_path / "t", registry=trials).run()
+            assert trials.count_all(all_splits=True) == 0 and not (tmp_path / "t" / "runs").exists()
+            result = PortfolioBacktest(
+                spec, ds_train, artifacts_dir=tmp_path / "t", registry=trials, hypothesis_path=draft
+            ).run()
             assert result.status == "completed"
             row = trials.get("h5-train")
             assert row is not None and row.reads_validation is False and row.hypothesis_id == "H5-dev"
@@ -549,13 +580,18 @@ class TestTheDraftLockBindsH5:
             assert trials.count_all() == 0, "a train-only trial never enters rule R1's count"
 
     def test_a_draft_cannot_unlock_the_test_split(self, tmp_path: Path) -> None:
-        with pytest.raises(LockedTestSplitError, match="draft"):
+        """Moved at E-57: the real document's refusal said "draft"; it says CLOSED now, a draft copy's says draft."""
+        with pytest.raises(LockedTestSplitError, match="is CLOSED") as refused:
             check_test_unlock(True, H5_DOC, marker_path=tmp_path / "m.json", opening_token="x")
+        assert "draft" not in str(refused.value)
+        with pytest.raises(LockedTestSplitError, match="draft"):
+            check_test_unlock(True, draft_h5_document(tmp_path), marker_path=tmp_path / "m.json", opening_token="x")
         assert not (tmp_path / "m.json").exists()
 
 
 class TestTheRunnerUnderTheDraft:
-    """``scripts/experiments/run_h3_campaign.py`` from the document itself: its files, its plan, its window."""
+    """``scripts/experiments/run_h3_campaign.py`` on the family: the closed document refused before anything is planned
+    (E-57); a draft copy's files, plan and window, as the document's were until E-57."""
 
     def _args(self, root: Path, *extra: str) -> list[str]:
         (root / "data").mkdir(exist_ok=True)
@@ -567,9 +603,26 @@ class TestTheRunnerUnderTheDraft:
             *extra,
         ]
 
+    @pytest.mark.parametrize("window", ["burn_in", "decision"])
+    @pytest.mark.parametrize("hypothesis_id", ["H5-dev", "H5"])
+    def test_the_closed_document_is_refused_before_anything_is_planned(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], hypothesis_id: str, window: str
+    ) -> None:
+        """The dry run of either id on either window: exit 2, the closed family's refusal, no plan line, no registry."""
+        assert campaign_cli.main(self._args(tmp_path, "--hypothesis-id", hypothesis_id, "--window", window)) == 2
+        captured = capsys.readouterr()
+        assert captured.out == "", "no plan line"
+        assert captured.err.startswith("refused: the campaign (every trial of its plan) under family")
+        assert "HYPOTHESIS_H5.md is CLOSED (its record: docs/decisions/gate_c_h5.md)" in captured.err
+        assert not (tmp_path / "trials.db").exists()
+
     def test_it_admits_h5_dev_on_the_burn_in_with_the_documents_files(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """Moved at E-57 onto a draft copy (``--hypothesis``): the real document is refused before planning now. The
+        copy is the document's text with the CLOSED phrase removed, so its §8.1 files, windows and plan are the
+        document's."""
+        draft = draft_h5_document(tmp_path)
         seen: dict[str, object] = {}
         real = campaign_cli.H3Campaign
 
@@ -578,25 +631,30 @@ class TestTheRunnerUnderTheDraft:
             return real(config, **kw)  # type: ignore[arg-type]
 
         monkeypatch.setattr(campaign_cli, "H3Campaign", capture)
-        assert campaign_cli.main(self._args(tmp_path, "--hypothesis-id", "H5-dev", "--window", "burn_in")) == 0
+        args = self._args(tmp_path, "--hypothesis-id", "H5-dev", "--hypothesis", str(draft), "--window", "burn_in")
+        assert campaign_cli.main(args) == 0
         out = capsys.readouterr().out
         assert "family H5-dev (draft document)" in out and "reads_validation=False" in out
         assert "warm-up 2400 bars" in out and "20 base trials (20 new, 0 adopted)" in out
         assert "36 grid and 2 inverted" in out and "exchange step sizes off" in out and "count_all 88" in out
         assert seen["risk_limits"].config_hash == load_risk_limits(H5_RISK).config_hash  # type: ignore[attr-defined]
         assert seen["sim_config"].config_hash == SimConfig.from_yaml(H5_EXECUTION).config_hash  # type: ignore[attr-defined]
-        assert seen["config"].hypothesis_path == H5_DOC  # type: ignore[attr-defined]
+        assert seen["config"].hypothesis_path == draft  # type: ignore[attr-defined]
 
     @pytest.mark.parametrize("hypothesis_id", ["H5-dev", "H5"])
     def test_a_validation_window_is_flagged_and_the_guard_refuses_it(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str], hypothesis_id: str
     ) -> None:
-        args = self._args(tmp_path, "--hypothesis-id", hypothesis_id, "--window", "decision")
+        """Moved at E-57 onto a draft copy, as the test above: the draft lock's note and refusal are the draft's."""
+        draft = draft_h5_document(tmp_path)
+        args = self._args(
+            tmp_path, "--hypothesis-id", hypothesis_id, "--hypothesis", str(draft), "--window", "decision"
+        )
         assert campaign_cli.main(args) == 0
         out = capsys.readouterr().out
         assert "reads_validation=True" in out and "the harness will refuse" in out
         with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_H5"):
-            guard_family_may_register(hypothesis_id, H5_DOC, reads_validation=True)
+            guard_family_may_register(hypothesis_id, draft, reads_validation=True)
 
 
 def _get(params: object, *keys: str) -> object:
