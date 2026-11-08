@@ -46,10 +46,14 @@ from cts.analytics.decomposition import DecompositionError  # noqa: E402
 from cts.backtest.harness import DEFAULT_ARTIFACTS_DIR, HarnessError  # noqa: E402
 from cts.backtest.splits import (  # noqa: E402
     DEFAULT_SPLITS_PATH,
+    STATUS_FROZEN,
+    ClosedFamilyError,
     LockedTestSplitError,
     Splits,
     UnfrozenPreregistrationError,
     WithdrawnFamilyError,
+    document_status,
+    guard_family_may_register,
 )
 from cts.config.loader import ConfigError, load_risk_limits  # noqa: E402
 from cts.core.time import parse_utc  # noqa: E402
@@ -150,6 +154,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         governing = governing_paths(args.hypothesis_id)
         hypothesis_path: Path = args.hypothesis if args.hypothesis is not None else governing.document
+        # a withdrawn or closed family governs no new trial (E-57): the harness would refuse every trial of the plan
+        # before registration, so the campaign, its dry run included, is refused before anything is planned
+        try:
+            guard_family_may_register(args.hypothesis_id, hypothesis_path, reads_validation=False)
+        except (WithdrawnFamilyError, ClosedFamilyError) as exc:
+            raise type(exc)(f"the campaign (every trial of its plan) {exc}") from exc
         pre = load_preregistered(hypothesis_path)
         spec = family_spec_for(pre)  # refuses a family without a campaign specification
         out_dir = args.out_dir if args.out_dir is not None else Path(args.artifacts_dir) / spec.output_dir_name
@@ -275,8 +285,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             plan = campaign.plan()
             base = [r for r in plan if r.status != "conditional"]
             window_utc = campaign.window_utc()
+            # draft or frozen: a withdrawn or closed document was refused above, and would read as such here
+            status = document_status(hypothesis_path) if campaign.document_is_draft else STATUS_FROZEN
             print(
-                f"family {args.hypothesis_id} ({'draft' if campaign.document_is_draft else 'frozen'} document) on "
+                f"family {args.hypothesis_id} ({status} document) on "
                 f"{len(config.symbols)} symbols, window {window_utc['start']} → {window_utc['end']} "
                 f"({split}; reads_validation={campaign.reads_validation}), warm-up {warmup_bars} bars; "
                 f"{len(base)} base trials ({sum(1 for r in base if r.status not in ('reused', 'adopted'))} new, "
@@ -320,6 +332,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         HypothesisDocumentError,
         UnfrozenPreregistrationError,
         WithdrawnFamilyError,
+        ClosedFamilyError,
         LockedTestSplitError,
         SymbolRegistryError,
         SymbolUniverseError,

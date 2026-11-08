@@ -182,6 +182,7 @@ _STATUS_KEY_RE = re.compile(r"^status:\s*(?P<value>.*?)\s*$", re.MULTILINE)
 STATUS_FROZEN: Final[str] = "frozen"
 STATUS_DRAFT: Final[str] = "draft"
 STATUS_WITHDRAWN: Final[str] = "withdrawn"
+STATUS_CLOSED: Final[str] = "closed"
 STATUS_UNKNOWN: Final[str] = "unknown"
 STATUS_MISSING: Final[str] = "missing"
 
@@ -190,17 +191,24 @@ class WithdrawnFamilyError(PermissionError):
     """The family's document is withdrawn: it governs nothing and no trial may be registered under the family."""
 
 
+class ClosedFamilyError(PermissionError):
+    """The family's document is closed (its record decided): it governs no new trial under the family (E-57)."""
+
+
 class UnfrozenPreregistrationError(PermissionError):
     """A validation-reading trial was attempted under a family whose document is still a draft."""
 
 
 def document_status(path: str | Path) -> str:
-    """``frozen`` / ``draft`` / ``withdrawn`` / ``unknown`` / ``missing`` from the document's text alone.
+    """``frozen`` / ``draft`` / ``withdrawn`` / ``closed`` / ``unknown`` / ``missing`` from the document's text alone.
 
     *withdrawn*: the status line of the header (``**Status: WITHDRAWN …``, docs/HYPOTHESIS_H2.md) or a
-    ``status: WITHDRAWN`` key in the §8.1 block; *frozen*: the §8.1 ``registered_utc`` carries a value that is not a
-    draft marker; *draft*: the block exists and ``registered_utc`` is unset or a draft marker; *unknown*: no §8.1
-    block (test doubles); *missing*: no such file. Text only, no YAML parser (the parser lives above this module).
+    ``status: WITHDRAWN`` key in the §8.1 block; *closed* (E-57): the status line of the header opens with ``CLOSED``
+    (``**Status: CLOSED BEFORE THE FREEZE …``, docs/HYPOTHESIS_H5.md) or the §8.1 block has a ``status: CLOSED`` key;
+    *frozen*: the §8.1 ``registered_utc`` carries a value that is not a draft marker; *draft*: the block exists and
+    ``registered_utc`` is unset or a draft marker; *unknown*: no §8.1 block (test doubles); *missing*: no such file.
+    The status line is read before ``registered_utc``, so a closed document is closed whether or not it was frozen.
+    Text only, no YAML parser (the parser lives above this module).
     """
     p = Path(path)
     if not p.is_file():
@@ -209,12 +217,17 @@ def document_status(path: str | Path) -> str:
     head = _STATUS_LINE_RE.search(text[:4000])
     if head is not None and "WITHDRAWN" in head.group("text").upper():
         return STATUS_WITHDRAWN
+    if head is not None and head.group("text").strip().upper().startswith("CLOSED"):
+        return STATUS_CLOSED
     block = _REGISTERED_UTC_RE.search(text)
     if block is None:
         return STATUS_UNKNOWN
     key = _STATUS_KEY_RE.search(block.group("block"))
-    if key is not None and key.group("value").strip().strip("'\"").upper() == "WITHDRAWN":
+    value = key.group("value").strip().strip("'\"").upper() if key is not None else ""
+    if value == "WITHDRAWN":
         return STATUS_WITHDRAWN
+    if value == "CLOSED":
+        return STATUS_CLOSED
     line = _REGISTERED_LINE_RE.search(block.group("block"))
     if line is None:
         return STATUS_DRAFT
@@ -226,21 +239,28 @@ def document_is_draft(path: str | Path) -> bool:
     """True when the document's §8.1 block exists and its ``registered_utc`` is unset or a draft marker.
 
     A document without a §8.1 block (test doubles) is not called a draft here; the parser refuses it elsewhere.
-    A withdrawn document is a draft too for the unlock rule (it never unlocks); :func:`document_status` tells them
-    apart.
+    A withdrawn or a closed document is a draft too for the unlock rule (it never unlocks); :func:`document_status`
+    tells them apart.
     """
-    return document_status(path) in (STATUS_DRAFT, STATUS_WITHDRAWN)
+    return document_status(path) in (STATUS_DRAFT, STATUS_WITHDRAWN, STATUS_CLOSED)
+
+
+def _closing_record(hypothesis_id: str) -> str:
+    """Where a family's closing record lives, ``docs/decisions/gate_c_<f>.md`` (``H5-dev`` → ``gate_c_h5.md``)."""
+    return f"docs/decisions/gate_c_{hypothesis_id.strip().split('-', 1)[0].lower()}.md"
 
 
 def guard_family_may_register(
     hypothesis_id: str, hypothesis_path: str | Path, *, reads_validation: bool, trial_id: str = ""
 ) -> None:
-    """The two family-level refusals before a trial is registered (task E-47, docs/BACKTEST_PROTOCOL.md §5).
+    """The family-level refusals before a trial is registered (task E-47, E-57; docs/BACKTEST_PROTOCOL.md §5).
 
-    A **withdrawn** document governs nothing: no trial at all may be registered under its family. A **draft**
-    document (not frozen) admits train-only trials and refuses any trial whose window reads the validation split,
-    because a validation read under an unfrozen pre-registration would be an unregistered selection. A frozen
-    document, a document without a §8.1 block (test doubles) and a family without a document are not restricted here.
+    A **withdrawn** document governs nothing: no trial at all may be registered under its family. A **closed**
+    document (E-57: the family's record is decided, docs/HYPOTHESIS_H5.md) still parses as the record but governs no
+    new trial: none at all, train-only included, may be registered under its family. A **draft** document (not
+    frozen) admits train-only trials and refuses any trial whose window reads the validation split, because a
+    validation read under an unfrozen pre-registration would be an unregistered selection. A frozen document, a
+    document without a §8.1 block (test doubles) and a family without a document are not restricted here.
     """
     status = document_status(hypothesis_path)
     label = f"trial {trial_id!r} " if trial_id else ""
@@ -248,6 +268,12 @@ def guard_family_may_register(
         raise WithdrawnFamilyError(
             f"{label}under family {hypothesis_id!r} is refused: {hypothesis_path} is WITHDRAWN and governs nothing; "
             "no trial may be registered under a withdrawn family (a new family needs its own document)"
+        )
+    if status == STATUS_CLOSED:
+        raise ClosedFamilyError(
+            f"{label}under family {hypothesis_id!r} is refused: {hypothesis_path} is CLOSED (its record: "
+            f"{_closing_record(hypothesis_id)}) and governs no new trial; no trial may be registered under a closed "
+            "family, train-only included (E-57; a new family needs its own document)"
         )
     if status == STATUS_DRAFT and reads_validation:
         raise UnfrozenPreregistrationError(
@@ -450,6 +476,10 @@ def check_test_unlock(
     hp = Path(hypothesis_path)
     if not hp.is_file():
         raise LockedTestSplitError(f"the test split cannot be unlocked without the pre-registration document {hp}")
+    if document_status(hp) == STATUS_CLOSED:
+        raise LockedTestSplitError(
+            f"{hp} is CLOSED (its record decided): a closed pre-registration cannot unlock the test split (E-57)"
+        )
     if document_is_draft(hp):
         raise LockedTestSplitError(
             f"{hp} is a draft (its §8.1 registered_utc is not set): an unfrozen pre-registration cannot unlock "
@@ -495,11 +525,13 @@ __all__ = [
     "SplitsError",
     "LockedTestSplitError",
     "OpeningRecord",
+    "STATUS_CLOSED",
     "STATUS_DRAFT",
     "STATUS_FROZEN",
     "STATUS_MISSING",
     "STATUS_UNKNOWN",
     "STATUS_WITHDRAWN",
+    "ClosedFamilyError",
     "UnfrozenPreregistrationError",
     "WithdrawnFamilyError",
     "check_test_unlock",

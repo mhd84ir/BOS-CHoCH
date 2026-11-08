@@ -25,7 +25,8 @@ first use with ``config/preregistration.json`` and the historical probe runs of
 ``config/historical_trials.json``. The governing document and record follow from
 ``--hypothesis-id`` (``H1`` → ``docs/HYPOTHESIS.md``; ``H3`` and ``H3-dev`` → ``docs/HYPOTHESIS_H3.md``,
 :mod:`cts.validation.families`): the trial ceiling is read from that document; a withdrawn family (``H2``)
-registers no trial, a draft family registers train-only trials (no validation read before the freeze), and
+or a closed one (``H5``, E-57) registers no trial, a draft family registers train-only trials (no validation read
+before the freeze), and
 the test split is refused unless ``--unlock-test`` is passed and that document exists and is frozen (plan
 E-10, E-47); the
 window may also be given explicitly with ``--start``/``--end`` (UTC dates or timestamps), which must then lie
@@ -45,6 +46,7 @@ from cts.backtest.harness import DEFAULT_ARTIFACTS_DIR, DEFAULT_WARMUP_BARS, Har
 from cts.backtest.portfolio import FORCED_CLOSE_SLIPPAGE_MULTIPLIER, PortfolioRunSpec, run_set_from_store
 from cts.backtest.splits import (
     DEFAULT_SPLITS_PATH,
+    ClosedFamilyError,
     LockedTestSplitError,
     Splits,
     UnfrozenPreregistrationError,
@@ -301,7 +303,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 preregistration_path=governing.record,
                 registry=registry,
             )
-    except (LockedTestSplitError, WithdrawnFamilyError, UnfrozenPreregistrationError) as exc:
+    except (LockedTestSplitError, WithdrawnFamilyError, ClosedFamilyError, UnfrozenPreregistrationError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 3
     except RegistryError as exc:

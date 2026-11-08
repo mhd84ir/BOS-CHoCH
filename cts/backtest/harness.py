@@ -486,7 +486,7 @@ class Backtest:
             raise
 
     def _guard_family(self) -> None:
-        """A withdrawn family registers nothing; a draft family registers no validation-reading trial (E-47)."""
+        """A withdrawn or closed family registers nothing; a draft one registers no validation read (E-47, E-57)."""
         guard_family_may_register(
             self.spec.hypothesis_id,
             self.hypothesis_path,
