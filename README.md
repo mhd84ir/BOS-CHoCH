@@ -178,10 +178,10 @@ SHA-256 is in `config/preregistration_h3.json`, the user's decisions in `docs/de
 (`tsm_vol_scaled`, `tsm_vol_scaled_banded` and their twin `naive_tsm`: time-series momentum per symbol, volatility-scaled and
 directional, at a 100,000 USD research scale, tasks E-54 and E-55) is fixed by `docs/HYPOTHESIS_H5.md`, **closed before its
 freeze on 2026-11-07** (`docs/decisions/gate_c_h5.md`): its `H5-dev` runs are train-only, a validation read is refused, and
-no decision-window run exists. Its burn-in calibration is `docs/HYPOTHESIS_H5_calibration/` (nothing there is evidence of
-anything), and the user's sheet is `docs/decisions/h5_freeze.md`. Since E-57 (2026-11-08) the code reads the document's
-CLOSED status line (`cts/backtest/splits.py::document_status`), and no trial at all, train-only included, is registered
-under `H5` or `H5-dev`:
+no decision-window run exists. Since E-57 (2026-11-08) the code reads the document's CLOSED status line
+(`cts/backtest/splits.py::document_status`), and no trial at all, train-only included, is registered under `H5` or
+`H5-dev`. Its burn-in calibration is `docs/HYPOTHESIS_H5_calibration/` (nothing there is evidence of anything), and the
+user's sheet is `docs/decisions/h5_freeze.md`:
 
 ```bash
 uv run python -m cts.backtest --strategy rank_carry --symbols-file config/universe_screen.json --start 2020-08-01 --end 2021-01-31T23:59:59.999Z --warmup-bars 2400 --execution-config config/execution/h3_research.yaml --risk-config config/risk/h3_dev.yaml --hypothesis-id H3-dev --purpose integration
