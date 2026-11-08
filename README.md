@@ -241,6 +241,13 @@ H3 FAIL, H4 FAIL, H5 closed before the freeze; rule R1's count `N` = 88; the tes
 `docs/decisions/h6_proposal.md` (recommended: stop, with a closing record; if not, betting against volatility). Nothing there
 is pre-registered and no task has started; its numbers are in `docs/decisions/h6_proposal_evidence/`.
 
+**The program is closed (2026-11-08).** The user answered the proposal's §7 item 1 with «توقف، E-58» ("stop, E-58"):
+the family search stops and the platform stays (`docs/decisions/program_closure.md`, E-58). Nothing is pre-registered
+after H5: no sixth-family document exists and no validation-reading trial is spent. Rule R1's count stays `N` = 88 (H1
+39, H3 48, H4 1, H5 0; 275 registry rows across all splits) and never resets, so any later proposal starts there; the
+test split 2025-06-01 → 2026-10-15 stays locked and `config/test_split_opened.json` has never been written. The suite,
+the registry bootstrap and the harness stay runnable.
+
 **Outcome (2026-11-04).** The H4 decision-window campaign ran from a clean checkout of `b67f780` with the twenty H3
 baseline rows adopted; its one decision run `h4-h4a-1x` passed E0, E2, E1, E3 and E9 and **fired E8** (three names,
 TRB, AXS and SOL, 67.1 % of the net PnL), so §9 spent nothing further and Gate C is **FAIL** after one
