@@ -259,8 +259,10 @@ validation-reading trial (`docs/decisions/gate_c_h4.md`; evidence `docs/decision
 **Outcome (2026-11-03).** The decision-window campaign ran 2026-10-31 → 2026-11-03 from a clean checkout of `5627a20`
 (47 trials, prefix `h3r2`, rule R1's count 87 at the gate) and Gate C is **FAIL for both variants**: H3a at E4 and E7,
 H3b at E6 and E7 (`docs/decisions/gate_c_h3.md`; evidence `docs/decisions/gate_c_h3_evidence/`; the campaign's two
-incidents in `docs/HYPOTHESIS_H3_ERRATA.md` E4 and E5). H3 is closed under `docs/HYPOTHESIS_H3.md` §11; the test split
-stays locked.
+incidents in `docs/HYPOTHESIS_H3_ERRATA.md` E4 and E5). Errata of 2026-11-09 (E-59): the burn-in grid of §9's binding
+order was never run, so H3b's 19 decision-window grid trials were spent out of order (`docs/HYPOTHESIS_H3_ERRATA.md` E6;
+the gate record's statements to the contrary are corrected in `docs/decisions/gate_c_h3_errata.md`), and the verdict
+and the counts are unchanged. H3 is closed under `docs/HYPOTHESIS_H3.md` §11; the test split stays locked.
 
 The Stage 4 outcome is recorded in [`docs/decisions/gate_c.md`](docs/decisions/gate_c.md)
 (evidence under `docs/decisions/gate_c_evidence/`). **Gate C failed for both H1 variants**: a

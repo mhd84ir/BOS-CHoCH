@@ -281,7 +281,10 @@ the order of `docs/HYPOTHESIS_H3.md` §9, with its restatements and its kill exp
 `--hypothesis docs/HYPOTHESIS_H3.md --hypothesis-id H3`. The decision-window campaign ran 2026-10-31 → 2026-11-03 from
 a clean checkout of `5627a20` (47 trials, prefix `h3r2`); the written decision is `docs/decisions/gate_c_h3.md` — **FAIL
 for both variants** (H3a at E4 and E7, H3b at E6 and E7; `N` = 87) — with the evidence in
-`docs/decisions/gate_c_h3_evidence/` and the campaign's incidents in `docs/HYPOTHESIS_H3_ERRATA.md` E4 and E5.
+`docs/decisions/gate_c_h3_evidence/` and the campaign's incidents in `docs/HYPOTHESIS_H3_ERRATA.md` E4 and E5. Since
+E-59 (2026-11-09) errata E6 records that one step of that order, "the burn-in grid (E6 kill only)", was never run, so
+that H3b's 19 decision-window grid trials were spent out of order, and `docs/decisions/gate_c_h3_errata.md` corrects
+the statements of the gate record that say otherwise; the verdict, `N` and every number of the gate stand.
 
 **The runner is family-aware since E-52a (2026-11-04).** Everything that was an H3 constant of `cts/research/campaign_h3.py`
 is a `FamilySpec` resolved from the document's `hypothesis_family` and cross-checked against the document's own §8.1

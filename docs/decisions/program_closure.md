@@ -235,3 +235,19 @@ module docstring of `scripts/experiments/run_h3_campaign.py`. Item 4, `README.md
 produced (a re-run of the script must still reproduce the JSON's `note`); items 3 and 7, an erratum to `gate_c_h3.md`
 being the user's call; items 5 and 6, the proposal's text. No guard refuses new trials under H1 to H4: that would be a
 program-level decision for the user, not hygiene.
+
+**E-59 (2026-11-09).** Items 3 and 7 now have their errata, written on the user's word of 2026-11-09 («ادامه بده»,
+"continue", relayed by the orchestrator session): `docs/decisions/gate_c_h3_errata.md` (G1 for item 3, G2 for item 7)
+and errata E6 of `docs/HYPOTHESIS_H3_ERRATA.md`. `gate_c_h3.md` itself is not edited. **Item 3 was more than wording.**
+The burn-in grid is a step of H3's binding campaign order (`docs/HYPOTHESIS_H3.md` §9: "the burn-in grid (E6 kill only)
+→ the decision-window grid of one variant"), and it was never run: H3b's 19 decision-window grid trials were spent
+without it, which §9 itself calls "a protocol violation recorded in the errata and still counted", while the gate
+record says the order "was kept". Errata E6 is that record, with the cause as the runner's code at `5627a20` shows it.
+**Nothing above this block changes.** H3 is FAIL for both variants in every branch: E6 on the burn-in is a kill only,
+H3a fell at E4 before the step, and H3b's T8 fails on its decision run whatever a burn-in grid would have shown. The 19
+trials count, rule R1's count stays 88 with 275 rows on a fresh registry, the test split stays locked and the closure
+of section 1 stands; section 6 item 2's "H3b fired on the decision window after 19 grid trials" is what happened. The
+burn-in grid is not run now: it can no longer do its job, and a run under a decided family would be the user's
+decision. Item 7's sentence is corrected in G2 (three of the four cliffs on `top_n` 30 → 40, one on the lookback axis),
+as section 5 already reads. The proposal's parenthetical (its §1 item 5) stays as its text.
+`tests/test_h3_gate_errata.py` pins the two errata and the facts they rest on.
