@@ -10,7 +10,11 @@ of any pre-registered quantity would instead be a new family with its own docume
 control"). The E-45 pre-flight under the complete `config/risk/h3.yaml` recorded zero actions of every §7.1–§7.6
 limit on the burn-in (section 12.3's successor paragraph, `docs/HYPOTHESIS_H3_calibration/preflight_e45.txt`),
 so no limit action is listed here. The file was created at the freeze with the three entries E1–E3 below and nothing
-else; every later entry is dated and added by its own commit.
+else; every later entry is dated and added by its own commit. *Added 2026-11-09 (task E-59 — the number
+`docs/decisions/h6_proposal.md` §4 pencilled for H6's document on its "yes" path, which did not start):* entry E6 was
+found after the gate (`docs/decisions/gate_c_h3.md`, 2026-11-03) and is not a deliberate deviation; it records a step
+of §9's binding order that was not run, which §9 itself sends to this file, and the statements of the gate record that
+it corrects are in `docs/decisions/gate_c_h3_errata.md`.
 
 ## E1 — 2026-10-28 — The rename instants were fixed by reading validation-period kline files outside any trial (sheet item D2)
 
@@ -215,3 +219,108 @@ column, nothing stripped) to `config/registered_trials_h3_decision_2026-11-03.js
 rule R1's count does not depend on the checkout; `docs/BACKTEST_PROTOCOL.md` §5 and the tests that pin the bootstrap
 count move with it. The evidence of this entry is `docs/decisions/gate_c_h3_evidence/campaign_logs/` (both stdout logs,
 both dry runs, the watcher event timeline) and the row's `error` column.
+
+## E6 — 2026-11-09 — The burn-in grid of §9's binding order was never run; the 19 decision-window grid trials of H3b were spent without it, out of order; they count under rule R1 and no verdict changes
+
+**Pre-registered text (§2; §8; §9).** §2: "**Where the grid runs (section 9).** First on the **burn-in** (36 train-only
+trials, not counted): a cliff there — an adjacent-point drop larger than 30 % of the grid's maximum net Sharpe, or a
+plateau score below 0.6 — kills the variant (E6 on the burn-in is a kill only; six months cannot pass T7). Then on the
+**decision window** for a variant that has passed E1–E5, E8 and E9, 18 counted trials, from which T7 is evaluated". §8,
+the kill table: "E6 plateau | plateau score < 0.6 or any cliff, on the burn-in grid (kill only) and on the
+decision-window grid". §9, the train-only trials: "the burn-in grid (36, before any decision-window grid)". §9, the
+order: "**Campaign order (binding; a run spent out of order is a protocol violation recorded in the errata and still
+counted):** E0 → the two decision runs → E2 → E1 → E3 → E8 → E9 → baselines and cost re-runs → E4 (T6) → E5 (regimes,
+years) → the burn-in grid (E6 kill only) → the decision-window grid of one variant → E6/T7 → inverted runs (T10) → E7
+(T1, T2, T11) → the gate."
+
+**What happened (found by the orchestrator on 2026-11-09, six days after the gate, on re-reading the gate record for its
+errata; every statement here was checked against the committed sources by the E-59 session).** The step "the burn-in
+grid (E6 kill only)" was not run: not before the freeze, not between E5 and the decision-window grid, and not since.
+Before the freeze it was left for its place in the order — the freeze sheet's C14 (`docs/decisions/h3_freeze.md`) decided
+"Leave as §9 says; nothing is spent before the freeze", §13 item 2 of the document records "the burn-in grid was not
+spent, sheet item C14", and the E-46 burn-in campaign shows E6 **SKIPPED** for both variants
+(`docs/HYPOTHESIS_H3_calibration/campaign_e46.txt`). The decision-window campaign of 2026-10-31 → 2026-11-03 (errata E5;
+`docs/decisions/gate_c_h3.md`) then ran `scripts/experiments/run_h3_campaign.py --window decision --hypothesis-id H3 …
+--trial-prefix h3r2` from `5627a20`: the 28 base trials, E0–E5, E8 and E9 and, H3a having failed E4 and H3b having
+passed E1–E5, E8 and E9, straight on in the same process to the 18-point decision-window grid of H3b, whose first row
+`h3r2-grid-h3b-l1n20q20` was created at 2026-11-01T21:02:21Z. No burn-in grid stood between them. The campaign's 19
+grid rows (the 18 points, the retry among them, and the crashed `h3r2-grid-h3b-l3n30q30` of errata E5) all have purpose
+`plateau` and `reads_validation = 1`; no row of purpose `plateau` with `reads_validation = 0` exists under `H3` or
+`H3-dev` in a committed row file (`config/registered_trials_h3_dev.json`: 34 rows — calibration 24, preflight 5,
+cost_sensitivity 4, baseline 1; `config/registered_trials_h3_decision_2026-11-03.json`: 47 rows, 19 of them `plateau`)
+or in the runner's export of the program registry at the campaign's end
+(`docs/decisions/gate_c_h3_evidence/registry_export.json.gz`, 123 rows). Under §9's own sentence the 19 decision-window
+grid trials are runs "spent out of order" — ahead of a step that had not been run — which is "a protocol violation
+recorded in the errata and still counted". This entry is that record. The gate record did not carry it: its §4 closes
+with "The campaign order of §9 was kept" and with "The burn-in grid (E6 kill only, train-only, not counted) was run
+before the freeze", and its §6 lists no such deviation. Neither sentence is true of the campaign; both are corrected in
+`docs/decisions/gate_c_h3_errata.md` (G1), the record itself staying as written.
+
+**What was and was not read.** Of the burn-in grid: nothing. Its runs do not exist, so no burn-in grid Sharpe, plateau
+score or cliff of H3 has been computed or seen by anyone, and whether the kill E6 would have fired there for H3b is not
+known. Of the decision-window grid: the 18 net Sharpes of `rank_carry_buffered` over 2021-02-01 → 2025-05-31, their
+plateau score 0.690 and their four cliffs (`docs/decisions/gate_c_h3_evidence/E6.json`; `gate_c_h3.md` §4, §5). Had the
+burn-in grid been run and fired, none of these 18 numbers would exist; had it been run and not fired, they would exist
+exactly as they are. They were read, and later records quote them or rest on them; those records are listed here and
+not edited: `gate_c_h3.md` §4, §5 and §7; `docs/HYPOTHESIS_H4.md` §2 (H3's grid "contained its primary", and the
+determinism check of its centre point) and §8 (rule R2's spread, "sd 0.63 per year" over "the 46 completed H3
+decision-window rows", 18 of which are these grid rows); `docs/decisions/h5_proposal.md` §2 ("the grids, the regimes,
+the calendar years and E8's names are known on the window"); `docs/decisions/h6_proposal.md` §1 items 3, 5 and 6, §2 and
+§5 ("with H3b's `top_n` cliff known"); `docs/decisions/program_closure.md` §5 and §6 item 2.
+
+**Cause (the runner's plan and the invocations that were made; nothing beyond them is asserted).** At the campaign's
+commit `5627a20` a campaign has one window: `scripts/experiments/run_h3_campaign.py` takes it from `--window burn_in` /
+`decision` (or `--start` / `--end`), and every run of the invocation, the grid included, is on that window
+(`cts/research/campaign_h3.py::H3Campaign.grid_requests`). `H3Campaign.execute` passes from E5 to the grid inside one
+loop — `do_grid = cfg.run_grid == "always" or (cfg.run_grid == "auto" and survived)` — and, when that holds, registers
+and runs the variant's 18 points on the campaign's own window and evaluates E6 on them; no line of it runs a grid on
+another window, and the module docstring's "The plan (§9, binding order)" goes from E5 to "the 18-point grid of §2
+for a surviving variant" with no burn-in step. So `--window decision` with the default `--grid auto` plans and
+spends the decision-window grid of a variant that passed E1–E5, E8 and E9, and nothing on the burn-in; the dry runs of
+2026-10-31 and 2026-11-02 list "36 grid and 2 inverted trials conditional on survival" on the decision window
+(`docs/decisions/gate_c_h3_evidence/campaign_logs/`). A burn-in grid needs an invocation of its own, `--window burn_in
+--grid always`: `always`, because under `auto` a variant killed on the burn-in window itself gets no grid, and on the
+six calibration months both variants fire E1 and E8, which is why `campaign_e46.txt` shows E6 skipped and why C14 notes
+that "the runner spends it under `--grid always`". For H3 no such invocation was made. C14 left the grid for its place
+in §9's order, and nothing in the committed record shows it being scheduled there: errata E4 reports the first dry run
+as "the plan matched §9", and the gate record states the order as kept. No change to the code follows from this entry:
+the family is decided, and the two later families ran their burn-in grids before their freezes (`docs/HYPOTHESIS_H4.md`
+§2 and §9, `docs/HYPOTHESIS_H5.md` §2).
+
+**Reason the trials stay in the registry.** Rule R1 has no exclusions, and §9's sentence says of a run spent out of
+order that it is "still counted". The 19 rows are kept as stored (18 `completed`, 1 `failed`); none is removed, renamed
+or relabelled, and a fresh registry's `count_all()` stays 88 (275 rows across all splits).
+
+**Why the burn-in grid is not run now.** Its only job in §9 was to stop a variant before decision-window grid trials
+are spent on it. Those trials are spent, and H3 is decided and closed (§11). A run now could not restore the order and
+could change no verdict; it would be a new train-only read under a decided family. Whether to make one is the user's
+decision, and the orchestrator does not recommend it (2026-11-09).
+
+**Measured effect.** On the verdict: **FAIL for both variants stands in every branch.** E6 on the burn-in is a kill
+only (§2), so the missing step could have stopped H3b earlier and could have passed nothing. H3a was killed at E4 on
+the base trials, a stage §9 places before the burn-in grid. For H3b, if the burn-in grid had not fired, the campaign
+goes on exactly as it ran — the burn-in trials are train-only and uncounted and the simulation is deterministic — to
+the same 19 trials, the same E6 kill on the decision-window grid and the same E7 at `N` = 87; if it had fired, H3b is
+killed at E6 on the burn-in before any decision-window grid trial, which §11 reads as a FAIL ("a kill at E1–E9").
+Independently of both, H3b's T8 fails on its decision run alone (`BEAR_LOW_VOL` −2.92 against the floor −0.5;
+`docs/decisions/gate_c_h3_evidence/gate_stdout.txt`), a run §9 places first, and §11 makes "T4–T10 failing" a FAIL and
+requires T8 for an INCONCLUSIVE: neither a PASS nor an INCONCLUSIVE was reachable for H3b in either branch. What cannot
+be said: whether the burn-in grid would have fired, which was not run and is not computed here; hence on which window
+H3b's E6 would have fired first, whether T7 would have been evaluated at all, and what T2's p-values would have been
+without the grid rows in `N` and in rule R2's `V` (H3b's 0.285 at `N` = 87 with `V` from 46 rows and H3a's 0.547 at
+`N` = 78 with `V` from 37 both include grid rows; without them `N` is 68). The FAIL needs none of the three. On the
+count: nothing is removed. In the branch where the burn-in grid fires, at most these 19 trials would not have been
+spent — `N` would be 68 at H3's gate and 69 today in place of 87 and 88, with 31 trials left at T2's 0.05 in place of
+12; in the other branch nothing would differ. The count is not adjusted in either, and the direction is conservative: a
+larger `N` raises T2's hurdle and brings its 0.01 threshold nearer for every later test, and the 18 grid Sharpes sit in
+rule R2's `V`, where they raise the realised spread from sd 0.613 (the 28 base rows) to 0.633 (the 46 completed rows of
+`config/registered_trials_h3_decision_2026-11-03.json`). H4's document was frozen on `N` = 87 and on that spread
+(`docs/HYPOTHESIS_H4.md` §0, §8); no gate after H3's has evaluated T2 (H4a stopped at E8, `docs/decisions/gate_c_h4.md`
+§5), so no verdict has used either figure. On H3's content: none in the branch where the burn-in grid does not fire; in
+the other, the 18 Sharpes, the plateau score, the four cliffs and T7's value would not exist and the record would read
+E6 on the burn-in. The grid was "never used to choose a configuration" (§2) and has chosen none. On the record: this
+entry and `docs/decisions/gate_c_h3_errata.md` are the correction; `docs/decisions/h6_proposal.md` §1 item 5 and
+`docs/decisions/program_closure.md` §9 item 3 had flagged the second of the gate record's two sentences as a slip of
+wording, and the closing record's E-59 block now points here. `docs/HYPOTHESIS_H3.md` is not edited and
+`config/preregistration_h3.json` keeps verifying; §13 item 2's "the burn-in grid was not spent" was true at the freeze
+and has stayed true.
