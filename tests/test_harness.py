@@ -24,6 +24,7 @@ from cts.execution.sim import SimConfig
 from cts.strategies.base import BaseStrategy
 from cts.strategies.catalog import load_strategy
 from cts.validation.registry import TrialRegistry
+from tests.decided_helpers import UNDECIDED_ID
 from tests.harness_helpers import RATE, SETTLE_EVERY, ScriptedStrategy, make_spec, run_synthetic, synthetic_market
 from tests.synthetic import DATA_DIR, START_MS, make_bar, random_walk_bars
 
@@ -32,6 +33,8 @@ MARCH_START, MARCH_END = parse_utc("2025-03-01"), parse_utc("2025-03-31T23:59:59
 needs_data = pytest.mark.skipif(
     not (DATA_DIR / "silver").is_dir(), reason="data/silver is absent (run scripts/backfill.py)"
 )
+#: the CLI's family for a run on a validation month since E-60 (H1, its default, is decided): tests/decided_helpers.py
+UNDECIDED = ("--hypothesis-id", UNDECIDED_ID)
 
 
 def _tiny_limits() -> RiskLimits:
@@ -381,8 +384,14 @@ def test_offline_store_is_a_full_month_with_the_planted_anomalies(offline_data: 
 
 
 def test_cli_offline_buy_hold_e0_hand_check(offline_data: Path, tmp_path: Path) -> None:
-    """Review item 6: the E0 hand check runs in CI on the committed full-month fixtures."""
-    rc = cli.main(["--strategy", "buy_hold", "--trial-id", "offline-buy-hold", *_month_args(offline_data, tmp_path)])
+    """Review item 6: the E0 hand check runs in CI on the committed full-month fixtures.
+
+    Moved at E-60 from the CLI's default family H1 to the undecided test family (``--hypothesis-id HX``): the
+    fixture month lies inside the validation split and H1 is decided, so the CLI refuses it there (exit 3,
+    ``tests/test_decided_families.py``). The hand check and the bootstrap's rows are the subject, not the family."""
+    rc = cli.main(
+        ["--strategy", "buy_hold", "--trial-id", "offline-buy-hold", *UNDECIDED, *_month_args(offline_data, tmp_path)]
+    )
     assert rc == 0
     out = tmp_path / "runs" / "offline-buy-hold"
     last_close = SilverStore(offline_data).bars("BTCUSDT", "1h", MARCH_START, MARCH_END)[-1].close
@@ -395,16 +404,21 @@ def test_cli_offline_buy_hold_e0_hand_check(offline_data: Path, tmp_path: Path) 
     assert trial["reads_validation"] is True and trial["purpose"] == "research"
     with TrialRegistry(tmp_path / "trials.db") as registry:
         # the CLI bootstraps the registry: pre-registration hash + the 39 restored H1 trials (E-36, the audit's
-        # benchmark, the orchestrator's one-day validation probe of 2026-10-24 registered at the H3 freeze) + this run
+        # benchmark, the orchestrator's one-day validation probe of 2026-10-24 registered at the H3 freeze); this run
+        # is the test family's
         pre = registry.preregistration("H1")
         assert pre is not None and len(pre.sha256) == 64
         probes = registry.trials("H1", purpose="probe")
         assert len(probes) == 9 and all(p.reads_validation for p in probes), "eight historical probes + probe-h1-val"
-        assert registry.count("H1") == 40 and registry.get("offline-buy-hold") is not None
+        assert registry.count("H1") == 39 and registry.count(UNDECIDED_ID) == 1
+        row = registry.get("offline-buy-hold")
+        assert row is not None and row.hypothesis_id == UNDECIDED_ID
 
 
 def test_cli_offline_h1a_one_month(offline_data: Path, tmp_path: Path) -> None:
-    args = ["--strategy", "bos_choch", "--variant", "leg_following", "--trial-id", "offline-h1a"]
+    """Moved at E-60 to the undecided test family, as the test above: H1a's strategy on the fixture month, its fills
+    and the zero-volume bar are the subject; a new H1 trial on a validation month is what the lock refuses."""
+    args = ["--strategy", "bos_choch", "--variant", "leg_following", "--trial-id", "offline-h1a", *UNDECIDED]
     assert cli.main([*args, *_month_args(offline_data, tmp_path)]) == 0
     out = tmp_path / "runs" / "offline-h1a"
     metrics = json.loads((out / "metrics.json").read_text())
@@ -452,8 +466,10 @@ def test_cli_argument_errors(tmp_path: Path) -> None:
 
 @needs_data
 def test_cli_one_month_on_real_validation_data(tmp_path: Path) -> None:
-    """One month of real validation data for buy_hold (E0 hand check) and for H1a, with the full warm-up."""
-    common = _month_args(DATA_DIR, tmp_path / "artifacts", warmup=1000)
+    """One month of real validation data for buy_hold (E0 hand check) and for H1a, with the full warm-up.
+
+    Moved at E-60 to the undecided test family, as the offline tests above (H1 registers no validation read)."""
+    common = [*UNDECIDED, *_month_args(DATA_DIR, tmp_path / "artifacts", warmup=1000)]
     assert cli.main(["--strategy", "buy_hold", "--trial-id", "real-buy-hold", *common]) == 0
     out = tmp_path / "artifacts" / "runs" / "real-buy-hold"
     last_close = SilverStore(DATA_DIR).bars("BTCUSDT", "1h", MARCH_START, MARCH_END)[-1].close

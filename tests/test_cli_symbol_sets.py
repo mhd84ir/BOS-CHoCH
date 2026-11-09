@@ -1,4 +1,10 @@
-"""The CLI on a symbol set (E-43): an offline two-symbol store built from the committed Vision ZIPs."""
+"""The CLI on a symbol set (E-43): an offline two-symbol store built from the committed Vision ZIPs.
+
+Moved at E-60 (2026-11-09): the store holds one month, March 2025, which lies inside the validation split, and the CLI's
+default family H1 is decided, so it registers no validation read any more. The runs whose subject is the CLI's
+plumbing (the set harness, the symbols file, the single-symbol path) are made under the undecided test family ``HX``
+(``tests/decided_helpers.py``); what the decided families answer on the same window is pinned in the last test.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +20,7 @@ from cts.backtest.portfolio import SET_RESULT_FILES
 from cts.backtest.result import read_jsonl
 from cts.data.binance_vision import Dataset, LocalFetcher, sha256_hex
 from cts.validation.registry import TrialRegistry
+from tests.decided_helpers import UNDECIDED_ID
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "vision"
 SYMBOLS = ("BTCUSDT", "ETHUSDT")
@@ -56,9 +63,12 @@ def offline_set(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return root / "data"
 
 
-def _args(data_dir: Path, artifacts: Path) -> list[str]:
-    """One month of (validation) data against a throwaway registry next to the artifacts (never state/trials.db)."""
+def _args(data_dir: Path, artifacts: Path, hypothesis_id: str = UNDECIDED_ID) -> list[str]:
+    """One month of (validation) data against a throwaway registry next to the artifacts (never state/trials.db),
+    under the undecided test family unless a test names another id."""
     return [
+        "--hypothesis-id",
+        hypothesis_id,
         "--start",
         "2025-03-01",
         "--end",
@@ -109,8 +119,9 @@ def test_two_symbols_run_the_set_harness(offline_set: Path, tmp_path: Path) -> N
     assert {f["symbol"] for f in fills} == set(SYMBOLS)
     with TrialRegistry(tmp_path / "trials.db") as registry:
         row = registry.get("set-cli")
-        # 39 restored H1 rows (the audit's benchmark and probe-h1-val of 2026-10-24 included) + this run
-        assert row is not None and row.notes["symbol_count"] == 2 and registry.count("H1") == 40
+        # 39 restored H1 rows (the audit's benchmark and probe-h1-val of 2026-10-24 included); this run is HX's
+        assert row is not None and row.notes["symbol_count"] == 2 and row.hypothesis_id == UNDECIDED_ID
+        assert registry.count("H1") == 39 and registry.count(UNDECIDED_ID) == 1 and registry.count_all() == 88 + 1
 
 
 def test_symbols_file_and_a_derived_registry_row(offline_set: Path, tmp_path: Path) -> None:
@@ -150,11 +161,16 @@ def test_single_symbol_path_is_unchanged(offline_set: Path, tmp_path: Path) -> N
     assert trial["symbol"] == "ETHUSDT" and "run_kind" not in trial["notes"]
 
 
-def test_a_withdrawn_family_is_refused_and_the_frozen_h3_admits_a_validation_trial(
+def test_a_withdrawn_family_is_refused_and_so_is_a_validation_trial_under_the_decided_h3(
     offline_set: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """E-47 / E-48: H2 (withdrawn) registers nothing (exit code 3); H3 and H3-dev, governed by the document frozen on
-    2026-10-28, register a validation-reading trial; the test split stays locked."""
+    """E-47 / E-48 / E-60: H2 (withdrawn) registers nothing (exit code 3). H3 and H3-dev are governed by the document
+    frozen on 2026-10-28, which admitted a validation-reading trial until the family's decision was made binding.
+
+    Moved at E-60 (it was ``…_and_the_frozen_h3_admits_a_validation_trial``): H3 is decided FAIL
+    (``docs/decisions/gate_c_h3.md``), so the same two runs are refused with exit code 3 before a row is registered,
+    and the admission a frozen document gives is exercised under the undecided test family. The test split stays
+    locked."""
 
     def run(hid: str, *extra: str) -> int:
         return cli.main(
@@ -167,9 +183,7 @@ def test_a_withdrawn_family_is_refused_and_the_frozen_h3_admits_a_validation_tri
                 "ETHUSDT",
                 "--trial-id",
                 f"{hid}-set",
-                *_args(offline_set, tmp_path),
-                "--hypothesis-id",
-                hid,
+                *_args(offline_set, tmp_path, hid),
                 *extra,
             ]
         )
@@ -177,19 +191,25 @@ def test_a_withdrawn_family_is_refused_and_the_frozen_h3_admits_a_validation_tri
     assert run("H2") == 3 and "WITHDRAWN" in capsys.readouterr().err
     assert not (tmp_path / "runs" / "H2-set").exists()
     for hid in ("H3", "H3-dev"):
-        assert run(hid) == 0, hid
-        trial = json.loads((tmp_path / "runs" / f"{hid}-set" / "trial.json").read_text())
-        assert trial["hypothesis_id"] == hid and trial["reads_validation"] is True and trial["split"] == "validation"
+        assert run(hid) == 3, hid
+        err = capsys.readouterr().err
+        assert err.startswith(f"refused: trial '{hid}-set' under family {hid!r} is refused: family H3 is decided FAIL")
+        assert "docs/decisions/gate_c_h3.md" in err and "train-only trials remain allowed" in err
+        assert not (tmp_path / "runs" / f"{hid}-set").exists()
+    assert run(UNDECIDED_ID) == 0
+    trial = json.loads((tmp_path / "runs" / f"{UNDECIDED_ID}-set" / "trial.json").read_text())
+    assert trial["hypothesis_id"] == UNDECIDED_ID and trial["reads_validation"] is True
+    assert trial["split"] == "validation"
     with TrialRegistry(tmp_path / "trials.db") as registry:
         assert registry.count("H2", all_splits=True) == 0
         # errata E4 (2026-10-30): the bootstrap restores the failed first decision-window trial h3-h3a-1x under H3;
         # Gate C of H3 (2026-11-03): and the 47 trials of the decision-window campaign (46 completed, 1 failed)
-        assert registry.count("H3") == 48 + 1 and registry.count("H3", all_splits=True) == 48 + 1
+        assert registry.count("H3") == 48 and registry.count("H3", all_splits=True) == 48, "the refused run added none"
         # E-48: 39 = probe-h1-val (the orchestrator's one-day validation probe of 2026-10-24) is the 39th H1 row;
         # the 35 restored H3-dev rows are the imported development history plus probe-h3dev-train, all train-only
-        assert registry.count("H3-dev", all_splits=True) == 36 and registry.count("H3-dev") == 1
+        assert registry.count("H3-dev", all_splits=True) == 35 and registry.count("H3-dev") == 0
         # Gate C of H4 (2026-11-04): the bootstrap restores H4's one decision-window trial h4-h4a-1x as well
-        assert registry.count("H4") == 1 and registry.count_all() == 88 + 2, "rule R1 counts this test's two runs"
+        assert registry.count("H4") == 1 and registry.count_all() == 88 + 1, "rule R1 counts this test's one HX run"
     # the test split stays locked whatever the family's status (exit code 3 before any data is read)
     common = ["--data-dir", str(offline_set), "--artifacts-dir", str(tmp_path), "--registry", str(tmp_path / "t.db")]
     rc = cli.main(["--strategy", "flat", "--split", "test", "--hypothesis-id", "H3", *common])

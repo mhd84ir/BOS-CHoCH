@@ -64,6 +64,7 @@ def make_spec(
     sim_config: SimConfig | None = None,
     trial_id: str = "synthetic-run",
     strategy_config: StrategyConfig | None = None,
+    hypothesis_id: str = "H1",
 ) -> RunSpec:
     cfg = strategy_config if strategy_config is not None else load_strategy(strategy, variant)
     last = bars[-1] if end_index is None else bars[end_index]
@@ -79,6 +80,7 @@ def make_spec(
         warmup_bars=start_index,
         purpose="test",
         trial_id=trial_id,
+        hypothesis_id=hypothesis_id,
     )
 
 
@@ -89,9 +91,15 @@ def run_synthetic(
     data: MarketData | None = None,
     scripted: BaseStrategy | None = None,
     registry: TrialRegistry | None = None,
+    hypothesis_path: Path | None = None,
     **spec_kw: object,
 ) -> tuple[Backtest, BacktestResult]:
-    """Run on in-memory data against a throwaway registry under ``tmp_path`` (never ``state/trials.db``)."""
+    """Run on in-memory data against a throwaway registry under ``tmp_path`` (never ``state/trials.db``).
+
+    The family is H1 unless ``hypothesis_id`` says otherwise. Since E-60 a window that reads the validation split is
+    refused under H1, a decided family: a test that needs one for its mechanics passes ``hypothesis_id`` (and, for a
+    ceiling, ``hypothesis_path``) of the undecided test family, ``tests/decided_helpers.py``.
+    """
     if scripted is not None:
         spec_kw.setdefault("strategy", "flat")
         spec_kw.setdefault("variant", "default")
@@ -101,7 +109,13 @@ def run_synthetic(
     reg = registry if registry is not None else TrialRegistry(tmp_path / "trials.db")
     try:
         bt = Backtest(
-            spec, market, artifacts_dir=tmp_path / "artifacts", strategy=scripted, registry=reg, keep_per_bar=True
+            spec,
+            market,
+            artifacts_dir=tmp_path / "artifacts",
+            strategy=scripted,
+            registry=reg,
+            keep_per_bar=True,
+            hypothesis_path=hypothesis_path,
         )
         return bt, bt.run()
     finally:

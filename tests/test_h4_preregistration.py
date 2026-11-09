@@ -23,6 +23,7 @@ from cts.backtest.splits import (
     ROOT,
     STATUS_DRAFT,
     STATUS_FROZEN,
+    DecidedFamilyError,
     LockedTestSplitError,
     Splits,
     UnfrozenPreregistrationError,
@@ -42,6 +43,7 @@ from cts.validation.families import governing_paths
 from cts.validation.gate import GATE_CONSTANTS, KILL_LEVELS, GateError, load_thresholds, looser_than_h1
 from cts.validation.hypothesis_doc import Preregistered, load_preregistered, trial_ceiling_for
 from cts.validation.registry import RegistryError, TrialRegistry, bootstrap_registry, preregistration_record_files
+from tests.decided_helpers import UNDECIDED_ID, undecided_document, undecided_family
 from tests.h3_helpers import h3_fixture_set, write_h3_registry
 from tests.test_portfolio_harness import set_spec
 from tests.test_portfolio_strategy_runs import h3_test_limits
@@ -450,22 +452,34 @@ class TestTheRecord:
         with TrialRegistry(tmp_path / "u.db") as reg, pytest.raises(RegistryError, match="edited after registration"):
             reg.import_preregistration(H4_RECORD, hypothesis_path=edited)
 
-    def test_stage_5_unlock_passes_require_hash_on_a_scratch_marker_only(self, tmp_path: Path) -> None:
-        """Section 13 item 7: check_test_unlock(require_hash=True) with this document and record, against a scratch
-        marker; the real config/test_split_opened.json is never written (tests/conftest.py redirects it anyway)."""
+    def test_the_stage_5_hash_rule_holds_and_the_decided_family_is_refused_the_unlock(self, tmp_path: Path) -> None:
+        """Moved at E-60 (it was ``test_stage_5_unlock_passes_require_hash_on_a_scratch_marker_only``): section 13 item
+        7 was ``check_test_unlock(require_hash=True)`` passing with this document and its record, on a scratch marker.
+        H4 is decided FAIL since, and a family that passed no validation never unlocks the test split: the call is
+        refused before the hash rule is reached. What the item established stays pinned: the document still hashes to
+        its record, and the Stage 5 rule passes, and refuses a tampered record, on a copy of this document that
+        declares the undecided test family, with a record of its own."""
         marker = tmp_path / "scratch_test_split_opened.json"
-        check_test_unlock(True, H4_DOC, require_hash=True, record_path=H4_RECORD, marker_path=marker, opening_token="s")
+        assert hypothesis_sha256(H4_DOC) == recorded_hypothesis_sha256(H4_RECORD) == H4_FROZEN_SHA256
+        with pytest.raises(LockedTestSplitError, match="for family H4 .* it is decided FAIL"):
+            check_test_unlock(
+                True, H4_DOC, require_hash=True, record_path=H4_RECORD, marker_path=marker, opening_token="s"
+            )
+        assert not marker.exists()
+        document, record = undecided_family(tmp_path, H4_DOC)
+        check_test_unlock(True, document, require_hash=True, record_path=record, marker_path=marker, opening_token="s")
         opening = read_test_split_opening(marker)
-        assert opening is not None and opening.hypothesis_id == "H4" and opening.opening_token == "s"
-        assert opening.document_sha256 == H4_FROZEN_SHA256 == opening.record_sha256
-        assert opening.document == "docs/HYPOTHESIS_H4.md"
+        assert opening is not None and opening.hypothesis_id == UNDECIDED_ID and opening.opening_token == "s"
+        assert opening.document_sha256 == hypothesis_sha256(document) == opening.record_sha256 != H4_FROZEN_SHA256
+        assert opening.document == str(document)
         assert not (ROOT / "config" / "test_split_opened.json").exists(), "the single opening has never been written"
-        tampered = tmp_path / "preregistration_h4.json"
-        payload = json.loads(H4_RECORD.read_text(encoding="utf-8"))
+        # a record whose hash differs from the document is refused before any marker is written
+        tampered = tmp_path / "preregistration_h4_tampered.json"
+        payload = json.loads(record.read_text(encoding="utf-8"))
         payload["sha256"] = "0" * 64
         tampered.write_text(json.dumps(payload), encoding="utf-8")
         with pytest.raises(LockedTestSplitError, match="differs from the pre-registered hash"):
-            check_test_unlock(True, H4_DOC, require_hash=True, record_path=tampered, marker_path=tmp_path / "m2.json")
+            check_test_unlock(True, document, require_hash=True, record_path=tampered, marker_path=tmp_path / "m2.json")
         assert not (tmp_path / "m2.json").exists()
 
 
@@ -515,7 +529,9 @@ class TestTheDevelopmentHistoryIsInTheRegistry:
 
 class TestTheDraftLockBoundH4:
     """E-51 found that the registry guard did not restrict ``H4-dev`` while no document existed; the draft closed it
-    (exercised on a draft copy since the freeze), and the frozen document admits what the lock refused."""
+    (exercised on a draft copy since the freeze), and the frozen document admitted what the lock refused until the
+    family was decided: since E-60 a validation read under ``H4`` or ``H4-dev`` is refused by the decision, and what a
+    frozen document admits is exercised on a copy that declares the undecided test family."""
 
     def test_the_guard_refuses_a_validation_read_and_admits_a_train_only_trial(self, tmp_path: Path) -> None:
         draft = draft_copy_of_h4(tmp_path)
@@ -526,8 +542,14 @@ class TestTheDraftLockBoundH4:
             guard_family_may_register("H4", draft, reads_validation=True)
         guard_family_may_register("H4-dev", draft, reads_validation=False)
         guard_family_may_register("H4", draft, reads_validation=False)
-        # the frozen document admits a validation-reading trial under its family
-        guard_family_may_register("H4", H4_DOC, reads_validation=True, trial_id="t")
+        # Moved at E-60: the frozen document admitted a validation-reading trial under its family. H4 is decided
+        # FAIL (docs/decisions/gate_c_h4.md), so the same call is refused now; train-only stays admitted, and the
+        # frozen text admits a validation read under a family that is not decided.
+        for hypothesis_id in ("H4", "H4-dev"):
+            with pytest.raises(DecidedFamilyError, match="family H4 is decided FAIL .2026-11-04"):
+                guard_family_may_register(hypothesis_id, H4_DOC, reads_validation=True, trial_id="t")
+            guard_family_may_register(hypothesis_id, H4_DOC, reads_validation=False, trial_id="t")
+        guard_family_may_register(UNDECIDED_ID, undecided_document(tmp_path, H4_DOC), reads_validation=True)
 
     def test_the_harness_resolves_the_document_from_the_id_and_applies_the_lock(self, tmp_path: Path) -> None:
         draft = draft_copy_of_h4(tmp_path)
@@ -568,8 +590,10 @@ class TestTheDraftLockBoundH4:
             assert row is not None and row.reads_validation is False and row.hypothesis_id == "H4-dev"
             assert trials.count("H4-dev") == 0 and trials.count("H4-dev", all_splits=True) == 1
             assert trials.count_all() == 0, "a train-only trial never enters rule R1's count"
-            # the frozen document admits what its draft refused: the fixture inside the validation split, registered and
-            # counted (synthetic bars; no real bar of the split is read here)
+            # Moved at E-60: the frozen document admitted what its draft refused, the fixture inside the validation
+            # split registered and counted under H4-dev. H4 is decided now: the same run is refused by the decision
+            # before a row is registered, and the frozen text's admission is exercised under the undecided test
+            # family, on a copy that declares it (synthetic bars; no real bar of the split is read here)
             spec = set_spec(
                 ds,
                 reg,
@@ -579,11 +603,27 @@ class TestTheDraftLockBoundH4:
                 risk_limits=h3_test_limits(),
                 sim_config=sim,
             )
-            result = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "f2", registry=trials).run()
+            with pytest.raises(DecidedFamilyError, match="family H4 is decided FAIL"):
+                PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "f2", registry=trials).run()
+            assert trials.get("h4-frozen-validation") is None and trials.count_all() == 0
+            assert not (tmp_path / "f2" / "runs").exists()
+            spec = set_spec(
+                ds,
+                reg,
+                strategy="rank_momentum",
+                trial_id="hx-frozen-validation",
+                hypothesis_id=UNDECIDED_ID,
+                risk_limits=h3_test_limits(),
+                sim_config=sim,
+            )
+            frozen = undecided_document(tmp_path, H4_DOC)
+            result = PortfolioBacktest(
+                spec, ds, artifacts_dir=tmp_path / "f3", registry=trials, hypothesis_path=frozen
+            ).run()
             assert result.status == "completed"
-            row = trials.get("h4-frozen-validation")
+            row = trials.get("hx-frozen-validation")
             assert row is not None and row.reads_validation is True
-            assert trials.count("H4-dev") == 1 and trials.count_all() == 1
+            assert trials.count("H4-dev") == 0 and trials.count(UNDECIDED_ID) == 1 and trials.count_all() == 1
 
     def test_a_draft_cannot_unlock_the_test_split(self, tmp_path: Path) -> None:
         with pytest.raises(LockedTestSplitError, match="draft"):

@@ -28,6 +28,7 @@ from cts.features.regime import (
     combine,
 )
 from cts.validation.hypothesis_doc import load_preregistered
+from tests.decided_helpers import UNDECIDED_ID
 from tests.harness_helpers import run_synthetic
 from tests.synthetic import make_bar, random_walk_bars, shuffle_after
 
@@ -286,10 +287,14 @@ class TestHarnessUnchangedExceptTheLabel:
     def test_every_artifact_is_byte_identical_except_the_regime_column(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        # Moved at E-60 from the default family H1 to the undecided test family: the window, long enough for the
+        # classifier's warm-up, reaches the validation split, which a decided family no longer registers. The
+        # subject, the byte identity of the artifacts, does not depend on the family; the bars are the same.
         bars = random_walk_bars(WARMUP + 400, seed=9, vol=0.006, volume=Decimal("5000"))
-        real_bt, real = run_synthetic(tmp_path / "real", bars, trial_id="regime-real")
+        real_bt, real = run_synthetic(tmp_path / "real", bars, trial_id="regime-real", hypothesis_id=UNDECIDED_ID)
+        assert real_bt.reads_validation()
         monkeypatch.setattr(harness_module, "RegimeDetector", _Stub)
-        stub_bt, stub = run_synthetic(tmp_path / "stub", bars, trial_id="regime-real")
+        stub_bt, stub = run_synthetic(tmp_path / "stub", bars, trial_id="regime-real", hypothesis_id=UNDECIDED_ID)
         assert real.fills and real.status == stub.status == "completed"
         for name in RESULT_FILES:
             if name in ("per_bar.csv", "metrics.json", "config.json"):

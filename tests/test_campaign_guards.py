@@ -47,6 +47,7 @@ from cts.validation.registry import (
     load_historical_trials,
     registered_trial_files,
 )
+from tests.decided_helpers import runner_before_the_decisions
 from tests.h3_helpers import h3_fixture_set, write_h3_registry
 from tests.test_portfolio_strategy_runs import h3_test_limits
 
@@ -666,12 +667,25 @@ def _recorded_dry_run() -> list[str]:
 
 
 class TestProgramCli:
+    """The campaign's guards through the CLI, on the program's inputs as they stood at the H4 freeze.
+
+    Moved at E-60 (2026-11-09): every test here is a dry run, or a refusal by one of the campaign's own guards, of a
+    decision-window campaign under ``H4`` or ``H3``, and both families are decided FAIL since, so the runner refuses
+    such a campaign before anything is planned and none of these guards is reached. The records these tests
+    reproduce (``dry_run_e53.txt``, the H3 resume of 2026-11-02) are H3's and H4's, so the tests cannot move to
+    another family: ``before_gate_c`` runs the runner as it ran at the freeze, which now also means before the
+    decision, with its pre-plan check stubbed and nothing else. No test here registers a trial (each asserts the
+    registry's snapshot or stops at a refusal), and the harness's guard, which refuses a trial, is untouched. What
+    the runner answers today on the same arguments is pinned in ``TestProgramCliAfterGateC``."""
+
     @pytest.fixture(autouse=True)
     def before_gate_c(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """The CLI bootstraps the registry it is given from every committed ``config/registered_trials_*.json``; here it
-        runs as it ran at the H4 freeze, before the decision row of Gate C existed (the ``program`` fixture's list)."""
+        runs as it ran at the H4 freeze, before the decision row of Gate C existed (the ``program`` fixture's list)
+        and before the family's decision was made binding on the runner (E-60)."""
         files = [p for p in registered_trial_files() if p != H4_DECISION_ROW]
         monkeypatch.setattr(registry_module, "registered_trial_files", lambda *args, **kwargs: list(files))
+        runner_before_the_decisions(monkeypatch, campaign_cli)
 
     def test_the_recorded_h4_dry_run_is_reproduced_line_for_line(
         self, program: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -814,14 +828,19 @@ class TestProgramCli:
 
 
 class TestProgramCliAfterGateC:
-    """The program as it stands since Gate C of H4 (2026-11-04): the committed row h4-h4a-1x comes back at bootstrap."""
+    """The program as it stands since Gate C of H4 (2026-11-04): the committed row h4-h4a-1x comes back at bootstrap;
+    and since E-60 (2026-11-09): the decided family's decision-window campaign is refused before anything is planned."""
 
     def test_the_decision_row_is_restored_and_the_dry_run_demands_its_artifacts(
-        self, program: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self, program: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Gate C of H4 (2026-11-04): the committed row h4-h4a-1x (completed, killed at E8) is what every fresh registry
         now holds (count_all 88), so the same dry run meets a completed planned id and, without the directory the
-        campaign wrote, is refused by C1 rather than retried — the run's artifacts live on the machine that ran it."""
+        campaign wrote, is refused by C1 rather than retried — the run's artifacts live on the machine that ran it.
+
+        Moved at E-60: as the program stands now the runner refuses that dry run one step earlier, because H4 is
+        decided FAIL (pinned first: exit 2, nothing on stdout, the registry untouched). C1's refusal is what the
+        campaign's own guard still answers behind it, read with the runner's pre-plan check stubbed."""
         registry = tmp_path / "trials.db"
         bootstrap_registry(registry).close()  # every committed file, the decision row included
         before = _snapshot(registry)
@@ -829,6 +848,17 @@ class TestProgramCliAfterGateC:
         with TrialRegistry(registry) as reg:
             row = reg.get("h4-h4a-1x")
             assert row is not None and row.status == "completed" and row.hypothesis_id == "H4" and row.reads_validation
+        for flags in (("--dry-run", *ADOPT_FLAGS), ADOPT_FLAGS, ("--dry-run",)):
+            rc = campaign_cli.main(_cli_args(program, registry, *flags))
+            captured = capsys.readouterr()
+            assert rc == 2 and captured.out == ""
+            assert captured.err.startswith(
+                "refused: the campaign (every trial of its plan) under family 'H4' is refused: family H4 is decided "
+                "FAIL (2026-11-04; its record: docs/decisions/gate_c_h4.md) and admits no new trial that reads the "
+                "validation split (E-60)"
+            )
+            assert _snapshot(registry) == before, "the decision's refusal counts and writes nothing"
+        runner_before_the_decisions(monkeypatch, campaign_cli)
         rc = campaign_cli.main(_cli_args(program, registry, "--dry-run", *ADOPT_FLAGS))
         captured = capsys.readouterr()
         runs = program / "h3_artifacts" / "runs"

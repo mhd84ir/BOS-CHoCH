@@ -22,7 +22,7 @@ from cts.backtest.portfolio import (
     SymbolDecision,
 )
 from cts.backtest.result import RESULT_FILES, read_jsonl
-from cts.backtest.splits import LockedTestSplitError
+from cts.backtest.splits import DecidedFamilyError, LockedTestSplitError
 from cts.config.loader import RiskLimits, load_risk_limits
 from cts.core.time import MS_PER_HOUR, parse_utc
 from cts.core.types import ZERO, Bar, OrderIntent
@@ -33,6 +33,7 @@ from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.catalog import build_strategy, load_strategy
 from cts.strategies.portfolio import CloseView
 from cts.validation.registry import TrialRegistry
+from tests.decided_helpers import UNDECIDED_ID
 from tests.harness_helpers import ScriptedStrategy, make_spec, synthetic_market
 from tests.portfolio_helpers import market_of, three_symbol_set, walk, write_registry
 from tests.synthetic import START_MS, random_walk_bars, shuffle_after
@@ -473,13 +474,23 @@ class TestTrialRecordAndLock:
             end_ms=bars["AAAUSDT"][-1].close_time_ms,
         )
         reg = registry_of(tmp_path, ds)
-        spec = set_spec(ds, reg, trial_id="locked")
+        # Moved at E-60 from the default family H1 to the undecided test family: the window starts ten hours before
+        # the test split, so it reads the validation split too, and under a decided family the family guard, which
+        # runs first, refuses that read before the test-split lock is asked. The subject is the lock without unlock.
+        spec = set_spec(ds, reg, trial_id="locked", hypothesis_id=UNDECIDED_ID)
         with TrialRegistry(tmp_path / "trials.db") as trials:
             bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path, registry=trials)
-            with pytest.raises(LockedTestSplitError):
+            assert bt.reads_validation()
+            with pytest.raises(LockedTestSplitError, match="locked"):
                 bt.run()
+            # under H1 the same window is refused one guard earlier, and as surely
+            decided = PortfolioBacktest(
+                set_spec(ds, reg, trial_id="decided"), ds, artifacts_dir=tmp_path, registry=trials
+            )
+            with pytest.raises(DecidedFamilyError, match="family H1 is decided FAIL"):
+                decided.run()
             assert trials.count_all(all_splits=True) == 0, "a refused trial is never registered"
-        assert not bt.out_dir.exists()
+        assert not bt.out_dir.exists() and not decided.out_dir.exists()
 
     def test_data_must_match_the_spec(self, tmp_path: Path) -> None:
         ds, _ = three_symbol_set(n=60)

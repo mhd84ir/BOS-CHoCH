@@ -14,11 +14,12 @@ import polars as pl
 import pytest
 
 import scripts.backfill as backfill
-from cts.backtest.splits import declare_test_split_opening
+from cts.backtest.splits import LockedTestSplitError, declare_test_split_opening
 from cts.core.time import bars_between
 from cts.data.binance_vision import STATUS_MISSING, STATUS_OK, Dataset, LocalFetcher
 from cts.data.loader import DataIntegrityError, SilverStore, frame_to_bars
 from cts.data.silver import silver_month_path
+from tests.decided_helpers import undecided_family
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "vision"
 MARCH_START, MARCH_END = 1_740_787_200_000, 1_743_465_599_999  # 2025-03 UTC bounds
@@ -161,9 +162,19 @@ class TestLoader:
         with pytest.raises(DataIntegrityError, match="strict ordering"):
             SilverStore(tmp_path).bars("BTCUSDT", "1h", MARCH_START, MARCH_END)
 
-    def test_funding_schedule_is_read_from_data(self, backfilled: tuple[SilverStore, dict[str, Any]]) -> None:
+    def test_funding_schedule_is_read_from_data(
+        self, backfilled: tuple[SilverStore, dict[str, Any]], tmp_path: Path
+    ) -> None:
         locked, _ = backfilled
-        store = SilverStore(locked.data_dir, unlock_test=True)  # 2026-09 lies in the test split (see test_splits.py)
+        # 2026-09 lies in the test split (see test_splits.py). Moved at E-60 from the store's default document, H1's,
+        # to the undecided test family's: a family decided FAIL never unlocks the test split, and the subject here is
+        # the schedule read from the data, not the family.
+        document, record = undecided_family(tmp_path)
+        with pytest.raises(LockedTestSplitError, match="for family H1 .* it is decided FAIL"):
+            SilverStore(locked.data_dir, unlock_test=True).funding_schedule(
+                "BTCUSDT", 1_788_220_800_000, 1_790_899_199_999
+            )
+        store = SilverStore(locked.data_dir, unlock_test=True, hypothesis_path=document, preregistration_path=record)
         with declare_test_split_opening("test-loader-funding"):  # several reads of one declared opening (plan E-38)
             schedule = store.funding_schedule("BTCUSDT", 1_788_220_800_000, 1_790_899_199_999)
             assert len(schedule) == 13 and schedule.settlements_ms[0] == 1_788_220_800_005

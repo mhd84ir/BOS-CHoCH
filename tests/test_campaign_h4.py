@@ -49,6 +49,7 @@ from cts.research.experiments import ExperimentError, e3_funding, e3_funding_h1_
 from cts.validation.gate import GateInputs, load_thresholds
 from cts.validation.hypothesis_doc import load_preregistered
 from cts.validation.registry import TrialRecord, TrialRegistry
+from tests.decided_helpers import runner_before_the_decisions
 from tests.h3_helpers import h3_fixture_set, run_h3, write_h3_registry
 from tests.test_portfolio_strategy_runs import h3_test_limits
 
@@ -578,7 +579,7 @@ class TestE3ReadingOnTheFixture:
 
 class TestCli:
     def test_the_dry_run_resolves_the_family_from_the_id(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         pytest.importorskip("polars")
         from cts.data.binance_vision import Dataset
@@ -636,25 +637,29 @@ class TestCli:
         assert "h4dev-h4a-1x" in out and "h4dev-base-naive_momentum-1x" in out and "h4dev-grid-h4a-l28n40q30" in out
         assert "h4dev-inv-h4a" in out and "10 base trials" in out and "/ ceiling 60" in out and "h4b" not in out
         assert "exchange step sizes off" in out and "rank_carry" not in out
-        # a validation-reading window: the frozen document admits it; under a draft copy the dry run says the harness
-        # will refuse it
-        rc2 = campaign_cli.main([*common, *dev, "--start", "2024-02-01", "--end", "2024-02-10T23:59:59.999Z"])
-        out2 = capsys.readouterr().out
-        assert rc2 == 0 and "reads_validation=True" in out2 and "the harness will refuse" not in out2
-        rc2 = campaign_cli.main(
-            [
-                *common,
-                *dev,
-                "--hypothesis",
-                str(draft_copy_of_h4(tmp_path)),
-                "--start",
-                "2024-02-01",
-                "--end",
-                "2024-02-10T23:59:59.999Z",
-            ]
-        )
-        out2 = capsys.readouterr().out
-        assert rc2 == 0 and "(draft document)" in out2 and "the harness will refuse" in out2
+        # a validation-reading window. Moved at E-60: the frozen document admitted it and a draft copy's dry run said
+        # the harness would refuse it. H4 is decided FAIL, so the runner refuses both before anything is planned, the
+        # copy included (the id is what binds) ...
+        validation = ["--start", "2024-02-01", "--end", "2024-02-10T23:59:59.999Z"]
+        draft = ["--hypothesis", str(draft_copy_of_h4(tmp_path))]
+        for extra in ([], draft):
+            rc2 = campaign_cli.main([*common, *dev, *extra, *validation])
+            captured = capsys.readouterr()
+            assert rc2 == 2 and captured.out == ""
+            assert captured.err.startswith(
+                "refused: the campaign (every trial of its plan) under family 'H4-dev' is refused: family H4 is "
+                "decided FAIL (2026-11-04; its record: docs/decisions/gate_c_h4.md)"
+            )
+        # ... and the two listings are read from the runner as it ran before the decision (its pre-plan check
+        # stubbed; a dry run registers nothing, and the harness's guard is untouched)
+        with monkeypatch.context() as before:
+            runner_before_the_decisions(before, campaign_cli)
+            rc2 = campaign_cli.main([*common, *dev, *validation])
+            out2 = capsys.readouterr().out
+            assert rc2 == 0 and "reads_validation=True" in out2 and "the harness will refuse" not in out2
+            rc2 = campaign_cli.main([*common, *dev, *draft, *validation])
+            out2 = capsys.readouterr().out
+            assert rc2 == 0 and "(draft document)" in out2 and "the harness will refuse" in out2
         # --hypothesis naming another family's document than the id's is refused
         rc3 = campaign_cli.main([*common, *dev, "--hypothesis", str(H3_DOC)])
         err = capsys.readouterr().err

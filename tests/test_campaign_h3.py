@@ -39,6 +39,7 @@ from cts.research.experiments import (
 from cts.validation.gate import GateInputs, evaluate_gate, load_thresholds
 from cts.validation.hypothesis_doc import load_preregistered
 from cts.validation.registry import TrialRegistry
+from tests.decided_helpers import runner_before_the_decisions
 from tests.h3_helpers import h3_fixture_set, run_h3, write_h3_registry
 from tests.test_portfolio_strategy_runs import h3_test_limits
 
@@ -432,7 +433,7 @@ class TestExchangeStepSizes:
             assert "full-book days" in t4["value"]
 
     def test_the_cli_dry_run_on_a_silver_store_lists_the_plan(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         pytest.importorskip("polars")
         from cts.data.binance_vision import Dataset
@@ -482,31 +483,41 @@ class TestExchangeStepSizes:
         out = capsys.readouterr().out
         assert rc == 0 and "dry-h3a-1x" in out and "dry-grid-h3b-l7n40q30" in out and "reads_validation=False" in out
         assert "frozen document" in out and "13 base trials" in out and "exchange step sizes off" in out
-        refused = campaign_cli.main(
-            [
-                "--dry-run",
-                "--data-dir",
-                str(data_dir),
-                "--symbols-file",
-                str(listing),
-                "--symbol-registry",
-                str(registry_csv),
-                "--universe",
-                str(ROOT / "config" / "symbol_universe.csv"),
-                "--start",
-                "2024-02-01",
-                "--end",
-                "2024-02-10T23:59:59.999Z",
-                "--registry",
-                str(tmp_path / "trials2.db"),
-                "--artifacts-dir",
-                str(tmp_path / "art2"),
-            ]
+        validation_window = [
+            "--dry-run",
+            "--data-dir",
+            str(data_dir),
+            "--symbols-file",
+            str(listing),
+            "--symbol-registry",
+            str(registry_csv),
+            "--universe",
+            str(ROOT / "config" / "symbol_universe.csv"),
+            "--start",
+            "2024-02-01",
+            "--end",
+            "2024-02-10T23:59:59.999Z",
+            "--registry",
+            str(tmp_path / "trials2.db"),
+            "--artifacts-dir",
+            str(tmp_path / "art2"),
+        ]
+        # Moved at E-60: under the frozen document (E-48) this validation-reading dry run listed the plan. H3 is
+        # decided FAIL, so the runner refuses it before anything is planned ...
+        refused = campaign_cli.main(validation_window)
+        captured = capsys.readouterr()
+        assert refused == 2 and captured.out == "" and not (tmp_path / "trials2.db").exists()
+        assert captured.err.startswith(
+            "refused: the campaign (every trial of its plan) under family 'H3-dev' is refused: family H3 is decided "
+            "FAIL (2026-11-03; its record: docs/decisions/gate_c_h3.md)"
         )
+        # ... and what the listing showed, the step sizes on by default on such a window (B6), is read from the
+        # runner as it ran before the decision (its pre-plan check stubbed; a dry run registers nothing): of the
+        # fixture symbols only BTCUSDT has an exchangeInfo row (step 0.001) in the file
+        runner_before_the_decisions(monkeypatch, campaign_cli)
+        listed = campaign_cli.main(validation_window)
         out2 = capsys.readouterr().out
-        # E-48: the document is frozen, so a validation-reading dry run lists the plan; the step sizes are on by default
-        # on such a window (B6); of the fixture symbols only BTCUSDT has an exchangeInfo row (step 0.001) in the file
-        assert refused == 0 and "the harness will refuse" not in out2 and "reads_validation=True" in out2
+        assert listed == 0 and "the harness will refuse" not in out2 and "reads_validation=True" in out2
         assert "frozen document" in out2 and "exchange step sizes on (1 symbols with a step)" in out2
 
 
