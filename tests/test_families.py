@@ -1,4 +1,5 @@
-"""E-47 / E-48: the document that governs a family — the map, the ceiling by family, the draft lock, the frozen H3.
+"""E-47 / E-48 / E-57: the document that governs a family — the map, the ceiling by family, the draft lock, the frozen
+H3, the closed H5.
 
 docs/BACKTEST_PROTOCOL.md §5 states the rule; ``cts/validation/families.py`` implements the map. docs/HYPOTHESIS_H3.md
 is frozen since E-48 (2026-10-28), so the pre-freeze lock is exercised on a draft copy of it and the frozen behaviour on
@@ -22,11 +23,13 @@ from cts.backtest.splits import (
     DEFAULT_HYPOTHESIS_PATH,
     DEFAULT_PREREGISTRATION_PATH,
     ROOT,
+    STATUS_CLOSED,
     STATUS_DRAFT,
     STATUS_FROZEN,
     STATUS_MISSING,
     STATUS_UNKNOWN,
     STATUS_WITHDRAWN,
+    ClosedFamilyError,
     LockedTestSplitError,
     UnfrozenPreregistrationError,
     WithdrawnFamilyError,
@@ -38,7 +41,7 @@ from cts.backtest.splits import (
 from cts.core.time import MS_PER_HOUR, parse_utc
 from cts.validation.families import family_of, governing_paths, hypothesis_document_for, preregistration_record_for
 from cts.validation.hypothesis_doc import load_preregistered, trial_ceiling_for
-from cts.validation.registry import TrialBudgetExceededError, TrialRecord, TrialRegistry
+from cts.validation.registry import TrialBudgetExceededError, TrialRecord, TrialRegistry, bootstrap_registry
 from tests.harness_helpers import make_spec, synthetic_market
 from tests.portfolio_helpers import market_of
 from tests.synthetic import random_walk_bars
@@ -46,6 +49,8 @@ from tests.test_portfolio_harness import registry_of, set_spec
 
 H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
 H2_DOC = ROOT / "docs" / "HYPOTHESIS_H2.md"
+H4_DOC = ROOT / "docs" / "HYPOTHESIS_H4.md"
+H5_DOC = ROOT / "docs" / "HYPOTHESIS_H5.md"
 
 
 _REGISTERED_UTC_RE = re.compile(r"^registered_utc: .*$", re.MULTILINE)
@@ -268,6 +273,106 @@ class TestDocumentStatus:
             )
             Backtest(h3t, synthetic_market(train), artifacts_dir=tmp_path / "d", registry=trials).run()
             assert trials.count("H3") == 1 and trials.count("H3", all_splits=True) == 2
+
+
+class TestClosedStatus:
+    """E-57: the CLOSED status of a family whose record is decided (docs/HYPOTHESIS_H5.md, closed before its freeze on
+    2026-11-07, ``docs/decisions/gate_c_h5.md``). Like a withdrawn document it governs no new trial and never unlocks
+    the test split; unlike one it still parses and keeps its ceiling. H2's withdrawal and the frozen documents read
+    as they did."""
+
+    def test_the_five_committed_documents(self) -> None:
+        assert document_status(DEFAULT_HYPOTHESIS_PATH) == STATUS_FROZEN
+        assert document_status(H2_DOC) == STATUS_WITHDRAWN, "H2 unchanged"
+        assert document_status(H3_DOC) == STATUS_FROZEN and document_status(H4_DOC) == STATUS_FROZEN, "unchanged"
+        assert document_status(H5_DOC) == STATUS_CLOSED, "its status line: **Status: CLOSED BEFORE THE FREEZE …"
+        assert document_is_draft(H5_DOC) and document_is_draft(H2_DOC), "neither ever unlocks the test split"
+        assert not document_is_draft(H3_DOC) and not document_is_draft(H4_DOC)
+        pre = load_preregistered(H5_DOC)
+        assert pre.hypothesis_family == "H5" and not pre.is_frozen, "a closed document still parses as the record"
+        assert trial_ceiling_for("H5") == trial_ceiling_for("H5-dev") == 60, "and keeps its ceiling"
+        assert trial_ceiling_for("H2") is None, "a withdrawn one governs nothing, as before"
+
+    def test_closed_from_copies(self, tmp_path: Path) -> None:
+        h3 = H3_DOC.read_text(encoding="utf-8")
+        head = "**Status: FROZEN (E-48, 2026-10-28).**"
+        assert h3.count(head) == 1
+        # the status line opening with CLOSED wins over a set registered_utc, as WITHDRAWN does
+        closed = tmp_path / "H3_closed.md"
+        closed.write_text(h3.replace(head, "**Status: CLOSED (a test copy).**"), encoding="utf-8")
+        assert document_status(closed) == STATUS_CLOSED and load_preregistered(closed).is_frozen
+        # the machine key in §8.1 marks a closure too, whatever the header says
+        keyed = tmp_path / "H3_closed_key.md"
+        keyed.write_text(
+            h3.replace("hypothesis_family: H3\n", "hypothesis_family: H3\nstatus: CLOSED\n"), encoding="utf-8"
+        )
+        assert document_status(keyed) == STATUS_CLOSED
+        # the word anywhere else on the status line is not the status
+        mention = tmp_path / "H3_mention.md"
+        mention.write_text(
+            h3.replace(head, "**Status: FROZEN (E-48, 2026-10-28; Gate C closed it).**"), encoding="utf-8"
+        )
+        assert document_status(mention) == STATUS_FROZEN
+        # a status line naming both reads as withdrawn, the stronger of the two (no ceiling)
+        both = tmp_path / "H3_both.md"
+        both.write_text(h3.replace(head, "**Status: CLOSED AND WITHDRAWN.**"), encoding="utf-8")
+        assert document_status(both) == STATUS_WITHDRAWN
+
+    def test_a_closed_family_governs_no_new_trial(self) -> None:
+        for hid in ("H5", "H5-dev"):
+            for reads_validation in (False, True):
+                with pytest.raises(ClosedFamilyError) as refused:
+                    guard_family_may_register(hid, H5_DOC, reads_validation=reads_validation, trial_id="t")
+                message = str(refused.value)
+                assert message.startswith(f"trial 't' under family {hid!r} is refused: ")
+                assert "HYPOTHESIS_H5.md is CLOSED (its record: docs/decisions/gate_c_h5.md)" in message
+                assert "train-only included" in message
+        with pytest.raises(WithdrawnFamilyError, match="is WITHDRAWN and governs nothing"):
+            guard_family_may_register("H2", H2_DOC, reads_validation=False, trial_id="t")  # H2 unchanged
+        guard_family_may_register("H3", H3_DOC, reads_validation=True)  # the frozen documents unchanged
+        guard_family_may_register("H4-dev", H4_DOC, reads_validation=False)
+
+    def test_both_harnesses_refuse_a_closed_family_before_registration(self, tmp_path: Path) -> None:
+        ds = train_set()
+        reg = registry_of(tmp_path, ds)
+        with TrialRegistry(tmp_path / "trials.db") as trials:
+            spec = set_spec(ds, reg, trial_id="h5-set", hypothesis_id="H5-dev")
+            bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "set", registry=trials)
+            assert bt.hypothesis_path == H5_DOC
+            with pytest.raises(ClosedFamilyError, match="train-only included"):
+                bt.run()
+            bars = random_walk_bars(30, seed=2, volume=Decimal("5000"))  # train-dated single-symbol run
+            single = dataclasses.replace(
+                make_spec(bars, strategy="flat", variant="default", trial_id="h5-single"), hypothesis_id="H5"
+            )
+            with pytest.raises(ClosedFamilyError, match="CLOSED"):
+                Backtest(single, synthetic_market(bars), artifacts_dir=tmp_path / "single", registry=trials).run()
+            assert trials.count_all(all_splits=True) == 0, "nothing was registered"
+            assert not (tmp_path / "set").exists() and not (tmp_path / "single").exists()
+
+    def test_a_closed_document_never_unlocks_the_test_split(self, tmp_path: Path) -> None:
+        marker = tmp_path / "m.json"
+        with pytest.raises(LockedTestSplitError, match="is CLOSED") as refused:
+            check_test_unlock(True, H5_DOC, marker_path=marker, opening_token="x")
+        assert "draft" not in str(refused.value)
+        closed = tmp_path / "H3_closed.md"
+        closed.write_text(
+            H3_DOC.read_text(encoding="utf-8").replace("**Status: FROZEN (E-48", "**Status: CLOSED (E-48", 1),
+            encoding="utf-8",
+        )
+        with pytest.raises(LockedTestSplitError, match="is CLOSED"):
+            check_test_unlock(True, closed, marker_path=marker, opening_token="x")  # frozen and closed: refused
+        with pytest.raises(LockedTestSplitError, match="draft"):
+            check_test_unlock(True, H2_DOC, marker_path=marker, opening_token="x")  # H2's refusal unchanged
+        assert not marker.exists()
+
+    def test_the_bootstrap_restores_the_closed_familys_rows_without_the_guard(self, tmp_path: Path) -> None:
+        """``bootstrap_registry`` imports the 69 committed ``H5-dev`` rows directly (``import_historical``), never
+        through a harness, so the closed document does not refuse them: a fresh registry counts 88 / 275."""
+        assert document_status(H5_DOC) == STATUS_CLOSED
+        with bootstrap_registry(tmp_path / "trials.db") as trials:
+            assert trials.count_all() == 88 and trials.count_all(all_splits=True) == 275
+            assert trials.count("H5-dev", all_splits=True) == 69 and trials.count("H5", all_splits=True) == 0
 
 
 class TestDraftLock:

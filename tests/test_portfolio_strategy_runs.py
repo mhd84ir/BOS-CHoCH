@@ -9,6 +9,7 @@ fixture: the legs re-derived from the raw bars, a golden run, determinism, look-
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections.abc import Mapping
 from decimal import Decimal
@@ -28,8 +29,10 @@ from cts.data.symbol_registry import SymbolRegistry
 from cts.execution.sim import SimConfig
 from cts.strategies.carry import leg_size
 from cts.strategies.portfolio import day_start_ms
+from cts.validation.families import GoverningPaths, governing_paths
 from cts.validation.registry import TrialRegistry
 from tests.carry_fixtures import CARRY_SYMBOLS, DAY0_MS, carry_set, hourly_bars_with_daily_volume, market, settlements
+from tests.h5_helpers import draft_h5_document
 from tests.portfolio_helpers import write_bars, write_funding, write_registry
 from tests.synthetic import shuffle_after
 
@@ -482,7 +485,9 @@ class TestBaselineRuns:
 
 
 @pytest.mark.parametrize("name", ["rank_carry", "rank_momentum", "tsm_vol_scaled"])
-def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path, name: str) -> None:
+def test_cli_runs_a_portfolio_strategy_on_a_silver_store(
+    tmp_path: Path, name: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     ds, bars = carry_set(days=95, start_day=70, hhh_end_day=95)
     data_dir = tmp_path / "data"
     for symbol, md in ds.data.items():
@@ -495,7 +500,8 @@ def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path, name: s
     listing = tmp_path / "symbols.txt"
     listing.write_text("\n".join(ds.symbols) + "\n", encoding="utf-8")
     cfg = tmp_path / f"{name}_test.yaml"
-    # each family's development id: the document is a draft or frozen, and the fixture's window is train-only
+    # each family's development id: the document is a draft or frozen, and the fixture's window is train-only (H5's
+    # document is closed since E-57: the run is refused under it, then made under a draft copy, below)
     hypothesis_id = {"rank_carry": "H3-dev", "rank_momentum": "H4-dev", "tsm_vol_scaled": "H5-dev"}[name]
     signal = "{lookback_days: 3}" if name == "rank_carry" else "{lookback_days: 21, skip_days: 1}"
     cfg.write_text(
@@ -514,42 +520,53 @@ def test_cli_runs_a_portfolio_strategy_on_a_silver_store(tmp_path: Path, name: s
         "  max_realized_vol_multiple: 100.0\n  stale_bar_intervals: 2\n",
         encoding="utf-8",
     )
-    rc = cli.main(
-        [
-            "--strategy",
-            str(cfg),
-            "--symbols-file",
-            str(listing),
-            "--symbol-registry",
-            str(registry),
-            "--universe",
-            str(ROOT / "config" / "symbol_universe.csv"),
-            "--start",
-            str(ds.start_ms),
-            "--end",
-            str(ds.end_ms),
-            "--warmup-bars",
-            str(ds.warmup_bars),
-            "--data-dir",
-            str(data_dir),
-            "--artifacts-dir",
-            str(tmp_path / "art"),
-            "--registry",
-            str(tmp_path / "trials.db"),
-            "--risk-config",
-            str(risk),
-            "--execution-config",
-            str(H3_EXECUTION),
-            "--hypothesis-id",
-            hypothesis_id,
-            "--purpose",
-            "integration",
-            "--trial-id",
-            f"cli-{name}",
-            "--quiet",
-        ]
-    )
-    assert rc == 0
+    argv = [
+        "--strategy",
+        str(cfg),
+        "--symbols-file",
+        str(listing),
+        "--symbol-registry",
+        str(registry),
+        "--universe",
+        str(ROOT / "config" / "symbol_universe.csv"),
+        "--start",
+        str(ds.start_ms),
+        "--end",
+        str(ds.end_ms),
+        "--warmup-bars",
+        str(ds.warmup_bars),
+        "--data-dir",
+        str(data_dir),
+        "--artifacts-dir",
+        str(tmp_path / "art"),
+        "--registry",
+        str(tmp_path / "trials.db"),
+        "--risk-config",
+        str(risk),
+        "--execution-config",
+        str(H3_EXECUTION),
+        "--hypothesis-id",
+        hypothesis_id,
+        "--purpose",
+        "integration",
+        "--trial-id",
+        f"cli-{name}",
+        "--quiet",
+    ]
+    if hypothesis_id == "H5-dev":
+        # moved at E-57: the CLI registered this train-only H5-dev run against the real document; it is refused now
+        assert cli.main(argv) == 3
+        assert "HYPOTHESIS_H5.md is CLOSED" in capsys.readouterr().err
+        assert not (tmp_path / "art" / "runs" / f"cli-{name}").exists()
+        with TrialRegistry(tmp_path / "trials.db") as trials:
+            assert trials.get(f"cli-{name}") is None and trials.count("H5-dev", all_splits=True) == 69
+        draft = draft_h5_document(tmp_path)
+
+        def governing_draft(hid: str) -> GoverningPaths:
+            return dataclasses.replace(governing_paths(hid), document=draft)
+
+        monkeypatch.setattr(cli, "governing_paths", governing_draft)
+    assert cli.main(argv) == 0
     out = tmp_path / "art" / "runs" / f"cli-{name}"
     metrics = json.loads((out / "metrics.json").read_text())
     assert metrics["run_kind"] == "symbol_set" and metrics["fills"] > 0 and metrics["allocation"]["decision_days"] == 25

@@ -248,11 +248,14 @@ def trial_ceiling_for(hypothesis_id: str, path: str | Path | None = None) -> int
     ``path`` defaults to the family's governing document (``H1`` → ``docs/HYPOTHESIS.md``, ``H3`` and ``H3-dev`` →
     ``docs/HYPOTHESIS_H3.md``, :mod:`cts.validation.families`); a document whose ``hypothesis_family`` is not the
     id's family, or that is missing or unparseable, governs nothing (no ceiling). A draft document (not frozen)
-    still carries its ceiling: the budget binds from the first run made under the family id.
+    still carries its ceiling: the budget binds from the first run made under the family id. A closed document (E-57)
+    keeps its ceiling too: it is the record of the budget the family left unused, and a ceiling only ever refuses.
     """
     doc = Path(path) if path is not None else hypothesis_document_for(hypothesis_id)
     if document_status(doc) == STATUS_WITHDRAWN:
         return None  # a withdrawn family's document governs nothing (its trials are refused before registration)
+    # not for a closed one: its trials are refused before registration too (splits.guard_family_may_register), and
+    # dropping the ceiling as well would leave a register() made without that guard bounded by nothing
     try:
         pre = load_preregistered(doc)
     except HypothesisDocumentError:

@@ -1,13 +1,14 @@
 """E-54, E-55: family H5's specification in the campaign runner, on a draft copy of ``docs/HYPOTHESIS_H5.md``: the
 spec's internal consistency, the plan and its ids, the volatility axis of the grid, E3 under H1's reading, the outputs,
 the refusal of every adoption of another family's row (the user's decision of 2026-11-06), and the two flags that name
-H5's risk and execution files. The document's own contents are ``tests/test_h5_preregistration.py``'s."""
+H5's risk and execution files. The document's own contents are ``tests/test_h5_preregistration.py``'s. Since E-57 the
+document itself reads CLOSED and the runner refuses ``H5`` and ``H5-dev`` against it before planning; the draft copy
+(``tests/h5_helpers.py``) has its CLOSED status phrase removed."""
 
 from __future__ import annotations
 
 import dataclasses
 import json
-import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -15,7 +16,14 @@ import pytest
 
 import scripts.experiments.run_h3_campaign as campaign_cli
 from cts.backtest.result import read_jsonl
-from cts.backtest.splits import ROOT, Splits, UnfrozenPreregistrationError, document_is_draft, guard_family_may_register
+from cts.backtest.splits import (
+    ROOT,
+    ClosedFamilyError,
+    Splits,
+    UnfrozenPreregistrationError,
+    document_is_draft,
+    guard_family_may_register,
+)
 from cts.config.loader import load_risk_limits
 from cts.execution.sim import SimConfig
 from cts.research.campaign_h3 import (
@@ -42,27 +50,12 @@ from cts.validation.families import governing_paths
 from cts.validation.hypothesis_doc import HypothesisDocumentError, load_preregistered, trial_ceiling_for
 from cts.validation.registry import TrialRecord, TrialRegistry
 from tests.h3_helpers import h3_fixture_set, write_h3_registry
+from tests.h5_helpers import H5_DOC, draft_h5_document
 from tests.test_portfolio_strategy_runs import h3_test_limits
 
-H5_DOC = ROOT / "docs" / "HYPOTHESIS_H5.md"
 H5_RISK = ROOT / "config" / "risk" / "h5.yaml"
 H5_EXECUTION = ROOT / "config" / "execution" / "h5_research.yaml"
 REPS = 60
-
-
-def draft_h5_document(root: Path, *extra: tuple[str, str]) -> Path:
-    """A copy of docs/HYPOTHESIS_H5.md with ``extra`` replaced, as a draft whichever way the document stands."""
-    text = H5_DOC.read_text(encoding="utf-8")
-    registered = re.search(r"^registered_utc: .*$", text, re.MULTILINE)
-    assert registered is not None
-    text = text.replace(registered.group(0), 'registered_utc: "DRAFT"')
-    for old, new in extra:
-        assert text.count(old) == 1, old
-        text = text.replace(old, new)
-    doc = root / "HYPOTHESIS_H5_draft.md"
-    doc.parent.mkdir(parents=True, exist_ok=True)
-    doc.write_text(text, encoding="utf-8")
-    return doc
 
 
 def _campaign(root: Path, registry: TrialRegistry, **kw: object) -> H3Campaign:
@@ -187,20 +180,30 @@ class TestWithAndWithoutADocument:
         err = capsys.readouterr().err
         assert rc == 2 and err.startswith("refused: cannot read") and "missing.md" in err
 
-    def test_the_runner_resolves_the_draft_from_the_id(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    @pytest.mark.parametrize("hypothesis_id", ["H5-dev", "H5"])
+    def test_the_runner_resolves_the_closed_document_from_the_id_and_refuses_it(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], hypothesis_id: str
     ) -> None:
+        """Moved at E-57: this dry run printed ``family H5-dev (draft document)`` and exited 0 while the code read the
+        CLOSED status as a draft; it is now refused before anything is planned, and no registry is even opened."""
         (tmp_path / "data").mkdir()
         rc = campaign_cli.main(
             [
                 "--dry-run",
-                *("--hypothesis-id", "H5-dev"),
+                *("--hypothesis-id", hypothesis_id),
                 *("--data-dir", str(tmp_path / "data")),
                 *("--registry", str(tmp_path / "trials.db")),
                 *("--artifacts-dir", str(tmp_path / "artifacts")),
             ]
         )
-        assert rc == 0 and "family H5-dev (draft document)" in capsys.readouterr().out
+        captured = capsys.readouterr()
+        assert rc == 2 and captured.out == "", "nothing was planned or listed"
+        assert captured.err.startswith(
+            f"refused: the campaign (every trial of its plan) under family {hypothesis_id!r}"
+        )
+        assert "HYPOTHESIS_H5.md is CLOSED" in captured.err and "docs/decisions/gate_c_h5.md" in captured.err
+        assert "train-only included" in captured.err and "draft" not in captured.err
+        assert not (tmp_path / "trials.db").exists() and not (tmp_path / "artifacts").exists()
 
     def test_the_campaign_class_refuses_a_missing_document(self, tmp_path: Path) -> None:
         with (
@@ -208,6 +211,16 @@ class TestWithAndWithoutADocument:
             pytest.raises(HypothesisDocumentError, match="cannot read"),
         ):
             _campaign(tmp_path, registry, hypothesis_path=tmp_path / "missing.md")
+
+    def test_the_campaign_class_surfaces_the_closed_familys_refusal(self, tmp_path: Path) -> None:
+        """E-57: the campaign builds on the closed document (it parses) and its first trial is refused by the harness
+        before registration, train-only window included; the campaign surfaces the refusal and spends nothing."""
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            c = _campaign(tmp_path, registry, hypothesis_path=H5_DOC)
+            assert c.spec is H5_SPEC and c.document_is_draft and not c.reads_validation
+            with pytest.raises(ClosedFamilyError, match="train-only included"):
+                c.execute()
+            assert registry.count_all(all_splits=True) == 0, "nothing was registered"
 
     def test_the_harness_does_not_restrict_a_family_without_a_document(self, tmp_path: Path) -> None:
         """A run of ``python -m cts.backtest`` is not stopped by any guard: no ceiling, no draft lock. The window-end

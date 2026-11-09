@@ -4,8 +4,9 @@ The user answered ``docs/decisions/h6_proposal.md`` §7 item 1 with «توقف،
 platform stays. The tests pin what the record states and the code already enforces: the record and its companions (the
 proposal's status block, the README and ``docs/BACKTEST_PROTOCOL.md`` §7 paragraphs), rule R1's ``count_all()`` 88 and
 the 275 rows of a fresh registry with nothing under ``H5`` or any ``H6*`` id, the locked test split and its unwritten
-single-opening marker, the absence of a sixth family's document and record, and the live flag's default. No data, no
-``CTS_DATA_DIR``, no network: every registry here is a throwaway under ``tmp_path``.
+single-opening marker, the absence of a sixth family's document and record, and the live flag's default; and the dated
+E-57 block appended to the record's §9 (2026-11-08). No data, no ``CTS_DATA_DIR``, no network: every registry here is a
+throwaway under ``tmp_path``.
 """
 
 from __future__ import annotations
@@ -72,6 +73,25 @@ class TestTheRecord:
             assert phrase in text, phrase
         for record in ("gate_c.md", "bos_choch_closure.md", "gate_c_h3.md", "gate_c_h4.md", "gate_c_h5.md"):
             assert f"`docs/decisions/{record}`" in text, record
+
+    def test_the_e57_addendum_follows_the_seven_items(self) -> None:
+        """E-57 appended a dated block to §9; the items and the summary table above it stay as E-58 wrote them."""
+        text = _text(RECORD)
+        assert "| Open | E-57 (post-H5 hygiene, reserved by the proposal's §4) has not been started;" in text
+        marker = "**E-57 (2026-11-08).**"
+        assert text.index("7. **`docs/decisions/gate_c_h3.md` §5**") < text.index(marker)
+        block = text[text.index(marker) :]
+        for phrase in (
+            "**Fixed:** item 1",
+            "refuses **every** trial under `H5` and `H5-dev`, train-only included",
+            "a fresh registry counts 88 / 275",
+            "Item 4, `README.md`'s H4 clause",
+            "**Stay as recorded:**",
+            "a re-run of the script must still reproduce the JSON's `note`",
+            "items 3 and 7, an erratum to `gate_c_h3.md` being the user's call",
+            "items 5 and 6, the proposal's text",
+        ):
+            assert phrase in block, phrase
 
     def test_the_record_quotes_rule_r1_as_the_protocol_words_it(self) -> None:
         protocol = _text(PROTOCOL)
@@ -147,7 +167,8 @@ class TestWhatStaysLocked:
             store.require_unlocked(test.start_ms, test.end_ms)
         with pytest.raises(LockedTestSplitError, match="locked"):
             check_test_unlock(False, marker_path=tmp_path / "m.json")
-        with pytest.raises(LockedTestSplitError, match="draft"):
+        # moved at E-57 from match="draft": the code reads H5's CLOSED status now, and a closed document never unlocks
+        with pytest.raises(LockedTestSplitError, match="is CLOSED"):
             check_test_unlock(True, H5_DOC, marker_path=tmp_path / "m.json", opening_token="x")
         with pytest.raises(LockedTestSplitError, match="without the pre-registration document"):
             check_test_unlock(True, H6_DOC, marker_path=tmp_path / "m.json", opening_token="x")
