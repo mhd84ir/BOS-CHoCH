@@ -30,6 +30,15 @@ meant to be committed with the opening. A harness run writes it only once its
 trial is registered (its guards before registration and the store's reads inside
 the run pass the same checks but defer the write), so a trial the registry
 refuses does not consume the opening.
+
+Decided families (task E-60, 2026-11-09): ``config/family_decisions.json`` mirrors the table of
+``docs/decisions/program_closure.md`` §2 for H1, H3 and H4, each with its decision (FAIL), the date and the record. A
+frozen document cannot carry its family's outcome (H3's and H4's bytes are pinned by hash), so the decision is read
+from that file: a trial bound by a decided family registers no new validation read (:func:`guard_decided_family`,
+:class:`DecidedFamilyError`) and the family never unlocks the test split (:func:`check_test_unlock`). Train-only
+trials are not refused by a decision: H1, H3 and H4 are frozen, decided records under which the platform's train-only
+engineering lane stays open, where H5's document was closed before any freeze and governs nothing at all (E-57). H2
+and H5 are not in the file: their documents say WITHDRAWN and CLOSED themselves, the stricter rule.
 """
 
 from __future__ import annotations
@@ -54,6 +63,8 @@ DEFAULT_HYPOTHESIS_PATH: Final[Path] = ROOT / "docs" / "HYPOTHESIS.md"
 DEFAULT_PREREGISTRATION_PATH: Final[Path] = ROOT / "config" / "preregistration.json"
 #: The single-opening marker; resolved at call time so that tests can point it elsewhere (tests/conftest.py).
 DEFAULT_TEST_SPLIT_OPENED_PATH: Path = ROOT / "config" / "test_split_opened.json"
+#: The decisions of the program's families (E-60), read from the checkout the code runs in; no flag turns it off.
+DEFAULT_FAMILY_DECISIONS_PATH: Final[Path] = ROOT / "config" / "family_decisions.json"
 SPLIT_NAMES: Final[tuple[str, str, str]] = ("train", "validation", "test")
 
 
@@ -199,6 +210,14 @@ class UnfrozenPreregistrationError(PermissionError):
     """A validation-reading trial was attempted under a family whose document is still a draft."""
 
 
+class DecidedFamilyError(PermissionError):
+    """A validation-reading trial was attempted under a family whose record is decided (E-60)."""
+
+
+class FamilyDecisionsError(ValueError):
+    """``config/family_decisions.json`` is missing or malformed."""
+
+
 def document_status(path: str | Path) -> str:
     """``frozen`` / ``draft`` / ``withdrawn`` / ``closed`` / ``unknown`` / ``missing`` from the document's text alone.
 
@@ -250,16 +269,161 @@ def _closing_record(hypothesis_id: str) -> str:
     return f"docs/decisions/gate_c_{hypothesis_id.strip().split('-', 1)[0].lower()}.md"
 
 
+# --------------------------------------------------------------------------------------
+# the decided families (task E-60)
+# --------------------------------------------------------------------------------------
+
+#: The decisions the file may carry: FAIL alone (docs/decisions/program_closure.md §2; a withdrawn or closed family
+#: says so in its own document). A listed family is refused its validation reads and the test split, and any other
+#: word in the file is an error, never a way through.
+FAMILY_DECISIONS: Final[tuple[str, ...]] = ("FAIL",)
+_FAMILY_KEY_RE = re.compile(r"^hypothesis_family:\s*(?P<value>.*?)\s*$", re.MULTILINE)
+
+
+@dataclass(frozen=True, slots=True)
+class FamilyDecision:
+    """One entry of ``config/family_decisions.json``: a family, its decision, the date and the files that record it."""
+
+    family: str
+    decision: str
+    date: str
+    record: str
+    document: str
+
+
+def load_family_decisions(path: str | Path | None = None) -> dict[str, FamilyDecision]:
+    """The decided families by family id, upper-cased (``config/family_decisions.json`` of this checkout; E-60).
+
+    ``path`` exists for the unit tests of the reader; the guards read the committed file. A missing or malformed
+    file is an error here and a refusal in the guards: nothing is admitted on decisions that cannot be read.
+    """
+    p = Path(path) if path is not None else DEFAULT_FAMILY_DECISIONS_PATH
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise FamilyDecisionsError(f"cannot read {p}: {exc}") from exc
+    families = raw.get("families") if isinstance(raw, dict) else None
+    if not isinstance(families, dict) or not families:
+        raise FamilyDecisionsError(f"{p}: expected an object with a non-empty 'families' mapping")
+    decisions: dict[str, FamilyDecision] = {}
+    for family, spec in families.items():
+        if not isinstance(family, str) or not family or family != family.strip() or "-" in family:
+            raise FamilyDecisionsError(f"{p}: {family!r} is not a family id (H3, not H3-dev)")
+        if not isinstance(spec, dict):
+            raise FamilyDecisionsError(f"{p}: family {family!r} needs an object")
+        fields = [spec.get(key) for key in ("decision", "date", "record", "document")]
+        if not all(isinstance(value, str) and value for value in fields):
+            raise FamilyDecisionsError(f"{p}: family {family!r} needs 'decision', 'date', 'record' and 'document'")
+        decision, date, record, document = (str(value) for value in fields)
+        if decision not in FAMILY_DECISIONS:
+            raise FamilyDecisionsError(f"{p}: family {family!r} has decision {decision!r}; one of {FAMILY_DECISIONS}")
+        try:
+            dt.date.fromisoformat(date)
+        except ValueError as exc:
+            raise FamilyDecisionsError(f"{p}: family {family!r} has date {date!r}, not a UTC date") from exc
+        if family.upper() in decisions:
+            raise FamilyDecisionsError(f"{p}: family {family!r} is listed twice")
+        decisions[family.upper()] = FamilyDecision(family, decision, date, record, document)
+    return decisions
+
+
+def declared_family(path: str | Path) -> str | None:
+    """The ``hypothesis_family`` a document declares in its §8.1 block, or ``None`` (no file, no block, no key).
+
+    Text only, like :func:`document_status`. A copy of a family's document still declares that family.
+    """
+    p = Path(path)
+    if not p.is_file():
+        return None
+    block = _REGISTERED_UTC_RE.search(p.read_text(encoding="utf-8"))
+    key = _FAMILY_KEY_RE.search(block.group("block")) if block is not None else None
+    value = key.group("value").strip().strip("'\"").strip() if key is not None else ""
+    return value or None
+
+
+def _family_of_id(hypothesis_id: str) -> str:
+    """``H3-dev`` → ``H3`` (as :func:`cts.validation.families.family_of`, which lives above this module)."""
+    return hypothesis_id.strip().split("-", 1)[0]
+
+
+def family_decision(
+    hypothesis_id: str | None, hypothesis_path: str | Path | None = None, *, decisions_path: str | Path | None = None
+) -> FamilyDecision | None:
+    """The recorded decision that binds a trial, or ``None`` when no decided family is involved (E-60).
+
+    Two keys, either of which binds. The **family of the hypothesis id** (``H3-dev`` → ``H3``, compared without
+    regard to case): the id is what the registry counts under, so pointing a run at a copy of the document, at a
+    test double or at another family's document does not lift the decision. And the **family the governing document
+    declares** in §8.1 (``hypothesis_family``): a decided family's document, or a copy of it, governs no validation
+    read under some other id either. :class:`FamilyDecisionsError` when the decisions cannot be read.
+    """
+    decisions = load_family_decisions(decisions_path)
+    if hypothesis_id is not None:
+        by_id = decisions.get(_family_of_id(hypothesis_id).upper())
+        if by_id is not None:
+            return by_id
+    declared = declared_family(hypothesis_path) if hypothesis_path is not None else None
+    return decisions.get(declared.upper()) if declared is not None else None
+
+
+def guard_decided_family(
+    hypothesis_id: str,
+    hypothesis_path: str | Path | None = None,
+    *,
+    reads_validation: bool,
+    trial_id: str = "",
+    decisions_path: str | Path | None = None,
+) -> None:
+    """Refuse a new validation-reading trial bound by a decided family (task E-60; docs/BACKTEST_PROTOCOL.md §5).
+
+    A family whose record is decided (``config/family_decisions.json``, the table of
+    ``docs/decisions/program_closure.md`` §2) admits no new trial whose window reads the validation split: those
+    are the trials rule R1 counts, they can never be uncounted, and no new one can change a decided family's
+    verdict. **Train-only trials stay admitted** here, and this is the asymmetry with a closed document (E-57): H5
+    was closed before any freeze and its document governs nothing, while H1, H3 and H4 are frozen, decided records
+    under whose ids the platform's own engineering tests run train-only. Which decision binds a trial:
+    :func:`family_decision`. Decisions that cannot be read refuse every validation-reading trial.
+
+    ``decisions_path`` exists for the unit tests of this function; :func:`guard_family_may_register` and
+    :func:`check_test_unlock` always read the committed file.
+    """
+    if not reads_validation:
+        return
+    label = f"trial {trial_id!r} " if trial_id else ""
+    try:
+        decided = family_decision(hypothesis_id, hypothesis_path, decisions_path=decisions_path)
+    except FamilyDecisionsError as exc:
+        raise DecidedFamilyError(
+            f"{label}under family {hypothesis_id!r} is refused: the families' decisions cannot be read ({exc}); "
+            "no trial that reads the validation split is registered without them (E-60)"
+        ) from exc
+    if decided is None:
+        return
+    by_id = decided.family.upper() == _family_of_id(hypothesis_id).upper()
+    subject = (
+        f"family {decided.family} is" if by_id else f"{hypothesis_path} is the document of family {decided.family},"
+    )
+    raise DecidedFamilyError(
+        f"{label}under family {hypothesis_id!r} is refused: {subject} decided {decided.decision} ({decided.date}; "
+        f"its record: {decided.record}) and admits no new trial that reads the validation split (E-60); train-only "
+        "trials remain allowed; a new question needs a new family with its own document "
+        "(docs/decisions/program_closure.md §7)"
+    )
+
+
 def guard_family_may_register(
     hypothesis_id: str, hypothesis_path: str | Path, *, reads_validation: bool, trial_id: str = ""
 ) -> None:
-    """The family-level refusals before a trial is registered (task E-47, E-57; docs/BACKTEST_PROTOCOL.md §5).
+    """The family-level refusals before a trial is registered (task E-47, E-57, E-60; docs/BACKTEST_PROTOCOL.md §5).
 
     A **withdrawn** document governs nothing: no trial at all may be registered under its family. A **closed**
     document (E-57: the family's record is decided, docs/HYPOTHESIS_H5.md) still parses as the record but governs no
     new trial: none at all, train-only included, may be registered under its family. A **draft** document (not
     frozen) admits train-only trials and refuses any trial whose window reads the validation split, because a
-    validation read under an unfrozen pre-registration would be an unregistered selection. A frozen document, a
+    validation read under an unfrozen pre-registration would be an unregistered selection. A **decided** family
+    (E-60: H1, H3 and H4, whose frozen documents cannot say so; ``config/family_decisions.json``) refuses any trial
+    whose window reads the validation split and admits train-only trials (:func:`guard_decided_family`, applied last,
+    by the family of the id and by the family the document declares). A frozen document of an undecided family, a
     document without a §8.1 block (test doubles) and a family without a document are not restricted here.
     """
     status = document_status(hypothesis_path)
@@ -282,6 +446,7 @@ def guard_family_may_register(
             "registered_utc, records the hash in the family's preregistration record and tags the commit); "
             "train-only windows are allowed"
         )
+    guard_decided_family(hypothesis_id, hypothesis_path, reads_validation=reads_validation, trial_id=trial_id)
 
 
 def git_sha(cwd: Path = ROOT) -> str:
@@ -448,6 +613,7 @@ def check_test_unlock(
     marker_path: str | Path | None = None,
     opening_token: str | None = None,
     write_marker: bool = True,
+    hypothesis_id: str | None = None,
 ) -> None:
     """Raise :class:`LockedTestSplitError` unless the test split may be read.
 
@@ -459,6 +625,11 @@ def check_test_unlock(
     the first passing unlock writes the marker. ``write_marker=False`` runs every check but leaves the marker
     unwritten: the harness's guards before registration, which record the opening only once the trial is
     registered (a trial refused at registration must not consume the opening).
+
+    A decided family never unlocks (E-60; ``docs/decisions/program_closure.md`` §4): the test split opens for the
+    family that first passes its validation criteria, and a family decided FAIL passed none. The family is the one
+    the document declares in §8.1 and, when the caller knows it (the harnesses), the one of ``hypothesis_id``
+    (:func:`family_decision`); the refusal comes before the hash rule.
     """
     if not unlock_test:
         raise LockedTestSplitError(
@@ -484,6 +655,18 @@ def check_test_unlock(
         raise LockedTestSplitError(
             f"{hp} is a draft (its §8.1 registered_utc is not set): an unfrozen pre-registration cannot unlock "
             "the test split (E-47; the freeze sets registered_utc and records the hash)"
+        )
+    try:
+        decided = family_decision(hypothesis_id, hp)
+    except FamilyDecisionsError as exc:
+        raise LockedTestSplitError(
+            f"the families' decisions cannot be read ({exc}): the test split stays locked without them (E-60)"
+        ) from exc
+    if decided is not None:
+        raise LockedTestSplitError(
+            f"the test split cannot be unlocked for family {decided.family} ({hp}): it is decided {decided.decision} "
+            f"({decided.date}; its record: {decided.record}), and a family that passed no validation never opens the "
+            "test split (E-60; docs/decisions/program_closure.md §4)"
         )
     actual = hypothesis_sha256(hp)
     if require_hash:
@@ -515,10 +698,12 @@ def check_test_unlock(
 
 
 __all__ = [
+    "DEFAULT_FAMILY_DECISIONS_PATH",
     "DEFAULT_HYPOTHESIS_PATH",
     "DEFAULT_PREREGISTRATION_PATH",
     "DEFAULT_SPLITS_PATH",
     "DEFAULT_TEST_SPLIT_OPENED_PATH",
+    "FAMILY_DECISIONS",
     "SPLIT_NAMES",
     "Split",
     "Splits",
@@ -532,16 +717,23 @@ __all__ = [
     "STATUS_UNKNOWN",
     "STATUS_WITHDRAWN",
     "ClosedFamilyError",
+    "DecidedFamilyError",
+    "FamilyDecision",
+    "FamilyDecisionsError",
     "UnfrozenPreregistrationError",
     "WithdrawnFamilyError",
     "check_test_unlock",
     "current_opening_token",
+    "declared_family",
     "deferred_unlock_passed",
     "document_is_draft",
     "document_status",
+    "family_decision",
+    "guard_decided_family",
     "guard_family_may_register",
     "git_sha",
     "hypothesis_sha256",
+    "load_family_decisions",
     "opening_marker_deferred",
     "read_test_split_opening",
     "record_test_split_opening",

@@ -15,7 +15,11 @@ The plan — variants, baselines, grid, E3's reading, output names — is the fa
 ``config_files`` (H3's for H3 and H4; H5's document names ``config/risk/h5.yaml`` and
 ``config/execution/h5_research.yaml``), the default trial prefix ``h3`` / ``h4`` / ``h5``. H5 is closed before its
 freeze (``docs/decisions/gate_c_h5.md``), so ``H5`` / ``H5-dev`` are refused since E-57: a withdrawn or closed family's
-campaign, its dry run included, is refused before anything is planned (exit 2).
+campaign, its dry run included, is refused before anything is planned (exit 2). H3 and H4 are decided
+(``config/family_decisions.json``: FAIL, ``docs/decisions/gate_c_h3.md`` and ``gate_c_h4.md``), so since E-60 a campaign
+under ``H3`` / ``H3-dev`` / ``H4`` / ``H4-dev`` whose window reads the validation split — ``--window decision``, or a
+``--start`` / ``--end`` that reaches it — is refused the same way, dry run included, before anything is loaded or
+planned (exit 2, nothing on stdout); a train-only window (``--window burn_in``) plans and runs as before.
 
 Every run goes through the symbol-set harness and is registered before it starts; the family guards, the test-split
 lock and the ceiling apply as they do to ``python -m cts.backtest`` — a window that reads the validation split under
@@ -50,11 +54,13 @@ from cts.backtest.splits import (  # noqa: E402
     DEFAULT_SPLITS_PATH,
     STATUS_FROZEN,
     ClosedFamilyError,
+    DecidedFamilyError,
     LockedTestSplitError,
     Splits,
     UnfrozenPreregistrationError,
     WithdrawnFamilyError,
     document_status,
+    guard_decided_family,
     guard_family_may_register,
 )
 from cts.config.loader import ConfigError, load_risk_limits  # noqa: E402
@@ -174,8 +180,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             else ROOT / str(files.get("execution", H3_EXECUTION))
         )
         splits = Splits.load(args.splits)
-        risk_limits = load_risk_limits(risk_path)
-        sim_config = SimConfig.from_yaml(execution_path)
         warmups = pre.family_block.get("warmup_bars")
         if args.start is not None or args.end is not None:
             if args.start is None or args.end is None:
@@ -193,6 +197,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if end_ms <= start_ms:
             raise ExperimentError("--end must be after --start")
         overlapping = splits.overlapping(start_ms, end_ms)
+        # a decided family registers no new validation read (E-60): the harness would refuse every trial of a plan
+        # whose window reads the validation split, so that campaign, its dry run included, is refused here, before
+        # anything is loaded or planned; a train-only window (the burn-in) goes on as before
+        try:
+            guard_decided_family(args.hypothesis_id, hypothesis_path, reads_validation="validation" in overlapping)
+        except DecidedFamilyError as exc:
+            raise DecidedFamilyError(f"the campaign (every trial of its plan) {exc}") from exc
+        risk_limits = load_risk_limits(risk_path)
+        sim_config = SimConfig.from_yaml(execution_path)
         split = overlapping[0] if len(overlapping) == 1 else "+".join(overlapping)
         # the exchange step sizes (E-48, B6): the document decides for the window unless the flag was given
         documented = exchange_step_sizes_default(pre, reads_validation="validation" in overlapping)
@@ -335,6 +348,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         UnfrozenPreregistrationError,
         WithdrawnFamilyError,
         ClosedFamilyError,
+        DecidedFamilyError,
         LockedTestSplitError,
         SymbolRegistryError,
         SymbolUniverseError,

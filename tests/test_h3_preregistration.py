@@ -35,6 +35,7 @@ from cts.validation.families import governing_paths
 from cts.validation.gate import GATE_CONSTANTS, KILL_LEVELS, GateError, gate_thresholds, load_thresholds, looser_than_h1
 from cts.validation.hypothesis_doc import Preregistered, load_preregistered
 from cts.validation.registry import RegistryError, TrialRegistry, bootstrap_registry, preregistration_record_files
+from tests.decided_helpers import UNDECIDED_ID, undecided_family
 
 H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
 H3_RECORD = ROOT / "config" / "preregistration_h3.json"
@@ -149,23 +150,34 @@ class TestTheRecord:
         with pytest.raises(RegistryError, match="family H1"):
             bootstrap_registry(tmp_path / "v.db", family_record_paths=[ROOT / "config" / "preregistration.json"])
 
-    def test_stage_5_unlock_passes_require_hash_on_a_scratch_marker_only(self, tmp_path: Path) -> None:
-        """§13 item 7: check_test_unlock(require_hash=True) with this document and record, against a scratch marker;
-        the real config/test_split_opened.json is never written (tests/conftest.py redirects it anyway)."""
+    def test_the_stage_5_hash_rule_holds_and_the_decided_family_is_refused_the_unlock(self, tmp_path: Path) -> None:
+        """Moved at E-60 (it was ``test_stage_5_unlock_passes_require_hash_on_a_scratch_marker_only``): §13 item 7 was
+        ``check_test_unlock(require_hash=True)`` passing with this document and its record against a scratch marker.
+        H3 is decided FAIL since, and a family that passed no validation never unlocks the test split: the call is
+        refused before the hash rule is reached. What the item established stays pinned: the document still hashes to
+        its record, and the Stage 5 rule passes, and refuses a tampered record, on a copy of this document that
+        declares the undecided test family, with a record of its own."""
         marker = tmp_path / "scratch_test_split_opened.json"
-        check_test_unlock(True, H3_DOC, require_hash=True, record_path=H3_RECORD, marker_path=marker, opening_token="s")
+        assert hypothesis_sha256(H3_DOC) == recorded_hypothesis_sha256(H3_RECORD) == H3_FROZEN_SHA256
+        with pytest.raises(LockedTestSplitError, match="for family H3 .* it is decided FAIL"):
+            check_test_unlock(
+                True, H3_DOC, require_hash=True, record_path=H3_RECORD, marker_path=marker, opening_token="s"
+            )
+        assert not marker.exists()
+        document, record = undecided_family(tmp_path, H3_DOC)
+        check_test_unlock(True, document, require_hash=True, record_path=record, marker_path=marker, opening_token="s")
         opening = read_test_split_opening(marker)
-        assert opening is not None and opening.hypothesis_id == "H3" and opening.opening_token == "s"
-        assert opening.document_sha256 == H3_FROZEN_SHA256 == opening.record_sha256
-        assert opening.document == "docs/HYPOTHESIS_H3.md"
+        assert opening is not None and opening.hypothesis_id == UNDECIDED_ID and opening.opening_token == "s"
+        assert opening.document_sha256 == hypothesis_sha256(document) == opening.record_sha256 != H3_FROZEN_SHA256
+        assert opening.document == str(document)
         assert not (ROOT / "config" / "test_split_opened.json").exists(), "the single opening has never been written"
         # a record whose hash differs from the document is refused before any marker is written
-        tampered = tmp_path / "preregistration_h3.json"
-        payload = json.loads(H3_RECORD.read_text(encoding="utf-8"))
+        tampered = tmp_path / "preregistration_h3_tampered.json"
+        payload = json.loads(record.read_text(encoding="utf-8"))
         payload["sha256"] = "0" * 64
         tampered.write_text(json.dumps(payload), encoding="utf-8")
         with pytest.raises(LockedTestSplitError, match="differs from the pre-registered hash"):
-            check_test_unlock(True, H3_DOC, require_hash=True, record_path=tampered, marker_path=tmp_path / "m2.json")
+            check_test_unlock(True, document, require_hash=True, record_path=tampered, marker_path=tmp_path / "m2.json")
         assert not (tmp_path / "m2.json").exists()
 
 

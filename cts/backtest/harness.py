@@ -450,7 +450,8 @@ class Backtest:
         """The governing family's document and record, and this trial's id as the single-opening token (E-38).
 
         Every check runs here, before registration, but the marker is not written yet: :meth:`_open_test_split`
-        writes it once the trial is registered.
+        writes it once the trial is registered. The run's hypothesis id goes with it: a decided family never unlocks
+        the test split, whatever document the run was given (E-60).
         """
         if self._splits().touches_test(self.spec.start_ms, self.spec.end_ms):
             check_test_unlock(
@@ -459,6 +460,7 @@ class Backtest:
                 record_path=self.preregistration_path,
                 opening_token=self.trial_id,
                 write_marker=False,
+                hypothesis_id=self.spec.hypothesis_id,
             )
 
     def _open_test_split(self, registry: TrialRegistry) -> None:
@@ -480,13 +482,16 @@ class Backtest:
                 record_path=self.preregistration_path,
                 opening_token=self.trial_id,
                 write_marker=True,
+                hypothesis_id=self.spec.hypothesis_id,
             )
         except BaseException as exc:
             registry.complete(self.trial_id, "failed", error=f"{type(exc).__name__}: {exc}")
             raise
 
     def _guard_family(self) -> None:
-        """A withdrawn or closed family registers nothing; a draft one registers no validation read (E-47, E-57)."""
+        """A withdrawn or closed family registers nothing; a draft one registers no validation read (E-47, E-57);
+        neither does a decided one (H1, H3, H4), whose train-only trials stay admitted (E-60, ``DecidedFamilyError``).
+        """
         guard_family_may_register(
             self.spec.hypothesis_id,
             self.hypothesis_path,

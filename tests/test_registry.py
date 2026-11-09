@@ -12,11 +12,16 @@ from pathlib import Path
 import pytest
 
 from cts.backtest.harness import Backtest
-from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION_PATH, Splits
+from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_PREREGISTRATION_PATH, DecidedFamilyError, Splits
 from cts.core.time import parse_utc
 from cts.core.types import Bar, Position, Regime, StructureSignal
 from cts.strategies.base import BaseStrategy
-from cts.validation.hypothesis_doc import HypothesisDocumentError, extract_preregistered_yaml, load_preregistered
+from cts.validation.hypothesis_doc import (
+    HypothesisDocumentError,
+    extract_preregistered_yaml,
+    load_preregistered,
+    trial_ceiling_for,
+)
 from cts.validation.registry import (
     DEFAULT_HISTORICAL_PATH,
     DEFAULT_REGISTERED_TRIALS_H1_PATH,
@@ -28,6 +33,7 @@ from cts.validation.registry import (
     load_historical_trials,
     registered_trial_files,
 )
+from tests.decided_helpers import UNDECIDED_ID, undecided_document
 from tests.harness_helpers import make_spec, run_synthetic, synthetic_market
 from tests.synthetic import random_walk_bars
 
@@ -577,18 +583,31 @@ def test_harness_registers_the_trial_before_the_first_bar(tmp_path: Path) -> Non
 
 
 def test_harness_counts_a_validation_window_and_enforces_the_ceiling(tmp_path: Path) -> None:
+    """Moved at E-60 from family H1 and its document to the undecided test family ``HX`` and a copy of that document
+    declaring ``HX`` (the same §8.1 block, ceiling 150): H1 is decided, so the harness refuses a validation window
+    under it before the registry counts anything. The subject, the count and the ceiling, is the registry's and the
+    harness's for any family."""
     bars = random_walk_bars(30, seed=2, start_ms=parse_utc("2024-06-01"), volume=Decimal("5000"))
+    document = undecided_document(tmp_path)
+    assert trial_ceiling_for(UNDECIDED_ID, document) == trial_ceiling_for("H1") == 150
+    hx = {"hypothesis_id": UNDECIDED_ID, "hypothesis_path": document, "strategy": "flat", "variant": "default"}
     with TrialRegistry(tmp_path / "t.db") as reg:
-        run_synthetic(tmp_path, bars, registry=reg, strategy="flat", variant="default", trial_id="val-1")
-        assert reg.count("H1") == 1 and reg.get("val-1") is not None
+        # under H1 itself the window is refused by the family's decision, and nothing is counted
+        with pytest.raises(DecidedFamilyError, match="family H1 is decided FAIL"):
+            run_synthetic(tmp_path / "h1", bars, registry=reg, strategy="flat", variant="default", trial_id="h1-val")
+        assert reg.count("H1") == 0 and reg.get("h1-val") is None
+        run_synthetic(tmp_path, bars, registry=reg, trial_id="val-1", **hx)
+        assert reg.count(UNDECIDED_ID) == 1 and reg.get("val-1") is not None
         # fill the family up to the pre-registered ceiling (150) with historical rows: the next run is refused
         for i in range(149):
-            reg.register(_record(f"filler-{i}", purpose="probe", status="completed"))
-        assert reg.count("H1") == 150
+            reg.register(_record(f"filler-{i}", hypothesis_id=UNDECIDED_ID, purpose="probe", status="completed"))
+        assert reg.count(UNDECIDED_ID) == 150
         with pytest.raises(TrialBudgetExceededError):
-            run_synthetic(tmp_path / "b", bars, registry=reg, strategy="flat", variant="default", trial_id="val-2")
-        assert reg.get("val-2") is None and reg.count("H1") == 150
-        # a train-split window is not counted and still runs
+            run_synthetic(tmp_path / "b", bars, registry=reg, trial_id="val-2", **hx)
+        assert reg.get("val-2") is None and reg.count(UNDECIDED_ID) == 150
+        # a train-split window is not counted and still runs, under the test family and under H1 as before
         train = random_walk_bars(30, seed=2, volume=Decimal("5000"))
-        run_synthetic(tmp_path / "c", train, registry=reg, strategy="flat", variant="default", trial_id="train-1")
-        assert reg.count("H1") == 150 and reg.count("H1", all_splits=True) == 151
+        run_synthetic(tmp_path / "c", train, registry=reg, trial_id="train-1", **hx)
+        assert reg.count(UNDECIDED_ID) == 150 and reg.count(UNDECIDED_ID, all_splits=True) == 151
+        run_synthetic(tmp_path / "d", train, registry=reg, strategy="flat", variant="default", trial_id="h1-train")
+        assert reg.count("H1") == 0 and reg.count("H1", all_splits=True) == 1

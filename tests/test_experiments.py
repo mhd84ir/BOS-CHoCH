@@ -12,7 +12,7 @@ import scripts.backfill as backfill
 import scripts.experiments.run_e1_to_e7 as runner
 from cts.analytics.artifacts import RunArtifacts
 from cts.analytics.run_analysis import analyze_path
-from cts.backtest.splits import Splits
+from cts.backtest.splits import DecidedFamilyError, Splits
 from cts.config.loader import load_risk_limits
 from cts.core.time import parse_utc
 from cts.data.binance_vision import Dataset, LocalFetcher
@@ -41,7 +41,8 @@ from cts.research.experiments import (
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.bos_choch import BosChochStrategy
 from cts.validation.gate import KILL_LEVELS, GateInputs, evaluate_gate, gate_thresholds
-from cts.validation.registry import TrialRecord, TrialRegistry
+from cts.validation.registry import TrialRecord, TrialRegistry, bootstrap_registry
+from tests.decided_helpers import UNDECIDED_ID
 from tests.harness_helpers import ScriptedStrategy, run_synthetic
 from tests.synthetic import random_walk_bars
 
@@ -354,13 +355,24 @@ def test_campaign_plan_budget_and_reuse(offline_root: Path) -> None:
 
 
 def test_campaign_executes_e0_to_e7_on_one_month(offline_root: Path) -> None:
+    """Moved at E-60: the campaign runs on a validation month, and H1, its family, is decided, so under ``H1`` the
+    harness refuses the first run of the plan and nothing is registered (pinned first). The campaign's mechanics, E0
+    to E7 on 29 runs, their outputs and the reuse of completed trials, are exercised under the undecided test family
+    ``HX`` (``CampaignConfig.hypothesis_id``); the plan, the thresholds and the kill levels are still read from H1's
+    document, which the campaign takes from ``hypothesis_path`` and never hands to the harness."""
     root = offline_root / "exec"
     root.mkdir()
     (root / "data").symlink_to(offline_root / "data")
     with TrialRegistry(root / "trials.db") as reg:
-        campaign = _campaign(root, reg, run_grid="never", run_inverted="never")
+        decided = _campaign(root, reg, run_grid="never", run_inverted="never")
+        assert decided.config.hypothesis_id == "H1"
+        with pytest.raises(DecidedFamilyError, match="trial 's4-e0-buy_hold' under family 'H1' is refused"):
+            decided.execute()
+        assert reg.count_all(all_splits=True) == 0 and decided.executed == [] and not (root / "artifacts").exists()
+        campaign = _campaign(root, reg, run_grid="never", run_inverted="never", hypothesis_id=UNDECIDED_ID)
         campaign.execute()
-        assert reg.count("H1") == 29 and len(campaign.executed) == 29 and campaign.reused == []
+        assert reg.count(UNDECIDED_ID) == 29 and len(campaign.executed) == 29 and campaign.reused == []
+        assert reg.count("H1") == 0
         ids = {r.id for r in campaign.results}
         assert ids == {"E0", "E1", "E2", "E3", "E4", "E5", "E6", "E7"}
         e0 = next(r for r in campaign.results if r.id == "E0")
@@ -399,12 +411,16 @@ def test_campaign_executes_e0_to_e7_on_one_month(offline_root: Path) -> None:
         export = json.loads(written["registry_export"].read_text())
         assert len(export["trials"]) == 29
         # a second campaign on the same registry reuses every completed trial and spends none
-        again = _campaign(root, reg, run_grid="never", run_inverted="never")
+        again = _campaign(root, reg, run_grid="never", run_inverted="never", hypothesis_id=UNDECIDED_ID)
         again.execute()
-        assert again.executed == [] and len(again.reused) == 29 and reg.count("H1") == 29
+        assert again.executed == [] and len(again.reused) == 29 and reg.count(UNDECIDED_ID) == 29
 
 
-def test_runner_dry_run(offline_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_runner_dry_run_is_refused_under_the_decided_h1(offline_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Moved at E-60 (it was ``test_runner_dry_run``, exit 0 with the plan listed): the script runs H1's campaign on
+    the validation split and nothing else, and H1 is decided, so the campaign, its dry run included, is refused before
+    anything is loaded or planned. What the dry run printed is still pinned from the campaign itself: the plan of 29
+    runs, its first id, and the registry's 39 H1 trials against the ceiling of 150."""
     rc = runner.main(
         [
             "--data-dir",
@@ -416,15 +432,28 @@ def test_runner_dry_run(offline_root: Path, capsys: pytest.CaptureFixture[str]) 
             "--dry-run",
         ]
     )
-    out = capsys.readouterr().out
-    assert (
-        rc == 0
-        and "plan: 29 base runs (29 new trials)" in out
-        and "s4-e0-buy_hold: buy_hold/default 1x purpose=sanity" in out
+    captured = capsys.readouterr()
+    assert rc == 2 and captured.out == ""
+    assert captured.err.startswith(
+        "refused: the campaign (every trial of its plan) under family 'H1' is refused: family H1 is decided FAIL "
+        "(2026-10-17; its record: docs/decisions/gate_c.md)"
     )
-    assert "registry count 39 / ceiling 150" in out, (
-        "probes, Stage 4 trials, the audit benchmark and probe-h1-val (the orchestrator's 2026-10-24 probe) are counted"
-    )
+    assert not (offline_root / "dry.db").exists() and not (offline_root / "dry").exists()
+    with bootstrap_registry(offline_root / "dry.db") as reg:
+        campaign = _campaign(offline_root, reg, run_grid="never", run_inverted="never")
+        plan = campaign.planned_requests()
+        assert len(plan) == 29 and campaign.budget_check(plan) == 29, "29 base runs, 29 new trials"
+        first = plan[0]
+        assert (first.trial_id, first.strategy, first.variant, first.purpose) == (
+            "s4-e0-buy_hold",
+            "buy_hold",
+            "default",
+            "sanity",
+        )
+        assert reg.count(campaign.config.hypothesis_id) == 39 and campaign.pre.trial_ceiling == 150, (
+            "probes, Stage 4 trials, the audit benchmark and probe-h1-val (the orchestrator's 2026-10-24 probe) are "
+            "counted"
+        )
     assert not (offline_root / "dry" / "experiments").exists()
 
 

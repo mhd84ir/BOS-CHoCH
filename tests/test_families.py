@@ -3,7 +3,10 @@ H3, the closed H5.
 
 docs/BACKTEST_PROTOCOL.md §5 states the rule; ``cts/validation/families.py`` implements the map. docs/HYPOTHESIS_H3.md
 is frozen since E-48 (2026-10-28), so the pre-freeze lock is exercised on a draft copy of it and the frozen behaviour on
-the committed document.
+the committed document. Since E-60 (2026-11-09) H1, H3 and H4 are decided families: what a frozen document admits (a
+validation-reading trial up to the ceiling, the Stage ≤ 4 unlock) is exercised on a copy that declares the undecided
+test family ``HX`` (``tests/decided_helpers.py``), and each test that moved pins what the committed document's family
+now refuses; the lock itself is ``tests/test_decided_families.py``.
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from cts.backtest.splits import (
     STATUS_UNKNOWN,
     STATUS_WITHDRAWN,
     ClosedFamilyError,
+    DecidedFamilyError,
     LockedTestSplitError,
     UnfrozenPreregistrationError,
     WithdrawnFamilyError,
@@ -42,6 +46,7 @@ from cts.core.time import MS_PER_HOUR, parse_utc
 from cts.validation.families import family_of, governing_paths, hypothesis_document_for, preregistration_record_for
 from cts.validation.hypothesis_doc import load_preregistered, trial_ceiling_for
 from cts.validation.registry import TrialBudgetExceededError, TrialRecord, TrialRegistry, bootstrap_registry
+from tests.decided_helpers import UNDECIDED_ID, undecided_document
 from tests.harness_helpers import make_spec, synthetic_market
 from tests.portfolio_helpers import market_of
 from tests.synthetic import random_walk_bars
@@ -131,6 +136,11 @@ class TestCeilingByFamily:
         here on a draft copy, ``hypothesis_path``); under the frozen document the ceiling is what refuses it. The count
         is per hypothesis id (HYPOTHESIS.md §9), so ``H3-dev`` is ceilinged the same way on its own count; a train-only
         window is never counted and still runs.
+
+        Moved at E-60: H3 is decided, so under ``H3`` and ``H3-dev`` a validation-reading run is refused by the
+        decision before the ceiling is asked (pinned below, with the ceiling full and with it empty). The ceiling of
+        H3's frozen document is exercised on a copy that declares the undecided test family, under ``HX`` and
+        ``HX-dev``: the same block, the same 80.
         """
         ceiling = trial_ceiling_for("H3")
         assert ceiling is not None
@@ -139,6 +149,8 @@ class TestCeilingByFamily:
         draft = draft_copy_of_h3(tmp_path)
         assert document_status(draft) == STATUS_DRAFT and trial_ceiling_for("H3", draft) == ceiling
         assert document_status(H3_DOC) == STATUS_FROZEN
+        frozen = undecided_document(tmp_path, H3_DOC)
+        assert trial_ceiling_for(UNDECIDED_ID, frozen) == trial_ceiling_for("HX-dev", frozen) == ceiling == 80
         with TrialRegistry(tmp_path / "trials.db") as trials:
             # a draft refuses the validation read first, before anything is registered
             spec = set_spec(ds, reg, trial_id="h3-draft-validation", hypothesis_id="H3")
@@ -147,15 +159,33 @@ class TestCeilingByFamily:
                 bt.run()
             assert trials.count_all(all_splits=True) == 0
             assert PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "d", registry=trials).hypothesis_path == H3_DOC
-            for hid in ("H3", "H3-dev"):
+            for hid, family_id in (("H3", UNDECIDED_ID), ("H3-dev", "HX-dev")):
+                # the committed document's family: refused by its decision, whether the ceiling has room or not
+                spec = set_spec(ds, reg, trial_id=f"{hid}-decided", hypothesis_id=hid)
+                with pytest.raises(DecidedFamilyError, match="family H3 is decided FAIL"):
+                    PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / hid, registry=trials).run()
+                assert trials.count(hid, all_splits=True) == 0
                 for i in range(ceiling):
                     trials.register(_filler(f"{hid}-filler-{i}", hid))
-                assert trials.count(hid) == ceiling
-                spec = set_spec(ds, reg, trial_id=f"{hid}-over", hypothesis_id=hid)
-                bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / hid, registry=trials)  # the frozen document
+                with pytest.raises(DecidedFamilyError, match="family H3 is decided FAIL"):
+                    PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / hid, registry=trials).run()
+                assert trials.get(f"{hid}-decided") is None and trials.count(hid) == ceiling
+                # the frozen document's ceiling, under the test family: one run short of it is admitted, the next
+                # is refused by the registry
+                for i in range(ceiling - 1):
+                    trials.register(_filler(f"{family_id}-filler-{i}", family_id))
+                spec = set_spec(ds, reg, trial_id=f"{family_id}-last", hypothesis_id=family_id)
+                PortfolioBacktest(
+                    spec, ds, artifacts_dir=tmp_path / family_id, registry=trials, hypothesis_path=frozen
+                ).run()
+                assert trials.count(family_id) == ceiling
+                spec = set_spec(ds, reg, trial_id=f"{family_id}-over", hypothesis_id=family_id)
+                bt = PortfolioBacktest(
+                    spec, ds, artifacts_dir=tmp_path / family_id, registry=trials, hypothesis_path=frozen
+                )
                 with pytest.raises(TrialBudgetExceededError):
                     bt.run()
-                assert trials.get(f"{hid}-over") is None and trials.count(hid) == ceiling
+                assert trials.get(f"{family_id}-over") is None and trials.count(family_id) == ceiling
             # a train-only H3 window is not counted and runs, against the document itself
             ds_train = train_set()
             spec = set_spec(ds_train, registry_of(tmp_path / "t", ds_train), trial_id="h3-train", hypothesis_id="H3")
@@ -209,8 +239,16 @@ class TestDocumentStatus:
         with pytest.raises(UnfrozenPreregistrationError, match="freeze"):
             guard_family_may_register("H3", draft, reads_validation=True, trial_id="t")
         guard_family_may_register("H3", draft, reads_validation=False)  # train-only under a draft: admitted
-        guard_family_may_register("H1", DEFAULT_HYPOTHESIS_PATH, reads_validation=True)  # frozen: unchanged
-        guard_family_may_register("H3", H3_DOC, reads_validation=True)  # frozen since E-48: admitted
+        # Moved at E-60: these two lines pinned that the frozen H1 and H3 documents admit a validation read. Both
+        # families are decided now and refuse it; a frozen document of an undecided family admits it, as they did.
+        with pytest.raises(DecidedFamilyError, match="family H1 is decided FAIL"):
+            guard_family_may_register("H1", DEFAULT_HYPOTHESIS_PATH, reads_validation=True)
+        with pytest.raises(DecidedFamilyError, match="family H3 is decided FAIL"):
+            guard_family_may_register("H3", H3_DOC, reads_validation=True)
+        frozen = undecided_document(tmp_path, H3_DOC)
+        assert document_status(frozen) == STATUS_FROZEN
+        guard_family_may_register(UNDECIDED_ID, frozen, reads_validation=True)  # frozen and undecided: admitted
+        guard_family_may_register("H1", DEFAULT_HYPOTHESIS_PATH, reads_validation=False)  # train-only: unchanged
         guard_family_may_register("H3-dev", H3_DOC, reads_validation=False)
         bare = tmp_path / "bare.md"
         bare.write_text("# test double\n", encoding="utf-8")
@@ -257,22 +295,36 @@ class TestDocumentStatus:
                     hypothesis_path=draft,
                 ).run()
             assert trials.count_all(all_splits=True) == 0
-            # the same window under the frozen H1 document runs, and under the frozen H3 document too (E-48)
+            # Moved at E-60: the same window ran under the frozen H1 document and under the frozen H3 document
+            # (E-48), each trial admitted and counted. Both families are decided now, so the harness refuses the
+            # window under them, the document still resolved from the id; what a frozen document admits is run under
+            # the test family, on a copy of H3's document that declares it.
             h1 = dataclasses.replace(spec, hypothesis_id="H1", trial_id="h1-val")
-            Backtest(h1, synthetic_market(validation), artifacts_dir=tmp_path / "b", registry=trials).run()
+            with pytest.raises(DecidedFamilyError, match="family H1 is decided FAIL"):
+                Backtest(h1, synthetic_market(validation), artifacts_dir=tmp_path / "b", registry=trials).run()
             bt = Backtest(spec, synthetic_market(validation), artifacts_dir=tmp_path / "c", registry=trials)
             assert bt.hypothesis_path == H3_DOC
-            bt.run()
-            assert trials.count("H1") == 1 and trials.count("H3") == 1
-            row = trials.get("h3-val")
-            assert row is not None and row.reads_validation, "an H3 validation-reading trial is admitted and counted"
-            # train-only under the draft runs
+            with pytest.raises(DecidedFamilyError, match="family H3 is decided FAIL"):
+                bt.run()
+            assert trials.count_all(all_splits=True) == 0 and not (tmp_path / "b").exists()
+            hx = dataclasses.replace(spec, hypothesis_id=UNDECIDED_ID, trial_id="hx-val")
+            Backtest(
+                hx,
+                synthetic_market(validation),
+                artifacts_dir=tmp_path / "c",
+                registry=trials,
+                hypothesis_path=undecided_document(tmp_path, H3_DOC),
+            ).run()
+            assert trials.count("H1") == 0 and trials.count("H3") == 0 and trials.count(UNDECIDED_ID) == 1
+            row = trials.get("hx-val")
+            assert row is not None and row.reads_validation, "a frozen family's validation read is admitted and counted"
+            # train-only under the committed document runs, as it did under the draft
             train = random_walk_bars(30, seed=2, volume=Decimal("5000"))
             h3t = dataclasses.replace(
                 make_spec(train, strategy="flat", variant="default", trial_id="h3-train"), hypothesis_id="H3"
             )
             Backtest(h3t, synthetic_market(train), artifacts_dir=tmp_path / "d", registry=trials).run()
-            assert trials.count("H3") == 1 and trials.count("H3", all_splits=True) == 2
+            assert trials.count("H3") == 0 and trials.count("H3", all_splits=True) == 1
 
 
 class TestClosedStatus:
@@ -329,7 +381,13 @@ class TestClosedStatus:
                 assert "train-only included" in message
         with pytest.raises(WithdrawnFamilyError, match="is WITHDRAWN and governs nothing"):
             guard_family_may_register("H2", H2_DOC, reads_validation=False, trial_id="t")  # H2 unchanged
-        guard_family_may_register("H3", H3_DOC, reads_validation=True)  # the frozen documents unchanged
+        # Moved at E-60: E-57 left the frozen documents unchanged, and this line admitted a validation read under
+        # H3. The closed status still refuses nothing under them; H3's own decision refuses that read now, with
+        # another error and train-only left open, where the closed H5 refuses both.
+        with pytest.raises(DecidedFamilyError, match="train-only trials remain allowed") as decided:
+            guard_family_may_register("H3", H3_DOC, reads_validation=True)
+        assert not isinstance(decided.value, ClosedFamilyError)
+        guard_family_may_register("H3", H3_DOC, reads_validation=False)
         guard_family_may_register("H4-dev", H4_DOC, reads_validation=False)
 
     def test_both_harnesses_refuse_a_closed_family_before_registration(self, tmp_path: Path) -> None:
@@ -376,7 +434,12 @@ class TestClosedStatus:
 
 
 class TestDraftLock:
-    def test_a_draft_h3_cannot_unlock_the_test_split_and_the_frozen_one_passes_stage_4(self, tmp_path: Path) -> None:
+    def test_a_draft_h3_cannot_unlock_the_test_split_and_the_decided_frozen_one_cannot_either(
+        self, tmp_path: Path
+    ) -> None:
+        """Moved at E-60 (it was ``…_and_the_frozen_one_passes_stage_4``): the frozen H3 document passed the Stage ≤ 4
+        rule on a scratch marker. H3 is decided FAIL, and a family that passed no validation never unlocks the test
+        split; the rule's pass for a frozen document is exercised on a copy that declares the undecided test family."""
         draft = draft_copy_of_h3(tmp_path)
         assert (
             document_is_draft(draft)
@@ -386,16 +449,26 @@ class TestDraftLock:
         with pytest.raises(LockedTestSplitError, match="draft"):
             check_test_unlock(True, draft, marker_path=tmp_path / "m.json", opening_token="x")
         assert not (tmp_path / "m.json").exists()
-        # the frozen document passes the Stage ≤ 4 rule on a scratch marker only (never the real one, tests/conftest.py)
-        check_test_unlock(True, H3_DOC, marker_path=tmp_path / "m2.json", opening_token="scratch")
-        assert (tmp_path / "m2.json").is_file() and not (ROOT / "config" / "test_split_opened.json").exists()
+        with pytest.raises(LockedTestSplitError, match="for family H3 .* it is decided FAIL") as refused:
+            check_test_unlock(True, H3_DOC, marker_path=tmp_path / "m2.json", opening_token="scratch")
+        assert "draft" not in str(refused.value) and not (tmp_path / "m2.json").exists()
+        # a frozen document of an undecided family passes the Stage ≤ 4 rule, on a scratch marker only (never the real
+        # one, tests/conftest.py)
+        frozen = undecided_document(tmp_path, H3_DOC)
+        check_test_unlock(True, frozen, marker_path=tmp_path / "m3.json", opening_token="scratch")
+        assert (tmp_path / "m3.json").is_file() and not (ROOT / "config" / "test_split_opened.json").exists()
 
-    def test_a_document_without_a_block_is_not_a_draft_and_h1_still_unlocks(self, tmp_path: Path) -> None:
+    def test_a_document_without_a_block_is_not_a_draft_and_h1_no_longer_unlocks(self, tmp_path: Path) -> None:
+        """Moved at E-60 (it was ``…_and_h1_still_unlocks``): H1's frozen document unlocked on a scratch marker, as
+        before E-47. H1 is decided FAIL and never unlocks now; a document without a block, of no family, still does."""
         doc = tmp_path / "H.md"
         doc.write_text("# no block\n", encoding="utf-8")
         assert not document_is_draft(doc)
         check_test_unlock(True, doc, marker_path=tmp_path / "m.json", opening_token="t")
-        check_test_unlock(True, marker_path=tmp_path / "h1.json", opening_token="h1")  # H1: frozen, unchanged
+        assert not document_is_draft(DEFAULT_HYPOTHESIS_PATH), "H1 is frozen, as it was"
+        with pytest.raises(LockedTestSplitError, match="for family H1 .* it is decided FAIL"):
+            check_test_unlock(True, marker_path=tmp_path / "h1.json", opening_token="h1")
+        assert not (tmp_path / "h1.json").exists()
 
     def test_registered_utc_variants(self, tmp_path: Path) -> None:
         def doc(value: str) -> Path:

@@ -3,10 +3,13 @@ docs/HYPOTHESIS_H4.md — on symbol sets through the normal harness path.
 
 Every run is a registered trial of :mod:`cts.backtest.portfolio` (``run_set_from_store`` / ``PortfolioBacktest``):
 the family guards of ``cts/backtest/splits.py`` (a withdrawn or closed family registers nothing; a draft family
-refuses any validation-reading window before the freeze), the test-split lock and the registry's ceiling apply exactly
+refuses any validation-reading window before the freeze; a decided family, E-60, refuses any new validation-reading
+trial), the test-split lock and the registry's ceiling apply exactly
 as they do to a CLI run — the campaign **surfaces** such a refusal as the harness's own exception and never works
 around it. Before the freeze it therefore runs only on the burn-in (train-only, ``H3-dev``); after the freeze the same
-plan runs on the decision window under ``H3``.
+plan ran on the decision window under ``H3``. Since E-60 (2026-11-09) H3 and H4 are decided families
+(``config/family_decisions.json``): a new run on a window that reads the validation split is refused
+(``DecidedFamilyError``), completed trials are still reused and analysed, and train-only windows run as before.
 
 **The plan (§9, binding order).** The two decision runs (H3a ``rank_carry``, H3b ``rank_carry_buffered`` at 1×); E0
 on them (the decomposition's tie-out to the cent and the funding identity ``payment = position × mark × rate`` at
@@ -818,9 +821,9 @@ class H3Campaign:
             notes={"experiment_label": req.label, "exchange_step_sizes": self.exchange_step_sizes, **dict(req.notes)},
         )
         cfg.log(f"run {trial_id}: {spec.strategy_config.strategy_id} {req.cost_multiplier:g}x purpose={req.purpose}")
-        # the harness registers the trial before the first bar and raises its own refusals (a draft family on a
-        # validation-reading window, a withdrawn or closed family, the locked test split, the ceiling): they propagate
-        # as they are
+        # the harness registers the trial before the first bar and raises its own refusals (a draft or a decided
+        # family on a validation-reading window, a withdrawn or closed family, the locked test split, the ceiling):
+        # they propagate as they are
         if self.store is not None:
             bt, result = run_set_from_store(
                 self.store,

@@ -251,3 +251,44 @@ burn-in grid is not run now: it can no longer do its job, and a run under a deci
 decision. Item 7's sentence is corrected in G2 (three of the four cliffs on `top_n` 30 → 40, one on the lookback axis),
 as section 5 already reads. The proposal's parenthetical (its §1 item 5) stays as its text.
 `tests/test_h3_gate_errata.py` pins the two errata and the facts they rest on.
+
+**E-60 (2026-11-09).** The program-level decision the E-57 block left to the user is taken, and its lock is built. On
+2026-11-09 the orchestrator session asked «بعد از این errata، قفل سراسری برای ثبت trial تازه زیر H1 تا H4 ساخته شود؟»
+("after this errata, should a program-wide lock on registering new trials under H1 to H4 be built?") and the user
+answered **«بله، بساز»** ("yes, build it"), relayed and recorded by the orchestrator session. (The number E-60 was
+pencilled by `docs/decisions/h6_proposal.md` §4 for H6's freeze and campaign on its "yes" path, which did not start,
+section 1; it is used here for this task.) **What the lock refuses.** A family whose record is decided registers no
+new trial whose window reads the validation split: `cts/backtest/splits.py::guard_decided_family`, applied last by
+`guard_family_may_register`, raises `DecidedFamilyError` under `H1`, `H3`, `H3-dev`, `H4` and `H4-dev` before a row is
+registered, in both harnesses (`python -m cts.backtest` exits 3). The key is the family of the hypothesis id and the
+family the governing document declares in §8.1, so a copy of a document, a test double or another family's document
+does not lift it. `scripts/experiments/run_h3_campaign.py` refuses a campaign whose window reads the validation split,
+its dry run included, before anything is loaded or planned (exit 2), and `scripts/experiments/run_e1_to_e7.py`, H1's
+campaign on the validation split, is refused whole. H2 and H5 were refused before, every trial, by their documents'
+own status (WITHDRAWN; CLOSED, the E-57 block), and are unchanged. **What it does not refuse.** Train-only trials under
+H1, H3 and H4 stay admitted, an asymmetry with H5 that is deliberate: H5 was closed before any freeze and its document
+governs nothing, while H1, H3 and H4 are frozen, decided records under whose ids the platform's own engineering tests
+run train-only. The orchestrator session measured both shapes on main, with a scratch probe raising inside the
+guard: refusing every trial under the real documents of H1, H3 and H4 breaks 129 tests and errors 86 more across 27
+files; refusing validation-reading trials alone breaks 17 tests in 8 files. Those are also the trials rule R1
+counts, the ones that would spend the twelve slots of section 3 and can never be uncounted, and no new one can change
+a decided verdict. The train-only lane is the platform's: it is no licence for a new research run under a decided
+family, which stays the user's decision, as the E-59 block says of H3's burn-in grid. **Where "decided" is read
+from.** `config/family_decisions.json`, new: H1, H3 and H4, each FAIL, with the date and the record of section 2's
+table. The documents cannot carry it: they are frozen, and H3's and H4's bytes are pinned by hash. The file is read
+from the checkout the code runs in; no flag or environment variable turns it off, a word other than FAIL in it is an
+error, and a file that cannot be read refuses as a decision does. `tests/test_decided_families.py` pins each entry
+against section 2's table, each gate record's `**Decision: FAIL` line and the document's frozen status, and pins that
+the table's other two rows are bound by their documents' own status. **The test split.** `check_test_unlock` refuses
+a decided family before the hash rule (`LockedTestSplitError`), in the loader and in both harnesses: section 4's "No
+family passed its validation criteria, so it has not been opened for any", made binding. It is the same decision, not
+a new rule; section 4's sentence that the function refuses "unless `unlock_test` is set and the governing family's
+document exists **and is frozen**" stays as written and has this one more condition. **Superseded, and what stays.**
+The E-57 block's sentence "No guard refuses new trials under H1 to H4: that would be a program-level decision for the
+user, not hygiene." is superseded by this block and stays as written. **Nothing above this block changes.** No
+threshold, kill level, ceiling or count moved: `trial_ceiling_for` returns what it returned, `bootstrap_registry`
+restores the committed rows without passing through any guard, so a fresh registry counts 88 / 275, and
+`scripts/acceptance_gate.py` re-prints a recorded gate without registering anything. The tests that used a validation
+read or the test split under H1, H3 or H4 for their mechanics, 53 in 15 files, now pin the refusal and run the
+mechanics under an undecided test family `HX` or on the runner as it ran before the decisions
+(`tests/decided_helpers.py`), each with its reason in place.

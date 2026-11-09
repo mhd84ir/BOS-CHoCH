@@ -113,7 +113,21 @@ one are not restricted here. A draft also **cannot unlock the test split** (`che
 document is *closed* when its header's status line opens with `CLOSED` or §8.1 carries `status: CLOSED`
 (`docs/HYPOTHESIS_H5.md`): it still parses and keeps its ceiling, but, like a withdrawn one, it governs no new trial
 (`ClosedFamilyError`, train-only included, naming the family's record `docs/decisions/gate_c_<f>.md`) and never
-unlocks the test split. The CLI reports these refusals as `refused:` with exit code 3, like the lock. The parser
+unlocks the test split. Since E-60 (2026-11-09) a frozen document is not enough when its family is *decided*:
+`config/family_decisions.json` lists H1, H3 and H4, each FAIL with its date and gate record, mirrored from the table of
+`docs/decisions/program_closure.md` §2, because a frozen document cannot say what its record decided (H3's and H4's
+bytes are pinned by hash). A decided family registers **no new trial whose window reads the validation split**
+(`guard_decided_family`, applied last by `guard_family_may_register`; `DecidedFamilyError`, naming the decision, its
+date and the record): those are the trials rule R1 counts, and no new one can change a decided verdict. The key is the
+family of the hypothesis id and the family the governing document declares in §8.1, so a copy of a document, a test
+double or another family's document does not lift it; the file is the checkout's own, no flag or environment variable
+turns it off, and a file that cannot be read refuses as a decision does. **Train-only trials stay admitted**, which is
+the asymmetry with H5: H5 was closed before any freeze and its document governs nothing, while H1, H3 and H4 are
+frozen, decided records under whose ids the platform's own engineering tests run train-only. A decided family also
+**never unlocks the test split** (`check_test_unlock`, before the hash rule): it passed no validation. The ceilings
+are unchanged and the bootstrap passes through no guard. The CLI reports these refusals as `refused:` with exit code
+3, like the lock; the campaign runners refuse a withdrawn or closed family's campaign, and a decided family's campaign
+on a window that reads the validation split, its dry run included, before anything is planned (exit 2). The parser
 (`cts/validation/hypothesis_doc.py`) accepts a family without a fixed `unit_notional_usd` (a portfolio sized
 by a volatility target) and a grid with any axes; what it returns for H1 is unchanged. The gate
 (`cts/validation/gate.py::load_thresholds`) requires the H1 document to equal its constants and any other
@@ -178,7 +192,8 @@ program-wide** (HYPOTHESIS.md §6): the first unlock that passes writes
 `config/test_split_opened.json` with the family, the document and record hashes, the commit, the
 UTC time and the opening token (the trial id, declared by the harness for every read of the
 opening run), and while that marker exists every further unlock attempt by any family is refused.
-The marker is committed with the opening; it has never been written.
+The marker is committed with the opening; it has never been written. Since E-60 a frozen document whose family is
+decided (H1, H3, H4) is refused as well, before the hash rule, by the loader and by both harnesses.
 
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
@@ -342,7 +357,10 @@ burn-in stands as written: any change to it is a program-level decision to take 
 registry holds **88** validation-reading trials (H1 39, H3 48, H4 1, H5 0) and **275 rows across all splits** (§5);
 rule R1's count never resets, so a later proposal starts at 88, with twelve trials left at T2's 0.05 and the thirteenth
 taking it to 0.01. The test split stays locked and its single-opening marker unwritten (§5); no paper or live path
-exists.
+exists. Since E-60 (2026-11-09) the decisions of H1, H3 and H4 are binding in code as H5's closure is: no new
+validation-reading trial is registered under them and none of them unlocks the test split, train-only trials staying
+admitted (§5; `config/family_decisions.json`), so `scripts/experiments/run_e1_to_e7.py` and a decision-window
+`run_h3_campaign.py` are refused and the commands of this section stand as the record of how the runs were made.
 
 ## 8. Reproducibility (plan G.7)
 

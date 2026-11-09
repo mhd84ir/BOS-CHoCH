@@ -1,0 +1,24 @@
+{
+  "note": "The decided families whose frozen documents cannot carry their decision, mirrored from the table of docs/decisions/program_closure.md section 2 (task E-60, 2026-11-09, on the user's decision of that day). cts/backtest/splits.py reads this file from the checkout it runs in: under a listed family no new trial that reads the validation split is registered, whatever document is passed, and the family never unlocks the test split. Train-only trials are not refused by this file. H2 and H5, the other two rows of that table, are not listed: their documents carry their own status line (WITHDRAWN, CLOSED), which the code reads and which refuses every trial under them, train-only included. The records are the source and this file only mirrors them: tests/test_decided_families.py pins every entry against the closing record's table and against each record file. A family is added here by its own decision record, never removed.",
+  "source": "docs/decisions/program_closure.md",
+  "families": {
+    "H1": {
+      "decision": "FAIL",
+      "date": "2026-10-17",
+      "record": "docs/decisions/gate_c.md",
+      "document": "docs/HYPOTHESIS.md"
+    },
+    "H3": {
+      "decision": "FAIL",
+      "date": "2026-11-03",
+      "record": "docs/decisions/gate_c_h3.md",
+      "document": "docs/HYPOTHESIS_H3.md"
+    },
+    "H4": {
+      "decision": "FAIL",
+      "date": "2026-11-04",
+      "record": "docs/decisions/gate_c_h4.md",
+      "document": "docs/HYPOTHESIS_H4.md"
+    }
+  }
+}

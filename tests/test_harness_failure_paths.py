@@ -32,7 +32,6 @@ from cts.backtest.portfolio import (
 from cts.backtest.result import BacktestResult, PerBarLog
 from cts.backtest.splits import (
     DEFAULT_HYPOTHESIS_PATH,
-    DEFAULT_PREREGISTRATION_PATH,
     LockedTestSplitError,
     OpeningRecord,
     check_test_unlock,
@@ -49,6 +48,7 @@ from cts.risk.ledger import ApprovalLedger
 from cts.strategies.base import BaseStrategy
 from cts.strategies.portfolio import CloseView
 from cts.validation.registry import RegistryError, TrialBudgetExceededError, TrialRegistry
+from tests.decided_helpers import UNDECIDED_ID, undecided_document, undecided_family
 from tests.harness_helpers import make_spec, synthetic_market
 from tests.portfolio_helpers import market_of, three_symbol_set, write_bars, write_registry
 from tests.synthetic import random_walk_bars
@@ -276,6 +276,19 @@ class TestFailingWriteFailsTheRow:
 # --------------------------------------------------------------------------------------
 # the single-opening marker is written once the trial is registered, never before
 # --------------------------------------------------------------------------------------
+#
+# Moved at E-60 (2026-11-09) from the harness's default family H1 and its document to the undecided test family
+# ``HX`` (tests/decided_helpers.py): every test below opens the test split, and H1, decided FAIL, never unlocks it
+# any more (tests/test_decided_families.py pins that refusal for the store and for the harness). The subject here is
+# when the marker is written, which is the same for any family that may unlock: each run names ``HX`` and is handed
+# a frozen copy of H1's document that declares ``HX`` together with that copy's record (``_governing``).
+
+
+def _governing(tmp_path: Path) -> dict[str, Path]:
+    """The test family's document and record, as the keyword arguments both harnesses and the store-run functions
+    take; the same two files however often a test asks."""
+    document, record = undecided_family(tmp_path / "hx")
+    return {"hypothesis_path": document, "preregistration_path": record}
 
 
 def _test_split_bars(n: int = 40, *, start_ms: int = TEST_START, symbol: str = "BTCUSDT", seed: int = 1) -> list[Bar]:
@@ -283,36 +296,42 @@ def _test_split_bars(n: int = 40, *, start_ms: int = TEST_START, symbol: str = "
 
 
 def _unlocked_spec(bars: Sequence[Bar], trial_id: str, *, start_index: int = 0) -> RunSpec:
-    spec = make_spec(bars, strategy="flat", variant="default", trial_id=trial_id, start_index=start_index)
+    spec = make_spec(
+        bars, strategy="flat", variant="default", trial_id=trial_id, start_index=start_index, hypothesis_id=UNDECIDED_ID
+    )
     return dataclasses.replace(spec, unlock_test=True)
 
 
-def _store(tmp_path: Path, bars_by_symbol: Mapping[str, Sequence[Bar]]) -> SilverStore:
+def _store(tmp_path: Path, bars_by_symbol: Mapping[str, Sequence[Bar]], governing: Mapping[str, Path]) -> SilverStore:
     for bars in bars_by_symbol.values():
         write_bars(tmp_path / "data", bars)
     registry = write_registry(
         tmp_path / "symbols.csv", {s: (bars[0].open_time_ms, None) for s, bars in bars_by_symbol.items()}
     )
-    return SilverStore(tmp_path / "data", registry=registry, unlock_test=True)
+    return SilverStore(tmp_path / "data", registry=registry, unlock_test=True, **governing)
 
 
 def _ceiling_zero_copy(tmp_path: Path) -> Path:
-    """A copy of the frozen H1 document whose trial ceiling is 0: the next validation-reading trial is refused."""
-    text = DEFAULT_HYPOTHESIS_PATH.read_text(encoding="utf-8")
-    assert text.count("\n  ceiling: 150\n") == 1
-    copy = tmp_path / "HYPOTHESIS_ceiling0.md"
-    copy.write_text(text.replace("\n  ceiling: 150\n", "\n  ceiling: 0\n"), encoding="utf-8")
-    return copy
+    """A copy of the frozen H1 document that declares the test family and whose trial ceiling is 0: the next
+    validation-reading trial under ``HX`` is refused by the registry."""
+    return undecided_document(
+        tmp_path / "ceiling0", DEFAULT_HYPOTHESIS_PATH, ("\n  ceiling: 150\n", "\n  ceiling: 0\n")
+    )
 
 
-def _expected_opening(tmp_path: Path, token: str, document: Path = DEFAULT_HYPOTHESIS_PATH) -> dict[str, object]:
+def _expected_opening(tmp_path: Path, token: str) -> dict[str, object]:
     """What a direct unlock records for ``token`` (on a scratch marker), less the time of the opening."""
+    governing = _governing(tmp_path)
     scratch = tmp_path / "reference_marker.json"
     check_test_unlock(
-        True, document, record_path=DEFAULT_PREREGISTRATION_PATH, marker_path=scratch, opening_token=token
+        True,
+        governing["hypothesis_path"],
+        record_path=governing["preregistration_path"],
+        marker_path=scratch,
+        opening_token=token,
     )
     reference = read_test_split_opening(scratch)
-    assert reference is not None
+    assert reference is not None and reference.hypothesis_id == UNDECIDED_ID
     return {k: v for k, v in reference.to_dict().items() if k != "opened_utc"}
 
 
@@ -325,11 +344,16 @@ class TestRefusedRegistrationLeavesNoMarker:
     def test_single_symbol_duplicate_trial_id(self, tmp_path: Path) -> None:
         bars = _test_split_bars()
         spec = _unlocked_spec(bars, "dup")
+        governing = _governing(tmp_path)
         with TrialRegistry(tmp_path / "trials.db") as registry:
             registry.register(
-                Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry).trial_record()
+                Backtest(
+                    spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry, **governing
+                ).trial_record()
             )
-            bt = Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path / "again", registry=registry)
+            bt = Backtest(
+                spec, synthetic_market(bars), artifacts_dir=tmp_path / "again", registry=registry, **governing
+            )
             with pytest.raises(RegistryError, match="already registered"):
                 bt.run()
         assert read_test_split_opening() is None, "a refused trial does not consume the single opening"
@@ -356,50 +380,59 @@ class TestRefusedRegistrationLeavesNoMarker:
     def test_run_from_store_duplicate_trial_id(self, tmp_path: Path) -> None:
         """The store's reads inside the run (bars, marks, funding) leave the marker to the registered trial."""
         bars = _test_split_bars()
-        store = _store(tmp_path, {"BTCUSDT": bars})
+        governing = _governing(tmp_path)
+        store = _store(tmp_path, {"BTCUSDT": bars}, governing)
         spec = _unlocked_spec(bars, "dup-store")
         with TrialRegistry(tmp_path / "trials.db") as registry:
             registry.register(
-                Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry).trial_record()
+                Backtest(
+                    spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry, **governing
+                ).trial_record()
             )
             with pytest.raises(RegistryError, match="already registered"):
-                run_from_store(store, spec, artifacts_dir=tmp_path / "art", registry=registry)
+                run_from_store(store, spec, artifacts_dir=tmp_path / "art", registry=registry, **governing)
         assert read_test_split_opening() is None
 
     def test_run_from_store_whose_warmup_alone_reads_the_test_split(self, tmp_path: Path) -> None:
         # the window starts after the test split; its twelve warm-up bars lie inside it
         bars = _test_split_bars(30, start_ms=TEST_END + 1 - 12 * MS_PER_HOUR)
-        store = _store(tmp_path, {"BTCUSDT": bars})
+        governing = _governing(tmp_path)
+        store = _store(tmp_path, {"BTCUSDT": bars}, governing)
         spec = _unlocked_spec(bars, "warmup-dup", start_index=12)
         assert spec.start_ms == TEST_END + 1 and not store.splits.touches_test(spec.start_ms, spec.end_ms)
         with TrialRegistry(tmp_path / "trials.db") as registry:
             registry.register(
-                Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry).trial_record()
+                Backtest(
+                    spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry, **governing
+                ).trial_record()
             )
             with pytest.raises(RegistryError, match="already registered"):
-                run_from_store(store, spec, artifacts_dir=tmp_path / "art", registry=registry)
+                run_from_store(store, spec, artifacts_dir=tmp_path / "art", registry=registry, **governing)
             assert read_test_split_opening() is None
             # registered, the same run records the opening, as the store's reads recorded it before
             fresh = dataclasses.replace(spec, trial_id="warmup-run")
-            _, result = run_from_store(store, fresh, artifacts_dir=tmp_path / "art", registry=registry)
+            _, result = run_from_store(store, fresh, artifacts_dir=tmp_path / "art", registry=registry, **governing)
             assert result.status == "completed"
         assert _opening_without_time() == _expected_opening(tmp_path, "warmup-run")
 
     def test_symbol_set_duplicate_trial_id_and_ceiling(self, tmp_path: Path) -> None:
         bars = {s: _test_split_bars(symbol=s, seed=i) for i, s in enumerate(("AAAUSDT", "BBBUSDT"))}
+        governing = _governing(tmp_path)
         ds = MarketDataSet.from_market_data(
             [market_of(b) for b in bars.values()], start_ms=TEST_START, end_ms=bars["AAAUSDT"][-1].close_time_ms
         )
-        spec = set_spec(ds, registry_of(tmp_path, ds), trial_id="dup-set", unlock_test=True)
+        spec = set_spec(ds, registry_of(tmp_path, ds), trial_id="dup-set", unlock_test=True, hypothesis_id=UNDECIDED_ID)
         with TrialRegistry(tmp_path / "trials.db") as registry:
-            registry.register(PortfolioBacktest(spec, ds, artifacts_dir=tmp_path, registry=registry).trial_record())
+            registry.register(
+                PortfolioBacktest(spec, ds, artifacts_dir=tmp_path, registry=registry, **governing).trial_record()
+            )
             with pytest.raises(RegistryError, match="already registered"):
-                PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "again", registry=registry).run()
+                PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "again", registry=registry, **governing).run()
             assert read_test_split_opening() is None
             # the same refusal through the store's reads (run_set_from_store)
-            store = _store(tmp_path / "store", bars)
+            store = _store(tmp_path / "store", bars, governing)
             with pytest.raises(RegistryError, match="already registered"):
-                run_set_from_store(store, spec, artifacts_dir=tmp_path / "art", registry=registry)
+                run_set_from_store(store, spec, artifacts_dir=tmp_path / "art", registry=registry, **governing)
             assert read_test_split_opening() is None
         # the family ceiling, on a window straddling validation and test
         straddle = {
@@ -410,7 +443,9 @@ class TestRefusedRegistrationLeavesNoMarker:
             start_ms=TEST_START - 10 * MS_PER_HOUR,
             end_ms=straddle["AAAUSDT"][-1].close_time_ms,
         )
-        spec2 = set_spec(ds2, registry_of(tmp_path, ds2), trial_id="over-ceiling", unlock_test=True)
+        spec2 = set_spec(
+            ds2, registry_of(tmp_path, ds2), trial_id="over-ceiling", unlock_test=True, hypothesis_id=UNDECIDED_ID
+        )
         with TrialRegistry(tmp_path / "trials2.db") as registry:
             bt = PortfolioBacktest(
                 spec2, ds2, artifacts_dir=tmp_path, hypothesis_path=_ceiling_zero_copy(tmp_path), registry=registry
@@ -426,37 +461,49 @@ class TestRegisteredRunWritesTheMarkerAsBefore:
         bars = _test_split_bars()
         with TrialRegistry(tmp_path / "trials.db") as registry:
             bt = Backtest(
-                _unlocked_spec(bars, "opening"), synthetic_market(bars), artifacts_dir=tmp_path, registry=registry
+                _unlocked_spec(bars, "opening"),
+                synthetic_market(bars),
+                artifacts_dir=tmp_path,
+                registry=registry,
+                **_governing(tmp_path),
             )
             assert bt.run().status == "completed"
             row = registry.get("opening")
-            assert row is not None and row.status == "completed"
+            assert row is not None and row.status == "completed" and row.hypothesis_id == UNDECIDED_ID
         assert _opening_without_time() == _expected_opening(tmp_path, "opening")
 
     def test_run_from_store(self, tmp_path: Path) -> None:
         bars = _test_split_bars()
-        store = _store(tmp_path, {"BTCUSDT": bars})
+        governing = _governing(tmp_path)
+        store = _store(tmp_path, {"BTCUSDT": bars}, governing)
         with TrialRegistry(tmp_path / "trials.db") as registry:
             _, result = run_from_store(
-                store, _unlocked_spec(bars, "store-opening"), artifacts_dir=tmp_path / "a", registry=registry
+                store,
+                _unlocked_spec(bars, "store-opening"),
+                artifacts_dir=tmp_path / "a",
+                registry=registry,
+                **governing,
             )
             assert result.status == "completed"
             # the opening is this trial's: a second trial is refused before it registers
             with pytest.raises(LockedTestSplitError, match="opened once already"):
-                run_from_store(store, _unlocked_spec(bars, "second"), artifacts_dir=tmp_path / "b", registry=registry)
+                run_from_store(
+                    store, _unlocked_spec(bars, "second"), artifacts_dir=tmp_path / "b", registry=registry, **governing
+                )
             assert registry.get("second") is None
         assert _opening_without_time() == _expected_opening(tmp_path, "store-opening")
 
     def test_symbol_set_from_store(self, tmp_path: Path) -> None:
         bars = {s: _test_split_bars(symbol=s, seed=i) for i, s in enumerate(("AAAUSDT", "BBBUSDT"))}
-        store = _store(tmp_path, bars)
+        governing = _governing(tmp_path)
+        store = _store(tmp_path, bars, governing)
         ds = MarketDataSet.from_market_data(
             [market_of(b) for b in bars.values()], start_ms=TEST_START, end_ms=bars["AAAUSDT"][-1].close_time_ms
         )
-        spec = set_spec(ds, store.registry, trial_id="set-opening", unlock_test=True)
+        spec = set_spec(ds, store.registry, trial_id="set-opening", unlock_test=True, hypothesis_id=UNDECIDED_ID)
         assert spec.symbols == tuple(bars)
         with TrialRegistry(tmp_path / "trials.db") as registry:
-            _, result = run_set_from_store(store, spec, artifacts_dir=tmp_path / "a", registry=registry)
+            _, result = run_set_from_store(store, spec, artifacts_dir=tmp_path / "a", registry=registry, **governing)
             assert result.status == "completed"
         assert _opening_without_time() == _expected_opening(tmp_path, "set-opening")
 
@@ -469,19 +516,25 @@ class TestRegisteredRunWritesTheMarkerAsBefore:
         def register_then_another_opening(self: Backtest, registry: TrialRegistry) -> None:
             original(self, registry)
             record_test_split_opening(
-                OpeningRecord("H1", "docs/HYPOTHESIS.md", "0" * 64, None, "c0ffee", "2026-11-05T00:00:00Z", "other")
+                OpeningRecord(
+                    UNDECIDED_ID, "HYPOTHESIS_HX.md", "0" * 64, None, "c0ffee", "2026-11-05T00:00:00Z", "other"
+                )
             )
 
         monkeypatch.setattr(Backtest, "_register", register_then_another_opening)
         bars = _test_split_bars()
         with TrialRegistry(tmp_path / "trials.db") as registry:
             bt = Backtest(
-                _unlocked_spec(bars, "raced"), synthetic_market(bars), artifacts_dir=tmp_path, registry=registry
+                _unlocked_spec(bars, "raced"),
+                synthetic_market(bars),
+                artifacts_dir=tmp_path,
+                registry=registry,
+                **_governing(tmp_path),
             )
             with pytest.raises(LockedTestSplitError, match="trial other"):
                 bt.run()
             row = registry.get("raced")
             assert row is not None and row.status == "failed" and row.error is not None
-            assert row.error.startswith("LockedTestSplitError: the test split was opened once already (H1, trial other")
+            assert row.error.startswith("LockedTestSplitError: the test split was opened once already (HX, trial other")
         opening = read_test_split_opening()
         assert opening is not None and opening.opening_token == "other", "the other opening stands"
