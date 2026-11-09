@@ -296,22 +296,23 @@ are spent on it. Those trials are spent, and H3 is decided and closed (§11). A 
 could change no verdict; it would be a new train-only read under a decided family. Whether to make one is the user's
 decision, and the orchestrator does not recommend it (2026-11-09).
 
-**Measured effect.** On the verdict: **FAIL for both variants stands in every branch.** E6 on the burn-in is a kill
-only (§2), so the missing step could have stopped H3b earlier and could have passed nothing. H3a was killed at E4 on
-the base trials, a stage §9 places before the burn-in grid. For H3b, if the burn-in grid had not fired, the campaign
-goes on exactly as it ran — the burn-in trials are train-only and uncounted and the simulation is deterministic — to
-the same 19 trials, the same E6 kill on the decision-window grid and the same E7 at `N` = 87; if it had fired, H3b is
-killed at E6 on the burn-in before any decision-window grid trial, which §11 reads as a FAIL ("a kill at E1–E9").
-Independently of both, H3b's T8 fails on its decision run alone (`BEAR_LOW_VOL` −2.92 against the floor −0.5;
+**Measured effect.** On the verdict: **FAIL for both variants stands in every branch.** E6 on the burn-in is a kill only
+(§2), so the missing step could have stopped H3b earlier and could have passed nothing. H3a was killed at E4 on the base
+trials, a stage §9 places before the burn-in grid. For H3b, if the burn-in grid had not fired, the campaign goes on as
+it ran — the burn-in trials are train-only and uncounted and the simulation is deterministic — to the same 18 grid
+points with the same Sharpes, the same E6 kill on the decision-window grid and the same E7 (the nineteenth row is the
+crash of errata E5, an accident of the wall clock, not of the order); if it had fired, H3b is killed at E6 on the
+burn-in before any decision-window grid trial, which §11 reads as a FAIL ("a kill at E1–E9"). Independently of both,
+H3b's T8 fails on its decision run alone (`BEAR_LOW_VOL` −2.92 against the floor −0.5;
 `docs/decisions/gate_c_h3_evidence/gate_stdout.txt`), a run §9 places first, and §11 makes "T4–T10 failing" a FAIL and
 requires T8 for an INCONCLUSIVE: neither a PASS nor an INCONCLUSIVE was reachable for H3b in either branch. What cannot
 be said: whether the burn-in grid would have fired, which was not run and is not computed here; hence on which window
 H3b's E6 would have fired first, whether T7 would have been evaluated at all, and what T2's p-values would have been
-without the grid rows in `N` and in rule R2's `V` (H3b's 0.285 at `N` = 87 with `V` from 46 rows and H3a's 0.547 at
-`N` = 78 with `V` from 37 both include grid rows; without them `N` is 68). The FAIL needs none of the three. On the
-count: nothing is removed. In the branch where the burn-in grid fires, at most these 19 trials would not have been
-spent — `N` would be 68 at H3's gate and 69 today in place of 87 and 88, with 31 trials left at T2's 0.05 in place of
-12; in the other branch nothing would differ. The count is not adjusted in either, and the direction is conservative: a
+without the grid rows in `N` and in rule R2's `V` (H3b's 0.285 at `N` = 87 with `V` from 46 rows and H3a's 0.547 at `N`
+= 78 with `V` from 37 both include grid rows; without them `N` is 68). The FAIL needs none of the three. On the count:
+nothing is removed. In the branch where the burn-in grid fires, at most these 19 trials would not have been spent — `N`
+would be 68 at H3's gate and 69 today in place of 87 and 88, with 31 trials left at T2's 0.05 in place of 12; in the
+other branch the grid is spent as it was. The count is not adjusted in either, and the direction is conservative: a
 larger `N` raises T2's hurdle and brings its 0.01 threshold nearer for every later test, and the 18 grid Sharpes sit in
 rule R2's `V`, where they raise the realised spread from sd 0.613 (the 28 base rows) to 0.633 (the 46 completed rows of
 `config/registered_trials_h3_decision_2026-11-03.json`). H4's document was frozen on `N` = 87 and on that spread
