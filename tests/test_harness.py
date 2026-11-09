@@ -383,12 +383,17 @@ def test_offline_store_is_a_full_month_with_the_planted_anomalies(offline_data: 
     )
 
 
+@pytest.mark.usefixtures("hx_governed")
 def test_cli_offline_buy_hold_e0_hand_check(offline_data: Path, tmp_path: Path) -> None:
     """Review item 6: the E0 hand check runs in CI on the committed full-month fixtures.
 
     Moved at E-60 from the CLI's default family H1 to the undecided test family (``--hypothesis-id HX``): the
     fixture month lies inside the validation split and H1 is decided, so the CLI refuses it there (exit 3,
-    ``tests/test_decided_families.py``). The hand check and the bootstrap's rows are the subject, not the family."""
+    ``tests/test_decided_families.py``). The hand check and the bootstrap's rows are the subject, not the family.
+
+    Moved at E-61: a validation read needs a frozen governing document, and the CLI takes the document from the id,
+    so the bare ``HX`` is refused too (exit 3, ``tests/test_validation_needs_a_frozen_document.py``). The run is made
+    under the test family's frozen document, which the family map resolves here (``hx_governed``)."""
     rc = cli.main(
         ["--strategy", "buy_hold", "--trial-id", "offline-buy-hold", *UNDECIDED, *_month_args(offline_data, tmp_path)]
     )
@@ -415,9 +420,12 @@ def test_cli_offline_buy_hold_e0_hand_check(offline_data: Path, tmp_path: Path) 
         assert row is not None and row.hypothesis_id == UNDECIDED_ID
 
 
+@pytest.mark.usefixtures("hx_governed")
 def test_cli_offline_h1a_one_month(offline_data: Path, tmp_path: Path) -> None:
     """Moved at E-60 to the undecided test family, as the test above: H1a's strategy on the fixture month, its fills
-    and the zero-volume bar are the subject; a new H1 trial on a validation month is what the lock refuses."""
+    and the zero-volume bar are the subject; a new H1 trial on a validation month is what the lock refuses.
+
+    Moved at E-61, as the test above: the run is governed by the test family's frozen document (``hx_governed``)."""
     args = ["--strategy", "bos_choch", "--variant", "leg_following", "--trial-id", "offline-h1a", *UNDECIDED]
     assert cli.main([*args, *_month_args(offline_data, tmp_path)]) == 0
     out = tmp_path / "runs" / "offline-h1a"
@@ -465,10 +473,14 @@ def test_cli_argument_errors(tmp_path: Path) -> None:
 
 
 @needs_data
+@pytest.mark.usefixtures("hx_governed")
 def test_cli_one_month_on_real_validation_data(tmp_path: Path) -> None:
     """One month of real validation data for buy_hold (E0 hand check) and for H1a, with the full warm-up.
 
-    Moved at E-60 to the undecided test family, as the offline tests above (H1 registers no validation read)."""
+    Moved at E-60 to the undecided test family, as the offline tests above (H1 registers no validation read).
+
+    Moved at E-61, as they were: the two runs are governed by the test family's frozen document (``hx_governed``);
+    without it the bare ``HX`` reads no validation data."""
     common = [*UNDECIDED, *_month_args(DATA_DIR, tmp_path / "artifacts", warmup=1000)]
     assert cli.main(["--strategy", "buy_hold", "--trial-id", "real-buy-hold", *common]) == 0
     out = tmp_path / "artifacts" / "runs" / "real-buy-hold"

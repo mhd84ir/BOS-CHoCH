@@ -11,6 +11,10 @@ runners' dry runs, the test-split unlock, an undecided family left alone, the bo
 E-60 block appended to ``docs/decisions/program_closure.md`` §9 with its sentences in the README and the protocol. No
 market data is read: the bars are synthetic or the committed March 2025 fixtures, and every registry is a throwaway
 under ``tmp_path``.
+
+Since E-61 (2026-11-09) "an undecided family left alone" has a condition: a validation read needs the family's own
+frozen document (``tests/test_validation_needs_a_frozen_document.py``). Four tests here pinned an admission under a
+test double or under no document at all; each is moved with its reason in place, and the lock itself reads as it did.
 """
 
 from __future__ import annotations
@@ -64,7 +68,7 @@ from cts.data.loader import SilverStore
 from cts.validation.families import family_of, governing_paths
 from cts.validation.hypothesis_doc import load_preregistered, trial_ceiling_for
 from cts.validation.registry import TrialRegistry, bootstrap_registry
-from tests.decided_helpers import UNDECIDED_ID, undecided_family
+from tests.decided_helpers import UNDECIDED_ID, govern_undecided_family, undecided_family
 from tests.harness_helpers import make_spec, synthetic_market
 from tests.synthetic import random_walk_bars
 from tests.test_families import draft_copy_of_h3, train_set, validation_set
@@ -234,10 +238,21 @@ class TestTheGuard:
         double = tmp_path / "double.md"
         double.write_text("# test double\n", encoding="utf-8")
         hx, _ = undecided_family(tmp_path / "hx")
-        for document in (copy, double, hx, DEFAULT_HYPOTHESIS_PATH, tmp_path / "none.md"):
-            for hypothesis_id in ("H3", "H3-dev", "h3-dev", " H3 "):
+        ids = ("H3", "H3-dev", "h3-dev", " H3 ")
+        for document in (copy, hx, DEFAULT_HYPOTHESIS_PATH):
+            for hypothesis_id in ids:
                 with pytest.raises(DecidedFamilyError, match=r"family H3 is decided FAIL \(2026-11-03"):
                     guard_family_may_register(hypothesis_id, document, reads_validation=True)
+                guard_family_may_register(hypothesis_id, document, reads_validation=False)
+        # Moved at E-61: the test double and the missing document stood in the loop above. A validation read under
+        # no frozen document is refused one check earlier now, whatever the id, as under the draft copy below; the
+        # decision still binds by the id (guard_decided_family, which the runners call), and train-only is admitted.
+        for document, found in ((double, "has no §8.1 block"), (tmp_path / "none.md", "does not exist")):
+            for hypothesis_id in ids:
+                with pytest.raises(UnfrozenPreregistrationError, match=found):
+                    guard_family_may_register(hypothesis_id, document, reads_validation=True)
+                with pytest.raises(DecidedFamilyError, match=r"family H3 is decided FAIL \(2026-11-03"):
+                    guard_decided_family(hypothesis_id, document, reads_validation=True)
                 guard_family_may_register(hypothesis_id, document, reads_validation=False)
         # under a draft copy the pre-freeze lock speaks first, and it refuses too
         draft = draft_copy_of_h3(tmp_path)
@@ -259,15 +274,36 @@ class TestTheGuard:
         assert family_decision(UNDECIDED_ID, H4_DOC) == family_decision("H4") == load_family_decisions()["H4"]
         assert family_decision(None, copy) == load_family_decisions()["H4"] and family_decision(None) is None
 
-    def test_an_undecided_family_is_not_restricted(self, tmp_path: Path) -> None:
+    def test_an_undecided_family_is_bound_by_no_decision_and_reads_validation_under_its_frozen_document(
+        self, tmp_path: Path
+    ) -> None:
+        """Moved at E-61 (it was ``test_an_undecided_family_is_not_restricted``): it pinned that every undecided id
+        was admitted a validation read under a frozen copy, a test double and no document alike. No decision binds
+        any of them, as before, and train-only is admitted under each; the validation read is now admitted under the
+        family's own frozen document alone, and refused under a double, under no document and under the frozen
+        document of another family (``UnfrozenPreregistrationError``, E-61)."""
         document, _ = undecided_family(tmp_path)
         double = tmp_path / "double.md"
         double.write_text("# test double\n", encoding="utf-8")
-        for path in (document, double, tmp_path / "none.md", ROOT / "docs" / "HYPOTHESIS_HX.md"):
-            for hypothesis_id in (UNDECIDED_ID, "HX-dev", "H6", "H13", "H"):
+        ungoverned = {double: "has no §8.1 block", tmp_path / "none.md": "none.md does not exist"}
+        ungoverned[ROOT / "docs" / "HYPOTHESIS_HX.md"] = "docs/HYPOTHESIS_HX.md does not exist"
+        ids = (UNDECIDED_ID, "HX-dev", "H6", "H13", "H")
+        for path in (document, *ungoverned):
+            for hypothesis_id in ids:
                 assert family_decision(hypothesis_id, path) is None
-                guard_family_may_register(hypothesis_id, path, reads_validation=True, trial_id="t")
+                guard_decided_family(hypothesis_id, path, reads_validation=True, trial_id="t")  # E-60's lock: silent
                 guard_family_may_register(hypothesis_id, path, reads_validation=False)
+        for hypothesis_id in (UNDECIDED_ID, "HX-dev"):
+            guard_family_may_register(hypothesis_id, document, reads_validation=True, trial_id="t")
+        for hypothesis_id in ("H6", "H13", "H"):
+            with pytest.raises(
+                UnfrozenPreregistrationError, match=f"declares family HX and does not govern {hypothesis_id}:"
+            ):
+                guard_family_may_register(hypothesis_id, document, reads_validation=True, trial_id="t")
+        for path, found in ungoverned.items():
+            for hypothesis_id in ids:
+                with pytest.raises(UnfrozenPreregistrationError, match=found):
+                    guard_family_may_register(hypothesis_id, path, reads_validation=True, trial_id="t")
         assert trial_ceiling_for(UNDECIDED_ID, document) == 150, "the copy keeps the ceiling of the document it copies"
         assert trial_ceiling_for(UNDECIDED_ID) is None, "the id alone has no document and no ceiling"
 
@@ -371,17 +407,28 @@ class TestBothHarnesses:
                 with pytest.raises(DecidedFamilyError, match="H1,? (is )?decided FAIL"):
                     bt.run()
             assert trials.count_all(all_splits=True) == 0
-            # the same window under the test family, with its own document and without one
-            for name, path in (("hx-governed", document), ("hx-bare", None)):
-                Backtest(
-                    _single(bars, name, UNDECIDED_ID),
-                    synthetic_market(bars),
-                    artifacts_dir=tmp_path / name,
-                    registry=trials,
-                    hypothesis_path=path,
-                    preregistration_path=record if path is not None else None,
-                ).run()
-            assert trials.count(UNDECIDED_ID) == 2 == trials.count_all()
+            # the same window under the test family with its own frozen document. Moved at E-61: a second run,
+            # "hx-bare", registered the window under the bare id with no document at all; that is refused now
+            # (no validation read without a frozen governing document), before a row is registered.
+            Backtest(
+                _single(bars, "hx-governed", UNDECIDED_ID),
+                synthetic_market(bars),
+                artifacts_dir=tmp_path / "hx-governed",
+                registry=trials,
+                hypothesis_path=document,
+                preregistration_path=record,
+            ).run()
+            bare = Backtest(
+                _single(bars, "hx-bare", UNDECIDED_ID),
+                synthetic_market(bars),
+                artifacts_dir=tmp_path / "hx-bare",
+                registry=trials,
+            )
+            assert bare.hypothesis_path == ROOT / "docs" / "HYPOTHESIS_HX.md" and not bare.hypothesis_path.exists()
+            with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_HX.md does not exist"):
+                bare.run()
+            assert trials.get("hx-bare") is None and not (tmp_path / "hx-bare").exists()
+            assert trials.count(UNDECIDED_ID) == 1 == trials.count_all()
 
 
 @pytest.fixture(scope="module")
@@ -409,13 +456,27 @@ class TestTheCli:
             assert (registry.count_all(), registry.count_all(all_splits=True)) == (88, 275)
             assert registry.get("cli-decided") is None and registry.trials(status="running") == []
 
-    def test_h1_is_the_default_id_and_an_undecided_id_runs_the_same_window(
-        self, offline_data: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    def test_h1_is_the_default_id_and_an_undecided_id_runs_the_same_window_under_its_frozen_document(
+        self, offline_data: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """Moved at E-61 (it was ``…_and_an_undecided_id_runs_the_same_window``): the run under ``--hypothesis-id
+        HX`` was admitted with no document behind the id. The CLI now refuses it as it refuses H1's (exit 3, nothing
+        registered), and the same command runs once the family map resolves ``HX`` to a frozen document, as it would
+        for a family written and frozen under ``docs/``."""
         args = ["--strategy", "flat", *_month_args(offline_data, tmp_path)]
         assert cli.main([*args, "--trial-id", "by-default"]) == 3
         assert "under family 'H1' is refused: family H1 is decided FAIL" in capsys.readouterr().err
-        assert cli.main([*args, "--trial-id", "undecided", "--hypothesis-id", UNDECIDED_ID]) == 0
+        undecided = [*args, "--trial-id", "undecided", "--hypothesis-id", UNDECIDED_ID]
+        assert cli.main(undecided) == 3
+        captured = capsys.readouterr()
+        assert captured.out == "" and captured.err.startswith(
+            "refused: trial 'undecided' under family 'HX' reads the validation split but its governing document"
+        )
+        assert "docs/HYPOTHESIS_HX.md does not exist: no validation-reading trial without a frozen" in captured.err
+        with TrialRegistry(tmp_path / "trials.db") as registry:
+            assert registry.get("undecided") is None and registry.count_all() == 88
+        govern_undecided_family(monkeypatch, tmp_path / "hx_family")
+        assert cli.main(undecided) == 0
         with TrialRegistry(tmp_path / "trials.db") as registry:
             row = registry.get("undecided")
             assert row is not None and row.reads_validation and row.status == "completed"
