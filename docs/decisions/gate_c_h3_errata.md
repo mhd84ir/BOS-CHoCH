@@ -14,7 +14,7 @@ burn-in grid as a slip. `docs/decisions/program_closure.md` §9 (E-58, 2026-11-0
 the orchestrator session had listed this erratum as the first open item (relayed by the orchestrator session), and the
 orchestrator's re-read of the record for it found that item 3 was more than wording: the step was missing from the
 campaign, not only misdescribed. Task E-59 wrote this file and errata E6 of `docs/HYPOTHESIS_H3_ERRATA.md`, checking
-each statement against the committed sources; nothing was run, no market data was read and no registry was touched.
+each statement against the committed sources; nothing was run, no market data was read and no registry was written.
 
 ## G1 — 2026-11-09 — §4's closing paragraph: the campaign order of §9 was not kept, and the burn-in grid was never run
 
