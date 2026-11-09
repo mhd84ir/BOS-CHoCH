@@ -248,7 +248,11 @@ the family search stops and the platform stays (`docs/decisions/program_closure.
 after H5: no sixth-family document exists and no validation-reading trial is spent. Rule R1's count stays `N` = 88 (H1
 39, H3 48, H4 1, H5 0; 275 registry rows across all splits) and never resets, so any later proposal starts there; the
 test split 2025-06-01 → 2026-10-15 stays locked and `config/test_split_opened.json` has never been written. The suite,
-the registry bootstrap and the harness stay runnable.
+the registry bootstrap and the harness stay runnable. Since E-60 (2026-11-09, on the user's «بله، بساز», "yes, build
+it") the code makes the decisions of H1, H3 and H4 binding (`config/family_decisions.json`): no new trial that reads the
+validation split is registered under them and none of them unlocks the test split, train-only runs staying admitted, so
+the validation-split and decision-window commands shown in this file are the record of how those runs were made and are
+refused now.
 
 **Outcome (2026-11-04).** The H4 decision-window campaign ran from a clean checkout of `b67f780` with the twenty H3
 baseline rows adopted; its one decision run `h4-h4a-1x` passed E0, E2, E1, E3 and E9 and **fired E8** (three names,

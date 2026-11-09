@@ -7,14 +7,16 @@ H4 are frozen documents that cannot carry a status, so their decision is read fr
 
 The tests pin the file against the records it mirrors, the guard under ``H1``, ``H3``, ``H3-dev``, ``H4`` and
 ``H4-dev`` for both reads, both harnesses refusing before a row is registered, the CLI's exit code, the campaign
-runners' dry runs, the test-split unlock, an undecided family left alone, and the bootstrap's 88 / 275. No market data
-is read: the bars are synthetic or the committed March 2025 fixtures, and every registry is a throwaway under
-``tmp_path``.
+runners' dry runs, the test-split unlock, an undecided family left alone, the bootstrap's 88 / 275, and the dated
+E-60 block appended to ``docs/decisions/program_closure.md`` §9 with its sentences in the README and the protocol. No
+market data is read: the bars are synthetic or the committed March 2025 fixtures, and every registry is a throwaway
+under ``tmp_path``.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import re
 from decimal import Decimal
@@ -70,6 +72,10 @@ from tests.test_harness import _month_args, _offline_store
 from tests.test_portfolio_harness import registry_of, set_spec
 
 CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+README = ROOT / "README.md"
+PROTOCOL = ROOT / "docs" / "BACKTEST_PROTOCOL.md"
+#: SHA-256 of the closing record up to its E-60 block: E-58's record with the E-57 and E-59 blocks, as E-59 left them
+CLOSURE_BEFORE_E60_SHA256 = "871d93ff4e5f83d2acd54cfa6e3c33598786ceb4ccac2968b714ba9d4e9cf692"
 H2_DOC = ROOT / "docs" / "HYPOTHESIS_H2.md"
 H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
 H4_DOC = ROOT / "docs" / "HYPOTHESIS_H4.md"
@@ -666,3 +672,77 @@ class TestWhatDoesNotPassThroughTheLock:
             "scripts/experiments/run_h3_campaign.py": {"guard_family_may_register", "guard_decided_family"},
             "scripts/experiments/run_e1_to_e7.py": {"guard_decided_family"},
         }
+
+
+class TestTheClosingRecordAndItsCompanions:
+    """The dated E-60 block of docs/decisions/program_closure.md §9, and its sentences in README.md and the protocol."""
+
+    def test_the_e60_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = "**E-60 (2026-11-09).**"
+        assert raw.count(marker) == 1 and raw.index("**E-59 (2026-11-09).**") < raw.index(marker)
+        assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E60_SHA256
+        assert raw.splitlines()[2].startswith("**Status: DECIDED (E-58, 2026-11-08).**")
+        block = " ".join(raw[raw.index(marker) :].split())
+        for phrase in (
+            "«بعد از این errata، قفل سراسری برای ثبت trial تازه زیر H1 تا H4 ساخته شود؟»",
+            '**«بله، بساز»** ("yes, build it"), relayed and recorded by the orchestrator session',
+            'for H6\'s freeze and campaign on its "yes" path, which did not start',
+            "**What the lock refuses.**",
+            "raises `DecidedFamilyError` under `H1`, `H3`, `H3-dev`, `H4` and `H4-dev` before a row is registered",
+            "its dry run included, before anything is loaded or planned (exit 2)",
+            "**What it does not refuse.** Train-only trials under H1, H3 and H4 stay admitted",
+            "breaks 129 tests and errors 86 more across 27 files",
+            "refusing validation-reading trials alone breaks 17 tests in 8 files",
+            "it is no licence for a new research run under a decided family",
+            '**Where "decided" is read from.** `config/family_decisions.json`, new: H1, H3 and H4, each FAIL',
+            "no flag or environment variable turns it off",
+            "**The test split.** `check_test_unlock` refuses a decided family before the hash rule",
+            "It is the same decision, not a new rule",
+            "is superseded by this block and stays as written",
+            "**Nothing above this block changes.**",
+            "a fresh registry counts 88 / 275",
+            "53 in 15 files",
+        ):
+            assert phrase in block, phrase
+
+    def test_the_block_quotes_the_earlier_text_as_it_stands(self) -> None:
+        """What the block supersedes and what it makes binding are quoted word for word from the text above it."""
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = raw.index("**E-60 (2026-11-09).**")
+        above, block = " ".join(raw[:marker].split()), " ".join(raw[marker:].split())
+        for quoted in (
+            "No guard refuses new trials under H1 to H4: that would be a program-level decision for the user, not "
+            "hygiene.",
+            "No family passed its validation criteria, so it has not been opened for any",
+            "unless `unlock_test` is set and the governing family's document exists **and is frozen**",
+        ):
+            assert above.count(quoted) == 1 and f'"{quoted}"' in block, quoted
+        assert "a run under a decided family would be the user's decision" in above, "the E-59 block, cited"
+
+    def test_the_readme_and_the_protocol_carry_the_lock(self) -> None:
+        readme = " ".join(README.read_text(encoding="utf-8").split())
+        closed = readme[readme.index("**The program is closed (2026-11-08).**") :]
+        closed = closed[: closed.index("**Outcome (2026-11-04).**")]
+        for phrase in ("Since E-60 (2026-11-09", "«بله، بساز»", "`config/family_decisions.json`", "are refused now"):
+            assert phrase in closed, phrase
+        assert "train-only runs staying admitted" in closed
+        protocol = " ".join(PROTOCOL.read_text(encoding="utf-8").split())
+        statuses = protocol[protocol.index("**The governing document of a family (task E-47;") :]
+        statuses = statuses[: statuses.index("The parser (`cts/validation/hypothesis_doc.py`)")]
+        for phrase in (
+            "Since E-60 (2026-11-09) a frozen document is not enough when its family is *decided*",
+            "`config/family_decisions.json` lists H1, H3 and H4, each FAIL",
+            "**no new trial whose window reads the validation split**",
+            "`DecidedFamilyError`",
+            "**Train-only trials stay admitted**, which is the asymmetry with H5",
+            "**never unlocks the test split** (`check_test_unlock`, before the hash rule)",
+            "its dry run included, before anything is planned (exit 2)",
+        ):
+            assert phrase in statuses, phrase
+        marker = "**The closure of the program (E-58, 2026-11-08; `docs/decisions/program_closure.md`):**"
+        closure = protocol[protocol.index(marker) : protocol.index("## 8.")]
+        assert (
+            "Since E-60 (2026-11-09) the decisions of H1, H3 and H4 are binding in code as H5's closure is" in closure
+        )
+        assert "train-only trials staying admitted (§5; `config/family_decisions.json`)" in closure
