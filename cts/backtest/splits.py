@@ -39,6 +39,13 @@ from that file: a trial bound by a decided family registers no new validation re
 trials are not refused by a decision: H1, H3 and H4 are frozen, decided records under which the platform's train-only
 engineering lane stays open, where H5's document was closed before any freeze and governs nothing at all (E-57). H2
 and H5 are not in the file: their documents say WITHDRAWN and CLOSED themselves, the stricter rule.
+
+No validation read without a frozen governing document (task E-61, 2026-11-09): a trial whose window reads the
+validation split is registered only under a document that is frozen and declares the family of the trial's
+hypothesis id (:func:`guard_family_may_register`, :class:`UnfrozenPreregistrationError`). A draft refused such a
+trial since E-47; a document without a §8.1 block, a family without a document and another family's document refuse
+it since E-61, so an id that names no family of the program (``docs/HYPOTHESIS_<F>.md`` does not exist) can no
+longer spend a trial of rule R1's count under no pre-registration and no ceiling. Train-only trials are not touched.
 """
 
 from __future__ import annotations
@@ -207,7 +214,8 @@ class ClosedFamilyError(PermissionError):
 
 
 class UnfrozenPreregistrationError(PermissionError):
-    """A validation-reading trial was attempted under a family whose document is still a draft."""
+    """A validation-reading trial was attempted under no frozen pre-registration of its family: the governing
+    document is a draft (E-47), or has no §8.1 block, does not exist or is another family's (E-61)."""
 
 
 class DecidedFamilyError(PermissionError):
@@ -411,10 +419,18 @@ def guard_decided_family(
     )
 
 
+#: What every E-61 refusal ends with: the rule, and what a new family needs before its first validation read.
+_NEEDS_A_FROZEN_DOCUMENT: Final[str] = (
+    "no validation-reading trial without a frozen governing document (E-61); a new family needs its own document, "
+    "frozen (the freeze sets registered_utc, records the hash in the family's preregistration record and tags the "
+    "commit); train-only windows are allowed"
+)
+
+
 def guard_family_may_register(
     hypothesis_id: str, hypothesis_path: str | Path, *, reads_validation: bool, trial_id: str = ""
 ) -> None:
-    """The family-level refusals before a trial is registered (task E-47, E-57, E-60; docs/BACKTEST_PROTOCOL.md §5).
+    """The family-level refusals before a trial is registered (task E-47, E-57, E-60, E-61; BACKTEST_PROTOCOL.md §5).
 
     A **withdrawn** document governs nothing: no trial at all may be registered under its family. A **closed**
     document (E-57: the family's record is decided, docs/HYPOTHESIS_H5.md) still parses as the record but governs no
@@ -422,9 +438,20 @@ def guard_family_may_register(
     frozen) admits train-only trials and refuses any trial whose window reads the validation split, because a
     validation read under an unfrozen pre-registration would be an unregistered selection. A **decided** family
     (E-60: H1, H3 and H4, whose frozen documents cannot say so; ``config/family_decisions.json``) refuses any trial
-    whose window reads the validation split and admits train-only trials (:func:`guard_decided_family`, applied last,
-    by the family of the id and by the family the document declares). A frozen document of an undecided family, a
-    document without a §8.1 block (test doubles) and a family without a document are not restricted here.
+    whose window reads the validation split and admits train-only trials (:func:`guard_decided_family`, by the family
+    of the id and by the family the document declares).
+
+    Since E-61 a trial whose window reads the validation split is registered only under a **frozen governing
+    document**: the draft refusal is the general rule, and a read of validation data under no pre-registration at all
+    is its limiting case, not an exception to it. So a document **without a §8.1 block** (a test double) and a family
+    **without a document** (an id that names no family of the program) refuse such a trial as a draft does, and so
+    does a frozen document that declares **another family** than the id's: it governs nothing under this id (no
+    ceiling, :func:`cts.validation.hypothesis_doc.trial_ceiling_for`). All three raise
+    :class:`UnfrozenPreregistrationError`, whose message names the case. The order is withdrawn, closed, not frozen,
+    decided, another family's, so every earlier refusal reads as it did. **Train-only trials are admitted as before**
+    under a draft, a block-less, a missing or a foreign document: the platform's tests and engineering runs live
+    there, and rule R1 never counts them. Only a frozen document of an undecided family that declares the id's
+    family admits a validation read; its ceiling is then the registry's to enforce.
     """
     status = document_status(hypothesis_path)
     label = f"trial {trial_id!r} " if trial_id else ""
@@ -446,7 +473,26 @@ def guard_family_may_register(
             "registered_utc, records the hash in the family's preregistration record and tags the commit); "
             "train-only windows are allowed"
         )
+    if reads_validation and status != STATUS_FROZEN:
+        # no pre-registration at all (E-61); any status this function does not know is refused the same way
+        found = {
+            STATUS_UNKNOWN: f"{hypothesis_path} has no §8.1 block and is not a pre-registration",
+            STATUS_MISSING: f"its governing document {hypothesis_path} does not exist",
+        }.get(status, f"{hypothesis_path} is not frozen (status {status!r})")
+        raise UnfrozenPreregistrationError(
+            f"{label}under family {hypothesis_id!r} reads the validation split but {found}: {_NEEDS_A_FROZEN_DOCUMENT}"
+        )
     guard_decided_family(hypothesis_id, hypothesis_path, reads_validation=reads_validation, trial_id=trial_id)
+    if reads_validation:
+        # frozen and undecided, but whose? a document governs the family it declares and no other (E-61): compared
+        # as trial_ceiling_for compares, so the document that admits the read is the one whose ceiling counts it
+        family, declared = _family_of_id(hypothesis_id), declared_family(hypothesis_path)
+        if declared != family:
+            whose = f"family {declared}" if declared is not None else "no family"
+            raise UnfrozenPreregistrationError(
+                f"{label}under family {hypothesis_id!r} reads the validation split but {hypothesis_path} declares "
+                f"{whose} and does not govern {family}: {_NEEDS_A_FROZEN_DOCUMENT}"
+            )
 
 
 def git_sha(cwd: Path = ROOT) -> str:

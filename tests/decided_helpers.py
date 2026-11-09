@@ -9,9 +9,17 @@ mechanics, and neither weakens a real family's lock or edits a document; what ea
 **The undecided test family ``HX``.** A test whose subject is the mechanics and not the family (the CLI's plumbing, a
 harness run on a validation-dated fixture, the ceiling, the single-opening marker, the hash rule) runs under ``HX``,
 an id that names no family of the program: the family map resolves it to ``docs/HYPOTHESIS_HX.md``, which does not
-exist, so nothing governs it, it has no ceiling and no decision. Where a test needs a governing document (a ceiling,
-a frozen pre-registration that may unlock) it takes a copy of a frozen one under ``tmp_path`` that declares
-``hypothesis_family: HX``, with its own record (:func:`undecided_family`).
+exist, so it has no document, no ceiling and no decision. **Since E-61 (2026-11-09) the bare id is no lane for a
+validation read**: a trial whose window reads the validation split is registered only under a frozen governing
+document, so ``HX`` with no document is refused such a trial as a draft is (``UnfrozenPreregistrationError``;
+``tests/test_validation_needs_a_frozen_document.py``), and it remains a lane for train-only runs alone. A test that
+needs a validation read, a ceiling or a frozen pre-registration that may unlock takes a copy of a frozen document
+under ``tmp_path`` that declares ``hypothesis_family: HX``, with its own record (:func:`undecided_family`), and hands
+it to the harness (``hypothesis_path``). Where the document cannot be handed over, because the code under test
+resolves it from the id (the CLI, H1's campaign class), the test makes the family map resolve ``HX`` to that copy
+(:func:`govern_undecided_family`, the ``hx_governed`` fixture of ``tests/conftest.py``): what the map would return
+had a family ``HX`` been written and frozen under ``docs/``. Only the map's answer for the test family is replaced;
+the guard is the code's own and judges the copy as it judges any document.
 
 **The campaign runner as it ran before the decisions.** The tests that reproduce a recorded dry run of a decision
 window, or a refusal of the campaign's own guards on one, cannot move to another family: the record is H3's or H4's.
@@ -31,12 +39,14 @@ import pytest
 
 from cts.backtest.splits import (
     DEFAULT_HYPOTHESIS_PATH,
+    ROOT,
     STATUS_FROZEN,
     declared_family,
     document_status,
     family_decision,
     hypothesis_sha256,
 )
+from cts.validation import families, hypothesis_doc
 
 #: an id of no family of the program: no document under ``docs/``, no record, no ceiling, no decision
 UNDECIDED_ID = "HX"
@@ -72,6 +82,36 @@ def undecided_family(root: Path, source: Path = DEFAULT_HYPOTHESIS_PATH, *extra:
     """``(document, record)`` of the test family under ``root``."""
     document = undecided_document(root, source, *extra)
     return document, undecided_record(document)
+
+
+def govern_undecided_family(
+    monkeypatch: pytest.MonkeyPatch, root: Path, source: Path = DEFAULT_HYPOTHESIS_PATH, *extra: tuple[str, str]
+) -> tuple[Path, Path]:
+    """Make the family map resolve the test family to :func:`undecided_family`'s frozen copy under ``root``, and
+    return ``(document, record)``: for code that takes the governing document from the hypothesis id and offers no
+    way to hand one over (``python -m cts.backtest``, ``cts.research.experiments.Campaign``).
+
+    Since E-61 a validation read needs a frozen governing document, and ``docs/HYPOTHESIS_HX.md`` does not exist
+    (nor may a test write it). The map's two lookups are replaced for ids of family ``HX`` alone (``HX``,
+    ``HX-dev``), through ``cts.validation.families.governing_paths`` and the ceiling's default; every other id
+    resolves as it always does, and no guard is stubbed.
+    """
+    document, record = undecided_family(root, source, *extra)
+    document_for, record_for = families.hypothesis_document_for, families.preregistration_record_for
+
+    def hypothesis_document_for(hypothesis_id: str, root: Path = ROOT) -> Path:
+        return document if families.family_of(hypothesis_id) == UNDECIDED_ID else document_for(hypothesis_id, root)
+
+    def preregistration_record_for(hypothesis_id: str, root: Path = ROOT) -> Path:
+        return record if families.family_of(hypothesis_id) == UNDECIDED_ID else record_for(hypothesis_id, root)
+
+    monkeypatch.setattr(families, "hypothesis_document_for", hypothesis_document_for)
+    monkeypatch.setattr(families, "preregistration_record_for", preregistration_record_for)
+    monkeypatch.setattr(hypothesis_doc, "hypothesis_document_for", hypothesis_document_for)
+    governing = families.governing_paths(UNDECIDED_ID)
+    assert (governing.family, governing.document, governing.record) == (UNDECIDED_ID, document, record)
+    assert families.governing_paths("H3-dev").document == ROOT / "docs" / "HYPOTHESIS_H3.md", "no other id moves"
+    return document, record
 
 
 def runner_before_the_decisions(monkeypatch: pytest.MonkeyPatch, runner: ModuleType) -> None:

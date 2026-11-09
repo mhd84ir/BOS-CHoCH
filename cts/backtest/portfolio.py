@@ -857,7 +857,9 @@ class PortfolioBacktest:
 
     def _guard_family(self) -> None:
         """A withdrawn or closed family registers nothing; a draft one registers no validation read (E-47, E-57);
-        neither does a decided one (H1, H3, H4), whose train-only trials stay admitted (E-60, ``DecidedFamilyError``).
+        neither does a decided one (H1, H3, H4), whose train-only trials stay admitted (E-60, ``DecidedFamilyError``),
+        nor an id whose governing document is missing, has no §8.1 block or is another family's (E-61): a validation
+        read is registered under a frozen governing document or not at all.
         """
         guard_family_may_register(
             self.spec.hypothesis_id,

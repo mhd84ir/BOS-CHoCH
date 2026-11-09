@@ -13,6 +13,7 @@ import pytest
 from hypothesis import HealthCheck, settings
 
 from cts.backtest import splits
+from tests.decided_helpers import govern_undecided_family
 
 settings.register_profile(
     "cts",
@@ -28,3 +29,11 @@ settings.load_profile("cts")
 def _isolated_test_split_marker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The single-opening marker (E-38) is resolved at call time: no test may write config/test_split_opened.json."""
     monkeypatch.setattr(splits, "DEFAULT_TEST_SPLIT_OPENED_PATH", tmp_path / "test_split_opened.json")
+
+
+@pytest.fixture
+def hx_governed(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
+    """The undecided test family ``HX`` with a frozen governing document, resolved from the id as a real family's is
+    (E-61; ``tests/decided_helpers.py``): ``(document, record)``, a frozen copy of H1's document that declares ``HX``
+    and its record, in a directory of their own so that a test's ``tmp_path`` holds only what the test writes."""
+    return govern_undecided_family(monkeypatch, tmp_path_factory.mktemp("hx_family"))
