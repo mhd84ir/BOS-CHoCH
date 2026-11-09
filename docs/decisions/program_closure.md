@@ -292,3 +292,44 @@ restores the committed rows without passing through any guard, so a fresh regist
 read or the test split under H1, H3 or H4 for their mechanics, 53 in 15 files, now pin the refusal and run the
 mechanics under an undecided test family `HX` or on the runner as it ran before the decisions
 (`tests/decided_helpers.py`), each with its reason in place.
+
+**E-61 (2026-11-09).** A gap as old as E-47 is closed: a trial that reads the validation split now needs a frozen
+governing document. Until this task `cts/backtest/splits.py::guard_family_may_register` refused such a trial under a
+draft and said of the rest, in its docstring: "A frozen document of an undecided family, a document without a §8.1 block
+(test doubles) and a family without a document are not restricted here." So an id that names no family of the program —
+`HX`, which the family map resolves to a `docs/HYPOTHESIS_HX.md` that does not exist — registered a trial whose window
+reads the validation split, one that rule R1 counts (section 3), under no pre-registration and no ceiling, while a draft
+document refused the same read. E-60 used that id as the suite's lane and its hand-over flagged it; the orchestrator
+session found it while verifying E-60 and proposed this task, and **the user started it on 2026-11-09: closing the gap
+is their decision**. **It was never used in the record.** Every row a fresh registry restores is under `H1`, `H3`,
+`H3-dev`, `H4`, `H4-dev` or `H5-dev`, ids whose documents exist, and the 88 validation-reading rows are under H1, H3 and
+H4, whose documents are frozen; the program registry of the main checkout, read and not written on 2026-11-09, holds 207
+rows under the first five of those ids and no other. **The rule.** A trial whose window reads the validation split is
+registered only under a frozen governing document: the guard raises `UnfrozenPreregistrationError`, as it does for a
+draft, when the document has no §8.1 block, when it does not exist, and when it is frozen but declares another family
+than the id's and so gives the id no ceiling; the message names the case and what a new family needs, its own document,
+frozen (the freeze sets `registered_utc`, records the hash and tags the commit). A read of validation data under no
+pre-registration is the limiting case of the draft refusal, "a validation read under an unfrozen pre-registration would
+be an unregistered selection", not an exception to it. Both harnesses refuse before a row is registered and `python -m
+cts.backtest` exits 3; the campaign runners parse their document before they plan and already refused one that is
+missing or has no block. The order is withdrawn, closed, not frozen, decided, another family's, so the refusals of H2
+and H5 and of H1, H3 and H4 read as they did. The third case, another family's document, is this task's addition to the
+two its brief named, for the reason E-60 gave for its document key. **What it leaves open.** Train-only trials, under
+every status that admitted them: the platform's tests and engineering runs live there and rule R1 never counts them; as
+the E-60 block says of the decided families, that lane is no licence for a new research run. No hash is asked of a
+validation read: the hash rule stays the test-split unlock's (section 4). The guard reads a document's text, not its
+contents: a §8.1 block with a family and a date that the parser refuses passes it and has no ceiling, which takes
+writing such a block on purpose where an id without a document took nothing (pinned as open). **Recorded, not fixed:**
+`check_test_unlock` still passes a document without a §8.1 block at Stage ≤ 4
+(`tests/test_families.py::TestDraftLock::test_a_document_without_a_block_is_not_a_draft_and_h1_no_longer_unlocks`), so
+section 4's "exists **and is frozen**" holds against a draft and a missing document and not against a block-less file,
+under which a window in the test split alone reads no validation data and is not refused by this rule either. Closing
+that is a decision of the same kind as this one, and the user's. **The measure.** Before anything was moved the whole
+suite was run at E-60's tip with a probe that logged every call of the guard and refused nothing: 11 tests reached it
+through a harness with a validation read under no document, all under `HX`, ten of them registering 39 such trials on
+throwaway registries; a twelfth is skipped without the data store, and four more pinned the admission, or its order, at
+the guard itself. Those 16 tests in 8 files now run under the test family's frozen copy, or pin the refusal where the
+admission was their point, each with its reason in place (`tests/decided_helpers.py`,
+`tests/test_validation_needs_a_frozen_document.py`). **Nothing above this block changes.** No threshold, kill level,
+ceiling or count moved; the bootstrap passes through no guard and a fresh registry counts 88 / 275. The E-60 block's
+"run the mechanics under an undecided test family `HX`" stays as written and now means: under its frozen copy.

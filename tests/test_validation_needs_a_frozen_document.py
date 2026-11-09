@@ -17,6 +17,7 @@ synthetic or the committed March 2025 fixtures, and every registry is a throwawa
 
 from __future__ import annotations
 
+import hashlib
 import inspect
 import re
 from decimal import Decimal
@@ -66,6 +67,12 @@ H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
 H4_DOC = ROOT / "docs" / "HYPOTHESIS_H4.md"
 H5_DOC = ROOT / "docs" / "HYPOTHESIS_H5.md"
 HX_DOC = ROOT / "docs" / "HYPOTHESIS_HX.md"
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+README = ROOT / "README.md"
+PROTOCOL = ROOT / "docs" / "BACKTEST_PROTOCOL.md"
+#: SHA-256 of the closing record up to its E-61 block: E-58's record with the E-57, E-59 and E-60 blocks, as E-60 left
+#: them
+CLOSURE_BEFORE_E61_SHA256 = "b6f687c2b35bb9bbf6ac166677dd5242c87745aaf1451c90b71f433c032e4bb3"
 VALIDATION_DAY = parse_utc("2024-06-01")
 
 #: what every refusal of the rule ends with
@@ -508,3 +515,87 @@ class TestTheTestFamily:
             assert governing_paths(family).document == ROOT / "docs" / f"HYPOTHESIS_{family}.md"
             assert governing_paths(family).record == ROOT / "config" / f"preregistration_{family.lower()}.json"
         assert not HX_DOC.exists(), "nothing is written under docs/"
+
+
+class TestTheClosingRecordAndTheProtocol:
+    """The dated E-61 block of docs/decisions/program_closure.md §9 and the rule's sentences in the protocol §5."""
+
+    def test_the_e61_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = "**E-61 (2026-11-09).**"
+        assert raw.count(marker) == 1 and raw.index("**E-60 (2026-11-09).**") < raw.index(marker)
+        assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E61_SHA256
+        assert raw.splitlines()[2].startswith("**Status: DECIDED (E-58, 2026-11-08).**")
+        block = " ".join(raw[raw.index(marker) :].split())
+        for phrase in (
+            "A gap as old as E-47 is closed",
+            "under no pre-registration and no ceiling, while a draft document refused the same read",
+            "the orchestrator session found it while verifying E-60 and proposed this task",
+            "**the user started it on 2026-11-09: closing the gap is their decision**",
+            "**It was never used in the record.**",
+            "holds 207 rows under the first five of those ids and no other",
+            "**The rule.** A trial whose window reads the validation split is registered only under a frozen governing "
+            "document",
+            "raises `UnfrozenPreregistrationError`, as it does for a draft",
+            "when the document has no §8.1 block, when it does not exist, and when it is frozen but declares another "
+            "family than the id's",
+            "is the limiting case of the draft refusal",
+            "`python -m cts.backtest` exits 3",
+            "The order is withdrawn, closed, not frozen, decided, another family's",
+            "is this task's addition to the two its brief named",
+            "**What it leaves open.** Train-only trials, under every status that admitted them",
+            "No hash is asked of a validation read: the hash rule stays the test-split unlock's",
+            "**Recorded, not fixed:** `check_test_unlock` still passes a document without a §8.1 block at Stage ≤ 4",
+            "Closing that is a decision of the same kind as this one, and the user's.",
+            "11 tests reached it through a harness with a validation read under no document, all under `HX`",
+            "ten of them registering 39 such trials on throwaway registries",
+            "Those 16 tests in 8 files",
+            "**Nothing above this block changes.**",
+            "a fresh registry counts 88 / 275",
+        ):
+            assert phrase in block, phrase
+
+    def test_the_block_quotes_the_earlier_text_and_the_code_as_they_stand(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = raw.index("**E-61 (2026-11-09).**")
+        above, block = " ".join(raw[:marker].split()), " ".join(raw[marker:].split())
+        section_4 = above[above.index("## 4. What stays locked") : above.index("## 5. ")]
+        e60_block = above[above.index("**E-60 (2026-11-09).**") :]
+        for quoted, source in (
+            ("exists **and is frozen**", section_4),
+            ("run the mechanics under an undecided test family `HX`", e60_block),
+        ):
+            assert source.count(quoted) == 1 and f'"{quoted}"' in block, quoted
+        # the sentence the rule generalises, from the guard's docstring, and the test the open item cites
+        docstring = " ".join((guard_family_may_register.__doc__ or "").split())
+        selection = "a validation read under an unfrozen pre-registration would be an unregistered selection"
+        assert selection in docstring and f'"{selection}"' in block
+        assert "are not restricted here" not in docstring, "the sentence the block quotes as the gap is gone"
+        cited = "test_a_document_without_a_block_is_not_a_draft_and_h1_no_longer_unlocks"
+        assert f"`tests/test_families.py::TestDraftLock::{cited}`" in block
+        assert f"def {cited}(" in (ROOT / "tests" / "test_families.py").read_text(encoding="utf-8")
+
+    def test_the_protocol_states_the_rule(self) -> None:
+        protocol = " ".join(PROTOCOL.read_text(encoding="utf-8").split())
+        statuses = protocol[protocol.index("**The governing document of a family (task E-47;") :]
+        statuses = statuses[: statuses.index("The parser (`cts/validation/hypothesis_doc.py`)")]
+        for phrase in (
+            "Since E-61 (2026-11-09) the draft is one case of a general rule",
+            "is registered **only under a frozen governing document**",
+            "A document without a §8.1 block (*unknown*), a family **without a document**",
+            "a frozen document that declares another family than the id's",
+            "a validation read under no pre-registration is the limiting case of one under an unfrozen "
+            "pre-registration, not an exception to it",
+            "Train-only trials are admitted under all of these as before",
+        ):
+            assert phrase in statuses, phrase
+        assert "a frozen or unknown document and a family without one are not restricted here" not in protocol
+        assert statuses.index("Since E-61 (2026-11-09)") < statuses.index("Since E-57 a document is *closed*")
+
+    def test_no_command_the_readme_shows_runs_under_an_id_without_a_document(self) -> None:
+        """Why the README has no E-61 sentence: every ``--hypothesis-id`` it shows names a family whose document
+        exists (what those families refuse is E-57's and E-60's, and the README says so)."""
+        ids = set(re.findall(r"--hypothesis-id ([A-Za-z0-9-]+)", README.read_text(encoding="utf-8")))
+        assert ids == {"H3", "H3-dev", "H4", "H4-dev"}
+        assert all(governing_paths(hypothesis_id).document.is_file() for hypothesis_id in ids)
+        assert DEFAULT_HYPOTHESIS_PATH.is_file(), "the default id, H1"
