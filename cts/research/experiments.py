@@ -4,7 +4,9 @@ Every experiment is a pure function of registered run artifacts (plus the regist
 count for E7) that returns an :class:`ExperimentResult` with its kill criterion, the measured
 values and the decision. The campaign (:class:`Campaign`) plans and executes the runs on the
 **validation** split, each registered **before** it starts (E-18), with deterministic trial
-ids so that re-running the script reuses completed trials instead of spending new ones.
+ids so that re-running the script reuses completed trials instead of spending new ones. Since E-60
+(2026-11-09) family H1 is decided (``config/family_decisions.json``): the harness refuses a new run
+of the plan under ``H1`` (``DecidedFamilyError``); completed trials are still reused and analysed.
 
 Kill criteria as frozen in HYPOTHESIS.md §8 (where plan J states a looser kill level than the
 acceptance threshold both are recorded and both hold):

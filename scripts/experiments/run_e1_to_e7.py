@@ -14,6 +14,12 @@ variant that passed E1–E5 (``--grid auto`` / ``--inverted auto``), because eac
 a registered trial; ``--grid never`` / ``--grid always`` override that. Exit code 0 when the
 campaign completed (whatever the kill decisions), 2 when it was refused (budget, E0 failure,
 missing data).
+
+Since E-60 (2026-11-09) this campaign is refused: family H1 is decided (FAIL, ``docs/decisions/gate_c.md``;
+``config/family_decisions.json``) and every run of the plan reads the validation split, so the harness would refuse
+each new trial (``DecidedFamilyError``). The script says so before anything is loaded or planned, its dry run
+included (exit 2, nothing on stdout). The recorded campaign stays readable: ``scripts/acceptance_gate.py`` on the
+committed gate inputs registers nothing.
 """
 
 from __future__ import annotations
@@ -29,7 +35,13 @@ if str(ROOT) not in sys.path:
 
 from cts.analytics.tearsheet import write_tearsheet  # noqa: E402
 from cts.backtest.harness import DEFAULT_ARTIFACTS_DIR, DEFAULT_WARMUP_BARS, HarnessError  # noqa: E402
-from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, DEFAULT_SPLITS_PATH, Splits  # noqa: E402
+from cts.backtest.splits import (  # noqa: E402
+    DEFAULT_HYPOTHESIS_PATH,
+    DEFAULT_SPLITS_PATH,
+    DecidedFamilyError,
+    Splits,
+    guard_decided_family,
+)
 from cts.config.loader import ConfigError, load_risk_limits  # noqa: E402
 from cts.data.loader import DataIntegrityError, SilverStore  # noqa: E402
 from cts.execution.sim import DEFAULT_EXECUTION_CONFIG_PATH, SimConfig  # noqa: E402
@@ -65,14 +77,6 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     out_dir = Path(args.artifacts_dir) / "experiments"
-    try:
-        splits = Splits.load(args.splits)
-        store = SilverStore(args.data_dir, splits=splits)
-        risk_limits = load_risk_limits(args.risk_config)
-        sim_config = SimConfig.from_yaml(args.execution_config)
-    except (ConfigError, OSError) as exc:
-        print(f"refused: {exc}", file=sys.stderr)
-        return 2
     config = CampaignConfig(
         data_dir=Path(args.data_dir),
         artifacts_dir=Path(args.artifacts_dir),
@@ -88,6 +92,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         run_inverted=args.inverted,
         log=lambda msg: print(msg, flush=True),
     )
+    # the campaign's family is the configuration's (H1) and its window is the validation split (--split has no other
+    # choice): under a decided family the harness refuses every new trial of the plan (E-60), so the campaign, its dry
+    # run included, is refused here, before anything is loaded or planned
+    try:
+        guard_decided_family(config.hypothesis_id, config.hypothesis_path, reads_validation=True)
+    except DecidedFamilyError as exc:
+        print(f"refused: the campaign (every trial of its plan) {exc}", file=sys.stderr)
+        return 2
+    try:
+        splits = Splits.load(args.splits)
+        store = SilverStore(args.data_dir, splits=splits)
+        risk_limits = load_risk_limits(args.risk_config)
+        sim_config = SimConfig.from_yaml(args.execution_config)
+    except (ConfigError, OSError) as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
     try:
         with bootstrap_registry(args.registry, hypothesis_path=args.hypothesis) as registry:
             campaign = Campaign(config, store=store, registry=registry, risk_limits=risk_limits, sim_config=sim_config)
@@ -119,7 +139,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for key, path in written.items():
                 print(f"{key}: {path}")
             print(f"registry count after the campaign: {registry.count(config.hypothesis_id)}")
-    except (ExperimentError, RegistryError, HarnessError, DataIntegrityError) as exc:
+    except (ExperimentError, RegistryError, HarnessError, DataIntegrityError, DecidedFamilyError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
     return 0

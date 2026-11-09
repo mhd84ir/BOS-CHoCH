@@ -832,6 +832,7 @@ class PortfolioBacktest:
                 record_path=self.preregistration_path,
                 opening_token=self.trial_id,
                 write_marker=False,
+                hypothesis_id=self.spec.hypothesis_id,
             )
 
     def _open_test_split(self, registry: TrialRegistry) -> None:
@@ -848,13 +849,16 @@ class PortfolioBacktest:
                 record_path=self.preregistration_path,
                 opening_token=self.trial_id,
                 write_marker=True,
+                hypothesis_id=self.spec.hypothesis_id,
             )
         except BaseException as exc:
             registry.complete(self.trial_id, "failed", error=f"{type(exc).__name__}: {exc}")
             raise
 
     def _guard_family(self) -> None:
-        """A withdrawn or closed family registers nothing; a draft one registers no validation read (E-47, E-57)."""
+        """A withdrawn or closed family registers nothing; a draft one registers no validation read (E-47, E-57);
+        neither does a decided one (H1, H3, H4), whose train-only trials stay admitted (E-60, ``DecidedFamilyError``).
+        """
         guard_family_may_register(
             self.spec.hypothesis_id,
             self.hypothesis_path,

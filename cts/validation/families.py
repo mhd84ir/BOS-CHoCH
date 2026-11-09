@@ -13,6 +13,10 @@ ceiling is H3's (the registry still counts per id, HYPOTHESIS.md §9). A family 
 no ceiling and cannot unlock the test split; a family whose document is a draft (``registered_utc`` not set,
 :attr:`~cts.validation.hypothesis_doc.Preregistered.is_frozen` false) has a ceiling but cannot unlock the test
 split either (:func:`cts.backtest.splits.check_test_unlock`).
+
+The map says which document governs; it does not say whether the family may still register. A family whose record
+is decided (``config/family_decisions.json``, task E-60) keeps its document, its record and its ceiling here, and
+:func:`cts.backtest.splits.guard_decided_family` refuses its new validation-reading trials by the same family id.
 """
 
 from __future__ import annotations
