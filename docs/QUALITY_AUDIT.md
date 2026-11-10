@@ -62,7 +62,7 @@ reported to the orchestrator early.
 
 | # | Rank | Finding | Where | How verified | Status |
 |---|---|---|---|---|---|
-| T1 | important | **The suite is slow, and a few fixtures dominate.** On this Mac: 1,417 passed, 5 skipped in 814 s (`--durations=40`). The 40 slowest phases take 473 s (58 %). The module-scoped campaign fixtures of `test_campaign_h5.py` (77 s), `test_campaign_h4.py` (41 s) and `test_tsm_strategies.py` (40 s) alone take 158 s. CI takes 6–8 minutes per run (the last six runs: 5 m 43 s to 7 m 56 s). | `tests/test_campaign_h5.py:421`, `tests/test_campaign_h4.py:342`, `tests/test_tsm_strategies.py:85,280,424,429` | baseline run, `gh run list` | remaining (5, item 3): parallel execution, see section 4 |
+| T1 | important | **The suite is slow, and a few fixtures dominate.** On this Mac: 1,417 passed, 5 skipped in 814 s (`--durations=40`). The 40 slowest phases take 473 s (58 %). The module-scoped campaign fixtures of `test_campaign_h5.py` (77 s), `test_campaign_h4.py` (41 s) and `test_tsm_strategies.py` (40 s) alone take 158 s. CI takes 6–8 minutes per run (the last six runs: 5 m 43 s to 7 m 56 s). | `tests/test_campaign_h5.py:421`, `tests/test_campaign_h4.py:342`, `tests/test_tsm_strategies.py:85,280,424,429` | baseline run, `gh run list` | **fixed** in `3cea07b` and `cdfeba5` (E-64): `pytest-xdist`, `--dist loadfile`; locally 327–410 s serial, 116–170 s with 3 workers, every outcome identical (section 5, item 3) |
 | T2 | important | **Local Hypothesis runs are not deterministic.** `tests/conftest.py` said "deterministic database-free runs so CI and local results agree". That holds only with `CI` set, where Hypothesis's CI defaults apply (derandomized, no database). Locally the profile inherits random examples and the `.hypothesis/` database. Checked with Hypothesis 6.169.3 by loading the profile with and without `CI=true`. No result of the program depends on it, but a local run can draw an example that CI never does. | `tests/conftest.py:1-26` | probe in the scratchpad | docstring **fixed** in `ba743c9`. Making local runs derandomized is a test-setting change (5, item 5) |
 | T3 | — (sound) | **No machine or order dependence found.** No test path names this Mac. The only environment read is `CTS_DATA_DIR`, for the five real-data tests, which skip without it. The test-split marker is redirected for every test (`tests/conftest.py`, autouse). After a full run, the worktree has no `state/`, `artifacts/`, `data/` or `output/`, only the ignored `.hypothesis/`. | `tests/test_bar_columns.py:41`, `tests/test_daily_universe.py:190` | grep; `git status --ignored` after the run | nothing to fix |
 | T4 | nice-to-have | **What runs nowhere.** The five real-data tests run neither in CI nor in a default local run, so nothing checks them routinely. There is no coverage measurement, so untested code is invisible (section 4). | as cited | baseline run | remaining (5, item 4) |
@@ -180,6 +180,42 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
    packages once this lands. The shared `.venv` is still to be rebuilt from the new lock after the merge.
 3. **(owner) T1: adopt `pytest-xdist`** (section 4 item 1), after one scratch run proves identical counts. This is a
    CI change and a dependency.
+   **Done in `3cea07b` and `cdfeba5` (E-64, 2026-11-11).** `pytest-xdist` 3.8.0 is in the `dev` group. The re-lock
+   added it and `execnet` 2.1.2 and moved nothing else (66 → 68 packages). The same commit raised the `certifi` floor
+   to `>=2026.10.18`, the fix version of S6, and the locked `certifi` stays 2026.10.23. CI's test step is now
+   `uv run pytest -q -n auto --dist loadfile`, and every other step is as it was. `-n` is not in `addopts`, so a
+   single test or a debugging run stays serial. Measured on this Mac (8 GB, 8 cores), one run at a time, in one
+   environment built from main's lock and then synced to the new one, which only added the two packages:
+
+   | Run | Wall time | Pages swapped out during the run (per minute; `vm_stat`) | Outcome against the serial run |
+   |---|---|---|---|
+   | serial (the reference, before E-64 (1)'s lock was synced) | 410 s | 340,156 (49,778) | 1,422 ids: 1417 passed, 5 skipped |
+   | `-n 2 --dist loadfile` | 196 s | 242,428 (74,212) | identical |
+   | `-n 3 --dist loadfile` | 143 s | 90,092 (38,067) | identical |
+   | `-n 4 --dist loadfile` | 152 s | 348,020 (138,286) | identical |
+   | `-n 3`, repeat 1 | 158 s | 220,220 (84,160) | identical |
+   | `-n 3`, repeat 2 | 116 s | 17,220 (8,984) | identical |
+   | `-n 3`, repeat 3 | 140 s | 133,356 (57,563) | identical |
+   | `-n 3`, on the branch tip | 170 s | 373,604 (131,860) | identical |
+   | serial, on the tip, right after | 327 s | 202,168 (37,095) | identical |
+
+   The Mac swapped during every run, the serial one included. It swaps about 9,300 pages a minute at rest, because of
+   the other applications open, so the times vary from run to run. Four workers were slower than three and swapped
+   hardest, so the local command is `-n 3 --dist loadfile`. On the tip, run back to back, it took 170 s against 327 s
+   serially; across all the runs it was 1.9 to 3.5 times faster.
+   "Identical" means the same set of test ids, the same outcome for each, the same skip reason for each of the five
+   skips, the same totals and no warning in any run. Each run had its own junit report, compared test by test with the
+   serial one. The serial run's 87 test files hold 360 s of test time, and the longest file
+   (`tests/test_campaign_h4.py`) takes 39 s, so on this Mac memory limits the worker count, not the skew.
+
+   Shared state, read before the runs. There are no session-scoped fixtures, and the module-scoped ones are built once
+   per file, in the file's worker. The autouse fixture of `tests/conftest.py` and `hx_governed` resolve to each
+   test's own temporary directory, and every xdist worker has its own base temporary directory. No test writes into
+   the checkout: after every run `git status --short` was clean, and the only ignored directory a run left was
+   `.hypothesis/`. That example database is
+   shared by the workers of a local run. With `loadfile` each Hypothesis test runs in exactly one worker, so no two
+   processes write the same key, and in CI the `CI` variable turns the database off. No test needed a fix. The CI
+   time of the parallel step is for the orchestrator to add from the PR's run.
 4. **Section 4 item 3: take one coverage measurement.** (Item 2, `pip-audit` in CI, is done: section 6.)
 5. **T2: derandomize local Hypothesis runs** (`derandomize=True`, `database=None` in the `cts` profile), so that local
    and CI runs draw the same examples. This is a test-setting change: run the suite once before and after.

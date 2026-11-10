@@ -27,15 +27,23 @@ worktree root.
 $PY/ruff check .
 $PY/ruff format --check .
 $PY/python -m mypy                      # the [tool.mypy] files: cts, simulator, scripts (what CI runs)
-$PY/python -m pytest -q -p no:cacheprovider > "$SCRATCH/suite.txt" 2>&1; echo "exit=$?" >> "$SCRATCH/suite.txt"
+$PY/python -m pytest -q -p no:cacheprovider -n 3 --dist loadfile > "$SCRATCH/suite.txt" 2>&1; echo "exit=$?" >> "$SCRATCH/suite.txt"
 ```
 
-- Run the suite **in the background** (6–12 minutes on this 8 GB Mac), and **never two suites at once**. They compete
-  for memory and the Mac swaps. A background suite is lost if the desktop app quits, so check the output file and run
-  it again.
-- Expected on main `b7d900f`: **1417 passed, 5 skipped**, exit 0. The five skips are real-data tests that need the data
-  store. Do not set `CTS_DATA_DIR` to make them run. Your count is that number plus the tests you added. A drop, a new
-  skip or a new xfail is a finding to explain.
+- Run the suite **in the background**, and **never two suites at once**, parallel or not. They compete for memory and
+  the Mac swaps. A background suite is lost if the desktop app quits, so check the output file and run it again.
+- The suite runs in parallel with `pytest-xdist` (E-64). With three workers it takes 2–3 minutes on this 8 GB Mac
+  (116–170 s at E-64, against 327–410 s serially in the same environment). Four workers were slower and swapped hardest.
+  `--dist loadfile` keeps each test file, with its module-scoped fixtures, in one worker. `-n` is not in `addopts`,
+  so a single file or test runs serially unless you ask.
+- **Force a serial run** for a second look at a parallel failure: the same command without `-n 3 --dist loadfile`
+  (5–14 minutes), or the failing file alone. Report both results. A test that fails only in parallel is a finding to
+  explain, never one to retry away. An environment built from a lock older than E-64 has no `pytest-xdist`, and `-n`
+  fails there with "unrecognized arguments: -n": run serially in it.
+- Expected: main's count as the last merged task's hand-over note gives it (**1417 passed, 5 skipped**, exit 0, when
+  this line was written, 2026-11-11). The five skips are real-data tests that need the data store. Do not set
+  `CTS_DATA_DIR` to make them run. Your count is that number plus the tests you added. A drop, a new skip or a new
+  xfail is a finding to explain.
 - `mypy cts scripts` checks 87 files and leaves out `simulator/`. Report plain `mypy` (93 files), because that is what
   CI runs.
 - During development, run the relevant files first (`$PY/python -m pytest -q -p no:cacheprovider tests/test_splits.py`).
