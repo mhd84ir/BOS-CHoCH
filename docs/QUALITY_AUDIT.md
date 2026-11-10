@@ -227,11 +227,16 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
    processes write the same key, and in CI the `CI` variable turns the database off. No test needed a fix. The CI
    time of the parallel step is for the orchestrator to add from the PR's run.
 4. **Section 4 item 3: take one coverage measurement.** (Item 2, `pip-audit` in CI, is done: section 6.)
-5. **T2: derandomize local Hypothesis runs** (`derandomize=True`, `database=None` in the `cts` profile), so that local
+5. **Done in E-66 (2026-11-11):** the `cts` profile is derandomized and database-free everywhere, with
+   `HYPOTHESIS_PROFILE=cts-explore` for the profile as it was (`tests/test_hypothesis_profile.py`). The item read:
+   **T2: derandomize local Hypothesis runs** (`derandomize=True`, `database=None` in the `cts` profile), so that local
    and CI runs draw the same examples. This is a test-setting change: run the suite once before and after.
 6. **Run the five real-data tests on a schedule** against the data store (`CTS_DATA_DIR` set by the owner or the
    orchestrator, read-only), so that they are not silently skipped forever.
-7. **S5: pin the two actions by commit SHA** (a CI change).
+7. **Done in E-66 (2026-11-11):** both workflows use `actions/checkout` at `11d5960` (v4.4.0) and
+   `astral-sh/setup-uv` at `d0cc045` (v6.8.0), with the version in a comment. Nothing updates these pins by itself:
+   a newer release is taken by editing the two lines (an updater such as Dependabot would open pull requests on its
+   own, which is the owner's call). The item read: **S5: pin the two actions by commit SHA** (a CI change).
 8. **Q5: make `tests/` type-checkable** (`explicit_package_bases`, or rename one `make_fixtures.py`). Then decide
    whether CI checks it.
 9. **Q2: no restructuring of the harnesses** while the search is closed. If a later family reopens work, share the
