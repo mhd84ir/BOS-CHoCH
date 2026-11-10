@@ -470,11 +470,19 @@ class TestDraftLock:
 
     def test_a_document_without_a_block_is_not_a_draft_and_h1_no_longer_unlocks(self, tmp_path: Path) -> None:
         """Moved at E-60 (it was ``…_and_h1_still_unlocks``): H1's frozen document unlocked on a scratch marker, as
-        before E-47. H1 is decided FAIL and never unlocks now; a document without a block, of no family, still does."""
+        before E-47. H1 is decided FAIL and never unlocks now; a document without a block, of no family, still does.
+
+        Moved at E-61 (the name stays, the closing record's E-61 block cites it): that last clause was the pin of an
+        open door. A document without a block is still not called a draft, but it is no pre-registration at all and
+        does not unlock the test split any more; a frozen document of an undecided family is what unlocks
+        (``test_a_draft_h3_cannot_unlock_…`` above, ``tests/test_splits.py``)."""
         doc = tmp_path / "H.md"
         doc.write_text("# no block\n", encoding="utf-8")
-        assert not document_is_draft(doc)
-        check_test_unlock(True, doc, marker_path=tmp_path / "m.json", opening_token="t")
+        assert not document_is_draft(doc) and document_status(doc) == STATUS_UNKNOWN
+        with pytest.raises(LockedTestSplitError, match="has no §8.1 block and is not a pre-registration") as refused:
+            check_test_unlock(True, doc, marker_path=tmp_path / "m.json", opening_token="t")
+        assert "only a frozen pre-registration can unlock the test split (E-61" in str(refused.value)
+        assert not (tmp_path / "m.json").exists()
         assert not document_is_draft(DEFAULT_HYPOTHESIS_PATH), "H1 is frozen, as it was"
         with pytest.raises(LockedTestSplitError, match="for family H1 .* it is decided FAIL"):
             check_test_unlock(True, marker_path=tmp_path / "h1.json", opening_token="h1")

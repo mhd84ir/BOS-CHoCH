@@ -603,10 +603,16 @@ class TestTheTestSplit:
         copy.write_text(document.read_text(encoding="utf-8"), encoding="utf-8")
         with pytest.raises(LockedTestSplitError, match=f"for family {family} "):
             check_test_unlock(True, copy, marker_path=marker, opening_token="x")
+        # Moved at E-61: the id was shown to bind on a test double, which reached the decision because a file
+        # without a §8.1 block passed every check before it. Such a file unlocks nothing now and is refused first,
+        # as a draft is; that the id binds whatever document is passed is shown on a frozen, undecided one.
         double = tmp_path / "double.md"
         double.write_text("# test double\n", encoding="utf-8")
-        with pytest.raises(LockedTestSplitError, match=f"for family {family} "):
+        with pytest.raises(LockedTestSplitError, match="has no §8.1 block and is not a pre-registration"):
             check_test_unlock(True, double, marker_path=marker, opening_token="x", hypothesis_id=f"{family}-dev")
+        undecided, _ = undecided_family(tmp_path / "hx")
+        with pytest.raises(LockedTestSplitError, match=f"for family {family} "):
+            check_test_unlock(True, undecided, marker_path=marker, opening_token="x", hypothesis_id=f"{family}-dev")
         with pytest.raises(LockedTestSplitError, match="locked"):
             check_test_unlock(False, document, marker_path=marker)  # the flag is still asked for first
         assert not marker.exists() and not OPENED_MARKER.exists()
@@ -646,8 +652,18 @@ class TestTheTestSplit:
         bars = random_walk_bars(30, seed=2, start_ms=TEST_SPLIT_DAY, volume=Decimal("5000"))
         double = tmp_path / "double.md"
         double.write_text("# test double\n", encoding="utf-8")
+        undecided, _ = undecided_family(tmp_path / "hx")
+        # Moved at E-61: the third run was H3 under the test double and was refused as decided. A file without a
+        # §8.1 block is refused before the decision is asked now (the fourth run); the id binding a document that is
+        # not its family's is shown on a frozen, undecided one (the third).
+        runs = (
+            ("h1", "H1", None, "for family H1 "),
+            ("h4dev", "H4-dev", None, "for family H4 "),
+            ("h3", "H3", undecided, "for family H3 "),
+            ("h3-double", "H3", double, "has no §8.1 block and is not a pre-registration"),
+        )
         with TrialRegistry(tmp_path / "trials.db") as trials:
-            for name, hypothesis_id, path in (("h1", "H1", None), ("h4dev", "H4-dev", None), ("h3", "H3", double)):
+            for name, hypothesis_id, path, words in runs:
                 bt = Backtest(
                     _single(bars, name, hypothesis_id, unlock_test=True),
                     synthetic_market(bars),
@@ -656,7 +672,7 @@ class TestTheTestSplit:
                     hypothesis_path=path,
                 )
                 assert not bt.reads_validation()
-                with pytest.raises(LockedTestSplitError, match=f"for family {family_of(hypothesis_id)} "):
+                with pytest.raises(LockedTestSplitError, match=words):
                     bt.run()
             assert trials.count_all(all_splits=True) == 0
         assert read_test_split_opening() is None and not OPENED_MARKER.exists()

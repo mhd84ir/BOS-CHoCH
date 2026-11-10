@@ -11,7 +11,9 @@ Two lock stages (plan E-10):
 * **Stage ≤ 4** (now): any read that intersects the test split must pass
   ``unlock_test=True`` **and** the governing family's hypothesis document must
   exist (``docs/HYPOTHESIS.md`` for H1; :func:`check_test_unlock` takes the
-  document and the pre-registration record as parameters, task E-38).
+  document and the pre-registration record as parameters, task E-38) and be
+  frozen: not a draft (E-47), not closed (E-57), and not a file without a §8.1
+  block, which is no pre-registration at all (E-61).
 * **Stage 5** (prerequisite of E-23, before the test split is actually
   opened): additionally the SHA-256 of the committed document must equal the
   hash recorded at pre-registration (``config/preregistration.json`` for H1,
@@ -46,6 +48,8 @@ hypothesis id (:func:`guard_family_may_register`, :class:`UnfrozenPreregistratio
 trial since E-47; a document without a §8.1 block, a family without a document and another family's document refuse
 it since E-61, so an id that names no family of the program (``docs/HYPOTHESIS_<F>.md`` does not exist) can no
 longer spend a trial of rule R1's count under no pre-registration and no ceiling. Train-only trials are not touched.
+The test-split unlock has the same limiting case and the same answer: a file without a §8.1 block does not unlock
+(:func:`check_test_unlock`), as a draft never did and a missing document never could.
 """
 
 from __future__ import annotations
@@ -265,7 +269,8 @@ def document_status(path: str | Path) -> str:
 def document_is_draft(path: str | Path) -> bool:
     """True when the document's §8.1 block exists and its ``registered_utc`` is unset or a draft marker.
 
-    A document without a §8.1 block (test doubles) is not called a draft here; the parser refuses it elsewhere.
+    A document without a §8.1 block (test doubles) is not called a draft here; the parser refuses it elsewhere,
+    and since E-61 it does not unlock the test split either (:func:`check_test_unlock` asks for a frozen document).
     A withdrawn or a closed document is a draft too for the unlock rule (it never unlocks); :func:`document_status`
     tells them apart.
     """
@@ -664,7 +669,8 @@ def check_test_unlock(
     """Raise :class:`LockedTestSplitError` unless the test split may be read.
 
     ``hypothesis_path`` / ``record_path`` are the governing family's document and pre-registration
-    record (defaults: H1). Stage ≤ 4: ``unlock_test`` must be set and the document must exist.
+    record (defaults: H1). Stage ≤ 4: ``unlock_test`` must be set and the document must exist and be frozen: a
+    draft (E-47), a closed document (E-57) and, since E-61, a file without a §8.1 block are refused.
     Stage 5 (``require_hash=True``): the document's SHA-256 must also equal the recorded one.
     Program-wide single opening: while the marker exists, only an attempt carrying the recorded
     opening token (``opening_token`` or the token declared with :func:`declare_test_split_opening`) passes;
@@ -675,7 +681,9 @@ def check_test_unlock(
     A decided family never unlocks (E-60; ``docs/decisions/program_closure.md`` §4): the test split opens for the
     family that first passes its validation criteria, and a family decided FAIL passed none. The family is the one
     the document declares in §8.1 and, when the caller knows it (the harnesses), the one of ``hypothesis_id``
-    (:func:`family_decision`); the refusal comes before the hash rule.
+    (:func:`family_decision`); the refusal comes before the hash rule. With ``hypothesis_id`` given, the document
+    must also declare that id's family (E-61): another family's frozen document unlocks nothing under it. The loader
+    passes no id and binds by the document alone, which the CLI resolves from the id for it.
     """
     if not unlock_test:
         raise LockedTestSplitError(
@@ -702,6 +710,14 @@ def check_test_unlock(
             f"{hp} is a draft (its §8.1 registered_utc is not set): an unfrozen pre-registration cannot unlock "
             "the test split (E-47; the freeze sets registered_utc and records the hash)"
         )
+    if document_status(hp) != STATUS_FROZEN:
+        # no §8.1 block: no pre-registration at all, the limiting case of the draft (E-61); any status this function
+        # does not know is refused the same way
+        raise LockedTestSplitError(
+            f"{hp} has no §8.1 block and is not a pre-registration: only a frozen pre-registration can unlock the "
+            "test split (E-61; a new family needs its own document, frozen: the freeze sets registered_utc and "
+            "records the hash)"
+        )
     try:
         decided = family_decision(hypothesis_id, hp)
     except FamilyDecisionsError as exc:
@@ -714,6 +730,16 @@ def check_test_unlock(
             f"({decided.date}; its record: {decided.record}), and a family that passed no validation never opens the "
             "test split (E-60; docs/decisions/program_closure.md §4)"
         )
+    if hypothesis_id is not None:
+        # the caller knows the family (both harnesses): the document must be that family's own (E-61), compared as
+        # the registration guard compares; the loader passes no id and binds by the document it was given
+        family, declared = _family_of_id(hypothesis_id), declared_family(hp)
+        if declared != family:
+            whose = f"family {declared}" if declared is not None else "no family"
+            raise LockedTestSplitError(
+                f"the test split cannot be unlocked for family {family} with {hp}: it declares {whose} and does not "
+                "govern that family; only the family's own frozen pre-registration can unlock the test split (E-61)"
+            )
     actual = hypothesis_sha256(hp)
     if require_hash:
         expected = recorded_hypothesis_sha256(record_path)

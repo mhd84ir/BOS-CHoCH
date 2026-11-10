@@ -116,7 +116,8 @@ refuse it with the same error, naming the case and what a new family needs (its 
 read under no pre-registration is the limiting case of one under an unfrozen pre-registration, not an exception to
 it. Train-only trials are admitted under all of these as before, and a frozen document of an undecided family that
 declares the id's family is not restricted here. A draft also **cannot unlock the test split**
-(`check_test_unlock`). Since E-57 a
+(`check_test_unlock`), and since E-61 neither can a document without a §8.1 block, nor, under a hypothesis id,
+another family's document. Since E-57 a
 document is *closed* when its header's status line opens with `CLOSED` or §8.1 carries `status: CLOSED`
 (`docs/HYPOTHESIS_H5.md`): it still parses and keeps its ceiling, but, like a withdrawn one, it governs no new trial
 (`ClosedFamilyError`, train-only included, naming the family's record `docs/decisions/gate_c_<f>.md`) and never
@@ -191,7 +192,9 @@ retry gets a new id (`-r2`, …).
 
 **Test-split lock (plan E-10; E-38; E-47).** The loader and the harness refuse any window that
 intersects the test split unless `unlock_test` is set and the governing family's hypothesis
-document exists **and is frozen** (its §8.1 `registered_utc` set; a draft is refused);
+document exists **and is frozen** (its §8.1 `registered_utc` set; a draft is refused, and since E-61 so is a
+file without a §8.1 block, which is no pre-registration at all; with the hypothesis id known, as both harnesses
+give it, the document must also declare that id's family);
 `check_test_unlock(unlock_test, hypothesis_path, record_path=…)` takes that family's document and
 pre-registration record (resolved from the hypothesis id by the map above; defaults: H1's), and with
 `require_hash=True` (Stage 5) the document's SHA-256 must equal the recorded one. The test split is opened **once,

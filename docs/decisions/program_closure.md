@@ -333,3 +333,32 @@ admission was their point, each with its reason in place (`tests/decided_helpers
 `tests/test_validation_needs_a_frozen_document.py`). **Nothing above this block changes.** No threshold, kill level,
 ceiling or count moved; the bootstrap passes through no guard and a fresh registry counts 88 / 275. The E-60 block's
 "run the mechanics under an undecided test family `HX`" stays as written and now means: under its frozen copy.
+
+**E-61, the test-split unlock (2026-11-10).** The item the block above records as "Recorded, not fixed" is closed, as
+one more commit of E-61. The task session found it: a throwaway run of a window inside the test split alone, under `HX`
+with `unlock_test` set and a one-line file as its document, ran, was registered and wrote the single-opening marker (on
+a scratch path). The user answered **"Yes, close it"** to the session's question on 2026-11-09, and the orchestrator
+session directed the fix on the texts' own wording: `docs/BACKTEST_PROTOCOL.md` §5 and section 4 above say the document
+must exist **and be frozen**, while `check_test_unlock` refused only a missing, closed, withdrawn or draft one, so a
+file without a §8.1 block passed, and the harnesses pass no `require_hash`. The user reviews it with the PR. **The
+rule.** `check_test_unlock` refuses a document without a §8.1 block in a sentence of its own (`LockedTestSplitError`),
+after the missing, closed and draft refusals, which read as they did, and before the decided check and the hash rule; a
+status the function does not know is refused the same way. When the caller gives the hypothesis id, as both harnesses
+do, a frozen document that declares another family than the id's is refused too, after the decided check, as the
+registration guard refuses it for a validation read. The loader passes no id and is unchanged: it binds by the document
+alone, which `python -m cts.backtest` resolves from the id for it, and the marker it writes names the family of the
+record it was given (its default is H1's), as before. No hash is asked of a Stage ≤ 4 unlock: the hash rule stays Stage
+5's. **The measure.** With the first condition in and nothing moved, the whole suite failed in four tests that unlocked
+with a block-less file or pinned that it did:
+`tests/test_splits.py::TestUnlockRule::test_family_aware_unlock_with_another_document_and_record` (E-38's one-line `#
+family HX` with a record of its hash, which passed Stage 5 too),
+`tests/test_families.py::TestDraftLock::test_a_document_without_a_block_is_not_a_draft_and_h1_no_longer_unlocks` (the
+test the block above cites: its name stays and its last clause now pins the refusal), and two of E-60's in
+`tests/test_decided_families.py::TestTheTestSplit` that showed the id binding on a test double, shown now on a frozen
+undecided copy. The second condition moved none. Each has its reason in place, and `TestTheTestSplitUnlock` of
+`tests/test_validation_needs_a_frozen_document.py` pins every status, both conditions, the loader, both harnesses, the
+test family's frozen copy still opening the split once on a scratch marker, and the program's marker never written.
+Section 4's "exists **and is frozen**" is now exact for a block-less file as well. **Nothing above this block changes.**
+The E-61 block stays as written; its "Recorded, not fixed" is superseded here. A §8.1 block the parser refuses still
+reads as frozen to both functions (the E-61 block's open item, pinned as open), and the hash rule of Stage 5 is what
+stops it at the unlock.

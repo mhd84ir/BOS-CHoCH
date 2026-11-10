@@ -13,10 +13,16 @@ refusals reading as they did, both harnesses refusing before a row is registered
 without a document, the campaign runner (which parses its document before it plans), the test family's frozen copy
 still admitted and counted, train-only unchanged, and the bootstrap's 88 / 275. No market data is read: the bars are
 synthetic or the committed March 2025 fixtures, and every registry is a throwaway under ``tmp_path``.
+
+The test-split unlock had the same limiting case: ``check_test_unlock`` refused a missing document, a draft and a
+closed one, and passed a file without a §8.1 block. The task's first report recorded it as open; the user answered
+"Yes, close it" on 2026-11-09, and ``TestTheTestSplitUnlock`` pins the refusal, in the function, in the loader and in
+both harnesses, with the earlier refusals reading as they did.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import inspect
 import re
@@ -31,6 +37,7 @@ from cts.backtest import __main__ as cli
 from cts.backtest import harness as harness_module
 from cts.backtest import portfolio as portfolio_module
 from cts.backtest import splits as splits_module
+from cts.backtest.dataset import MarketDataSet
 from cts.backtest.harness import Backtest
 from cts.backtest.portfolio import PortfolioBacktest
 from cts.backtest.splits import (
@@ -44,19 +51,26 @@ from cts.backtest.splits import (
     STATUS_WITHDRAWN,
     ClosedFamilyError,
     DecidedFamilyError,
+    LockedTestSplitError,
+    Splits,
     UnfrozenPreregistrationError,
     WithdrawnFamilyError,
+    check_test_unlock,
     declared_family,
     document_status,
     family_decision,
     guard_family_may_register,
+    hypothesis_sha256,
+    read_test_split_opening,
 )
 from cts.core.time import parse_utc
+from cts.data.loader import SilverStore
 from cts.validation.families import governing_paths
 from cts.validation.hypothesis_doc import HypothesisDocumentError, load_preregistered, trial_ceiling_for
 from cts.validation.registry import TrialRegistry, bootstrap_registry
-from tests.decided_helpers import UNDECIDED_ID, undecided_document
+from tests.decided_helpers import UNDECIDED_ID, undecided_document, undecided_record
 from tests.harness_helpers import make_spec, synthetic_market
+from tests.portfolio_helpers import market_of
 from tests.synthetic import random_walk_bars
 from tests.test_families import train_set, validation_set
 from tests.test_harness import _month_args, _offline_store
@@ -73,7 +87,13 @@ PROTOCOL = ROOT / "docs" / "BACKTEST_PROTOCOL.md"
 #: SHA-256 of the closing record up to its E-61 block: E-58's record with the E-57, E-59 and E-60 blocks, as E-60 left
 #: them
 CLOSURE_BEFORE_E61_SHA256 = "b6f687c2b35bb9bbf6ac166677dd5242c87745aaf1451c90b71f433c032e4bb3"
+#: SHA-256 of the closing record up to the E-61 test-split paragraph: the E-61 block included, as its first commits
+#: left it
+CLOSURE_BEFORE_E61_UNLOCK_SHA256 = "da3e9ad8e96a9732bc66fb108c737e9e9fd002805b819602638205d3ee0ab261"
 VALIDATION_DAY = parse_utc("2024-06-01")
+TEST_SPLIT_DAY = parse_utc("2025-06-01")
+#: the committed marker's path; ``tests/conftest.py`` points the code's default at ``tmp_path`` for every test
+OPENED_MARKER = ROOT / "config" / "test_split_opened.json"
 
 #: what every refusal of the rule ends with
 RULE = (
@@ -249,6 +269,11 @@ class TestTheGuard:
             load_preregistered(stub)
         guard_family_may_register(UNDECIDED_ID, stub, reads_validation=True)
         assert trial_ceiling_for(UNDECIDED_ID, stub) is None
+        # the same block passes the Stage ≤ 4 unlock; the hash rule of Stage 5 is what stops it (no record of it)
+        check_test_unlock(True, stub, marker_path=tmp_path / "m.json", opening_token="x")
+        with pytest.raises(LockedTestSplitError, match="edited after registration"):
+            check_test_unlock(True, stub, require_hash=True, marker_path=tmp_path / "m5.json", opening_token="y")
+        assert not (tmp_path / "m5.json").exists() and not OPENED_MARKER.exists()
 
     def test_the_guard_has_no_switch(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """No parameter, flag or environment variable admits the read, and the command line cannot name a document
@@ -517,6 +542,199 @@ class TestTheTestFamily:
         assert not HX_DOC.exists(), "nothing is written under docs/"
 
 
+def _test_split_set() -> MarketDataSet:
+    bars = {
+        s: random_walk_bars(40, seed=i, start_ms=TEST_SPLIT_DAY, symbol=s, volume=Decimal("5000"))
+        for i, s in enumerate(("AAAUSDT", "BBBUSDT"))
+    }
+    return MarketDataSet.from_market_data(
+        [market_of(b) for b in bars.values()], start_ms=TEST_SPLIT_DAY, end_ms=bars["AAAUSDT"][-1].close_time_ms
+    )
+
+
+class TestTheTestSplitUnlock:
+    """``check_test_unlock``: only a frozen pre-registration unlocks. A file without a §8.1 block passed the
+    Stage ≤ 4 rule until the user's "Yes, close it" of 2026-11-09; it is refused now, as a draft is."""
+
+    def test_every_status(self, tmp_path: Path) -> None:
+        documents = _documents(tmp_path)
+        marker = tmp_path / "m.json"
+        none, draft, double = documents["none"], documents["draft"], documents["double"]
+        refusals = {
+            none: f"the test split cannot be unlocked without the pre-registration document {none}",
+            H5_DOC: (
+                f"{H5_DOC} is CLOSED (its record decided): a closed pre-registration cannot unlock the test split "
+                "(E-57)"
+            ),
+            draft: (
+                f"{draft} is a draft (its §8.1 registered_utc is not set): an unfrozen pre-registration "
+                "cannot unlock the test split (E-47; the freeze sets registered_utc and records the hash)"
+            ),
+            H2_DOC: (
+                f"{H2_DOC} is a draft (its §8.1 registered_utc is not set): an unfrozen pre-registration cannot "
+                "unlock the test split (E-47; the freeze sets registered_utc and records the hash)"
+            ),
+            double: (
+                f"{double} has no §8.1 block and is not a pre-registration: only a frozen "
+                "pre-registration can unlock the test split (E-61; a new family needs its own document, frozen: the "
+                "freeze sets registered_utc and records the hash)"
+            ),
+        }
+        assert {document_status(path) for path in refusals} == {
+            STATUS_MISSING,
+            STATUS_CLOSED,
+            STATUS_DRAFT,
+            STATUS_WITHDRAWN,
+            STATUS_UNKNOWN,
+        }
+        for path, message in refusals.items():
+            with pytest.raises(LockedTestSplitError) as refused:
+                check_test_unlock(True, path, marker_path=marker, opening_token="x", hypothesis_id=UNDECIDED_ID)
+            assert str(refused.value) == message, path
+        for path in (DEFAULT_HYPOTHESIS_PATH, H3_DOC, H4_DOC):  # frozen, and decided: E-60's refusal, as it read
+            with pytest.raises(LockedTestSplitError, match="it is decided FAIL .* never opens the test split"):
+                check_test_unlock(True, path, marker_path=marker, opening_token="x")
+        with pytest.raises(LockedTestSplitError, match="the test split is locked"):
+            check_test_unlock(False, documents["frozen"], marker_path=marker)  # the flag is still asked for first
+        assert not marker.exists()
+        # frozen and undecided: the one status that unlocks, on a scratch marker
+        check_test_unlock(True, documents["frozen"], marker_path=marker, opening_token="x", hypothesis_id=UNDECIDED_ID)
+        opening = read_test_split_opening(marker)
+        assert opening is not None and opening.opening_token == "x" and not OPENED_MARKER.exists()
+
+    def test_no_record_vouches_for_a_file_without_a_block(self, tmp_path: Path) -> None:
+        """The refusal comes before the hash rule: a record of the file's own hash, which made it pass Stage 5 too,
+        does not help, and neither does an id."""
+        double = _documents(tmp_path)["double"]
+        record = undecided_record(double)
+        assert hypothesis_sha256(double) in record.read_text(encoding="utf-8")
+        for require_hash in (False, True):
+            for hypothesis_id in (None, UNDECIDED_ID, "HX-dev", "H6"):
+                with pytest.raises(LockedTestSplitError, match="has no §8.1 block and is not a pre-registration"):
+                    check_test_unlock(
+                        True,
+                        double,
+                        require_hash=require_hash,
+                        record_path=record,
+                        marker_path=tmp_path / "m.json",
+                        opening_token="x",
+                        hypothesis_id=hypothesis_id,
+                    )
+        assert not (tmp_path / "m.json").exists() and not OPENED_MARKER.exists()
+
+    def test_another_familys_document_does_not_unlock_under_an_id(self, tmp_path: Path) -> None:
+        """With the id known (both harnesses give it), the document must be that family's own, as for a validation
+        read; the refusal comes after the decided check and before the hash rule. The loader passes no id and binds
+        by the document alone, as before: the CLI resolves that document from the id for it."""
+        documents = _documents(tmp_path)
+        frozen, nameless = documents["frozen"], documents["nameless"]
+        marker = tmp_path / "m.json"
+        for hypothesis_id, path, whose in (("H6", frozen, "family HX"), ("HY-dev", frozen, "family HX")):
+            with pytest.raises(LockedTestSplitError) as refused:
+                check_test_unlock(True, path, marker_path=marker, opening_token="x", hypothesis_id=hypothesis_id)
+            family = hypothesis_id.split("-")[0]
+            assert str(refused.value) == (
+                f"the test split cannot be unlocked for family {family} with {path}: it declares {whose} and does "
+                "not govern that family; only the family's own frozen pre-registration can unlock the test split "
+                "(E-61)"
+            )
+        with pytest.raises(LockedTestSplitError, match="declares no family and does not govern that family"):
+            check_test_unlock(True, nameless, marker_path=marker, opening_token="x", hypothesis_id=UNDECIDED_ID)
+        # a decided id under the test family's document: the decision speaks first, as E-60 pinned it
+        with pytest.raises(LockedTestSplitError, match="for family H1 .* it is decided FAIL"):
+            check_test_unlock(True, frozen, marker_path=marker, opening_token="x", hypothesis_id="H1-dev")
+        # a matching record does not help a foreign document, and the refusal writes no marker
+        record = undecided_record(frozen)
+        with pytest.raises(LockedTestSplitError, match="does not govern that family"):
+            check_test_unlock(
+                True,
+                frozen,
+                require_hash=True,
+                record_path=record,
+                marker_path=marker,
+                opening_token="x",
+                hypothesis_id="H6",
+            )
+        assert not marker.exists()
+        # without an id (the loader), the frozen document unlocks by itself, as before E-61
+        test = Splits.load().test
+        store = SilverStore(tmp_path / "data", unlock_test=True, hypothesis_path=frozen)
+        store.require_unlocked(test.start_ms, test.end_ms)
+        opening = read_test_split_opening()
+        # the marker names the family of the record it was given, the loader's default (H1's), not the document's:
+        # as before E-61, and one more reason the loader's unlock is only as good as the document the CLI resolves
+        # for it from the id
+        assert (
+            opening is not None
+            and opening.hypothesis_id == "H1"
+            and opening.document_sha256 == hypothesis_sha256(frozen)
+        )
+        assert not OPENED_MARKER.exists()
+
+    def test_the_loader_and_both_harnesses_refuse_it(self, tmp_path: Path) -> None:
+        """What a throwaway test showed before the change: a window inside the test split alone, under ``HX`` with
+        ``unlock_test`` set and a one-line file as its document, ran, was registered and wrote the opening marker.
+        It reads no validation data, so the family guard has nothing to say; the unlock refuses it now."""
+        double = _documents(tmp_path / "documents")["double"]
+        test = Splits.load().test
+        store = SilverStore(tmp_path / "data", unlock_test=True, hypothesis_path=double)
+        with pytest.raises(LockedTestSplitError, match="has no §8.1 block"):
+            store.require_unlocked(test.start_ms, test.end_ms)
+        frozen = _documents(tmp_path / "documents")["frozen"]
+        bars = random_walk_bars(30, seed=2, start_ms=TEST_SPLIT_DAY, volume=Decimal("5000"))
+        ds = _test_split_set()
+        cases = (
+            ("blockless", UNDECIDED_ID, double, "has no §8.1 block and is not a pre-registration"),
+            ("foreign", "HY", frozen, "for family HY with .* declares family HX and does not govern that family"),
+        )
+        with TrialRegistry(tmp_path / "trials.db") as trials:
+            for name, hypothesis_id, path, words in cases:
+                single = Backtest(
+                    dataclasses.replace(_single(bars, f"{name}-single", hypothesis_id), unlock_test=True),
+                    synthetic_market(bars),
+                    artifacts_dir=tmp_path / f"{name}-single",
+                    registry=trials,
+                    hypothesis_path=path,
+                )
+                spec = set_spec(
+                    ds, registry_of(tmp_path, ds), trial_id=f"{name}-set", hypothesis_id=hypothesis_id, unlock_test=True
+                )
+                portfolio = PortfolioBacktest(
+                    spec, ds, artifacts_dir=tmp_path / f"{name}-set", registry=trials, hypothesis_path=path
+                )
+                for bt in (single, portfolio):
+                    assert not bt.reads_validation(), "the family guard admits it: no validation data is read"
+                    guard_family_may_register(hypothesis_id, path, reads_validation=False)
+                    with pytest.raises(LockedTestSplitError, match=words):
+                        bt.run()
+            assert trials.count_all(all_splits=True) == 0 and trials.trials(status="running") == []
+        assert read_test_split_opening() is None and not OPENED_MARKER.exists()
+        assert not [path for path in tmp_path.iterdir() if path.name.endswith(("-single", "-set"))]
+
+    def test_the_test_familys_frozen_document_still_opens_it_once(self, tmp_path: Path) -> None:
+        """The other side: the same window under the frozen copy runs, is registered and records the single opening
+        (on the scratch marker of ``tests/conftest.py``), as before."""
+        document = _documents(tmp_path / "documents")["frozen"]
+        record = undecided_record(document)
+        bars = random_walk_bars(30, seed=2, start_ms=TEST_SPLIT_DAY, volume=Decimal("5000"))
+        with TrialRegistry(tmp_path / "trials.db") as trials:
+            result = Backtest(
+                dataclasses.replace(_single(bars, "frozen-single", UNDECIDED_ID), unlock_test=True),
+                synthetic_market(bars),
+                artifacts_dir=tmp_path / "single",
+                registry=trials,
+                hypothesis_path=document,
+                preregistration_path=record,
+            ).run()
+            assert result.status == "completed" and trials.count(UNDECIDED_ID, all_splits=True) == 1
+            assert trials.count_all() == 0, "a test-split window reads no validation data"
+        opening = read_test_split_opening()
+        assert (
+            opening is not None and opening.opening_token == "frozen-single" and opening.hypothesis_id == UNDECIDED_ID
+        )
+        assert not OPENED_MARKER.exists()
+
+
 class TestTheClosingRecordAndTheProtocol:
     """The dated E-61 block of docs/decisions/program_closure.md §9 and the rule's sentences in the protocol §5."""
 
@@ -599,3 +817,39 @@ class TestTheClosingRecordAndTheProtocol:
         assert ids == {"H3", "H3-dev", "H4", "H4-dev"}
         assert all(governing_paths(hypothesis_id).document.is_file() for hypothesis_id in ids)
         assert DEFAULT_HYPOTHESIS_PATH.is_file(), "the default id, H1"
+
+    def test_the_test_split_paragraph_is_appended_and_the_e61_block_above_it_stays(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = "**E-61, the test-split unlock (2026-11-10).**"
+        assert raw.count(marker) == 1 and raw.index("**E-61 (2026-11-09).**") < raw.index(marker)
+        assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E61_UNLOCK_SHA256
+        block = " ".join(raw[raw.index(marker) :].split())
+        for phrase in (
+            'The item the block above records as "Recorded, not fixed" is closed, as one more commit of E-61',
+            "The task session found it",
+            '**"Yes, close it"** to the session\'s question on 2026-11-09',
+            "the orchestrator session directed the fix on the texts' own wording",
+            "The user reviews it with the PR.",
+            "**The rule.** `check_test_unlock` refuses a document without a §8.1 block in a sentence of its own",
+            "before the decided check and the hash rule",
+            "a frozen document that declares another family than the id's is refused too, after the decided check",
+            "The loader passes no id and is unchanged",
+            "No hash is asked of a Stage ≤ 4 unlock: the hash rule stays Stage 5's",
+            "the whole suite failed in four tests that unlocked with a block-less file or pinned that it did",
+            "The second condition moved none.",
+            "the program's marker never written",
+            '"exists **and is frozen**" is now exact for a block-less file as well',
+            "**Nothing above this block changes.** The E-61 block stays as written",
+        ):
+            assert phrase in block, phrase
+        above = " ".join(raw[: raw.index(marker)].split())
+        assert "**Recorded, not fixed:** `check_test_unlock` still passes a document without a §8.1 block" in above
+        protocol = " ".join(PROTOCOL.read_text(encoding="utf-8").split())
+        for phrase in (
+            "A draft also **cannot unlock the test split** (`check_test_unlock`), and since E-61 neither can a "
+            "document without a §8.1 block, nor, under a hypothesis id, another family's document.",
+            "a draft is refused, and since E-61 so is a file without a §8.1 block, which is no pre-registration at "
+            "all; with the hypothesis id known, as both harnesses give it, the document must also declare that id's "
+            "family",
+        ):
+            assert phrase in protocol, phrase
