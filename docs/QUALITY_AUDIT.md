@@ -140,7 +140,11 @@ Recommendations only. Nothing was installed.
    (`verifying-a-change`), and the main risk here is editing a protected file. A hook would need maintaining on a
    machine without uv. A small local check that `git diff --cached --name-only` touches no protected path would be the
    useful hook, if one is ever wanted.
-5. **Stricter ruff rule sets. Not recommended wholesale.** `S` (bandit) would mostly flag the `urllib` calls that
+5. **Stricter ruff rule sets. Measured, not recommended wholesale.** On this tree (ruff 0.17.0, `--statistics`),
+   `RET`, `PIE`, `TID`, `A`, `G` and `LOG` report **0** findings, so adding them to `select` changes no file and only
+   guards new code. Every other set reports findings: `C4` 16, `PERF` 16, `PTH` 34, `ISC` 36, `SIM` 49, `TC` 250,
+   `T20` 381, `RUF` 1,004, `PL` 1,158, `PT` 1,891, `S` 5,081. Their fixes touch pinned or byte-compared code, so they
+   are not worth it. `S` (bandit) would mostly flag the `urllib` calls that
    already carry reasoned `noqa: S310`. `D` (pydocstyle) would fight the house style. `SIM` and `RET` would churn
    working code whose bytes some reviews compare. If anything, consider `PT` (pytest style) for new tests only.
 6. **A type-checker language server, `pyright` / `basedpyright`. Optional, editor-side only.** `mypy --strict` is the
@@ -171,5 +175,30 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
    data-loading function between the two harnesses first, since Q1 came from that split.
 10. **D4: the three missing tear-sheet PNGs** are in protected evidence files. Recording them in an errata entry is
     the owner's call. Regenerating them would need the H1 runs' artifacts.
-11. Hygiene outside the repository (owner): 28 merged `origin/claude/*` branches remain
+11. **(owner) Three changes drafted but not applied in this session.** The orchestrator's addenda of 2026-11-10
+    asked for them on a relayed widening of the mandate. Each changes permission settings or project config, so each
+    waits for the owner's own word in the task session:
+    - **A project `.claude/settings.json` that denies edits to the files no task may change.** It is a guardrail
+      against accidents, not a guarantee: a shell command can still write a file, and the hash pins stay the real
+      check. Path rules use `Edit(…)`, which covers every file-writing tool, and `Read(…)`. In a project settings file a
+      leading `/` anchors the path to the project root. Confirm that semantic in a fresh session before committing,
+      by trying an Edit of one denied file. The draft lists files explicitly, never as globs, so that a new
+      `config/registered_trials_*.json` or a new record under `docs/decisions/` stays writable. It leaves out
+      `program_closure.md`, the errata files and `config/family_decisions.json`, which tasks append to:
+      `Edit(/docs/HYPOTHESIS.md)`, `Edit(/docs/HYPOTHESIS_H2.md)` … `Edit(/docs/HYPOTHESIS_H5.md)` (frozen,
+      withdrawn or closed; hashes in `config/preregistration*.json`); `Edit(/config/preregistration.json)`, `_h3.json`
+      and `_h4.json` (the records); `Edit(/config/splits.json)` (the locked test split);
+      `Edit(/config/historical_trials.json)` and the nine existing `Edit(/config/registered_trials_….json)` files
+      (restored at every bootstrap); `Edit(/bos_choch.pine)`; `Edit(/docs/decisions/gate_c.md)`, `gate_c_h3.md`,
+      `gate_c_h4.md`, `gate_c_h5.md`, `h3_freeze.md`, `h4_freeze.md` and `h5_freeze.md` (decided records); and
+      `Read(/.env)`. A deny rule has no exception, so `Read(/.env.*)` would also block `.env.example`: list
+      `.env.local` and the like by name instead. Keep `.claude/settings.local.json` untracked (add it to
+      `.gitignore` with the file).
+    - **An informational CI job `pip-audit`** on `uv export --frozen --no-hashes` output, run with `uvx pip-audit`, so
+      that neither `pyproject.toml` nor `uv.lock` changes. Give it `continue-on-error: true`, its own job (not a step
+      of `checks`), `permissions: contents: read`, and a schedule as well as PRs, because advisories appear without a
+      code change. It can only be proven on the PR's own CI run.
+    - **`RET`, `PIE`, `TID`, `A`, `G` and `LOG` added to `[tool.ruff.lint] select`.** There are 0 findings today
+      (point 5 of section 4), and nothing in the tree changes.
+12. Hygiene outside the repository (owner): 28 merged `origin/claude/*` branches remain
     (`docs/decisions/program_closure.md` §8), and the `.DS_Store` files in the main checkout can be deleted locally.
