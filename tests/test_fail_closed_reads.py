@@ -25,6 +25,7 @@ Every window lies in January 2024, inside the train split, under the bare test f
 
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 import sys
@@ -363,3 +364,74 @@ def test_the_fixture_damage_is_what_the_loader_refuses() -> None:
     the instants, and a null price or amount (``ColumnError`` on the columnar path, E-49)."""
     assert {damage for damage, _ in REFUSALS} == {"mis-ordered", "null"}
     assert Decimal("0.0001") == settlements_every(walk("BTCUSDT", 8, seed=1), 8)[0][1]
+
+
+# --------------------------------------------------------------------------------------
+# the record and the protocol
+# --------------------------------------------------------------------------------------
+
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+PROTOCOL = ROOT / "docs" / "BACKTEST_PROTOCOL.md"
+#: the closing record up to the E-65 block, as E-62 left it (the E-62 block is its last)
+CLOSURE_BEFORE_E65_SHA256 = "6d326a23c23f26248d54268fb18b66b75c007cff70ed9a7b8f1fc0d0d510748b"
+
+
+class TestTheClosingRecordAndTheProtocol:
+    """The dated E-65 block of docs/decisions/program_closure.md §9 and the sentence of the protocol §9.1."""
+
+    def test_the_e65_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = "**E-65 (2026-11-11).**"
+        assert raw.count(marker) == 1 and raw.index("**E-62 (2026-11-10).**") < raw.index(marker)
+        assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E65_SHA256
+        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        block = " ".join(raw[raw.index(marker) :].split())
+        for phrase in (
+            "**What was open, and since when.**",
+            "caught **any** `Exception` at both reads since E-17 (`622ab2c`, 2026-10-16)",
+            "caught any `DataIntegrityError` at both since E-43 (`7134bd2`, 2026-10-22)",
+            "The test-split lock was not bypassed",
+            "**Who found it.** The quality audit of 2026-11-10, finding Q1",
+            "**«کار بعدی، بستن خواندن funding و mark روی فایل خراب، شروع شود؟»**",
+            '**«بله، شروع کن»** ("yes, start")',
+            '**The rule.** A mark-price or funding read that fails for any reason other than "this dataset does not '
+            'exist for this symbol" refuses the run, in both harnesses.',
+            "every other `DataIntegrityError` and every other exception propagates, in the single-symbol harness too",
+            "before the harness is built, so before the trial is registered: no row, no run directory, no marker",
+            "the process exits 1 with its traceback",
+            "21 of its 37 tests fail on main",
+            "**The measures**, on main `573b18b` before anything was changed.",
+            '24 failures, every one "no silver data"',
+            "The prediction was that no existing test would fail, and none did: no pin of the behaviour moved.",
+            "Appending this block moves one pin of the record, E-62's \"the block is the record's last\"",
+            'Mark klines: 236 read, 0 "no silver data", 0 other errors; funding: 236 read, 0 "no silver data", 0 '
+            "other errors",
+            "of the 275 trials a fresh registry restores, 237",
+            "**No recorded run can have continued on a swallowed failure of either read.**",
+            "**What it leaves open.**",
+            "**Nothing above this block changes.**",
+        ):
+            assert phrase in block, phrase
+
+    def test_the_block_names_tests_and_commits_that_exist(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        block = raw[raw.index("**E-65 (2026-11-11).**") :]
+        assert "tests/test_fail_closed_reads.py" in block and Path(__file__).name == "test_fail_closed_reads.py"
+        assert (ROOT / "tests" / "test_harness_failure_paths.py").is_file()
+        moved = (ROOT / "tests" / "test_frozen_means_parsed.py").read_text(encoding="utf-8")
+        assert "Moved at E-65: this pinned that the E-62 block was the record's last." in moved
+        cited = {"622ab2c", "7134bd2", "2edfd49", "573b18b"}
+        assert all(f"`{sha}`" in block for sha in cited)
+
+    def test_the_protocol_states_the_rule_where_the_data_of_a_set_is_described(self) -> None:
+        text = PROTOCOL.read_text(encoding="utf-8")
+        section = text[text.index("### 9.1 Data of a set") : text.index("### 9.2 Event order at one close of the set")]
+        bullet = " ".join(section[section.index("* **Mark and funding reads (E-65, 2026-11-11).**") :].split())
+        for phrase in (
+            "a symbol without a mark-price dataset still has no mark bar",
+            "a symbol without a funding dataset still has no settlement",
+            "that is the only failure of the two reads that falls back",
+            "**refuses the run** as a damaged kline file does: the same exception, before the trial is registered",
+            "`python -m cts.backtest` exits 1 with the traceback",
+        ):
+            assert phrase in bullet, phrase

@@ -953,7 +953,10 @@ class TestTheClosingRecordAndTheProtocol:
         assert raw.index("**E-61, the test-split unlock (2026-11-10).**") < raw.index(marker)
         assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E62_SHA256
         assert raw.splitlines()[2].startswith("**Status: DECIDED (E-58, 2026-11-08).**")
-        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        # Moved at E-65: this pinned that the E-62 block was the record's last. The E-65 block is appended after it
+        # (pinned in tests/test_fail_closed_reads.py), so the E-62 block now ends, as it ended, just before that one.
+        after = raw.index("**E-65 (2026-11-11).**")
+        assert raw[:after].rstrip().endswith("a fresh registry counts 88 / 275."), "the block ends where it ended"
         block = " ".join(raw[raw.index(marker) :].split())
         for phrase in (
             "The two items the E-61 blocks above pin as open are closed",

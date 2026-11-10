@@ -448,6 +448,13 @@ harness of §1, unchanged byte for byte.
   without a mark bar, settlements and the observed funding intervals in hours (1/2/4/8 h episodes,
   DATA_NOTES §9), placeholder bars dropped, months of the span without a silver file per dataset,
   and whether the symbol starts after the window start or ends before the set's last close.
+* **Mark and funding reads (E-65, 2026-11-11).** In both harnesses a symbol without a mark-price dataset still has no
+  mark bar (every bar counts without one, the `mark_missing` fallback of §2 and §9.2 applies, and the risk engine
+  approves no entry without a mark price), and a symbol without a funding dataset still has no settlement; that is the
+  only failure of the two reads that falls back. A mark or
+  funding file whose rows break strict ordering or uniqueness, or that holds a null price or rate, **refuses the run**
+  as a damaged kline file does: the same exception, before the trial is registered, and `python -m cts.backtest` exits
+  1 with the traceback (`docs/decisions/program_closure.md` §9, E-65; `tests/test_fail_closed_reads.py`).
 
 ### 9.2 Event order at one close of the set
 

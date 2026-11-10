@@ -441,3 +441,66 @@ as open" and "names the family of the record it was given (its default is H1's),
 Section 4's "exists **and is frozen**" stays as written and now means frozen to the text and accepted by the parser.
 No threshold, kill level, ceiling or count moved: `trial_ceiling_for` returns what it returned, the bootstrap passes
 through no guard and a fresh registry counts 88 / 275.
+
+**E-65 (2026-11-11).** A fallback as old as the harnesses is narrowed to what it was written for, in both harnesses,
+and it is a tightening. **What was open, and since when.** Both harnesses read a run's mark-price klines and funding
+after its klines and fall back when a read fails: no mark bar for any bar, or no settlement. The single-symbol harness
+(`cts/backtest/harness.py::load_market_data`) caught **any** `Exception` at both reads since E-17 (`622ab2c`,
+2026-10-16); the symbol-set loader (`cts/backtest/dataset.py::load_market_data_set`) caught any `DataIntegrityError` at
+both since E-43 (`7134bd2`, 2026-10-22). The loader raises that error for three things: no silver file of the dataset
+for the symbol ("no silver data for …"), rows that break strict ordering or uniqueness, and a null price or amount.
+The fallback was meant for the first alone, as the comments at both call sites and the `mark_missing` rule of
+`docs/BACKTEST_PROTOCOL.md` §9.2 say, and the set loader's own kline read, a few lines above, already re-raised every
+other `DataIntegrityError`. So a damaged or mis-ordered mark or funding file gave a run without marks or without
+funding instead of a refusal; the single-symbol harness swallowed every other failure of the two reads as well (a
+null price, `ColumnError` since E-49; a null funding rate, `decimal.InvalidOperation`), which the set loader let
+through: the null rate since E-43, the null price since E-49 (`2edfd49`, 2026-10-31) built its bars by
+`BarColumns.from_frame`. The test-split lock was not
+bypassed: the kline read of the same window comes first and raises it. **Who found it.** The quality audit of
+2026-11-10, finding Q1 (`docs/QUALITY_AUDIT.md` §2.2, remaining work item 1). **The owner's word.** On 2026-11-11 the
+orchestrator asked **«کار بعدی، بستن خواندن funding و mark روی فایل خراب، شروع شود؟»** ("shall the next task, closing
+the funding and mark reads on a corrupt file, start?") and the owner answered **«بله، شروع کن»** ("yes, start"),
+relayed by the orchestrator session; the owner reviews the result with the PR. **The rule.** A mark-price or funding
+read that fails for any reason other than "this dataset does not exist for this symbol" refuses the run, in both
+harnesses. The fallback is taken only for the loader's "no silver data" error, recognised as the set loader's kline
+read recognises it (`"no silver data" in str(exc)`); every other `DataIntegrityError` and every other exception
+propagates, in the single-symbol harness too: the measures below found no other failure that was a legitimate "no
+data", and an existing dataset with no file in the window already gives an empty frame and falls back without an
+exception, as before. The refusal is the refusal of a damaged kline file at the same place: the same exception
+(`DataIntegrityError` for the order, `ColumnError` for a null price; a null funding rate raises
+`decimal.InvalidOperation` from `funding_from_frame`, as it already did in the set loader), raised while the market
+data is loaded, before the harness is built, so before the trial is registered: no row, no run directory, no marker.
+`python -m cts.backtest` catches none of these errors, for a kline file as for a mark or funding file: the exception
+leaves `main` after the registry has been bootstrapped, and the process exits 1 with its traceback. What did not
+change: a missing mark dataset still gives no mark bar (the set's quality summary counts every bar without one, and
+the risk engine approves no entry without a mark price, `mark_price_unknown`), and a missing funding dataset still
+gives no settlement. `tests/test_fail_closed_reads.py` pins both harnesses, both datasets, both kinds of damage, the
+fallback, the order against registration and the CLI; 21 of its 37 tests fail on main. **The measures**, on main
+`573b18b` before anything was changed. (a) The suite: the whole suite, serially, under a probe that wrapped the four
+reads, logged every exception they raised and refused nothing (1417 passed, 5 skipped). 226 reads (the single-symbol
+harness 13 mark and 13 funding, the set loader 100 and 100); 24 failures, every one "no silver data" (the single-symbol
+harness 4 mark and 4 funding, in three tests of `tests/test_harness_failure_paths.py`; the set loader 9 mark and 7
+funding, in five tests); nothing else was swallowed. The prediction was that no existing test would fail, and none
+did: no pin of the behaviour moved. Appending this block moves one pin of the record, E-62's "the block is the
+record's last" in `tests/test_frozen_means_parsed.py`, which now pins that the E-62 block ends where it ended, with
+its "Moved at E-65" reason. (b) The program's data store, read only, through the loader as the harnesses read it (no
+`CTS_DATA_DIR`; a stat of every file and directory under the store, before and after, identical): the 237 symbols of
+the union, 1 h, from 2019-10-24 00:00, the earliest warm-up start of the 283 committed trial rows, to 2025-05-31
+23:59:59.999, the end of the validation split, clipped to each listed window. Mark klines: 236 read, 0 "no silver
+data", 0 other errors; funding: 236 read, 0 "no silver data", 0 other errors (6,162,439 mark bars, 863,030
+settlements); LITUSDT lists on 2025-12-23, after the window. (c) The recorded runs: of the 275 trials a fresh registry
+restores, 237 (every set run of H3, H4 and H5, decision and development, the H1 audit run and `probe-h3dev-train`)
+reproduce their recorded `data_manifest_hash` on those files, so they read exactly the files of (b). The other 38 are
+BTCUSDT runs of 2026-10-15 to 2026-10-23 (the 29 H1 campaign rows `s4-*`, the eight probes recorded before the
+registry existed, and `probe-h1-val`) whose files have changed since they ran (`data_manifest_hash` is as E-17
+wrote it). A swallowed failure is all or nothing: it leaves the run with no mark bar at all or no settlement at all.
+Every one of the 38 that traded recorded fills, which the risk engine refuses without a mark price (since E-15,
+before the first of them), and funding (171 to 486 settlements and `mark_missing` 0 for the `s4-*` rows that held a
+position, a non-zero `funding_usd` for each of the eight probes); the four `flat` rows and `probe-h1-val` made no
+decision. **No recorded run can have continued on a swallowed failure of either read.** **What it leaves open.** The
+CLI's exit code for a damaged file is the interpreter's 1, the code a run that completes with status `failed` also
+returns, with a traceback rather than a `refused:` or `error:` line; a null funding rate is refused with
+`decimal.InvalidOperation`, whose message names no file. Both are the kline path's behaviour, kept, not invented. The
+recognition is by the message's words, as the kline read's was. Q2's duplication of the data loading between the two
+harnesses stays. **Nothing above this block changes.** No threshold, kill level, ceiling or count moved, no result of
+a recorded run changes, and a fresh registry counts 88 / 275.
