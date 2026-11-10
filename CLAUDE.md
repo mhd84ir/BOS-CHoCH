@@ -21,8 +21,8 @@ Read this before working here. It holds rules and commands. The history lives in
 
 The project uses uv and Python 3.13 (`.python-version`, `requires-python ==3.13.*`). CI runs
 `uv sync --frozen --all-extras`, then `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` and
-`uv run pytest -q` (`.github/workflows/ci.yml`). A second workflow, `audit.yml`, runs an informational `pip-audit` of
-the lock: weekly, and on PRs that change the lock; it never blocks a PR.
+`uv run pytest -q -n auto --dist loadfile` (`.github/workflows/ci.yml`). A second workflow, `audit.yml`, runs an
+informational `pip-audit` of the lock: weekly, and on PRs that change the lock; it never blocks a PR.
 
 The owner's Mac has **no `uv`**. Use the main checkout's environment from any worktree, and never install into it,
 because every worktree shares it:
@@ -30,15 +30,24 @@ because every worktree shares it:
 ```bash
 PY=/Users/mhd84.ir/Desktop/github/indicator/.venv/bin
 $PY/python -c "import cts; print(cts.__file__)"         # once: must be this checkout's cts/
-$PY/python -m pytest -q -p no:cacheprovider              # whole suite, 6–12 min on this Mac: background, one at a time
+$PY/python -m pytest -q -p no:cacheprovider -n 3 --dist loadfile   # whole suite, 2–3 min here: background, one at a time
+$PY/python -m pytest -q -p no:cacheprovider              # the same suite serially, 5–14 min: a second look at a failure
 $PY/python -m pytest -q -p no:cacheprovider tests/test_settings.py::test_no_env_means_live_disabled_and_no_credentials   # one test
 $PY/ruff check .
 $PY/ruff format --check .
 $PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
 ```
 
-- Expected on main `b7d900f`: **1417 passed, 5 skipped**. The five skips are real-data tests that need the data store;
-  never set `CTS_DATA_DIR` to make them run. A change that adds tests raises the passed count, and no count may drop.
+- Expected: main's count as the last merged task's hand-over note gives it (**1417 passed, 5 skipped** when this line
+  was written, 2026-11-11). The five skips are real-data tests that need the data store; never set `CTS_DATA_DIR` to
+  make them run. A change that adds tests raises the passed count, and no count may drop.
+- The suite runs in parallel with `pytest-xdist` (E-64). `--dist loadfile` keeps each test file, with its
+  module-scoped fixtures, in one worker. Every parallel run measured at E-64 (2, 3 and 4 workers) decided exactly what
+  the serial run decided, test by test. `-n` is never in `addopts`, so a single test or a debugging run stays serial
+  unless you ask. Three workers is the fastest setting this 8 GB Mac sustains: four were slower and swapped hardest.
+  Only one suite runs at a time, parallel or not. If a test fails in a parallel run, run it again serially (that file,
+  or the whole suite without `-n`) before you call it a finding, and report both results. An environment built from a
+  lock older than E-64 has no `pytest-xdist`: there `-n` fails with "unrecognized arguments: -n", so run serially.
 - `mypy cts scripts` checks 87 files and leaves out `simulator/`, so plain `mypy` (93 files) is the CI's check.
   `tests/` is not type-checked.
 - CLIs: `python -m cts.backtest`, `scripts/*.py` and `scripts/experiments/*.py`. Each has `--help`, and the scripts add

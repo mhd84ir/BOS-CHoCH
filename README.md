@@ -145,6 +145,12 @@ and the environment itself is made only by `uv sync --frozen --all-extras`. CI r
 `ruff format --check .` (`.github/workflows/ci.yml`). [`CLAUDE.md`](CLAUDE.md) lists the commands and the rules for working in this
 repository.
 
+The suite also runs in parallel with `pytest-xdist` (a dev dependency): `uv run pytest -q -n auto --dist loadfile`,
+as CI runs it, or a fixed worker count such as `-n 3` on a machine with little memory. `--dist loadfile` keeps each
+test file in one worker, so every module-scoped fixture is built once. When this was measured (E-64), every parallel
+run decided the same outcome for every test as a serial run. Without `-n` the suite runs serially, which is the way
+to look again at a failure.
+
 Backfill the data (free, checksummed Binance Vision files, about 20 MB):
 
 ```bash
