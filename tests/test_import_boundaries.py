@@ -8,9 +8,8 @@ check is an AST walk, so comments and strings do not count but every
 ``import`` / ``from ... import`` form does, including imports nested inside
 functions and relative imports.
 
-Until plan task E-13 creates ``cts/strategies`` the directory walk finds no
-files; the detector itself is exercised on in-memory sources so the test
-stays meaningful (and green) in the meantime.
+The detector itself is also exercised on in-memory sources, so a regression
+in it shows even while the guarded directories import nothing forbidden.
 """
 
 from __future__ import annotations
