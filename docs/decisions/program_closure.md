@@ -362,3 +362,82 @@ Section 4's "exists **and is frozen**" is now exact for a block-less file as wel
 The E-61 block stays as written; its "Recorded, not fixed" is superseded here. A §8.1 block the parser refuses still
 reads as frozen to both functions (the E-61 block's open item, pinned as open), and the hash rule of Stage 5 is what
 stops it at the unlock.
+
+**E-62 (2026-11-10).** The two items the E-61 blocks above pin as open are closed, both in the family guards of
+`cts/backtest/splits.py`, and both are tightenings. **What was open, and since when.** (1) "Frozen" was read from a
+document's text alone. Since E-47 (`document_status`, 2026-10-23) a document is frozen when its §8.1 `registered_utc` is
+not a draft marker; E-61 made that the condition of a validation read and of the test-split unlock, and nothing asked
+whether the parser (`cts/validation/hypothesis_doc.py`) accepts the block. A block with a family and a date and nothing
+else passed `guard_family_may_register` for a validation read, gave the id no ceiling, and passed `check_test_unlock` at
+Stage ≤ 4. (2) Since E-38 (2026-10-18) the single-opening marker named the `hypothesis_family` of the record the unlock
+was given, not the family of the document that unlocked. The loader passes no id and its default record is H1's, so a
+frozen document of one family could write a marker that names another, in the one file of the program that is written
+once and never again. The E-61 session found both. The E-61 blocks record them: "a §8.1 block with a family and a date
+that the parser refuses passes it and has no ceiling" (pinned as open, in both blocks), and "the marker it writes names
+the family of the record it was given (its default is H1's), as before" (pinned as it stood in
+`tests/test_validation_needs_a_frozen_document.py`). **The user's word.** On 2026-11-10 the user said **«ادامه بده»**
+("continue") in the orchestrator session, after the orchestrator had reported these two items as open with the user;
+the user reviews the result with the PR. **Neither was used in the record.** `config/test_split_opened.json` has never
+been written, and the 88 validation-reading rows a fresh registry restores are under H1, H3 and H4, whose documents the
+parser accepts. **Rule 1: frozen means parsed.** A validation-reading trial is registered, and the test split is
+unlocked, only under a document the parser accepts as the family's pre-registration: its §8.1 block parses (valid YAML,
+every required key with its type), carries an integer `trial_budget.ceiling`, and is frozen and of the id's family to
+the parser as it is to the text. The last two differ when a key is written twice: the text reader takes the first
+`registered_utc` and the first `hypothesis_family`, YAML the last. `guard_family_may_register` asks the parser last,
+after withdrawn, closed, not frozen, decided and another family's, which read as they did, and raises
+`UnfrozenPreregistrationError` quoting what the parser said; both harnesses refuse before a row is registered and
+`python -m cts.backtest` exits 3. `check_test_unlock` asks it after every earlier refusal and before the hash rule, with
+or without an id and at either stage (`LockedTestSplitError`), in the loader's path and in both harnesses'. Without an
+id the document is judged as the family it declares, and a frozen block that declares none, which the loader's path
+passed, is refused. **Where the check lives.** `splits.py` reads text and stays below the parser, which imports it: it
+imports nothing from above, at the top or inside a function. The parser's function,
+`hypothesis_doc.preregistration_refusal`, is handed down when `hypothesis_doc` is imported
+(`splits.install_preregistration_check`). Both harnesses import the parser for the ceiling and the loader now imports
+it for this; a process in which it was never imported is refused, since nothing is admitted on a document nobody
+parsed, and a second, different check cannot be installed in the parser's place. **Rule 2: the marker names the family
+whose document unlocked.** `OpeningRecord.hypothesis_id` is the family the unlocking document declares in §8.1. A
+record that names another family than the document's is refused before anything is written and before the hash rule,
+with or without an id (`LockedTestSplitError`): such a record, carrying the document's hash, passed Stage 5 and put
+its own family in the marker. The marker's fields and `read_test_split_opening` are unchanged; no marker exists, so no
+old file had to stay readable. **The measures**, on main `76e8e16` before anything was moved. (a) What the parser
+refuses: of 25 blocks that read as frozen to the text, the two-line block of the open item and 24 made from the frozen
+copy of H1's, the parser refuses 17 outright (a required key missing or of the wrong type, invalid YAML), and
+`trial_ceiling_for` returned `None` for each; two parse and have no integer ceiling, and `trial_ceiling_for` raises
+`HypothesisDocumentError` for them; two repeat `registered_utc` and are drafts to the parser, with the ceiling 150; two
+repeat `hypothesis_family` and are another family's to the parser (one of them H3's, a decided family the text-level
+decision check did not see), with no ceiling; the last two drop an optional key and are accepted, then and now. The
+guard admitted a validation read under all 25 and the Stage ≤ 4 unlock passed all 25. In a harness, a validation-dated
+run under `HX` with a block of each of three kinds (no `trial_budget`, a second `registered_utc`, a second
+`hypothesis_family: H3`) completed and was registered, 88 → 89 on a throwaway registry; under a block without the
+ceiling it failed at the registration, with no row. (b) Who used it: the whole suite (1349 passed, 5 skipped) under a
+probe that logged every call reaching the end of the guard or of the unlock and every registration through a harness,
+and refused nothing. Of 89 guard calls that reached the family comparison with a validation read, 65 were admitted, 64
+under a document the parser accepts and one under the two-line block; of 79 unlock calls that passed every refusal
+before the hash rule, two were under that block; all three are the E-61 test that pins the item as open. Of 262
+registrations through a harness, 52 of them reading validation, none was a validation read under a block the parser
+refuses: no test registered a trial through the gap. For the marker: 67 of the 79 unlock calls had a record of the
+document's family, six had no record or one that names no family, and six had a record of another family, always the
+default, H1's, beside a document of `HX`, in five tests; four of those six passed Stage ≤ 4 and wrote a scratch marker
+naming H1, and two were refused at Stage 5 by the hash rule. (c) With both refusals in and nothing moved, the whole
+suite failed in exactly those five tests:
+`tests/test_validation_needs_a_frozen_document.py::TestTheGuard::test_what_the_rule_does_not_check` (the pin of item 1;
+its name stays and it now pins the refusal), `::TestTheTestSplitUnlock::test_every_status` and
+`::test_another_familys_document_does_not_unlock_under_an_id` (the pin of item 2, through the loader),
+`tests/test_families.py::TestDraftLock`'s
+`::test_a_draft_h3_cannot_unlock_the_test_split_and_the_decided_frozen_one_cannot_either`
+and `tests/test_splits.py::TestUnlockRule::test_family_aware_unlock_with_another_document_and_record` (E-38's "the H1
+record does not vouch for the HX document", refused by the hash rule until now and by the record's family first
+since). Each has its "Moved at E-62" reason in place: the refusal pinned where the admission was the point, the
+mechanics run with the test family's own record. `tests/test_frozen_means_parsed.py` pins both rules at every entry
+point. **What it leaves open.** Train-only trials, under every status that admitted them, a block the parser refuses
+included: the parser is not asked of them. One old failure stays as it was found: a block whose `trial_budget.ceiling`
+is not an integer raises `HypothesisDocumentError` when a harness reads the ceiling, before a row is registered,
+train-only too, and `python -m cts.backtest` does not catch that error (pinned at the harness, not changed). The parser
+judges a block's shape, not its sense: the keys and their types, not that `registered_utc` is a date or what a
+threshold says. No hash is asked of a validation read or of a Stage ≤ 4 unlock: the hash rule stays Stage 5's. A
+record that is missing or names no family is not refused at Stage ≤ 4, and the marker then carries no record hash, or
+that record's (pinned as open). **Nothing above this block changes.** The E-61 blocks stay as written; their "pinned
+as open" and "names the family of the record it was given (its default is H1's), as before" are superseded here.
+Section 4's "exists **and is frozen**" stays as written and now means frozen to the text and accepted by the parser.
+No threshold, kill level, ceiling or count moved: `trial_ceiling_for` returns what it returned, the bootstrap passes
+through no guard and a fresh registry counts 88 / 275.

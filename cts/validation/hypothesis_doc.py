@@ -11,6 +11,12 @@ Family-aware since E-47: :func:`trial_ceiling_for` resolves the governing docume
 hypothesis id (:mod:`cts.validation.families`) when no path is given, and a block without a fixed
 ``unit_notional_usd`` (a portfolio family sized by a volatility target) parses with ``None`` there.
 What the parser returns for the H1 document is unchanged.
+
+Since E-62 the parser's acceptance is a condition of the family guards, not only of the ceiling:
+:func:`preregistration_refusal` says why a document is not the frozen pre-registration of a family, and this module
+hands it to :mod:`cts.backtest.splits` when it is imported (``install_preregistration_check``), because that module
+reads text only and sits below this one. A validation-reading trial is registered, and the test split is unlocked,
+only under a document this function accepts.
 """
 
 from __future__ import annotations
@@ -23,7 +29,12 @@ from typing import Final
 
 import yaml
 
-from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, STATUS_WITHDRAWN, document_status
+from cts.backtest.splits import (
+    DEFAULT_HYPOTHESIS_PATH,
+    STATUS_WITHDRAWN,
+    document_status,
+    install_preregistration_check,
+)
 from cts.validation.families import family_of, hypothesis_document_for
 
 _SECTION_RE: Final[re.Pattern[str]] = re.compile(r"^###\s+8\.1\b.*$", re.MULTILINE)
@@ -252,7 +263,10 @@ def trial_ceiling_for(hypothesis_id: str, path: str | Path | None = None) -> int
     keeps its ceiling too: it is the record of the budget the family left unused, and a ceiling only ever refuses.
     Since E-61 "no ceiling" no longer means "unbounded" for the trials the ceiling counts: a document that is
     missing, has no §8.1 block or declares another family admits no validation-reading trial at all
-    (:func:`cts.backtest.splits.guard_family_may_register`).
+    (:func:`cts.backtest.splits.guard_family_may_register`). Since E-62 the same holds for a block that reads as
+    frozen and does not parse (``None`` here), and for one whose ``trial_budget.ceiling`` is not an integer, which
+    raises :class:`HypothesisDocumentError` here: the guard asks :func:`preregistration_refusal` first, so a
+    validation read reaches this function only under a document that gives it an integer.
     """
     doc = Path(path) if path is not None else hypothesis_document_for(hypothesis_id)
     if document_status(doc) == STATUS_WITHDRAWN:
@@ -266,11 +280,40 @@ def trial_ceiling_for(hypothesis_id: str, path: str | Path | None = None) -> int
     return pre.trial_ceiling if pre.hypothesis_family == family_of(hypothesis_id) else None
 
 
+def preregistration_refusal(path: str | Path, family: str) -> str | None:
+    """Why ``path`` is not the frozen pre-registration of ``family`` to this parser, or ``None`` when it is (E-62).
+
+    The four things a guard that reads text cannot know (:mod:`cts.backtest.splits`): the §8.1 block **parses**
+    (:func:`load_preregistered`: valid YAML, every required key with its type); it carries an integer
+    ``trial_budget.ceiling``, the number the registry enforces; it is **frozen to the parser**
+    (:attr:`Preregistered.is_frozen`); and it declares ``family`` **to the parser**. The last two differ from the
+    text's reading when a key is written twice: the text reader takes the first ``registered_utc`` and the first
+    ``hypothesis_family``, YAML the last. The answer is one clause, on one line, for the refusal that quotes it.
+    Nothing else is judged: not the block's values, and not the document's hash, which is the test-split unlock's
+    Stage 5 rule.
+    """
+    try:
+        pre = load_preregistered(path)
+        _ = pre.trial_ceiling
+    except HypothesisDocumentError as exc:
+        return " ".join(str(exc).split())
+    if not pre.is_frozen:
+        return f"8.1 block: 'registered_utc' is {pre.registered_utc!r} to the parser, a draft's"
+    if pre.hypothesis_family != family:
+        return f"8.1 block: 'hypothesis_family' is {pre.hypothesis_family!r} to the parser, not {family!r}"
+    return None
+
+
+# splits.py reads text and sits below this module: the parser's check is handed down, not imported there (E-62)
+install_preregistration_check(preregistration_refusal)
+
+
 __all__ = [
     "DRAFT_MARKERS",
     "HypothesisDocumentError",
     "Preregistered",
     "extract_preregistered_yaml",
     "load_preregistered",
+    "preregistration_refusal",
     "trial_ceiling_for",
 ]

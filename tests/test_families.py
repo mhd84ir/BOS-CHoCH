@@ -43,12 +43,13 @@ from cts.backtest.splits import (
     document_is_draft,
     document_status,
     guard_family_may_register,
+    read_test_split_opening,
 )
 from cts.core.time import MS_PER_HOUR, parse_utc
 from cts.validation.families import family_of, governing_paths, hypothesis_document_for, preregistration_record_for
 from cts.validation.hypothesis_doc import load_preregistered, trial_ceiling_for
 from cts.validation.registry import TrialBudgetExceededError, TrialRecord, TrialRegistry, bootstrap_registry
-from tests.decided_helpers import UNDECIDED_ID, undecided_document
+from tests.decided_helpers import UNDECIDED_ID, undecided_document, undecided_record
 from tests.harness_helpers import make_spec, synthetic_market
 from tests.portfolio_helpers import market_of
 from tests.synthetic import random_walk_bars
@@ -449,7 +450,12 @@ class TestDraftLock:
     ) -> None:
         """Moved at E-60 (it was ``…_and_the_frozen_one_passes_stage_4``): the frozen H3 document passed the Stage ≤ 4
         rule on a scratch marker. H3 is decided FAIL, and a family that passed no validation never unlocks the test
-        split; the rule's pass for a frozen document is exercised on a copy that declares the undecided test family."""
+        split; the rule's pass for a frozen document is exercised on a copy that declares the undecided test family.
+
+        Moved at E-62: that copy's unlock was given no record, so it took the default, H1's, and the marker it wrote
+        named H1 for a document of ``HX``. A record of another family than the document's is refused now, before
+        anything is written (pinned first); with its own record the frozen copy passes the Stage ≤ 4 rule as before,
+        and the marker names the document's family."""
         draft = draft_copy_of_h3(tmp_path)
         assert (
             document_is_draft(draft)
@@ -465,7 +471,18 @@ class TestDraftLock:
         # a frozen document of an undecided family passes the Stage ≤ 4 rule, on a scratch marker only (never the real
         # one, tests/conftest.py)
         frozen = undecided_document(tmp_path, H3_DOC)
-        check_test_unlock(True, frozen, marker_path=tmp_path / "m3.json", opening_token="scratch")
+        with pytest.raises(LockedTestSplitError, match="it is the record of family H1") as foreign:
+            check_test_unlock(True, frozen, marker_path=tmp_path / "m3.json", opening_token="scratch")
+        assert str(DEFAULT_PREREGISTRATION_PATH) in str(foreign.value) and not (tmp_path / "m3.json").exists()
+        check_test_unlock(
+            True,
+            frozen,
+            record_path=undecided_record(frozen),
+            marker_path=tmp_path / "m3.json",
+            opening_token="scratch",
+        )
+        opening = read_test_split_opening(tmp_path / "m3.json")
+        assert opening is not None and opening.hypothesis_id == UNDECIDED_ID
         assert (tmp_path / "m3.json").is_file() and not (ROOT / "config" / "test_split_opened.json").exists()
 
     def test_a_document_without_a_block_is_not_a_draft_and_h1_no_longer_unlocks(self, tmp_path: Path) -> None:

@@ -15,7 +15,9 @@ no ceiling and cannot unlock the test split; a family whose document is a draft 
 split either (:func:`cts.backtest.splits.check_test_unlock`). Neither registers a trial that reads the validation
 split: the draft since E-47, the family without a document since E-61
 (:func:`cts.backtest.splits.guard_family_may_register`), so an id that this map resolves to no file is good for
-train-only runs alone.
+train-only runs alone. Since E-62 "frozen" is the parser's word as well as the text's: a file the map resolves to
+whose §8.1 block reads as frozen and does not parse as the family's pre-registration registers no validation read
+and unlocks nothing (:func:`cts.validation.hypothesis_doc.preregistration_refusal`).
 
 The map says which document governs; it does not say whether the family may still register. A family whose record
 is decided (``config/family_decisions.json``, task E-60) keeps its document, its record and its ceiling here, and

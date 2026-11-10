@@ -859,7 +859,8 @@ class PortfolioBacktest:
         """A withdrawn or closed family registers nothing; a draft one registers no validation read (E-47, E-57);
         neither does a decided one (H1, H3, H4), whose train-only trials stay admitted (E-60, ``DecidedFamilyError``),
         nor an id whose governing document is missing, has no §8.1 block or is another family's (E-61): a validation
-        read is registered under a frozen governing document or not at all.
+        read is registered under a frozen governing document or not at all. Frozen means parsed (E-62): a §8.1 block
+        that reads as frozen and that the parser does not accept as the family's pre-registration is refused too.
         """
         guard_family_may_register(
             self.spec.hypothesis_id,

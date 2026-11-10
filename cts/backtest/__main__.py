@@ -29,9 +29,11 @@ or a closed one (``H5``, E-57) registers no trial, a draft family registers trai
 before the freeze), a decided family (``H1``, ``H3``, ``H4`` and their ``-dev`` ids; E-60,
 ``config/family_decisions.json``) registers train-only trials and no new validation read (exit 3, like the other
 refusals), an id whose family has no document under ``docs/`` (or one without a §8.1 block) registers train-only
-trials and no validation read either (E-61: a validation read needs a frozen governing document; exit 3), and
-the test split is refused unless ``--unlock-test`` is passed and that document exists, is frozen and its family is
-not decided (plan E-10, E-47, E-60); the
+trials and no validation read either (E-61: a validation read needs a frozen governing document; exit 3), a
+document that reads as frozen and that the parser does not accept as the family's pre-registration is refused the
+same way (E-62: frozen means parsed), and
+the test split is refused unless ``--unlock-test`` is passed and that document exists, is frozen, parses and its
+family is not decided (plan E-10, E-47, E-60, E-62); the
 window may also be given explicitly with ``--start``/``--end`` (UTC dates or timestamps), which must then lie
 inside one split.
 """

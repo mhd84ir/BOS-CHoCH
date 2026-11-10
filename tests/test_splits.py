@@ -161,7 +161,12 @@ class TestUnlockRule:
         Moved at E-61: the document was a one-line file, ``# family HX``, with a record of its hash, and it unlocked.
         A file without a §8.1 block is no pre-registration and no longer unlocks, whatever record stands beside it
         (pinned first); the parameters and the hash rule are exercised on the test family's frozen copy and its
-        record."""
+        record.
+
+        Moved at E-62: "the H1 record does not vouch for the HX document" was shown by the hash rule, at Stage 5
+        alone; at Stage ≤ 4 the same pair unlocked and the marker named H1. A record of another family is refused by
+        its family now, before the hash rule and at both stages; the hash rule is shown on the family's own record
+        (the edited document below)."""
         bare = tmp_path / "HYPOTHESIS_HX.md"
         bare.write_text("# family HX\n", encoding="utf-8")
         bare_record = tmp_path / "preregistration_hx.json"
@@ -185,9 +190,14 @@ class TestUnlockRule:
         opening = read_test_split_opening(marker)
         assert opening is not None and opening.hypothesis_id == "HX" and opening.opening_token == "hx-1"
         assert opening.document_sha256 == hypothesis_sha256(doc) == opening.record_sha256
-        # the H1 record does not vouch for the HX document
-        with pytest.raises(LockedTestSplitError, match="edited after registration"):
-            check_test_unlock(True, doc, require_hash=True, marker_path=tmp_path / "other.json", opening_token="x")
+        # the H1 record does not vouch for the HX document, with or without the hash rule
+        for require_hash in (True, False):
+            with pytest.raises(LockedTestSplitError, match="it is the record of family H1") as foreign:
+                check_test_unlock(
+                    True, doc, require_hash=require_hash, marker_path=tmp_path / "other.json", opening_token="x"
+                )
+            assert "edited after registration" not in str(foreign.value)
+        assert not (tmp_path / "other.json").exists()
         # an edited HX document is refused against the HX record
         doc.write_text(doc.read_text(encoding="utf-8") + "\nedited after its freeze\n", encoding="utf-8")
         with pytest.raises(LockedTestSplitError, match="edited after registration"):

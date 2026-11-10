@@ -451,7 +451,8 @@ class Backtest:
 
         Every check runs here, before registration, but the marker is not written yet: :meth:`_open_test_split`
         writes it once the trial is registered. The run's hypothesis id goes with it: a decided family never unlocks
-        the test split, whatever document the run was given (E-60).
+        the test split, whatever document the run was given (E-60). Neither does a document the parser does not
+        accept as the family's pre-registration, nor a record of another family than the document's (E-62).
         """
         if self._splits().touches_test(self.spec.start_ms, self.spec.end_ms):
             check_test_unlock(
@@ -492,7 +493,8 @@ class Backtest:
         """A withdrawn or closed family registers nothing; a draft one registers no validation read (E-47, E-57);
         neither does a decided one (H1, H3, H4), whose train-only trials stay admitted (E-60, ``DecidedFamilyError``),
         nor an id whose governing document is missing, has no §8.1 block or is another family's (E-61): a validation
-        read is registered under a frozen governing document or not at all.
+        read is registered under a frozen governing document or not at all. Frozen means parsed (E-62): a §8.1 block
+        that reads as frozen and that the parser does not accept as the family's pre-registration is refused too.
         """
         guard_family_may_register(
             self.spec.hypothesis_id,

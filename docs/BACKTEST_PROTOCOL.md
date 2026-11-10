@@ -117,7 +117,18 @@ read under no pre-registration is the limiting case of one under an unfrozen pre
 it. Train-only trials are admitted under all of these as before, and a frozen document of an undecided family that
 declares the id's family is not restricted here. A draft also **cannot unlock the test split**
 (`check_test_unlock`), and since E-61 neither can a document without a §8.1 block, nor, under a hypothesis id,
-another family's document. Since E-57 a
+another family's document. Since E-62 (2026-11-10) **frozen means parsed**. Every status above is read from the
+document's text, and a §8.1 block with a family and a date read as *frozen* whether or not it was a pre-registration:
+a block the parser refuses gave the id no ceiling, and a key written twice is the first one to the text reader and
+the last one to YAML. The guard and the unlock now ask the parser last
+(`cts/validation/hypothesis_doc.py::preregistration_refusal`, handed down to `splits.py` when the parser is imported,
+because `splits.py` reads text and stays below the parser; a process in which the parser was never imported is
+refused): the block must parse, carry an integer `trial_budget.ceiling`, and be frozen and of the id's family to the
+parser as it is to the text. A block that fails any of these registers **no validation-reading trial**
+(`UnfrozenPreregistrationError`, quoting what the parser said) and **unlocks nothing**, with or without a hypothesis
+id and at either stage; every earlier refusal comes first and reads as it did, and train-only trials are not asked.
+So "a frozen document of an undecided family that declares the id's family is not restricted here" now means one the
+parser accepts. Since E-57 a
 document is *closed* when its header's status line opens with `CLOSED` or §8.1 carries `status: CLOSED`
 (`docs/HYPOTHESIS_H5.md`): it still parses and keeps its ceiling, but, like a withdrawn one, it governs no new trial
 (`ClosedFamilyError`, train-only included, naming the family's record `docs/decisions/gate_c_<f>.md`) and never
@@ -203,7 +214,13 @@ program-wide** (HYPOTHESIS.md §6): the first unlock that passes writes
 UTC time and the opening token (the trial id, declared by the harness for every read of the
 opening run), and while that marker exists every further unlock attempt by any family is refused.
 The marker is committed with the opening; it has never been written. Since E-60 a frozen document whose family is
-decided (H1, H3, H4) is refused as well, before the hash rule, by the loader and by both harnesses.
+decided (H1, H3, H4) is refused as well, before the hash rule, by the loader and by both harnesses. Since E-62 the
+document must also be a pre-registration the parser accepts (above), and the marker names **the family the unlocking
+document declares**. Until then it named the family of the record the unlock was given, whose default is H1's, so
+the loader, which passes no id, could open the split under one family's document and record the opening under
+another. A record that names **another family than the document's is refused** before anything is written, before
+the hash rule, with or without an id; a record that is missing or names no family is not (no record is asked of a
+Stage ≤ 4 unlock: the hash rule stays Stage 5's). The marker's fields are unchanged.
 
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
