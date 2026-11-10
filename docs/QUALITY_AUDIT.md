@@ -42,9 +42,9 @@ reported to the orchestrator early.
 | S1 | — (sound) | **No live-order path.** No module imports `ccxt` (`grep` over `cts/`, `scripts/`, `simulator/`: only the test that forbids it). `cts/execution/` holds only the OMS, the book and the simulator. Network code is `urllib` GET only, to `data.binance.vision` and the public `fapi/v1/exchangeInfo`, which refuses any other URL (`cts/data/exchange_info.py:65`). `live_trading_enabled` defaults to `False` and nothing reads it (`cts/config/settings.py:37`; `tests/test_settings.py`, `tests/test_program_closure.py:186`). Strategies cannot import the risk engine, execution or ccxt (`tests/test_import_boundaries.py`). | as cited | read and grep | nothing to fix |
 | S2 | — (sound) | **No secret in the tree or the history.** `.env*` is ignored except `.env.example`, which holds empty credentials. The credentials are `SecretStr` and redacted in `safe_dict`. | `.gitignore:8-9`, `.env.example` | `git grep` for key, token and private-key patterns. `git log --all -p -G "API_(KEY\|SECRET)=."` finds only a test fixture value (`from-file`). No `.env`, `.pem` or `.key` was ever added. | nothing to fix |
 | S3 | — (sound) | **Input handling.** YAML is read with `yaml.safe_load` (`cts/config/loader.py:44`, `cts/validation/hypothesis_doc.py:57`). SQL is parameterised; the f-strings interpolate only fixed clauses (`cts/validation/registry.py:467,493`). Vision ZIPs are checksummed and read in memory with exactly one CSV member, and nothing is extracted to disk (`cts/data/binance_vision.py:625`). `subprocess` is used only for `git rev-parse` / `git status` with list arguments (`cts/backtest/splits.py:601`). | as cited | read | nothing to fix |
-| S4 | important | **`ccxt` is a declared runtime dependency that nothing imports.** It brings `aiohttp`, `cryptography`, `coincurve`, `orjson` and others into every environment and CI run: attack surface and update churn for no use. `structlog` is declared and unused too. | `pyproject.toml:14,17` | `grep -rlE "^\s*(import\|from) (ccxt\|structlog)"` over `cts scripts simulator`: none | remaining (5, item 2): a dependency change, the owner's call |
+| S4 | important | **`ccxt` is a declared runtime dependency that nothing imports.** It brings `aiohttp`, `cryptography`, `coincurve`, `orjson` and others into every environment and CI run: attack surface and update churn for no use. `structlog` is declared and unused too. | `pyproject.toml:14,17` | `grep -rlE "^\s*(import\|from) (ccxt\|structlog)"` over `cts scripts simulator`: none | **fixed** in `1dc43d0` (E-63): both removed, with the 15 packages only they needed |
 | S5 | nice-to-have | Actions are pinned by tag, not by commit SHA (`actions/checkout@v4`, `astral-sh/setup-uv@v6`). The workflow's `permissions: contents: read` is already minimal. | `.github/workflows/ci.yml:23,26` | read | remaining (5, item 7) |
-| S6 | important | **Two locked dependencies have known vulnerabilities** (found by the orchestrator, section 6): `pillow` 12.3.0 has 39 advisories, fixed in 13.0.0, and `certifi` 2026.7.22 has 2, fixed in 2026.10.18. Exposure here is low: `pillow` arrives only through `matplotlib`, which writes the tear-sheet PNGs, and nothing in the tree opens an image it did not write; `certifi` is the CA bundle of the GET-only downloads. | `uv.lock` (`pillow`, `certifi`) | `pip-audit` 2.10.1 on the 79 distributions of the shared environment, 2026-11-10: "Found 41 known vulnerabilities in 2 packages" | remaining (5, item 2): a lock change, needs uv |
+| S6 | important | **Two locked dependencies have known vulnerabilities** (found by the orchestrator, section 6): `pillow` 12.3.0 has 39 advisories, fixed in 13.0.0, and `certifi` 2026.7.22 has 2, fixed in 2026.10.18. Exposure here is low: `pillow` arrives only through `matplotlib`, which writes the tear-sheet PNGs, and nothing in the tree opens an image it did not write; `certifi` is the CA bundle of the GET-only downloads. | `uv.lock` (`pillow`, `certifi`) | `pip-audit` 2.10.1 on the 79 distributions of the shared environment, 2026-11-10: "Found 41 known vulnerabilities in 2 packages" | **fixed** in `1dc43d0` (E-63): `pillow` 13.0.0, `certifi` 2026.10.23; `pip-audit` 2.10.1 on the new lock: "No known vulnerabilities found" |
 
 ### 2.2 Code quality
 
@@ -85,7 +85,7 @@ reported to the orchestrator early.
 | H1 | important | **`.DS_Store` was not ignored.** It shows as untracked in the main checkout's root, `config/`, `cts/` and `tests/`, so one `git add .` would commit it. | `.gitignore` | `git status --short` in the main checkout | **fixed** in `14169d1` |
 | H2 | — (sound) | No tracked cache, bytecode or editor file. `data/`, `state/`, `artifacts/`, `output/`, `.env*`, caches and `/.claude/worktrees/` are ignored. `.claude/skills/` is tracked. | `.gitignore` | `git ls-files`, `git check-ignore -v` | nothing to fix |
 | H3 | — (sound) | **`simulator/` is tracked and documented.** It has six modules, the README's Persian "Local Simulator" section, `docs/PINE_PARITY.md` and six test files. `cts/features/structure.py` imports its engine. `yfinance` is an optional extra used only by `simulator/run.py --symbol`. | `simulator/`, `pyproject.toml:25-27` | `git ls-files`, grep | nothing to fix |
-| H4 | nice-to-have | `pytest` and `hypothesis` are runtime dependencies, not `dev` group ones. | `pyproject.toml:19-20` | read | remaining (5, item 2), with S4 |
+| H4 | nice-to-have | `pytest` and `hypothesis` are runtime dependencies, not `dev` group ones. | `pyproject.toml:19-20` | read | **fixed** in `1dc43d0` (E-63), with S4 |
 
 ### 2.6 CI
 
@@ -170,6 +170,14 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
    same counts and every byte-identity test must pass, and the shared `.venv` has to be rebuilt from the new lock. The
    import-boundary test keeps forbidding `ccxt` either way. Stage 5 (live) would add it back on purpose. Until this is
    done the weekly run of the audit workflow (section 6) is red.
+   **Done in `1dc43d0` (E-63, 2026-11-10).** The lock went from 83 to 66 packages: `pillow` 12.3.0 → 13.0.0,
+   `certifi` 2026.7.22 → 2026.10.23, `ccxt`, `structlog` and the 15 packages only they needed removed, no other
+   version moved. An environment built from the new lock gives the suite's counts of main (1417 passed, 5 skipped)
+   and a clean ruff, format check and mypy. A scratch probe rendered the tear-sheet scenario of
+   `tests/test_tearsheet.py` with both locks: every file of the run directory, the markdown and the PNG are
+   byte-identical, except `trial.json`, which differs between two runs of the same lock too. `pip-audit` 2.10.1 on
+   the new lock finds no known vulnerability, so the weekly run of the audit workflow is no longer red from these two
+   packages once this lands. The shared `.venv` is still to be rebuilt from the new lock after the merge.
 3. **(owner) T1: adopt `pytest-xdist`** (section 4 item 1), after one scratch run proves identical counts. This is a
    CI change and a dependency.
 4. **Section 4 item 3: take one coverage measurement.** (Item 2, `pip-audit` in CI, is done: section 6.)
