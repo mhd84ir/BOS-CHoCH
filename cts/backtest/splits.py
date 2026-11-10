@@ -12,8 +12,10 @@ Two lock stages (plan E-10):
   ``unlock_test=True`` **and** the governing family's hypothesis document must
   exist (``docs/HYPOTHESIS.md`` for H1; :func:`check_test_unlock` takes the
   document and the pre-registration record as parameters, task E-38) and be
-  frozen: not a draft (E-47), not closed (E-57), and not a file without a §8.1
-  block, which is no pre-registration at all (E-61).
+  frozen: not a draft (E-47), not closed (E-57), not a file without a §8.1
+  block, which is no pre-registration at all (E-61), and not a block that only
+  reads as frozen: the parser must accept it as the family's pre-registration
+  (E-62).
 * **Stage 5** (prerequisite of E-23, before the test split is actually
   opened): additionally the SHA-256 of the committed document must equal the
   hash recorded at pre-registration (``config/preregistration.json`` for H1,
@@ -27,7 +29,9 @@ passes its validation criteria. The first unlock that passes writes the marker
 ``config/test_split_opened.json`` (family, document hash, record hash, commit,
 UTC time and the opening token, normally the trial id declared with
 :func:`declare_test_split_opening`); while the marker exists every unlock attempt that
-does not carry that same token is refused, whatever the family. The marker is
+does not carry that same token is refused, whatever the family. The family the
+marker names is the one the unlocking document declares, and a record that names
+another family is refused before anything is written (E-62). The marker is
 meant to be committed with the opening. A harness run writes it only once its
 trial is registered (its guards before registration and the store's reads inside
 the run pass the same checks but defer the write), so a trial the registry
@@ -50,6 +54,16 @@ it since E-61, so an id that names no family of the program (``docs/HYPOTHESIS_<
 longer spend a trial of rule R1's count under no pre-registration and no ceiling. Train-only trials are not touched.
 The test-split unlock has the same limiting case and the same answer: a file without a §8.1 block does not unlock
 (:func:`check_test_unlock`), as a draft never did and a missing document never could.
+
+Frozen means parsed (task E-62, 2026-11-10): the statuses above are read from the document's text, and until E-62
+"frozen" was nothing more than a ``registered_utc`` that is not a draft marker. A §8.1 block with a family and a date
+that the parser refuses read as frozen, admitted a validation read under no ceiling and unlocked the test split at
+Stage ≤ 4. Now both functions also ask the parser, last, after every refusal they already made: the block must parse,
+carry its trial ceiling, be frozen to the parser too and declare to it the family the text declares
+(:func:`parser_refusal`). This module still reads text only and imports nothing from above: the parser
+(``cts.validation.hypothesis_doc``) hands its check down when it is imported (:func:`install_preregistration_check`),
+and a process in which it never was refuses, since nothing is admitted on a document nobody parsed. Train-only
+trials are not touched.
 """
 
 from __future__ import annotations
@@ -60,7 +74,7 @@ import hashlib
 import json
 import re
 import subprocess
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -219,7 +233,8 @@ class ClosedFamilyError(PermissionError):
 
 class UnfrozenPreregistrationError(PermissionError):
     """A validation-reading trial was attempted under no frozen pre-registration of its family: the governing
-    document is a draft (E-47), or has no §8.1 block, does not exist or is another family's (E-61)."""
+    document is a draft (E-47), or has no §8.1 block, does not exist or is another family's (E-61), or reads as
+    frozen and is not a pre-registration the parser accepts (E-62)."""
 
 
 class DecidedFamilyError(PermissionError):
@@ -239,7 +254,9 @@ def document_status(path: str | Path) -> str:
     *frozen*: the §8.1 ``registered_utc`` carries a value that is not a draft marker; *draft*: the block exists and
     ``registered_utc`` is unset or a draft marker; *unknown*: no §8.1 block (test doubles); *missing*: no such file.
     The status line is read before ``registered_utc``, so a closed document is closed whether or not it was frozen.
-    Text only, no YAML parser (the parser lives above this module).
+    Text only, no YAML parser (the parser lives above this module). So *frozen* here is what the text says and no
+    more: whether the block is a pre-registration the parser accepts is :func:`parser_refusal`'s question,
+    which :func:`guard_family_may_register` and :func:`check_test_unlock` ask after this one (E-62).
     """
     p = Path(path)
     if not p.is_file():
@@ -424,6 +441,65 @@ def guard_decided_family(
     )
 
 
+# --------------------------------------------------------------------------------------
+# frozen means parsed (task E-62)
+# --------------------------------------------------------------------------------------
+
+#: The parser's word on a document as the frozen pre-registration of a family: ``None`` when it accepts it, else why
+#: not, in one clause. ``(document, family)``; the family is the one this module read from the text.
+PreregistrationCheck = Callable[[Path, str], str | None]
+_PREREGISTRATION_CHECK: PreregistrationCheck | None = None
+
+
+def _qualified_name(check: PreregistrationCheck) -> str:
+    return f"{getattr(check, '__module__', '?')}.{getattr(check, '__qualname__', repr(check))}"
+
+
+def install_preregistration_check(check: PreregistrationCheck) -> None:
+    """Hand this module the parser's check (task E-62). ``cts.validation.hypothesis_doc`` calls it when imported.
+
+    This module reads a document's text and sits below the parser, which imports it; so the parser is not imported
+    here, at the top or inside a function, and hands its check down instead. Until it has, :func:`parser_refusal`
+    refuses every document. The check is installed once: a second, different one is an error, so that no caller
+    can put a weaker check in the parser's place (the same function installed again, a module reload, is accepted).
+    """
+    global _PREREGISTRATION_CHECK
+    current = _PREREGISTRATION_CHECK
+    if current is not None and _qualified_name(current) != _qualified_name(check):
+        raise RuntimeError(
+            f"the pre-registration check is already installed ({_qualified_name(current)}); "
+            f"{_qualified_name(check)} cannot replace it (E-62)"
+        )
+    _PREREGISTRATION_CHECK = check
+
+
+def parser_refusal(path: str | Path, family: str | None) -> str | None:
+    """Why the parser does not accept ``path`` as the frozen pre-registration of ``family``, or ``None`` (E-62).
+
+    ``family`` is what this module read from the document's text (:func:`declared_family`, equal to the family of
+    the hypothesis id where the caller knows it). The parser's answer is ``cts.validation.hypothesis_doc.
+    preregistration_refusal``'s: the block must parse, carry an integer trial ceiling, be frozen to the parser as it
+    is to the text, and declare ``family`` to the parser as it does to the text. A document whose text declares no
+    family is refused here, and so is every document while no parser is installed: the callers refuse on any reason
+    this function gives, so a process that never imported the parser admits no validation read and unlocks nothing.
+    """
+    if family is None:
+        return "its §8.1 block declares no hypothesis_family"
+    check = _PREREGISTRATION_CHECK
+    if check is None:
+        return (
+            "no parser has read it: cts.validation.hypothesis_doc, which installs the parser's check on import, was "
+            "not imported in this process"
+        )
+    return check(Path(path), family)
+
+
+#: What every E-62 refusal of a validation read ends with.
+_NEEDS_A_PARSED_DOCUMENT: Final[str] = (
+    "no validation-reading trial under a document that only reads as frozen (E-62); the family's document must "
+    "parse as its pre-registration, frozen and with its trial ceiling; train-only windows are allowed"
+)
+
 #: What every E-61 refusal ends with: the rule, and what a new family needs before its first validation read.
 _NEEDS_A_FROZEN_DOCUMENT: Final[str] = (
     "no validation-reading trial without a frozen governing document (E-61); a new family needs its own document, "
@@ -435,7 +511,8 @@ _NEEDS_A_FROZEN_DOCUMENT: Final[str] = (
 def guard_family_may_register(
     hypothesis_id: str, hypothesis_path: str | Path, *, reads_validation: bool, trial_id: str = ""
 ) -> None:
-    """The family-level refusals before a trial is registered (task E-47, E-57, E-60, E-61; BACKTEST_PROTOCOL.md §5).
+    """The family-level refusals before a trial is registered (task E-47, E-57, E-60, E-61, E-62;
+    docs/BACKTEST_PROTOCOL.md §5).
 
     A **withdrawn** document governs nothing: no trial at all may be registered under its family. A **closed**
     document (E-57: the family's record is decided, docs/HYPOTHESIS_H5.md) still parses as the record but governs no
@@ -457,6 +534,16 @@ def guard_family_may_register(
     under a draft, a block-less, a missing or a foreign document: the platform's tests and engineering runs live
     there, and rule R1 never counts them. Only a frozen document of an undecided family that declares the id's
     family admits a validation read; its ceiling is then the registry's to enforce.
+
+    Since E-62 "frozen" is not the text's word alone. Everything above reads the document's text
+    (:func:`document_status`, :func:`declared_family`), and a §8.1 block with a family and a date passed it whether
+    or not it was a pre-registration: a block the parser refuses gave the id no ceiling, a block without an integer
+    ``trial_budget.ceiling`` failed at the registration itself, and a block that repeats a key is one thing to the
+    text (the first ``registered_utc``, the first ``hypothesis_family``) and another to the parser (the last). So
+    the last question of a validation read is the parser's (:func:`parser_refusal`): the block must parse,
+    carry its ceiling, be frozen and declare the id's family to the parser too, or the trial is refused
+    (:class:`UnfrozenPreregistrationError`, naming what the parser said). It comes after every refusal above, so each
+    of those reads as it did, and it is not asked of a train-only trial.
     """
     status = document_status(hypothesis_path)
     label = f"trial {trial_id!r} " if trial_id else ""
@@ -497,6 +584,14 @@ def guard_family_may_register(
             raise UnfrozenPreregistrationError(
                 f"{label}under family {hypothesis_id!r} reads the validation split but {hypothesis_path} declares "
                 f"{whose} and does not govern {family}: {_NEEDS_A_FROZEN_DOCUMENT}"
+            )
+        # frozen, undecided and the id's own, to the text; and to the parser? (E-62)
+        reason = parser_refusal(hypothesis_path, family)
+        if reason is not None:
+            raise UnfrozenPreregistrationError(
+                f"{label}under family {hypothesis_id!r} reads the validation split but {hypothesis_path} reads as "
+                f"frozen and the parser does not accept it as the pre-registration of family {family} ({reason}): "
+                f"{_NEEDS_A_PARSED_DOCUMENT}"
             )
 
 
@@ -581,7 +676,14 @@ def deferred_unlock_passed(token: str) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class OpeningRecord:
-    """What ``config/test_split_opened.json`` records about the one opening of the test split."""
+    """What ``config/test_split_opened.json`` records about the one opening of the test split.
+
+    ``hypothesis_id`` is the family the unlocking document declares in §8.1 (``H3`` for a run under ``H3-dev``).
+    Until E-62 it was the ``hypothesis_family`` of the record the unlock was given, whose default is H1's; the
+    field's name and the file's format are unchanged. ``record_sha256`` is the hash the record beside the document
+    carries (the family's own record, or one that names no family: another family's is refused), ``None`` when the
+    unlock was given no record or one without a hash.
+    """
 
     hypothesis_id: str
     document: str
@@ -642,15 +744,20 @@ def record_test_split_opening(opening: OpeningRecord, marker_path: str | Path | 
     return p
 
 
-def _record_family(record_path: str | Path) -> tuple[str, str | None]:
-    """``(hypothesis_family, sha256)`` of a pre-registration record, tolerant of a missing or draft record."""
+def _record_family(record_path: str | Path) -> tuple[str | None, str | None]:
+    """``(hypothesis_family, sha256)`` of a pre-registration record, tolerant of a missing or draft record.
+
+    The family is ``None`` when the record is missing, unreadable or names none: such a record belongs to no family,
+    which is not the same as belonging to another (:func:`check_test_unlock` refuses the second; the hash rule of
+    Stage 5 is what asks for a readable record).
+    """
     try:
         raw = json.loads(Path(record_path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return "unknown", None
+        return None, None
     if not isinstance(raw, Mapping):
-        return "unknown", None
-    family = str(raw.get("hypothesis_family") or "unknown")
+        return None, None
+    family = str(raw.get("hypothesis_family") or "").strip() or None
     sha = raw.get("sha256")
     return family, (str(sha).lower() if isinstance(sha, str) and len(sha) == 64 else None)
 
@@ -684,6 +791,15 @@ def check_test_unlock(
     (:func:`family_decision`); the refusal comes before the hash rule. With ``hypothesis_id`` given, the document
     must also declare that id's family (E-61): another family's frozen document unlocks nothing under it. The loader
     passes no id and binds by the document alone, which the CLI resolves from the id for it.
+
+    Since E-62, two more refusals, after all of the above and before the hash rule. The document must be a
+    pre-registration **the parser accepts** for the family it declares (:func:`parser_refusal`): a §8.1
+    block that only reads as frozen unlocks nothing, with or without an id, at either stage, whatever record stands
+    beside it. And the **record must not be another family's**: a ``record_path`` whose ``hypothesis_family`` is not
+    the document's is refused before anything is written, so the loader, which passes no id and whose default record
+    is H1's, cannot open the split for one family on another's record. A record that is missing or names no family
+    is not refused here (no record is asked of a Stage ≤ 4 unlock; the hash rule is Stage 5's). The marker then names
+    **the family the document declares**, not the record's.
     """
     if not unlock_test:
         raise LockedTestSplitError(
@@ -740,6 +856,24 @@ def check_test_unlock(
                 f"the test split cannot be unlocked for family {family} with {hp}: it declares {whose} and does not "
                 "govern that family; only the family's own frozen pre-registration can unlock the test split (E-61)"
             )
+    # frozen, undecided and the id's own, to the text; and to the parser? (E-62) With an id the declared family is
+    # the id's, checked above; without one (the loader) the document is judged as the family it declares
+    document_family = declared_family(hp)
+    reason = parser_refusal(hp, document_family)
+    if document_family is None or reason is not None:
+        whose = f"family {document_family}" if document_family is not None else "a family"
+        raise LockedTestSplitError(
+            f"{hp} reads as frozen and the parser does not accept it as the pre-registration of {whose} ({reason}): "
+            "only a frozen pre-registration that parses can unlock the test split (E-62)"
+        )
+    # the record beside it must not be another family's (E-62): the opening is recorded under the document's family
+    record_family, record_sha = _record_family(record_path)
+    if record_family is not None and record_family != document_family:
+        raise LockedTestSplitError(
+            f"the test split cannot be unlocked for family {document_family} ({hp}) with the pre-registration record "
+            f"{record_path}: it is the record of family {record_family}, and the single opening is recorded under "
+            "the family whose document unlocks, with that family's own record (E-62)"
+        )
     actual = hypothesis_sha256(hp)
     if require_hash:
         expected = recorded_hypothesis_sha256(record_path)
@@ -754,10 +888,9 @@ def check_test_unlock(
             deferred.unlocked = True
         return
     if existing is None:
-        family, record_sha = _record_family(record_path)
         record_test_split_opening(
             OpeningRecord(
-                hypothesis_id=family,
+                hypothesis_id=document_family,
                 document=str(hp.relative_to(ROOT)) if hp.is_relative_to(ROOT) else str(hp),
                 document_sha256=actual,
                 record_sha256=record_sha,
@@ -782,6 +915,7 @@ __all__ = [
     "SplitsError",
     "LockedTestSplitError",
     "OpeningRecord",
+    "PreregistrationCheck",
     "STATUS_CLOSED",
     "STATUS_DRAFT",
     "STATUS_FROZEN",
@@ -805,8 +939,10 @@ __all__ = [
     "guard_family_may_register",
     "git_sha",
     "hypothesis_sha256",
+    "install_preregistration_check",
     "load_family_decisions",
     "opening_marker_deferred",
+    "parser_refusal",
     "read_test_split_opening",
     "record_test_split_opening",
     "recorded_hypothesis_sha256",

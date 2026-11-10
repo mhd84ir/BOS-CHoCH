@@ -17,6 +17,10 @@ instead of silently clipping. Then the split lock (plan E-10): a window that
 intersects the test split raises :class:`~cts.backtest.splits.LockedTestSplitError`
 unless the store was built with ``unlock_test=True`` and ``docs/HYPOTHESIS.md``
 exists (Stage 5 adds the pre-registration hash check, ``require_hypothesis_hash``).
+Since E-62 the unlock also asks the parser whether the governing document is a
+pre-registration it accepts, and refuses a record of another family than the
+document's; the parser is imported here for that alone (it hands its check to
+``cts.backtest.splits`` when imported, and without it every unlock is refused).
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ from cts.core.types import Bar
 from cts.data.binance_vision import Dataset
 from cts.data.bronze import layer_dir
 from cts.data.symbol_registry import SymbolRegistry
+from cts.validation import hypothesis_doc as _parser  # noqa: F401  (E-62: installs the parser's check, see above)
 
 
 class DataIntegrityError(RuntimeError):
