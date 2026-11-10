@@ -48,7 +48,9 @@ line-length = 120
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B"]
+# RET, PIE, TID, A, G, LOG: added 2026-11-10 with 0 findings on the tree (docs/QUALITY_AUDIT.md §4 item 5); they
+# guard new code only. Every other set measured there reports findings whose fixes would touch pinned code.
+select = ["E", "F", "W", "I", "UP", "B", "RET", "PIE", "TID", "A", "G", "LOG"]
 
 [tool.mypy]
 strict = true
