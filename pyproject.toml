@@ -11,13 +11,9 @@ dependencies = [
     "pyarrow>=17.0",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
-    "structlog>=24.1",
     "scipy>=1.14",
     "arch>=7.0",
-    "ccxt>=4.4",
     "matplotlib>=3.9",
-    "pytest>=8.0",
-    "hypothesis>=6.100",
     "pyyaml>=6.0",
     "certifi>=2024.2.2",
 ]
@@ -41,6 +37,8 @@ dev = [
     "mypy>=1.14",
     "pandas-stubs>=2.2",
     "types-pyyaml>=6.0",
+    "pytest>=8.0",
+    "hypothesis>=6.100",
 ]
 
 [tool.ruff]
