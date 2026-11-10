@@ -259,7 +259,13 @@ class TestTheGuard:
         its contents. A §8.1 block with a family and a date that the parser refuses is "frozen" to the guard and
         admits the read with no ceiling. It takes writing such a block on purpose, where an id without a document
         took nothing; the hash rule stays the test-split unlock's alone. Pinned so that closing it is a visible
-        change, not a silent one."""
+        change, not a silent one.
+
+        Moved at E-62 (the name stays: the E-61 hand-over cites it): this was the pin of the open item, and the
+        item is closed. The block still reads as frozen and of ``HX`` to the text and the parser still refuses it;
+        the guard, which admitted the read, now asks the parser last and refuses it, and so does the unlock, at
+        Stage ≤ 4, where it passed and wrote a marker, and at Stage 5 before the hash rule, which was what stopped
+        it. What E-62 in turn does not check is pinned in ``tests/test_frozen_means_parsed.py``."""
         stub = tmp_path / "HYPOTHESIS_HX.md"
         stub.write_text(
             '### 8.1 x\n\n```yaml\nhypothesis_family: HX\nregistered_utc: "2026-11-09"\n```\n', encoding="utf-8"
@@ -267,13 +273,16 @@ class TestTheGuard:
         assert document_status(stub) == STATUS_FROZEN and declared_family(stub) == UNDECIDED_ID
         with pytest.raises(HypothesisDocumentError):
             load_preregistered(stub)
-        guard_family_may_register(UNDECIDED_ID, stub, reads_validation=True)
+        with pytest.raises(UnfrozenPreregistrationError, match="reads as frozen and the parser does not accept it"):
+            guard_family_may_register(UNDECIDED_ID, stub, reads_validation=True)
+        guard_family_may_register(UNDECIDED_ID, stub, reads_validation=False)  # train-only: not asked
         assert trial_ceiling_for(UNDECIDED_ID, stub) is None
-        # the same block passes the Stage ≤ 4 unlock; the hash rule of Stage 5 is what stops it (no record of it)
-        check_test_unlock(True, stub, marker_path=tmp_path / "m.json", opening_token="x")
-        with pytest.raises(LockedTestSplitError, match="edited after registration"):
-            check_test_unlock(True, stub, require_hash=True, marker_path=tmp_path / "m5.json", opening_token="y")
-        assert not (tmp_path / "m5.json").exists() and not OPENED_MARKER.exists()
+        for require_hash, marker in ((False, tmp_path / "m.json"), (True, tmp_path / "m5.json")):
+            with pytest.raises(LockedTestSplitError, match="reads as frozen and the parser does not accept it") as no:
+                check_test_unlock(True, stub, require_hash=require_hash, marker_path=marker, opening_token="x")
+            assert "'grid' must be a mapping" in str(no.value) and "edited after registration" not in str(no.value)
+            assert not marker.exists()
+        assert not OPENED_MARKER.exists()
 
     def test_the_guard_has_no_switch(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """No parameter, flag or environment variable admits the read, and the command line cannot name a document
@@ -597,10 +606,24 @@ class TestTheTestSplitUnlock:
         with pytest.raises(LockedTestSplitError, match="the test split is locked"):
             check_test_unlock(False, documents["frozen"], marker_path=marker)  # the flag is still asked for first
         assert not marker.exists()
-        # frozen and undecided: the one status that unlocks, on a scratch marker
-        check_test_unlock(True, documents["frozen"], marker_path=marker, opening_token="x", hypothesis_id=UNDECIDED_ID)
+        # frozen and undecided: the one status that unlocks, on a scratch marker. Moved at E-62: this call was given
+        # no record and took the default, H1's, so the marker it wrote named H1 for a document of HX; a record of
+        # another family is refused now (pinned first), and the status unlocks with the family's own record
+        frozen = documents["frozen"]
+        with pytest.raises(LockedTestSplitError, match="it is the record of family H1"):
+            check_test_unlock(True, frozen, marker_path=marker, opening_token="x", hypothesis_id=UNDECIDED_ID)
+        assert not marker.exists()
+        check_test_unlock(
+            True,
+            frozen,
+            record_path=undecided_record(frozen),
+            marker_path=marker,
+            opening_token="x",
+            hypothesis_id=UNDECIDED_ID,
+        )
         opening = read_test_split_opening(marker)
         assert opening is not None and opening.opening_token == "x" and not OPENED_MARKER.exists()
+        assert opening.hypothesis_id == UNDECIDED_ID
 
     def test_no_record_vouches_for_a_file_without_a_block(self, tmp_path: Path) -> None:
         """The refusal comes before the hash rule: a record of the file's own hash, which made it pass Stage 5 too,
@@ -625,7 +648,13 @@ class TestTheTestSplitUnlock:
     def test_another_familys_document_does_not_unlock_under_an_id(self, tmp_path: Path) -> None:
         """With the id known (both harnesses give it), the document must be that family's own, as for a validation
         read; the refusal comes after the decided check and before the hash rule. The loader passes no id and binds
-        by the document alone, as before: the CLI resolves that document from the id for it."""
+        by the document alone, as before: the CLI resolves that document from the id for it.
+
+        Moved at E-62: the last lines pinned, as it stood, that the loader's unlock wrote a marker naming the family
+        of the record it was given, its default, H1's, under a document of ``HX``. The marker names the family the
+        document declares now, and a record of another family is refused before anything is written: the loader
+        with its default record is refused (pinned), and with the family's own record it unlocks by the document
+        alone, as before, and records ``HX``."""
         documents = _documents(tmp_path)
         frozen, nameless = documents["frozen"], documents["nameless"]
         marker = tmp_path / "m.json"
@@ -656,17 +685,18 @@ class TestTheTestSplitUnlock:
                 hypothesis_id="H6",
             )
         assert not marker.exists()
-        # without an id (the loader), the frozen document unlocks by itself, as before E-61
+        # without an id (the loader), the frozen document unlocks by itself, as before E-61; not on H1's record
         test = Splits.load().test
         store = SilverStore(tmp_path / "data", unlock_test=True, hypothesis_path=frozen)
+        with pytest.raises(LockedTestSplitError, match="it is the record of family H1"):
+            store.require_unlocked(test.start_ms, test.end_ms)
+        assert read_test_split_opening() is None
+        store = SilverStore(tmp_path / "data", unlock_test=True, hypothesis_path=frozen, preregistration_path=record)
         store.require_unlocked(test.start_ms, test.end_ms)
         opening = read_test_split_opening()
-        # the marker names the family of the record it was given, the loader's default (H1's), not the document's:
-        # as before E-61, and one more reason the loader's unlock is only as good as the document the CLI resolves
-        # for it from the id
         assert (
             opening is not None
-            and opening.hypothesis_id == "H1"
+            and opening.hypothesis_id == UNDECIDED_ID
             and opening.document_sha256 == hypothesis_sha256(frozen)
         )
         assert not OPENED_MARKER.exists()

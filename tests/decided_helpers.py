@@ -19,7 +19,10 @@ it to the harness (``hypothesis_path``). Where the document cannot be handed ove
 resolves it from the id (the CLI, H1's campaign class), the test makes the family map resolve ``HX`` to that copy
 (:func:`govern_undecided_family`, the ``hx_governed`` fixture of ``tests/conftest.py``): what the map would return
 had a family ``HX`` been written and frozen under ``docs/``. Only the map's answer for the test family is replaced;
-the guard is the code's own and judges the copy as it judges any document.
+the guard is the code's own and judges the copy as it judges any document. **Since E-62 (2026-11-10) the copy must
+be one the parser accepts**, which a copy of a real frozen document is, and a test that unlocks the test split hands
+over the copy's own record with it (``record_path`` / ``preregistration_path``): the default record is H1's, and a
+record of another family than the document's is refused (``tests/test_frozen_means_parsed.py``).
 
 **The campaign runner as it ran before the decisions.** The tests that reproduce a recorded dry run of a decision
 window, or a refusal of the campaign's own guards on one, cannot move to another family: the record is H3's or H4's.
