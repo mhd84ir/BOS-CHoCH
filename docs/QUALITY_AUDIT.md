@@ -231,9 +231,12 @@ dependency version and nothing deleted. On that word it did four things.
 3. **`.github/workflows/audit.yml`: an informational `pip-audit` of the locked dependencies.** It exports `uv.lock`
    (`uv export --frozen --all-extras --no-hashes`) and audits it with an ephemeral, pinned `pip-audit`: weekly, by
    hand, and on pull requests that change `uv.lock`, `pyproject.toml` or the workflow itself. It is not a required
-   check and cannot fail a pull request's run (`continue-on-error` there). The weekly run fails while an advisory is
-   open, which is the signal. `ci.yml` is unchanged. A workflow is proven only by its own run: see the checks of the
-   pull request that lands this file.
+   check. On a pull request the audit step may fail without failing the job (`continue-on-error` at the step), so the
+   check stays green and the findings are in the job summary. The weekly run fails while an advisory is open, which is
+   the signal. `ci.yml` is unchanged. Its first run, on the pull request that lands this file (PR #41, head
+   `0af185f`), exported the lock and reported the same 41 advisories in the same two packages as the local run. That
+   run also showed that `continue-on-error` at the job leaves a red check on the pull request, which is why it sits at
+   the step.
 4. **The project settings file of section 5, item 11, tested and not committed.** A candidate
    `.claude/settings.json` was committed on a throwaway branch: 30 `Edit(/…)` deny rules (the list of item 11 plus
    `config/risk/phase1.yaml`, `config/risk/h3.yaml` and `config/execution/h3_research.yaml`), `Read(/.env)`, and one
