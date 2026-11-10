@@ -12,7 +12,7 @@ import scripts.backfill as backfill
 import scripts.experiments.run_e1_to_e7 as runner
 from cts.analytics.artifacts import RunArtifacts
 from cts.analytics.run_analysis import analyze_path
-from cts.backtest.splits import DecidedFamilyError, Splits
+from cts.backtest.splits import DecidedFamilyError, Splits, UnfrozenPreregistrationError
 from cts.config.loader import load_risk_limits
 from cts.core.time import parse_utc
 from cts.data.binance_vision import Dataset, LocalFetcher
@@ -41,6 +41,7 @@ from cts.research.experiments import (
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.bos_choch import BosChochStrategy
 from cts.validation.gate import KILL_LEVELS, GateInputs, evaluate_gate, gate_thresholds
+from cts.validation.hypothesis_doc import trial_ceiling_for
 from cts.validation.registry import TrialRecord, TrialRegistry, bootstrap_registry
 from tests.decided_helpers import UNDECIDED_ID
 from tests.harness_helpers import ScriptedStrategy, run_synthetic
@@ -354,12 +355,17 @@ def test_campaign_plan_budget_and_reuse(offline_root: Path) -> None:
             campaign.budget_check(plan)
 
 
-def test_campaign_executes_e0_to_e7_on_one_month(offline_root: Path) -> None:
+def test_campaign_executes_e0_to_e7_on_one_month(offline_root: Path, hx_governed: tuple[Path, Path]) -> None:
     """Moved at E-60: the campaign runs on a validation month, and H1, its family, is decided, so under ``H1`` the
     harness refuses the first run of the plan and nothing is registered (pinned first). The campaign's mechanics, E0
     to E7 on 29 runs, their outputs and the reuse of completed trials, are exercised under the undecided test family
     ``HX`` (``CampaignConfig.hypothesis_id``); the plan, the thresholds and the kill levels are still read from H1's
-    document, which the campaign takes from ``hypothesis_path`` and never hands to the harness."""
+    document, which the campaign takes from ``hypothesis_path`` and never hands to the harness.
+
+    Moved at E-61: the harness resolves each run's governing document from its id, and a validation read needs that
+    document frozen. Under an id with no document (``HY``) the first run is refused like H1's and nothing is
+    registered (pinned second); the 29 runs are made under ``HX`` with the family map resolving it to the test
+    family's frozen document (``hx_governed``: a copy of H1's that declares ``HX``, ceiling 150)."""
     root = offline_root / "exec"
     root.mkdir()
     (root / "data").symlink_to(offline_root / "data")
@@ -369,6 +375,12 @@ def test_campaign_executes_e0_to_e7_on_one_month(offline_root: Path) -> None:
         with pytest.raises(DecidedFamilyError, match="trial 's4-e0-buy_hold' under family 'H1' is refused"):
             decided.execute()
         assert reg.count_all(all_splits=True) == 0 and decided.executed == [] and not (root / "artifacts").exists()
+        ungoverned = _campaign(root, reg, run_grid="never", run_inverted="never", hypothesis_id="HY")
+        with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_HY.md does not exist"):
+            ungoverned.execute()
+        assert reg.count_all(all_splits=True) == 0 and ungoverned.executed == []
+        assert not (root / "artifacts").exists()
+        assert trial_ceiling_for(UNDECIDED_ID, hx_governed[0]) == 150
         campaign = _campaign(root, reg, run_grid="never", run_inverted="never", hypothesis_id=UNDECIDED_ID)
         campaign.execute()
         assert reg.count(UNDECIDED_ID) == 29 and len(campaign.executed) == 29 and campaign.reused == []

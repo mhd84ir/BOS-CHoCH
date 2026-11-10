@@ -22,7 +22,7 @@ from cts.backtest.portfolio import (
     SymbolDecision,
 )
 from cts.backtest.result import RESULT_FILES, read_jsonl
-from cts.backtest.splits import DecidedFamilyError, LockedTestSplitError
+from cts.backtest.splits import DecidedFamilyError, LockedTestSplitError, UnfrozenPreregistrationError
 from cts.config.loader import RiskLimits, load_risk_limits
 from cts.core.time import MS_PER_HOUR, parse_utc
 from cts.core.types import ZERO, Bar, OrderIntent
@@ -33,7 +33,7 @@ from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.catalog import build_strategy, load_strategy
 from cts.strategies.portfolio import CloseView
 from cts.validation.registry import TrialRegistry
-from tests.decided_helpers import UNDECIDED_ID
+from tests.decided_helpers import UNDECIDED_ID, undecided_document
 from tests.harness_helpers import ScriptedStrategy, make_spec, synthetic_market
 from tests.portfolio_helpers import market_of, three_symbol_set, walk, write_registry
 from tests.synthetic import START_MS, random_walk_bars, shuffle_after
@@ -477,9 +477,18 @@ class TestTrialRecordAndLock:
         # Moved at E-60 from the default family H1 to the undecided test family: the window starts ten hours before
         # the test split, so it reads the validation split too, and under a decided family the family guard, which
         # runs first, refuses that read before the test-split lock is asked. The subject is the lock without unlock.
+        # Moved at E-61: the bare id ``HX`` has no document, and a validation read with no frozen governing document
+        # is refused by the same family guard (pinned first); the test family's frozen document lets the window
+        # through to the lock, which is what refuses it.
         spec = set_spec(ds, reg, trial_id="locked", hypothesis_id=UNDECIDED_ID)
         with TrialRegistry(tmp_path / "trials.db") as trials:
-            bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path, registry=trials)
+            bare = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path, registry=trials)
+            assert bare.reads_validation()
+            with pytest.raises(UnfrozenPreregistrationError, match="HYPOTHESIS_HX.md does not exist"):
+                bare.run()
+            bt = PortfolioBacktest(
+                spec, ds, artifacts_dir=tmp_path, registry=trials, hypothesis_path=undecided_document(tmp_path / "hx")
+            )
             assert bt.reads_validation()
             with pytest.raises(LockedTestSplitError, match="locked"):
                 bt.run()

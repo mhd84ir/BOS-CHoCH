@@ -108,8 +108,16 @@ it next to H1's record); *withdrawn* when the header's status line says `WITHDRA
 document governs nothing (no ceiling, `trial_ceiling_for` returns `None`) and **no trial at all** may be
 registered under the family (`WithdrawnFamilyError`); a **draft** family admits train-only trials and refuses
 any trial whose window intersects the validation split (`UnfrozenPreregistrationError`, naming the document
-and the freeze) — the pre-freeze lock is code, not policy; a frozen or unknown document and a family without
-one are not restricted here. A draft also **cannot unlock the test split** (`check_test_unlock`). Since E-57 a
+and the freeze) — the pre-freeze lock is code, not policy. Since E-61 (2026-11-09) the draft is one case of a
+general rule: a trial whose window reads the validation split is registered **only under a frozen governing
+document**. A document without a §8.1 block (*unknown*), a family **without a document** (an id the map resolves
+to no file, such as a made-up `--hypothesis-id`) and a frozen document that declares another family than the id's
+refuse it with the same error, naming the case and what a new family needs (its own document, frozen): a validation
+read under no pre-registration is the limiting case of one under an unfrozen pre-registration, not an exception to
+it. Train-only trials are admitted under all of these as before, and a frozen document of an undecided family that
+declares the id's family is not restricted here. A draft also **cannot unlock the test split**
+(`check_test_unlock`), and since E-61 neither can a document without a §8.1 block, nor, under a hypothesis id,
+another family's document. Since E-57 a
 document is *closed* when its header's status line opens with `CLOSED` or §8.1 carries `status: CLOSED`
 (`docs/HYPOTHESIS_H5.md`): it still parses and keeps its ceiling, but, like a withdrawn one, it governs no new trial
 (`ClosedFamilyError`, train-only included, naming the family's record `docs/decisions/gate_c_<f>.md`) and never
@@ -184,7 +192,9 @@ retry gets a new id (`-r2`, …).
 
 **Test-split lock (plan E-10; E-38; E-47).** The loader and the harness refuse any window that
 intersects the test split unless `unlock_test` is set and the governing family's hypothesis
-document exists **and is frozen** (its §8.1 `registered_utc` set; a draft is refused);
+document exists **and is frozen** (its §8.1 `registered_utc` set; a draft is refused, and since E-61 so is a
+file without a §8.1 block, which is no pre-registration at all; with the hypothesis id known, as both harnesses
+give it, the document must also declare that id's family);
 `check_test_unlock(unlock_test, hypothesis_path, record_path=…)` takes that family's document and
 pre-registration record (resolved from the hypothesis id by the map above; defaults: H1's), and with
 `require_hash=True` (Stage 5) the document's SHA-256 must equal the recorded one. The test split is opened **once,

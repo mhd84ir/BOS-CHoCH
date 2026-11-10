@@ -12,7 +12,10 @@ runs made while the family's document is a draft) is governed by the H3 document
 ceiling is H3's (the registry still counts per id, HYPOTHESIS.md §9). A family whose document does not exist has
 no ceiling and cannot unlock the test split; a family whose document is a draft (``registered_utc`` not set,
 :attr:`~cts.validation.hypothesis_doc.Preregistered.is_frozen` false) has a ceiling but cannot unlock the test
-split either (:func:`cts.backtest.splits.check_test_unlock`).
+split either (:func:`cts.backtest.splits.check_test_unlock`). Neither registers a trial that reads the validation
+split: the draft since E-47, the family without a document since E-61
+(:func:`cts.backtest.splits.guard_family_may_register`), so an id that this map resolves to no file is good for
+train-only runs alone.
 
 The map says which document governs; it does not say whether the family may still register. A family whose record
 is decided (``config/family_decisions.json``, task E-60) keeps its document, its record and its ceiling here, and

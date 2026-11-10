@@ -222,13 +222,19 @@ class TestWithAndWithoutADocument:
                 c.execute()
             assert registry.count_all(all_splits=True) == 0, "nothing was registered"
 
-    def test_the_harness_does_not_restrict_a_family_without_a_document(self, tmp_path: Path) -> None:
-        """A run of ``python -m cts.backtest`` is not stopped by any guard: no ceiling, no draft lock. The window-end
-        discipline was manual, as for ``H4-dev`` before its draft existed (E-51's hand-over, item 5), until E-55's draft
-        closed it; the test split stays locked throughout (``tests/test_splits*``)."""
+    def test_a_family_without_a_document_runs_train_only_and_reads_no_validation(self, tmp_path: Path) -> None:
+        """A train-only run of ``python -m cts.backtest`` under a family without a document is not stopped by any
+        guard and has no ceiling, as ``H5-dev`` stood until E-55's draft; the test split stays locked throughout
+        (``tests/test_splits*``).
+
+        Moved at E-61 (it was ``test_the_harness_does_not_restrict_a_family_without_a_document``, and its third line
+        admitted a validation read): that was the gap this test recorded as history, "the window-end discipline was
+        manual, as for ``H4-dev`` before its draft existed (E-51's hand-over, item 5), until E-55's draft closed it".
+        A validation read under no document is now refused in code, as under the draft of the next test."""
         missing = tmp_path / "missing.md"
         guard_family_may_register("H5-dev", missing, reads_validation=False)
-        guard_family_may_register("H5-dev", missing, reads_validation=True)
+        with pytest.raises(UnfrozenPreregistrationError, match=r"its governing document .*missing\.md does not exist"):
+            guard_family_may_register("H5-dev", missing, reads_validation=True)
         assert trial_ceiling_for("H5-dev", missing) is None
 
     def test_a_draft_closes_the_gap(self, tmp_path: Path) -> None:

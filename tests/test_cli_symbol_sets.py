@@ -4,6 +4,11 @@ Moved at E-60 (2026-11-09): the store holds one month, March 2025, which lies in
 default family H1 is decided, so it registers no validation read any more. The runs whose subject is the CLI's
 plumbing (the set harness, the symbols file, the single-symbol path) are made under the undecided test family ``HX``
 (``tests/decided_helpers.py``); what the decided families answer on the same window is pinned in the last test.
+
+Moved at E-61 (2026-11-09): a trial that reads the validation split is registered only under a frozen governing
+document, and the CLI takes the document from the id, so the bare ``HX``, which has none, is refused as well. Every
+test of this module runs with the family map resolving ``HX`` to the test family's frozen document (``hx_governed``,
+``tests/conftest.py``); what an id with no document answers is pinned in the last test.
 """
 
 from __future__ import annotations
@@ -24,6 +29,8 @@ from tests.decided_helpers import UNDECIDED_ID
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "vision"
 SYMBOLS = ("BTCUSDT", "ETHUSDT")
+#: E-61: the March 2025 runs under ``HX`` are governed by the test family's frozen document
+pytestmark = pytest.mark.usefixtures("hx_governed")
 
 
 def _mirror(tmp_path: Path) -> Path:
@@ -170,7 +177,11 @@ def test_a_withdrawn_family_is_refused_and_so_is_a_validation_trial_under_the_de
     Moved at E-60 (it was ``…_and_the_frozen_h3_admits_a_validation_trial``): H3 is decided FAIL
     (``docs/decisions/gate_c_h3.md``), so the same two runs are refused with exit code 3 before a row is registered,
     and the admission a frozen document gives is exercised under the undecided test family. The test split stays
-    locked."""
+    locked.
+
+    Moved at E-61: that admission is a frozen document's and no longer an absent one's. ``HX`` runs here under its
+    frozen copy (the module's ``hx_governed``); an id of no family and no document, ``HY``, is refused the same
+    window with exit code 3 before a row is registered."""
 
     def run(hid: str, *extra: str) -> int:
         return cli.main(
@@ -196,12 +207,17 @@ def test_a_withdrawn_family_is_refused_and_so_is_a_validation_trial_under_the_de
         assert err.startswith(f"refused: trial '{hid}-set' under family {hid!r} is refused: family H3 is decided FAIL")
         assert "docs/decisions/gate_c_h3.md" in err and "train-only trials remain allowed" in err
         assert not (tmp_path / "runs" / f"{hid}-set").exists()
+    assert run("HY") == 3
+    err = capsys.readouterr().err
+    assert err.startswith("refused: trial 'HY-set' under family 'HY' reads the validation split but its governing")
+    assert "docs/HYPOTHESIS_HY.md does not exist" in err and "a new family needs its own document, frozen" in err
+    assert not (tmp_path / "runs" / "HY-set").exists()
     assert run(UNDECIDED_ID) == 0
     trial = json.loads((tmp_path / "runs" / f"{UNDECIDED_ID}-set" / "trial.json").read_text())
     assert trial["hypothesis_id"] == UNDECIDED_ID and trial["reads_validation"] is True
     assert trial["split"] == "validation"
     with TrialRegistry(tmp_path / "trials.db") as registry:
-        assert registry.count("H2", all_splits=True) == 0
+        assert registry.count("H2", all_splits=True) == 0 and registry.count("HY", all_splits=True) == 0
         # errata E4 (2026-10-30): the bootstrap restores the failed first decision-window trial h3-h3a-1x under H3;
         # Gate C of H3 (2026-11-03): and the 47 trials of the decision-window campaign (46 completed, 1 failed)
         assert registry.count("H3") == 48 and registry.count("H3", all_splits=True) == 48, "the refused run added none"

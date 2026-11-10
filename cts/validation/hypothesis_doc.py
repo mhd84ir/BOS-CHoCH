@@ -250,6 +250,9 @@ def trial_ceiling_for(hypothesis_id: str, path: str | Path | None = None) -> int
     id's family, or that is missing or unparseable, governs nothing (no ceiling). A draft document (not frozen)
     still carries its ceiling: the budget binds from the first run made under the family id. A closed document (E-57)
     keeps its ceiling too: it is the record of the budget the family left unused, and a ceiling only ever refuses.
+    Since E-61 "no ceiling" no longer means "unbounded" for the trials the ceiling counts: a document that is
+    missing, has no §8.1 block or declares another family admits no validation-reading trial at all
+    (:func:`cts.backtest.splits.guard_family_may_register`).
     """
     doc = Path(path) if path is not None else hypothesis_document_for(hypothesis_id)
     if document_status(doc) == STATUS_WITHDRAWN:

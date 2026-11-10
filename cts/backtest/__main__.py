@@ -28,7 +28,8 @@ first use with ``config/preregistration.json`` and the historical probe runs of
 or a closed one (``H5``, E-57) registers no trial, a draft family registers train-only trials (no validation read
 before the freeze), a decided family (``H1``, ``H3``, ``H4`` and their ``-dev`` ids; E-60,
 ``config/family_decisions.json``) registers train-only trials and no new validation read (exit 3, like the other
-refusals), and
+refusals), an id whose family has no document under ``docs/`` (or one without a §8.1 block) registers train-only
+trials and no validation read either (E-61: a validation read needs a frozen governing document; exit 3), and
 the test split is refused unless ``--unlock-test`` is passed and that document exists, is frozen and its family is
 not decided (plan E-10, E-47, E-60); the
 window may also be given explicitly with ``--start``/``--end`` (UTC dates or timestamps), which must then lie
@@ -139,7 +140,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--registry", default=DEFAULT_REGISTRY_PATH, type=Path, help="trial registry (SQLite, plan E-18)")
     p.add_argument("--purpose", default="research", help="research | sanity | cost_sensitivity | calibration | …")
     p.add_argument(
-        "--hypothesis-id", default="H1", help="family (or <family>-dev): fixes the governing document and the ceiling"
+        "--hypothesis-id",
+        default="H1",
+        help="family (or <family>-dev): fixes the governing document and the ceiling; a window that reads the "
+        "validation split needs that document to exist and be frozen (E-61)",
     )
     p.add_argument("--trial-id", default=None, help="fixed trial id (tests); default: timestamp + random suffix")
     p.add_argument("--unlock-test", action="store_true", help="deliberately open the locked test split (plan E-10)")

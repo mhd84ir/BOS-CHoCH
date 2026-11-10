@@ -155,14 +155,31 @@ class TestUnlockRule:
         assert record["document"] == "docs/HYPOTHESIS.md" and record["hypothesis_family"] == "H1"
         assert hypothesis_sha256() == recorded_hypothesis_sha256() == record["sha256"]
 
-    def test_family_aware_unlock_with_another_document_and_record(self, tmp_path: Path) -> None:
-        """E-38: the governing family's document and record are parameters; the H1 defaults are unchanged."""
-        doc = tmp_path / "HYPOTHESIS_HX.md"
-        doc.write_text("# family HX\n", encoding="utf-8")
-        record = tmp_path / "preregistration_hx.json"
-        record.write_text(
-            json.dumps({"hypothesis_family": "HX", "document": doc.name, "sha256": hypothesis_sha256(doc)})
+    def test_family_aware_unlock_with_another_document_and_record(self, tmp_path: Path, hx: tuple[Path, Path]) -> None:
+        """E-38: the governing family's document and record are parameters; the H1 defaults are unchanged.
+
+        Moved at E-61: the document was a one-line file, ``# family HX``, with a record of its hash, and it unlocked.
+        A file without a §8.1 block is no pre-registration and no longer unlocks, whatever record stands beside it
+        (pinned first); the parameters and the hash rule are exercised on the test family's frozen copy and its
+        record."""
+        bare = tmp_path / "HYPOTHESIS_HX.md"
+        bare.write_text("# family HX\n", encoding="utf-8")
+        bare_record = tmp_path / "preregistration_hx.json"
+        bare_record.write_text(
+            json.dumps({"hypothesis_family": "HX", "document": bare.name, "sha256": hypothesis_sha256(bare)})
         )
+        for require_hash in (False, True):
+            with pytest.raises(LockedTestSplitError, match="has no §8.1 block and is not a pre-registration"):
+                check_test_unlock(
+                    True,
+                    bare,
+                    require_hash=require_hash,
+                    record_path=bare_record,
+                    marker_path=tmp_path / "bare.json",
+                    opening_token="bare",
+                )
+        assert not (tmp_path / "bare.json").exists()
+        doc, record = hx
         marker = tmp_path / "opened.json"
         check_test_unlock(True, doc, require_hash=True, record_path=record, marker_path=marker, opening_token="hx-1")
         opening = read_test_split_opening(marker)
@@ -172,7 +189,7 @@ class TestUnlockRule:
         with pytest.raises(LockedTestSplitError, match="edited after registration"):
             check_test_unlock(True, doc, require_hash=True, marker_path=tmp_path / "other.json", opening_token="x")
         # an edited HX document is refused against the HX record
-        doc.write_text("# family HX, edited\n", encoding="utf-8")
+        doc.write_text(doc.read_text(encoding="utf-8") + "\nedited after its freeze\n", encoding="utf-8")
         with pytest.raises(LockedTestSplitError, match="edited after registration"):
             check_test_unlock(
                 True, doc, require_hash=True, record_path=record, marker_path=tmp_path / "x.json", opening_token="hx-2"

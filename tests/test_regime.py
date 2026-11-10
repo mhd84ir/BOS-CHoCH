@@ -28,7 +28,7 @@ from cts.features.regime import (
     combine,
 )
 from cts.validation.hypothesis_doc import load_preregistered
-from tests.decided_helpers import UNDECIDED_ID
+from tests.decided_helpers import UNDECIDED_ID, undecided_document
 from tests.harness_helpers import run_synthetic
 from tests.synthetic import make_bar, random_walk_bars, shuffle_after
 
@@ -290,11 +290,14 @@ class TestHarnessUnchangedExceptTheLabel:
         # Moved at E-60 from the default family H1 to the undecided test family: the window, long enough for the
         # classifier's warm-up, reaches the validation split, which a decided family no longer registers. The
         # subject, the byte identity of the artifacts, does not depend on the family; the bars are the same.
+        # Moved at E-61: a validation read needs a frozen governing document, which the bare id ``HX`` has not; both
+        # runs are handed the test family's frozen copy (the same document for both, so nothing else differs).
         bars = random_walk_bars(WARMUP + 400, seed=9, vol=0.006, volume=Decimal("5000"))
-        real_bt, real = run_synthetic(tmp_path / "real", bars, trial_id="regime-real", hypothesis_id=UNDECIDED_ID)
+        hx = {"hypothesis_id": UNDECIDED_ID, "hypothesis_path": undecided_document(tmp_path / "hx")}
+        real_bt, real = run_synthetic(tmp_path / "real", bars, trial_id="regime-real", **hx)
         assert real_bt.reads_validation()
         monkeypatch.setattr(harness_module, "RegimeDetector", _Stub)
-        stub_bt, stub = run_synthetic(tmp_path / "stub", bars, trial_id="regime-real", hypothesis_id=UNDECIDED_ID)
+        stub_bt, stub = run_synthetic(tmp_path / "stub", bars, trial_id="regime-real", **hx)
         assert real.fills and real.status == stub.status == "completed"
         for name in RESULT_FILES:
             if name in ("per_bar.csv", "metrics.json", "config.json"):
