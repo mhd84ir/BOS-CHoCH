@@ -1,8 +1,12 @@
 """Shared pytest configuration.
 
 Hypothesis: no per-example deadline (Decimal-heavy examples on a loaded CI
-runner would otherwise flake), a fixed example budget, and deterministic
-database-free runs so CI and local results agree.
+runner would otherwise flake), a fixed example budget of 200 and the
+reproduction blob printed on a failure. Everything else is inherited from
+Hypothesis's defaults for the environment: with the ``CI`` variable set (GitHub
+Actions sets it) runs are derandomized and use no example database; locally examples are drawn
+at random and failures are replayed from ``.hypothesis/`` (gitignored), so a
+local run can draw an example that CI never does.
 """
 
 from __future__ import annotations

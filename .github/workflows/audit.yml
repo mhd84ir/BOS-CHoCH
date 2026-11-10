@@ -1,0 +1,56 @@
+name: Dependency audit
+
+# Informational: known vulnerabilities in exactly what uv.lock pins (docs/QUALITY_AUDIT.md §4 item 2).
+# It is not a required check. On a pull request the audit step may fail without failing the job, because
+# an advisory appears over time and has nothing to do with the change under review: the check stays green
+# and the findings are in the job summary. The weekly run is the one that goes red.
+# Nothing is installed into the project and neither pyproject.toml nor uv.lock changes: the lock is
+# exported and audited by an ephemeral, pinned pip-audit.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 05:17 UTC
+  pull_request:
+    paths:
+      - uv.lock
+      - pyproject.toml
+      - .github/workflows/audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pip-audit:
+    name: pip-audit on the locked dependencies (informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install Python (version from .python-version)
+        run: uv python install
+
+      - name: Export the locked requirements (all extras and groups, pinned, no hashes)
+        run: uv export --frozen --all-extras --no-emit-project --no-hashes --output-file requirements-audit.txt
+
+      - name: Audit the pinned requirements
+        # a job-level continue-on-error still shows a red check on the pull request; at the step it does not
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        run: |
+          status=0
+          uvx pip-audit==2.10.1 --requirement requirements-audit.txt --no-deps --disable-pip \
+            --progress-spinner off --format markdown --output audit.md || status=$?
+          {
+            echo "### pip-audit on uv.lock (exit ${status})"
+            echo
+            if [ -s audit.md ]; then cat audit.md; else echo "No known vulnerabilities found."; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${status}"

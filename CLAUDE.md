@@ -1,0 +1,110 @@
+# CLAUDE.md
+
+Read this before working here. It holds rules and commands. The history lives in `docs/decisions/` and `git log`.
+
+## What this is
+
+- `bos_choch.pine`: a TradingView BOS/CHoCH indicator. `simulator/` is its Python port (Persian README section, Persian
+  comments).
+- `cts/`: a research platform for Binance USDⓈ-M perpetual futures, run under strict pre-registration. A hypothesis
+  family is a frozen document (`docs/HYPOTHESIS*.md`) whose bytes are pinned by SHA-256. Every backtest is a trial
+  registered in `state/trials.db`. Trials that read the validation split are counted (rule R1, `N` = 88, never reset).
+  The test split is locked.
+- State: the family search is **closed** (`docs/decisions/program_closure.md`). H1, H3 and H4 are FAIL (decided in
+  `config/family_decisions.json`), H2 was withdrawn and H5 closed before its freeze. The code refuses new
+  validation-reading trials under them. No live or paper trading exists: no exchange client and no order path. Nothing
+  reads `CTS_LIVE_TRADING_ENABLED`, which defaults to false.
+- The owner writes in Persian. Code, tests, records and commit messages are in English. Records quote the owner's
+  Persian words with an English gloss.
+
+## Commands
+
+The project uses uv and Python 3.13 (`.python-version`, `requires-python ==3.13.*`). CI runs
+`uv sync --frozen --all-extras`, then `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` and
+`uv run pytest -q` (`.github/workflows/ci.yml`). A second workflow, `audit.yml`, runs an informational `pip-audit` of
+the lock: weekly, and on PRs that change the lock; it never blocks a PR.
+
+The owner's Mac has **no `uv`**. Use the main checkout's environment from any worktree, and never install into it,
+because every worktree shares it:
+
+```bash
+PY=/Users/mhd84.ir/Desktop/github/indicator/.venv/bin
+$PY/python -c "import cts; print(cts.__file__)"         # once: must be this checkout's cts/
+$PY/python -m pytest -q -p no:cacheprovider              # whole suite, 6–12 min on this Mac: background, one at a time
+$PY/python -m pytest -q -p no:cacheprovider tests/test_settings.py::test_no_env_means_live_disabled_and_no_credentials   # one test
+$PY/ruff check .
+$PY/ruff format --check .
+$PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
+```
+
+- Expected on main `b7d900f`: **1417 passed, 5 skipped**. The five skips are real-data tests that need the data store;
+  never set `CTS_DATA_DIR` to make them run. A change that adds tests raises the passed count, and no count may drop.
+- `mypy cts scripts` checks 87 files and leaves out `simulator/`, so plain `mypy` (93 files) is the CI's check.
+  `tests/` is not type-checked.
+- CLIs: `python -m cts.backtest`, `scripts/*.py` and `scripts/experiments/*.py`. Each has `--help`, and the scripts add
+  the repository root to `sys.path` themselves. `python -m simulator.run --fixture tests/fixtures/simple_bos_plus.csv`
+  writes to `output/`, which is gitignored.
+
+## Architecture (`cts/`)
+
+The pipeline is data → features → strategies → portfolio → risk → OMS → execution. Every exchange between layers is a
+frozen contract of `cts/core/types.py`.
+
+| Package | What lives there |
+|---|---|
+| `core` | contracts (`Bar`, `Signal`, `OrderIntent`, `ApprovedOrder`, `Fill`), bar and funding time arithmetic |
+| `config` | `settings.py` (env `CTS_*`, secrets as `SecretStr`), `loader.py` (YAML → frozen dataclasses with `config_hash`) |
+| `data` | Binance Vision ingestion: checksummed raw ZIPs → bronze → silver Parquet; symbol registry and universe; GET-only public endpoints |
+| `features` | causal structure signals (they wrap `simulator.engine`) and the regime classifier |
+| `strategies` | H1 `bos_choch`, the baselines, the portfolio strategies of H3 `carry`, H4 `momentum` and H5 `tsm`, and `catalog.py` |
+| `portfolio` | the Phase-1 allocator, the causal daily universe and the weights allocator |
+| `risk` | `engine.py`, the **only** minter of `ApprovedOrder` (single-use nonces in `ledger.py`), the policy and the audit |
+| `execution` | the OMS, position accounting and the bar-driven fill simulator. Simulation only |
+| `backtest` | `harness.py` (one symbol), `portfolio.py` (symbol set), `splits.py` (**the family guards and the test-split lock**), the CLI `__main__.py` |
+| `validation` | `registry.py` (trial registry, `bootstrap_registry`), `families.py` (id → document and record), `hypothesis_doc.py` (the §8.1 parser), the gate, the bootstrap and the deflated Sharpe ratio |
+| `analytics`, `research` | metrics, decomposition, regimes, tear sheets; the kill experiments and the campaign runner `campaign_h3.py` |
+
+`tests/test_import_boundaries.py` enforces the boundary: `cts/strategies` and `cts/portfolio` must never import
+`cts.risk.engine`, `cts.execution` or `ccxt`.
+
+## Rules
+
+1. **Never edit, reformat, rename or move a protected file.** These are `docs/HYPOTHESIS.md`, `docs/HYPOTHESIS_H2.md`
+   … `_H5.md`, `docs/HYPOTHESIS_ERRATA.md`, `docs/HYPOTHESIS_H3_ERRATA.md`, every existing file under `config/` and
+   under `docs/decisions/`, and `bos_choch.pine`. Tests pin many of them by hash, so one whitespace change fails the
+   suite and breaks a frozen record. The `docs/HYPOTHESIS_*_calibration/` directories are records of their date: leave
+   them as they are.
+2. **Records are append-only.** A record gets a new dated block at its end (for example `**E-62 (2026-11-10).**` at
+   the end of `program_closure.md` §9). Tests pin the text above that block by hash. A wrong record gets an errata
+   file (`docs/decisions/<record>_errata.md`, or an entry in `docs/HYPOTHESIS_<F>_ERRATA.md`) and the record itself is
+   never corrected.
+3. **No behaviour change without a task.** A behaviour change means a change to numerics, thresholds, counts, guards,
+   CLI exit codes or printed text. Results are reproduced byte for byte. A guard only ever refuses more, never less.
+4. **Phrase pins.** `README.md`, `docs/BACKTEST_PROTOCOL.md` and other docs are pinned by phrase. You may add text to
+   them, but leave a pinned sentence as it is. Never edit an existing test assertion to make your change pass, unless
+   the task is to move that pin (see the `changing-pinned-behaviour` skill). The README's `--hypothesis-id` values are
+   pinned to `{H3, H3-dev, H4, H4-dev}`.
+5. **Never write** `config/test_split_opened.json`, the main checkout's `state/trials.db`, or the shared data store
+   `/Users/mhd84.ir/Desktop/github/indicator/data`. Never set `CTS_DATA_DIR`. Run nothing on real data unless the task
+   says so. `data/`, `state/`, `artifacts/`, `output/` and `.env*` stay untracked. Never touch `.claude/worktrees/`
+   (other sessions' checkouts).
+6. **Dependencies and CI.** Never change `pyproject.toml` dependencies, `uv.lock`, `.github/` or the ruff and mypy rule
+   sets as a side effect. Propose such a change instead.
+7. **Tests that need a validation read or a test-split unlock** use the undecided family `HX` through
+   `tests/decided_helpers.py` (`undecided_family`, `undecided_document`, the `hx_governed` fixture). Never use the
+   default id `H1`, which is decided. The bare `HX` with no document is for train-only runs.
+
+## How work flows
+
+- One task is one branch (`claude/<name>`) in its own worktree, numbered `E-NN` (E-62 was the last one used when this
+  was written: check `git log`). The orchestrator session assigns the number, and a task starts on the owner's word.
+- Commits: `E-NN (k): <path or subject> — <what and why>`, small, one concern each, with the attribution trailer. A
+  guard change is usually three commits: (1) code plus new tests, (2) the moved pins, each with a `Moved at E-NN`
+  reason, (3) the dated record block, the protocol and README sentences, and their pins.
+- Verify before you report: the whole suite, ruff, the format check and mypy (`verifying-a-change` skill). Then write a
+  hand-over note in the side-session notes folder the brief names.
+- A task session never pushes and never opens a PR. The orchestrator verifies the branch on its own. The owner decides
+  on a PR and its merge, which lands as a merge commit (`Merge pull request #NN`).
+
+Project skills live in `.claude/skills/`: `verifying-a-change`, `preregistration-rules`, `changing-pinned-behaviour`,
+`task-commits-and-records` and `running-on-real-data`.

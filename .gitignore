@@ -21,3 +21,6 @@ venv/
 
 # Claude Code session worktrees
 /.claude/worktrees/
+
+# macOS Finder metadata (seen untracked in config/, cts/, tests/ and the root of the main checkout)
+.DS_Store

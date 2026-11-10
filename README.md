@@ -138,6 +138,13 @@ uv sync --frozen --all-extras
 uv run pytest -q
 ```
 
+Without `uv` on the PATH, an environment already built from `uv.lock` runs everything directly
+(`.venv/bin/python -m pytest -q`, `.venv/bin/ruff check .`, `.venv/bin/python -m mypy`). There is no
+`requirements.txt`: this is a virtual uv project (`[tool.uv] package = false`), never built or installed as a package,
+and the environment itself is made only by `uv sync --frozen --all-extras`. CI runs these three and
+`ruff format --check .` (`.github/workflows/ci.yml`). [`CLAUDE.md`](CLAUDE.md) lists the commands and the rules for working in this
+repository.
+
 Backfill the data (free, checksummed Binance Vision files, about 20 MB):
 
 ```bash
