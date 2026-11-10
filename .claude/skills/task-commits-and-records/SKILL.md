@@ -32,7 +32,7 @@ E-NN (k): <path or subject> — <what changed and why, concretely>
 ## The record of an owner's decision
 
 The owner writes in Persian. Quote the exact words in «guillemets» with an English gloss in parentheses, the date (by
-UTC; this Mac's clock has run ahead of UTC), and who relayed it ("relayed and recorded by the orchestrator session").
+UTC: the owner's local time is UTC+03:30, so the local date can be one day later), and who relayed it ("relayed and recorded by the orchestrator session").
 Example from `program_closure.md`: **«توقف، E-58»** ("stop, E-58"). The block goes at the end of the record (see the
 `preregistration-rules` skill).
 
@@ -48,8 +48,9 @@ final report repeats the branch, the tip and the counts in its first lines.
 - A task session never pushes and never opens a PR.
 - The orchestrator verifies the branch independently (its own suite and a probe), and opens the PR only on the
   owner's word.
-- The owner decides the merge. PRs land as merge commits (`Merge pull request #NN from mhd84ir/claude/...`), and the
-  remote branch is then deleted.
+- The owner decides the merge. PRs land as merge commits (`Merge pull request #NN from mhd84ir/claude/...`). The
+  merged remote branch stays on origin (`docs/decisions/program_closure.md` §8 counts them): deleting it is the
+  owner's call. The orchestrator removes the task's worktree and its merged local branch once the owner says so.
 
 ## PR body sections (as in PR #40)
 

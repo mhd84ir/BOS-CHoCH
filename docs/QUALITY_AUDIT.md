@@ -2,10 +2,14 @@
 
 This is a professional-quality pass over the repository at main `b7d900f` (PR #40, E-62), on branch
 `claude/quality-audit-skills-037c40`. The owner asked for it, and the orchestrator session briefed it. It changes no
-behaviour: no numerics, thresholds, counts, guards, exit codes or printed text, no dependency, no CI file, no lint
-rule, no protected file and no existing assertion. Nothing was run on real data, no registry or data store was
-written, and nothing was installed. Every finding below gives the file and line and the check that established it.
+behaviour: no numerics, thresholds, counts, guards, exit codes or printed text, no dependency, no protected file and
+no existing assertion. Nothing was run on real data, no registry or data store was written, and nothing was installed
+into the project's environment. Every finding below gives the file and line and the check that established it.
 Anything that would change behaviour is listed as remaining work (section 5) and is not committed.
+
+Sections 1 to 5 are the task session's (commits `1db7ad5` to `d8d533a`, which touch no CI file and no lint rule).
+Section 6 is the orchestrator session's: on the owner's word it ran the dependency vulnerability audit, widened the
+ruff rule sets, added an informational audit workflow, and tested the project settings file that section 5 drafts.
 
 ## 1. What the project is
 
@@ -40,6 +44,7 @@ reported to the orchestrator early.
 | S3 | — (sound) | **Input handling.** YAML is read with `yaml.safe_load` (`cts/config/loader.py:44`, `cts/validation/hypothesis_doc.py:57`). SQL is parameterised; the f-strings interpolate only fixed clauses (`cts/validation/registry.py:467,493`). Vision ZIPs are checksummed and read in memory with exactly one CSV member, and nothing is extracted to disk (`cts/data/binance_vision.py:625`). `subprocess` is used only for `git rev-parse` / `git status` with list arguments (`cts/backtest/splits.py:601`). | as cited | read | nothing to fix |
 | S4 | important | **`ccxt` is a declared runtime dependency that nothing imports.** It brings `aiohttp`, `cryptography`, `coincurve`, `orjson` and others into every environment and CI run: attack surface and update churn for no use. `structlog` is declared and unused too. | `pyproject.toml:14,17` | `grep -rlE "^\s*(import\|from) (ccxt\|structlog)"` over `cts scripts simulator`: none | remaining (5, item 2): a dependency change, the owner's call |
 | S5 | nice-to-have | Actions are pinned by tag, not by commit SHA (`actions/checkout@v4`, `astral-sh/setup-uv@v6`). The workflow's `permissions: contents: read` is already minimal. | `.github/workflows/ci.yml:23,26` | read | remaining (5, item 7) |
+| S6 | important | **Two locked dependencies have known vulnerabilities** (found by the orchestrator, section 6): `pillow` 12.3.0 has 39 advisories, fixed in 13.0.0, and `certifi` 2026.7.22 has 2, fixed in 2026.10.18. Exposure here is low: `pillow` arrives only through `matplotlib`, which writes the tear-sheet PNGs, and nothing in the tree opens an image it did not write; `certifi` is the CA bundle of the GET-only downloads. | `uv.lock` (`pillow`, `certifi`) | `pip-audit` 2.10.1 on the 79 distributions of the shared environment, 2026-11-10: "Found 41 known vulnerabilities in 2 packages" | remaining (5, item 2): a lock change, needs uv |
 
 ### 2.2 Code quality
 
@@ -158,12 +163,16 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
 1. **(owner) Q1: make funding and mark reads fail closed on integrity errors** in both harnesses. Keep "no dataset at
    all → fall back with `mark_missing`" (`docs/BACKTEST_PROTOCOL.md` §9.2), and refuse a corrupt file. This is a behaviour change. Measure first with a probe over the suite and the recorded runs
    (`changing-pinned-behaviour`).
-2. **(owner) S4, H4: remove the unused `ccxt` and `structlog` dependencies**, and move `pytest` and `hypothesis` to
-   the `dev` group. This edits `pyproject.toml` and `uv.lock` (`uv lock`) and needs uv. The import-boundary test keeps
-   forbidding `ccxt` either way. Stage 5 (live) would add it back on purpose.
+2. **(owner) S6, S4, H4: one dependency task.** Raise `pillow` to 13.0.0 or later and `certifi` to 2026.10.18 or
+   later (S6; `uv lock --upgrade-package pillow --upgrade-package certifi`, nothing else moved), **remove the unused
+   `ccxt` and `structlog` dependencies**, and move `pytest` and `hypothesis` to the `dev` group. This edits
+   `pyproject.toml` and `uv.lock` and needs uv, which this Mac does not have. Afterwards the whole suite must give the
+   same counts and every byte-identity test must pass, and the shared `.venv` has to be rebuilt from the new lock. The
+   import-boundary test keeps forbidding `ccxt` either way. Stage 5 (live) would add it back on purpose. Until this is
+   done the weekly run of the audit workflow (section 6) is red.
 3. **(owner) T1: adopt `pytest-xdist`** (section 4 item 1), after one scratch run proves identical counts. This is a
    CI change and a dependency.
-4. **(owner) Section 4 items 2 and 3: add `pip-audit` to CI, and take one coverage measurement.**
+4. **Section 4 item 3: take one coverage measurement.** (Item 2, `pip-audit` in CI, is done: section 6.)
 5. **T2: derandomize local Hypothesis runs** (`derandomize=True`, `database=None` in the `cts` profile), so that local
    and CI runs draw the same examples. This is a test-setting change: run the suite once before and after.
 6. **Run the five real-data tests on a schedule** against the data store (`CTS_DATA_DIR` set by the owner or the
@@ -175,9 +184,11 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
    data-loading function between the two harnesses first, since Q1 came from that split.
 10. **D4: the three missing tear-sheet PNGs** are in protected evidence files. Recording them in an errata entry is
     the owner's call. Regenerating them would need the H1 runs' artifacts.
-11. **(owner) Three changes drafted but not applied in this session.** The orchestrator's addenda of 2026-11-10
-    asked for them on a relayed widening of the mandate. Each changes permission settings or project config, so each
-    waits for the owner's own word in the task session:
+11. **Three changes drafted by the task session and not applied by it.** The orchestrator's addenda of 2026-11-10
+    asked for them on a relayed widening of the mandate. Each changes permission settings or project config, so the
+    task session left each for the owner's own word. The orchestrator session, which had that word, then acted on
+    them (section 6): the ruff sets and the audit workflow are applied, and the settings file was tested and is
+    **not** committed, because its rules had no effect. The drafts, as the task session wrote them:
     - **A project `.claude/settings.json` that denies edits to the files no task may change.** It is a guardrail
       against accidents, not a guarantee: a shell command can still write a file, and the hash pins stay the real
       check. Path rules use `Edit(…)`, which covers every file-writing tool, and `Read(…)`. In a project settings file a
@@ -202,3 +213,37 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
       (point 5 of section 4), and nothing in the tree changes.
 12. Hygiene outside the repository (owner): 28 merged `origin/claude/*` branches remain
     (`docs/decisions/program_closure.md` §8), and the `.DS_Store` files in the main checkout can be deleted locally.
+
+## 6. Added by the orchestrator session on the owner's word (2026-11-10)
+
+During this pass the owner told the orchestrator **«هرکاری لازم هست رو اجازشو داری بکنی»** ("you have permission to
+do whatever is necessary"). The orchestrator read it as covering the low-risk, reversible steps of this pass
+(tooling, CI, lint strictness, project settings) and not the research rules: no protected file, no behaviour, no
+dependency version and nothing deleted. On that word it did four things.
+
+1. **The dependency vulnerability audit that section 4 recommends, run once** (finding S6). `pip-audit` 2.10.1 was
+   installed into a throwaway virtual environment outside the repository and pointed at the 79 distributions of the
+   shared environment, which it only read. Result: 41 known vulnerabilities in 2 packages, `pillow` 12.3.0 (39, fixed
+   in 13.0.0) and `certifi` 2026.7.22 (2, fixed in 2026.10.18). Nothing was upgraded: that is a lock change (section
+   5, item 2).
+2. **`RET`, `PIE`, `TID`, `A`, `G` and `LOG` added to `[tool.ruff.lint] select`** in `pyproject.toml`. `ruff check .`
+   reports no finding with them, so no other file changed; the dependency tables and `uv.lock` are untouched.
+3. **`.github/workflows/audit.yml`: an informational `pip-audit` of the locked dependencies.** It exports `uv.lock`
+   (`uv export --frozen --all-extras --no-hashes`) and audits it with an ephemeral, pinned `pip-audit`: weekly, by
+   hand, and on pull requests that change `uv.lock`, `pyproject.toml` or the workflow itself. It is not a required
+   check and cannot fail a pull request's run (`continue-on-error` there). The weekly run fails while an advisory is
+   open, which is the signal. `ci.yml` is unchanged. A workflow is proven only by its own run: see the checks of the
+   pull request that lands this file.
+4. **The project settings file of section 5, item 11, tested and not committed.** A candidate
+   `.claude/settings.json` was committed on a throwaway branch: 30 `Edit(/…)` deny rules (the list of item 11 plus
+   `config/risk/phase1.yaml`, `config/risk/h3.yaml` and `config/execution/h3_research.yaml`), `Read(/.env)`, and one
+   rule in the bare relative form. A fresh session was started in a worktree cut from that branch. Every operation
+   the rules should have refused succeeded, in both path forms: an Edit of `docs/HYPOTHESIS.md`, a Write over
+   `config/splits.json`, a Read of a dummy `.env`. A shell append to a frozen file was not blocked either. The session
+   restored its tree and committed nothing. Why the rules had no effect was not established (the likeliest cause is
+   that a desktop-app worktree session did not load the project's settings file), so the file would be a guardrail
+   that guards nothing, and it is left out. The hash pins of the suite, locally and in CI, remain the check on the
+   frozen files.
+
+The orchestrator also corrected two statements in the task session's files after reading them against the repository:
+merged remote branches stay on origin (`program_closure.md` §8), and the owner's local time is UTC+03:30.

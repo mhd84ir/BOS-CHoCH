@@ -21,7 +21,8 @@ Read this before working here. It holds rules and commands. The history lives in
 
 The project uses uv and Python 3.13 (`.python-version`, `requires-python ==3.13.*`). CI runs
 `uv sync --frozen --all-extras`, then `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` and
-`uv run pytest -q` (`.github/workflows/ci.yml`).
+`uv run pytest -q` (`.github/workflows/ci.yml`). A second workflow, `audit.yml`, runs an informational `pip-audit` of
+the lock: weekly, and on PRs that change the lock; it never blocks a PR.
 
 The owner's Mac has **no `uv`**. Use the main checkout's environment from any worktree, and never install into it,
 because every worktree shares it:
@@ -95,8 +96,8 @@ frozen contract of `cts/core/types.py`.
 
 ## How work flows
 
-- One task is one branch (`claude/<name>`) in its own worktree, numbered `E-NN` (last used: E-62). The orchestrator
-  session assigns the number, and the owner starts the task.
+- One task is one branch (`claude/<name>`) in its own worktree, numbered `E-NN` (E-62 was the last one used when this
+  was written: check `git log`). The orchestrator session assigns the number, and a task starts on the owner's word.
 - Commits: `E-NN (k): <path or subject> — <what and why>`, small, one concern each, with the attribution trailer. A
   guard change is usually three commits: (1) code plus new tests, (2) the moved pins, each with a `Moved at E-NN`
   reason, (3) the dated record block, the protocol and README sentences, and their pins.
