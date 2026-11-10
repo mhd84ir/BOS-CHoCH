@@ -2,16 +2,21 @@
 
 Hypothesis: no per-example deadline (Decimal-heavy examples on a loaded CI
 runner would otherwise flake), a fixed example budget of 200 and the
-reproduction blob printed on a failure. Everything else is inherited from
-Hypothesis's defaults for the environment: with the ``CI`` variable set (GitHub
-Actions sets it) runs are derandomized and use no example database; locally examples are drawn
-at random and failures are replayed from ``.hypothesis/`` (gitignored), so a
-local run can draw an example that CI never does.
+reproduction blob printed on a failure. Since E-66 the profile is also
+derandomized and uses no example database, everywhere: a local run draws
+exactly the examples CI draws (with the ``CI`` variable set Hypothesis already
+ran that way), so a verification run is reproducible. Random exploration is
+still one variable away: ``HYPOTHESIS_PROFILE=cts-explore`` loads the profile
+as it was before E-66 (Hypothesis's defaults for the environment: random
+examples and the ``.hypothesis/`` database locally). A failure found that way
+is a finding to report, with its reproduction blob.
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 from hypothesis import HealthCheck, settings
@@ -19,14 +24,15 @@ from hypothesis import HealthCheck, settings
 from cts.backtest import splits
 from tests.decided_helpers import govern_undecided_family
 
-settings.register_profile(
-    "cts",
-    deadline=None,
-    max_examples=200,
-    suppress_health_check=[HealthCheck.too_slow],
-    print_blob=True,
-)
-settings.load_profile("cts")
+_COMMON: dict[str, Any] = {
+    "deadline": None,
+    "max_examples": 200,
+    "suppress_health_check": [HealthCheck.too_slow],
+    "print_blob": True,
+}
+settings.register_profile("cts", derandomize=True, database=None, **_COMMON)
+settings.register_profile("cts-explore", **_COMMON)  # the profile as it was before E-66
+settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "cts"))
 
 
 @pytest.fixture(autouse=True)
