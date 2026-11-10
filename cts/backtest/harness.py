@@ -71,7 +71,7 @@ from cts.config.loader import (
 from cts.core.time import format_utc, interval_to_ms, nominal_settlement_ms
 from cts.core.types import ZERO, Bar, OrderIntent, RiskDecision
 from cts.data.binance_vision import Dataset, Manifest
-from cts.data.loader import SilverStore
+from cts.data.loader import DataIntegrityError, SilverStore
 from cts.data.symbol_registry import SymbolRegistry
 from cts.execution.book import PortfolioState
 from cts.execution.oms import OmsStore, OrderManagementSystem, StateCorruptionError
@@ -260,15 +260,22 @@ def load_market_data(
     bars = BarColumns.from_frame(frame, symbol)  # validated once here, as every bar was when it was built here
     if bars.open_time_ms.item(-1) < start_ms:
         raise HarnessError("no bars inside the run window")
+    # only "no such dataset" falls back (E-65): a damaged or mis-ordered mark or funding file refuses the run as a
+    # damaged kline file does, before the trial is registered
     marks: BarColumns | None
     try:
         mark_frame = store.klines(symbol, interval, warm_start, end_ms, dataset=Dataset.MARK_PRICE_KLINES)
         marks = BarColumns.from_frame(mark_frame, symbol) if mark_frame.height else None
-    except Exception:  # no mark dataset at all: every bar falls back with mark_missing
+    except DataIntegrityError as exc:  # no mark dataset at all: no bar has a mark bar (mark_missing; the
+        # risk engine approves no entry without a mark price, mark_price_unknown)
+        if "no silver data" not in str(exc):
+            raise
         marks = None
     try:
         funding, intervals = funding_from_frame(store.funding(symbol, warm_start, end_ms))
-    except Exception:
+    except DataIntegrityError as exc:  # no funding dataset at all: no settlement is charged
+        if "no silver data" not in str(exc):
+            raise
         funding, intervals = (), ()
     return MarketData(
         symbol=symbol,
