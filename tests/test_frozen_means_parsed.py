@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import ast
 import dataclasses
+import hashlib
 import inspect
 import json
 import re
@@ -91,6 +92,11 @@ H3_DOC = ROOT / "docs" / "HYPOTHESIS_H3.md"
 H4_DOC = ROOT / "docs" / "HYPOTHESIS_H4.md"
 H5_DOC = ROOT / "docs" / "HYPOTHESIS_H5.md"
 H3_RECORD = ROOT / "config" / "preregistration_h3.json"
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+PROTOCOL = ROOT / "docs" / "BACKTEST_PROTOCOL.md"
+#: SHA-256 of the closing record up to its E-62 block: E-58's record with the blocks of E-57, E-59, E-60 and both of
+#: E-61, as E-61 left them
+CLOSURE_BEFORE_E62_SHA256 = "beb26dc5c3b6ba1519928e3e09032d9ed4ad54518e4de8b62b9a9a924e6c5b43"
 VALIDATION_DAY = parse_utc("2024-06-01")
 TEST_SPLIT_DAY = parse_utc("2025-06-01")
 #: the committed marker's path; ``tests/conftest.py`` points the code's default at ``tmp_path`` for every test
@@ -935,3 +941,141 @@ class TestTheRecordIsUntouched:
         assert ours is not None and h1 is not None
         assert ours.group("block") == h1.group("block").replace("hypothesis_family: H1", "hypothesis_family: HX", 1)
         assert _LAST_LINE.strip() == ours.group("block").splitlines()[-1]
+
+
+class TestTheClosingRecordAndTheProtocol:
+    """The dated E-62 block of docs/decisions/program_closure.md §9 and the two rules in the protocol §5."""
+
+    def test_the_e62_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = "**E-62 (2026-11-10).**"
+        assert raw.count(marker) == 1
+        assert raw.index("**E-61, the test-split unlock (2026-11-10).**") < raw.index(marker)
+        assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E62_SHA256
+        assert raw.splitlines()[2].startswith("**Status: DECIDED (E-58, 2026-11-08).**")
+        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        block = " ".join(raw[raw.index(marker) :].split())
+        for phrase in (
+            "The two items the E-61 blocks above pin as open are closed",
+            "and both are tightenings",
+            '**What was open, and since when.** (1) "Frozen" was read from a document\'s text alone',
+            "Since E-47 (`document_status`, 2026-10-23)",
+            "(2) Since E-38 (2026-10-18) the single-opening marker named the `hypothesis_family` of the record",
+            "in the one file of the program that is written once and never again",
+            "The E-61 session found both.",
+            'On 2026-11-10 the user said **«ادامه بده»** ("continue") in the orchestrator session, after the '
+            "orchestrator had reported these two items as open with the user; the user reviews the result with the PR.",
+            "**Neither was used in the record.**",
+            "**Rule 1: frozen means parsed.** A validation-reading trial is registered, and the test split is "
+            "unlocked, only under a document the parser accepts as the family's pre-registration",
+            "carries an integer `trial_budget.ceiling`, and is frozen and of the id's family to the parser as it is "
+            "to the text",
+            "the text reader takes the first `registered_utc` and the first `hypothesis_family`, YAML the last",
+            "after withdrawn, closed, not frozen, decided and another family's, which read as they did",
+            "`python -m cts.backtest` exits 3",
+            "after every earlier refusal and before the hash rule, with or without an id and at either stage",
+            "**Where the check lives.** `splits.py` reads text and stays below the parser",
+            "a process in which it was never imported is refused",
+            "**Rule 2: the marker names the family whose document unlocked.**",
+            "A record that names another family than the document's is refused before anything is written and before "
+            "the hash rule",
+            "The marker's fields and `read_test_split_opening` are unchanged",
+            "**The measures**, on main `76e8e16` before anything was moved.",
+            "of 25 blocks that read as frozen to the text",
+            "the parser refuses 17 outright",
+            "88 → 89 on a throwaway registry",
+            "Of 89 guard calls that reached the family comparison with a validation read, 65 were admitted, 64 under "
+            "a document the parser accepts and one under the two-line block",
+            "of 79 unlock calls that passed every refusal before the hash rule, two were under that block",
+            "no test registered a trial through the gap",
+            "six had a record of another family, always the default, H1's, beside a document of `HX`, in five tests",
+            "four of those six passed Stage ≤ 4 and wrote a scratch marker naming H1",
+            "the whole suite failed in exactly those five tests",
+            "**What it leaves open.** Train-only trials, under every status that admitted them",
+            "The parser judges a block's shape, not its sense",
+            "No hash is asked of a validation read or of a Stage ≤ 4 unlock: the hash rule stays Stage 5's.",
+            "A record that is missing or names no family is not refused at Stage ≤ 4",
+            "**Nothing above this block changes.** The E-61 blocks stay as written",
+            "are superseded here",
+            "a fresh registry counts 88 / 275",
+        ):
+            assert phrase in block, phrase
+
+    def test_the_block_quotes_the_earlier_text_as_it_stands_and_names_tests_that_exist(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = raw.index("**E-62 (2026-11-10).**")
+        above, block = " ".join(raw[:marker].split()), " ".join(raw[marker:].split())
+        e61 = above[
+            above.index("**E-61 (2026-11-09).**") : above.index("**E-61, the test-split unlock (2026-11-10).**")
+        ]
+        e61_unlock = above[above.index("**E-61, the test-split unlock (2026-11-10).**") :]
+        section_4 = above[above.index("## 4. What stays locked") : above.index("## 5. ")]
+        for quoted, source in (
+            ("a §8.1 block with a family and a date that the parser refuses passes it and has no ceiling", e61),
+            (
+                "the marker it writes names the family of the record it was given (its default is H1's), as before",
+                e61_unlock,
+            ),
+            ("names the family of the record it was given (its default is H1's), as before", e61_unlock),
+            ("exists **and is frozen**", section_4),
+        ):
+            assert source.count(quoted) == 1 and f'"{quoted}"' in block, quoted
+        # the sentences the block supersedes are still there, as written
+        assert "(pinned as open)" in e61 and "the E-61 block's open item, pinned as open" in e61_unlock
+        # every test the block names exists under that name
+        sources = {
+            name: (ROOT / "tests" / name).read_text(encoding="utf-8")
+            for name in ("test_validation_needs_a_frozen_document.py", "test_families.py", "test_splits.py")
+        }
+        for name, test in (
+            ("test_validation_needs_a_frozen_document.py", "test_what_the_rule_does_not_check"),
+            ("test_validation_needs_a_frozen_document.py", "test_every_status"),
+            ("test_validation_needs_a_frozen_document.py", "test_another_familys_document_does_not_unlock_under_an_id"),
+            (
+                "test_families.py",
+                "test_a_draft_h3_cannot_unlock_the_test_split_and_the_decided_frozen_one_cannot_either",
+            ),
+            ("test_splits.py", "test_family_aware_unlock_with_another_document_and_record"),
+        ):
+            assert f"::{test}`" in block and f"def {test}(" in sources[name], test
+            body = sources[name].split(f"def {test}(", 1)[1].split("\n    def ", 1)[0]
+            assert "Moved at E-62" in body, f"{test} says why it moved, where it sits"
+        assert "`tests/test_frozen_means_parsed.py` pins both rules at every entry point" in block
+        # the code the block names
+        for name in ("install_preregistration_check", "parser_refusal"):
+            assert callable(getattr(splits_module, name))
+        assert "`hypothesis_doc.preregistration_refusal`" in block and "`splits.install_preregistration_check`" in block
+        assert "`OpeningRecord.hypothesis_id` is the family the unlocking document declares in §8.1" in block
+
+    def test_the_protocol_states_both_rules(self) -> None:
+        protocol = " ".join(PROTOCOL.read_text(encoding="utf-8").split())
+        statuses = protocol[protocol.index("**The governing document of a family (task E-47;") :]
+        statuses = statuses[: statuses.index("The parser (`cts/validation/hypothesis_doc.py`)")]
+        for phrase in (
+            "Since E-62 (2026-11-10) **frozen means parsed**.",
+            "a key written twice is the first one to the text reader and the last one to YAML",
+            "`cts/validation/hypothesis_doc.py::preregistration_refusal`, handed down to `splits.py` when the parser "
+            "is imported",
+            "a process in which the parser was never imported is refused",
+            "the block must parse, carry an integer `trial_budget.ceiling`, and be frozen and of the id's family to "
+            "the parser as it is to the text",
+            "registers **no validation-reading trial** (`UnfrozenPreregistrationError`, quoting what the parser said) "
+            "and **unlocks nothing**, with or without a hypothesis id and at either stage",
+            "every earlier refusal comes first and reads as it did, and train-only trials are not asked",
+        ):
+            assert phrase in statuses, phrase
+        assert statuses.index("Since E-61 (2026-11-09)") < statuses.index("Since E-62 (2026-11-10)")
+        assert statuses.index("Since E-62 (2026-11-10)") < statuses.index("Since E-57 a document is *closed*")
+        lock = protocol[protocol.index("**Test-split lock (plan E-10; E-38; E-47).**") :]
+        lock = lock[: lock.index("## 6. Statistics")]
+        for phrase in (
+            "Since E-62 the document must also be a pre-registration the parser accepts (above), and the marker names "
+            "**the family the unlocking document declares**.",
+            "Until then it named the family of the record the unlock was given, whose default is H1's",
+            "A record that names **another family than the document's is refused** before anything is written, before "
+            "the hash rule, with or without an id",
+            "a record that is missing or names no family is not",
+            "The marker's fields are unchanged.",
+            "it has never been written",
+        ):
+            assert phrase in lock, phrase
