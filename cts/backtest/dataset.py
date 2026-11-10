@@ -461,16 +461,23 @@ def load_market_data_set(
             kept, dropped = clip_placeholder_tail(bars)
             assert isinstance(kept, BarColumns)
             bars = kept if len(kept) else None
+        # as for the klines above, only "no such dataset" falls back (E-65): a damaged or mis-ordered mark or
+        # funding file refuses the set
         marks: BarColumns | None
         try:
             mark_frame = store.klines(symbol, interval, lo, hi, dataset=Dataset.MARK_PRICE_KLINES)
             marks = BarColumns.from_frame(mark_frame, symbol) if mark_frame.height else None
-        except DataIntegrityError:  # no mark dataset at all: every bar falls back with mark_missing
+        except DataIntegrityError as exc:  # no mark dataset at all: no bar has a mark bar (mark_missing; the
+            # risk engine approves no entry without a mark price, mark_price_unknown)
+            if "no silver data" not in str(exc):
+                raise
             marks = None
         mark_by_open: Mapping[int, Bar] = {} if marks is None else MarkBars(marks)
         try:
             funding, intervals = funding_from_frame(store.funding(symbol, lo, hi))
-        except DataIntegrityError:
+        except DataIntegrityError as exc:  # no funding dataset at all: no settlement is charged
+            if "no silver data" not in str(exc):
+                raise
             funding, intervals = (), ()
         note = ""
         if bars is None:

@@ -50,7 +50,7 @@ reported to the orchestrator early.
 
 | # | Rank | Finding | Where | How verified | Status |
 |---|---|---|---|---|---|
-| Q1 | important | **Funding and mark data fail open.** The single-symbol harness catches *any* exception when it reads mark klines or funding and continues with none (`except Exception`). The set loader catches `DataIntegrityError`, which covers a corrupt or mis-ordered file as well as a missing one. A damaged funding file therefore gives a run with zero funding instead of a refusal. The test-split lock is **not** bypassed: the kline read for the same window comes first and raises the lock (`cts/data/loader.py:80`). | `cts/backtest/harness.py:267,271`; `cts/backtest/dataset.py:468,473` | read; the lock order checked in `loader.py` | remaining (5, item 1): a behaviour change, needs a task that measures first |
+| Q1 | important | **Funding and mark data fail open.** The single-symbol harness catches *any* exception when it reads mark klines or funding and continues with none (`except Exception`). The set loader catches `DataIntegrityError`, which covers a corrupt or mis-ordered file as well as a missing one. A damaged funding file therefore gives a run with zero funding instead of a refusal. The test-split lock is **not** bypassed: the kline read for the same window comes first and raises the lock (`cts/data/loader.py:80`). | `cts/backtest/harness.py:267,271`; `cts/backtest/dataset.py:468,473` | read; the lock order checked in `loader.py` | **fixed** in `9a3e55a` (E-65): only "no silver data" falls back, every other failure refuses the run before registration; the suite's probe found 24 fallbacks, all a missing dataset, and the program's store reads clean for all 237 symbols over the recorded windows (section 5, item 1) |
 | Q2 | nice-to-have | **Large modules and two parallel harnesses.** `cts/research/experiments.py` has 1,521 lines, `cts/backtest/portfolio.py` 1,496, `cts/research/campaign_h3.py` 1,406, `cts/backtest/harness.py` 935 and `splits.py` 950. The single-symbol and set harnesses repeat the event loop, the registration and the data loading. Q1's two different exception scopes come from that duplication. A restructure would have to prove byte identity on every recorded run, which costs more than it returns now that the search is closed. | as cited | `wc -l` | recommended only (5, item 9) |
 | Q3 | nice-to-have | **Misleading names.** `campaign_h3.py` and `run_h3_campaign.py` run H3, H4 and H5. Renaming them would move pins, the README's commands and the records' citations. Leave the names. | `cts/research/campaign_h3.py`, `scripts/experiments/run_h3_campaign.py` | read | not changed, by design |
 | Q4 | nice-to-have | **Stale or missing package docstrings.** `cts/backtest` said the harness "arrives with E-17", and `cts/research` named only E0–E7. Six packages had empty `__init__.py`. | `cts/*/__init__.py` | read | **fixed** in `0233cbb` |
@@ -163,6 +163,16 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
 1. **(owner) Q1: make funding and mark reads fail closed on integrity errors** in both harnesses. Keep "no dataset at
    all → fall back with `mark_missing`" (`docs/BACKTEST_PROTOCOL.md` §9.2), and refuse a corrupt file. This is a behaviour change. Measure first with a probe over the suite and the recorded runs
    (`changing-pinned-behaviour`).
+   **Done in `9a3e55a` (E-65, 2026-11-11).** Both harnesses fall back only on the loader's "no silver data" error,
+   recognised as the set loader's kline read recognises it; a mis-ordered or duplicated file and a null price or
+   rate refuse the run with the damaged kline file's exception, before the trial is registered (the CLI exits 1 with
+   the traceback, as for a damaged kline file). Measured first: under a probe that refused nothing the whole suite
+   made 226 mark and funding reads with 24 failures, every one "no silver data", so no existing test moved (1417 + 37
+   new = 1454 passed, 5 skipped). On the program's data store, read only, all 237 symbols over 2019-10-24 →
+   2025-05-31 (the earliest recorded warm-up to the end of validation) read without an error for both datasets, 237
+   of the 275 recorded trials reproduce their `data_manifest_hash` on those files, and the other 38 record fills and
+   funding that a swallowed failure would have removed, or made no decision: no recorded run can have rested on the
+   fallback (`docs/decisions/program_closure.md` §9, E-65). The duplication of the data loading (Q2) stays.
 2. **(owner) S6, S4, H4: one dependency task.** Raise `pillow` to 13.0.0 or later and `certifi` to 2026.10.18 or
    later (S6; `uv lock --upgrade-package pillow --upgrade-package certifi`, nothing else moved), **remove the unused
    `ccxt` and `structlog` dependencies**, and move `pytest` and `hypothesis` to the `dev` group. This edits
