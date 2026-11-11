@@ -1,0 +1,15 @@
+# E-71 "signal-level" envelope of the per-coin study (docs/E71_PROTOCOL.md section 5). NOT a calibrated envelope and
+# not for any decision: config/risk/phase1.yaml with its three loss and volatility stops set to values that cannot
+# bind, so that a run measures the rule and its costs and not the time to the first halt. Every other key is phase1's.
+# Used with config/execution/e71_signal_level.yaml (100,000 USD against the 1,000 USD unit, so the leverage cap cannot
+# bind either). Selected only by --risk-config: no recorded run reads this file.
+limits:
+  max_position_notional_usd: 5000     # phase1
+  max_order_notional_usd: 1000        # phase1
+  min_order_notional_usd: 100         # phase1
+  max_leverage: 1.0                   # phase1
+  max_daily_loss_pct: 100.0           # phase1: 3.0. A 100 % daily loss is bankruptcy: the flatten never fires
+  drawdown_halt_pct: 100.0            # phase1: 15.0. A 100 % drawdown is bankruptcy: the halt never fires
+  max_funding_rate_abs: 0.003         # phase1
+  max_realized_vol_multiple: 1000000  # phase1: 3.0. Never halves a cap and never blocks an entry
+  stale_bar_intervals: 2              # phase1
