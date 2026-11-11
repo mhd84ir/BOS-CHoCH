@@ -152,7 +152,7 @@ Recommendations only. Nothing was installed.
    are not worth it. `S` (bandit) would mostly flag the `urllib` calls that
    already carry reasoned `noqa: S310`. `D` (pydocstyle) would fight the house style. `SIM` and `RET` would churn
    working code whose bytes some reviews compare. If anything, consider `PT` (pytest style) for new tests only.
-6. **Measured on 2026-11-11 (section 8):** the real-data tests. The item read: **A type-checker language server, `pyright` / `basedpyright`. Optional, editor-side only.** `mypy --strict` is the
+6. **A type-checker language server, `pyright` / `basedpyright`. Optional, editor-side only.** `mypy --strict` is the
    gate and is clean. A second checker in CI would overlap and disagree on edge cases. Fixing the `tests/` mypy error
    (Q5) with `explicit_package_bases`, or renaming one `make_fixtures.py`, gives more for less.
 
@@ -231,7 +231,7 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
    `HYPOTHESIS_PROFILE=cts-explore` for the profile as it was (`tests/test_hypothesis_profile.py`). The item read:
    **T2: derandomize local Hypothesis runs** (`derandomize=True`, `database=None` in the `cts` profile), so that local
    and CI runs draw the same examples. This is a test-setting change: run the suite once before and after.
-6. **Run the five real-data tests on a schedule** against the data store (`CTS_DATA_DIR` set by the owner or the
+6. **Measured on 2026-11-11 (section 8):** the real-data tests ran once and passed. The item read: **Run the five real-data tests on a schedule** against the data store (`CTS_DATA_DIR` set by the owner or the
    orchestrator, read-only), so that they are not silently skipped forever.
 7. **Done in E-66 (2026-11-11):** both workflows use `actions/checkout` at `11d5960` (v4.4.0) and
    `astral-sh/setup-uv` at `d0cc045` (v6.8.0), with the version in a comment. Nothing updates these pins by itself:
