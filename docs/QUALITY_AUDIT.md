@@ -234,9 +234,9 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
 6. **Measured on 2026-11-11 (section 8):** the real-data tests ran once and passed. The item read: **Run the five real-data tests on a schedule** against the data store (`CTS_DATA_DIR` set by the owner or the
    orchestrator, read-only), so that they are not silently skipped forever.
 7. **Done in E-66 (2026-11-11):** both workflows use `actions/checkout` at `11d5960` (v4.4.0) and
-   `astral-sh/setup-uv` at `d0cc045` (v6.8.0), with the version in a comment. Nothing updates these pins by itself:
-   a newer release is taken by editing the two lines (an updater such as Dependabot would open pull requests on its
-   own, which is the owner's call). The item read: **S5: pin the two actions by commit SHA** (a CI change).
+   `astral-sh/setup-uv` at `d0cc045` (v6.8.0), with the version in a comment. Since 2026-11-11 `.github/dependabot.yml` keeps them current, on the owner's word: GitHub Actions only, monthly, at
+   most two open pull requests; the Python dependencies are not watched, because `uv.lock` moves only in a task of
+   its own. The item read: **S5: pin the two actions by commit SHA** (a CI change).
 8. **Measured on 2026-11-11 (section 8):** type-checking `tests/`. The item read: **Q5: make `tests/` type-checkable** (`explicit_package_bases`, or rename one `make_fixtures.py`). Then decide
    whether CI checks it.
 9. **Q2: no restructuring of the harnesses** while the search is closed. If a later family reopens work, share the
