@@ -568,3 +568,150 @@ messages are kept as they were. The campaign runners' handling of `ColumnError` 
 this block changes.** The E-62 and E-65 sentences that describe the old behaviour stay as written and are superseded
 here. No threshold, kill level, ceiling or count moved, no result of a recorded run changes,
 and a fresh registry counts 88 / 275.
+
+**E-68 (2026-11-11).** H1's gate record has an erratum for three image links of its evidence; nothing in the record or
+its evidence is edited. **What was wrong, and since when.** Since the gate's commit `08db87f` (2026-10-17), three
+tear sheets of `docs/decisions/gate_c_evidence/` end with a link to a PNG of their own name that the directory does not
+hold: `s4-base-buy_hold-1x.md` line 75, `s4-base-donchian_20_55-1x.md` line 76 and `s4-base-tsm_12_1_long_short-1x.md`
+line 75. No commit in the history ever held the three; the directory holds two images, `s4-h1a-1x.png` and
+`s4-h1b-1x.png`, which the tear sheets of H1a and H1b link. **Who found it.** The quality audit of 2026-11-10, finding
+D4 of `docs/QUALITY_AUDIT.md` (remaining work item 10), by a link check over every tracked `.md`; it left the erratum
+to the owner. **The owner's word.** On 2026-11-11 the owner said **«کار های باقی مانده را انجام بده تا تمام شود»** ("do
+the remaining tasks until it is finished") after the orchestrator had listed this erratum as one of the two items
+left, relayed by the orchestrator session; the owner reviews the result with the PR. **What was written.**
+`docs/decisions/gate_c_errata.md`, entry G1, in the form of `gate_c_h3_errata.md`: the three links quoted with file and
+line, what is the case (the history, the directory's 21 files, why the runner wrote the links, that the evidence holds
+five of the campaign's seven 1× tear sheets, those of the flat and the long/flat baselines in neither form), what only
+the images showed (the four panels of `render_png`: the paths of equity and drawdown, the return histogram, the
+autocorrelation to 168 lags) and that every number of the three is in their markdown, why the images cannot be
+produced again (the evidence keeps no per-bar series, the run directories are not in the main checkout, and a rerun
+of H1 on validation is refused since E-60 and would be three new validation-reading trials), the statements that
+depend on it (`gate_c.md` line 21, "tear sheets") and where the same statement is repeated (the commit message of
+`08db87f`; `docs/BACKTEST_PROTOCOL.md` §6 and §7 describe what the code writes, which is so;
+`status_audit_2026-10-23.md` line 17 cites the two images that exist; `docs/QUALITY_AUDIT.md` D4 gives line 75 for all
+three, and the donchian link is at line 76). `tests/test_gate_c_errata.py` pins the erratum, the links where they
+stand, the directory as G1 describes it, the facts it rests on and the protected files' hashes (11 tests in `161868f`;
+this block's pins are the next commit's). Nothing was run, no image was made, no market data was read and no registry
+was written. **The effect.** None on the decision or on any number: FAIL for both H1 variants, killed at E1, on 37
+validation-reading trials of H1 at the gate; no kill, gate test or count reads an image. `docs/QUALITY_AUDIT.md` marks
+D4 and item 10 done. Appending this block moves one pin of the record, E-67's "the block is the record's last" in
+`tests/test_cli_bad_data.py`, which now pins that the E-67 block ends where it ended, with its "Moved at E-68" reason.
+**Nothing above this block changes.** `gate_c.md` and its evidence directory stay as committed. No threshold, kill
+level, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.
+
+**E-69 (2026-11-11).** The test-split unlock needs the record of the document's own family; a tightening, in
+`cts/backtest/splits.py::check_test_unlock`. **What was open, and since when.** The E-62 block above ends its "What it
+leaves open" with: "A record that is missing or names no family is not refused at Stage ≤ 4, and the marker then
+carries no record hash, or that record's (pinned as open)." No record was asked of a Stage ≤ 4 unlock since E-38
+(2026-10-18); since E-62 (2026-11-10) a record of another family is refused, through `_record_family`, which returned
+no family for a record that is missing, unreadable or names none and so let it pass. The single-opening marker, the
+one file of the program that is written once and never again, could therefore be written on a record that is not the
+family's. **Who recorded it.** The E-62 session, in that block; the orchestrator listed it with E-68's erratum as the
+two items left that only the owner could decide. **The owner's word.** On 2026-11-11 the owner said **«کار های باقی
+مانده را انجام بده تا تمام شود»** ("do the remaining tasks until it is finished") after the orchestrator had listed
+them, relayed by the orchestrator session; the owner reviews the result with the PR. **It was not used in the
+record.** `config/test_split_opened.json` has never been written. **The rule.** `check_test_unlock` refuses a record
+that does not exist, cannot be read (not a file, not UTF-8, not JSON, not a JSON object) or names no family (its
+`hypothesis_family` missing or empty), as it refuses a record of another family: at the same place, after every
+earlier refusal, which keep their order and their messages word for word, and before the hash rule; at both stages,
+with or without a hypothesis id, before anything is written (`LockedTestSplitError`, "… with the pre-registration
+record <path>: it does not exist" / "cannot be read (<the error>)" / "is not a JSON object" / "names no family (its
+hypothesis_family is missing or empty), and the single opening is recorded under the family whose document unlocks,
+with that family's own record (E-69)"). The record given must exist and name the family the unlocking document
+declares. A record that is not UTF-8, whose `UnicodeDecodeError` escaped the unlock until now, is refused as
+unreadable. The marker's fields are unchanged; it names the document's family and carries the hash of the family's
+own record. **The callers.** The loader's default record is H1's: beside any other family's document it is refused as
+another family's, as since E-62, and H1's own document is refused earlier, as decided. Both harnesses, and the CLI
+and the H3 campaign through them, take the family map's record for the run's id when none is given:
+`config/preregistration.json`, `_h3.json` and `_h4.json` name their families (and the three are refused earlier, as
+decided); for an id without a record, `HX` in the tests, the map gives `config/preregistration_hx.json`, which does not
+exist, and such a run is now refused before its trial is registered. A call with no `record_path` takes H1's and is
+refused as another family's, as before. **The measures**, on main `0b03fe9` in a detached scratch checkout, before
+anything was changed: the whole suite, serially, under a probe that wrapped `check_test_unlock` in every module that
+holds it, `_record_family` and `record_test_split_opening`, logged and refused nothing (1491 passed, 5 skipped). 152
+unlock calls reached the record check: 83 with the record of the document's family (80 passed, 3 refused at Stage 5
+by the hash rule; 33 wrote a scratch marker, every one naming `HX`); 57 with another family's (all refused by E-62's
+rule, none wrote); 6 with a record that did not exist (5 passed, of which 3 wrote a scratch marker with no record hash
+and 2 were harness guards whose write is deferred, whose trials the registry's ceiling then refused; 1 was refused at
+Stage 5 by the hash rule's "unreadable"); 6 with a record that names no family (3 passed and wrote a scratch marker
+carrying that record's hash; 3 were refused at Stage 5 by the hash rule); none with a record that cannot be read. All
+39 markers were scratch files under pytest's temporary directories. The 12 calls of the last two kinds came from five
+tests, the prediction: `tests/test_frozen_means_parsed.py::TestTheMarker::test_the_marker_names_the_family_the_document_declares`,
+`tests/test_harness_failure_paths.py::TestRefusedRegistrationLeavesNoMarker::test_single_symbol_family_ceiling` and
+`::test_symbol_set_duplicate_trial_id_and_ceiling`, `tests/test_splits.py::TestUnlockRule::test_hash_mismatch_raises`
+and `TestLoaderLock::test_unlock_without_document_or_with_hash_mismatch_stays_locked`. With the rule in and nothing
+moved (`ee45aa1`), the suite failed in exactly those five (1515 passed, 5 failed, 5 skipped). Each moved with its
+"Moved at E-69" reason and its name kept (`820911e`): the marker test pins the two refusals, the two ceiling tests
+hand over the ceiling copy's own record so that the ceiling is still what refuses, and the hash-rule tests give their
+records the document's family. A first run of the probe failed one test through a fault of the probe's own (its
+wrapper of `record_test_split_opening` required the marker argument); fixed, the run passed and logged the same 152
+calls. `tests/test_unlock_needs_the_familys_record.py` pins the rule (nine kinds of bad record at both stages, with and
+without an id, with and without the deferred write, no marker written; before the hash rule; the earlier refusals
+first; the loader, both harnesses and a call with no record; the family's own record opening the split once on a
+scratch marker that names `HX` and carries its hash; the program's marker absent; 88 / 275), and the five reasons.
+`docs/BACKTEST_PROTOCOL.md` §5 has a dated paragraph, and the docstrings of `check_test_unlock`, `OpeningRecord`,
+`_record_family`, the module and the single-symbol harness's guard say the rule. Appending this block moves one pin of
+the record, E-68's "the block is the record's last" in `tests/test_gate_c_errata.py`, which now pins that the E-68
+block ends where it ended, with its "Moved at E-69" reason. **What it leaves open.** The hash rule stays Stage 5's: at
+Stage ≤ 4 the family's own record is not asked for a hash, so a record that names the family and has no valid hash,
+or another document's hash, still unlocks there, and the marker carries that hash, or none (pinned in
+`test_what_the_hash_rule_still_leaves_to_stage_5`). A record is the family's by its `hypothesis_family` alone; its
+`document` field is not compared with the document that unlocks. **Nothing above this block changes.** The E-62 block
+stays as written; its "A record that is missing or names no family is not refused at Stage ≤ 4" and the protocol's
+"a record that is missing or names no family is not" are superseded here. No threshold, kill level, ceiling or count
+moved, the test split stays locked, and a fresh registry counts 88 / 275.
+
+**E-70 (2026-11-11).** The kept outputs of the H3 and H4 decision campaigns are deleted, on the owner's word, and the
+merged work branches on GitHub with them; this block records it, and nothing above it is edited. **What existed, and
+where the records cite it.** Two detached worktrees kept the uncommitted run outputs of the two campaigns:
+`.claude/worktrees/h3-decision-run2` (HEAD `5627a20`) and `.claude/worktrees/h4-decision-run1` (HEAD `b67f780`). The
+records that say so, each of its date: `docs/decisions/gate_c_h3.md` line 18 (the code row: "a clean detached worktree
+(`.claude/worktrees/h3-decision-run2`") and §6 item 4 (lines 201–202: "The 47 run directories (per-bar tables, trades,
+fills, `metrics.json`, the compressed audits; 32 GB) stay on the machine under
+`.claude/worktrees/h3-decision-run2/artifacts/runs/` and are not committed"); `docs/decisions/gate_c_h4.md` line 18
+(the code row, "`.claude/worktrees/h4-decision-run1`") and §6 item 3 (lines 121–123: "The run directory (fills, funding,
+decisions, allocations, equity, `metrics.json`, the compressed tables; about 0.1 GB) stays on the machine under
+`.claude/worktrees/h4-decision-run1/artifacts/runs/` and is not committed"); `docs/decisions/h4_freeze.md` D5 (lines
+351–363: the 47 directories "not committed", and the decision "(i) — keep the `h3-decision-run2` worktree and its
+artifacts until the H4 campaign has ended"); `docs/HYPOTHESIS_H4.md` §5, line 589 (the adoption loads the adopted
+runs' artifacts from "`.claude/worktrees/h3-decision-run2/artifacts/runs/`, kept on the machine until the H4 campaign
+has ended, sheet D5"); and section 8 of this record, its two rows "H3's 47 run directories and outputs" (8.7 GB) and
+"H4's run directory and outputs" (219 MB), measured on 2026-11-08. The same paths are written into committed files
+that are evidence or rows, and stay as they are: the campaign logs, `gate_stdout.txt` and the orchestrator scripts of
+`gate_c_h3_evidence/` and `gate_c_h4_evidence/`, `gate_c_h4_evidence/h4_analysis_h4a-1x.json` (its `artifacts`),
+`config/registered_trials_h4_decision_2026-11-04.json` (the H4 row's absolute `artifacts_dir`) and
+`docs/HYPOTHESIS_H4_calibration/dry_run_e53.txt` (line 5); the H3 rows name `artifacts/runs/…`, relative. None of these
+files is edited: each sentence describes the state of its date. **The owner's word.** On 2026-11-11 the orchestrator
+asked the owner «دو پوشهٔ اجرای H3 و H4 (۸٫۹ گیگابایت، غیرقابل بازتولید) برای همیشه حذف شوند؟» ("shall the two run
+directories of H3 and H4, 8.9 GB, not reproducible, be deleted for good?"), and the owner answered **«بله، حذف کن»**
+("yes, delete"), relayed and recorded by the orchestrator session. **What was deleted, and by whom.** The orchestrator
+session removed both worktrees with `git worktree remove --force` on 2026-11-11, and with them their uncommitted
+`artifacts/`: 903 files, 9,345,848,617 bytes, under `h3-decision-run2` (the 47 run directories, `experiments_h3/` and
+the campaign's logs), and 34 files, 227,736,836 bytes, plus 20 symbolic links (the twenty adopted H3 directories)
+under `h4-decision-run1`. E-70 found both paths gone and neither in `git worktree list`. Nothing committed was
+touched: the evidence directories of the gate records, the registered-trials files and the tags `h3-frozen` and
+`h4-frozen` are as they were. **The manifest.** Before deleting, the orchestrator wrote a manifest of every file:
+`docs/decisions/run_directories_deleted_2026-11-11.tsv`, committed unchanged (`a249691`; 957 rows after two header
+lines, 155,147 bytes, sha256 `1d57489bb0ded0a43d8657fdf6bd4e1d4f514046ec235e3d22b2544d2f3e04b5`), with each file's
+SHA-256, size and path, and each link's target; `tests/test_run_directories_deleted.py` pins it. It preserves names,
+sizes and hashes, so a copy that turns up elsewhere can be checked against it; it preserves **no content**. **What this
+means from now on.** The raw per-run outputs behind `gate_c_h3.md` and `gate_c_h4.md` no longer exist on the machine:
+the per-bar tables, trades, fills, funding, decisions, allocations and equity series, the compressed audit logs, each
+run's `metrics.json` and OMS store, and the campaigns' output directories as the runners wrote them. What is committed
+is the evidence under `docs/decisions/gate_c_h3_evidence/` and `docs/decisions/gate_c_h4_evidence/` (the E-results,
+gate inputs and reports, summaries, registry exports and logs) and the registered rows, with the metrics they carry.
+Every number the two gate records state is in those files. What can no longer be re-derived is anything else: a
+statistic over a run's hourly series that the evidence does not hold, a bar-by-bar check of a fill, a funding payment,
+a halt or a drawdown path, a bootstrap or a regime split recomputed from the series, and a fresh adoption of the
+twenty H3 baseline runs. Nor can the directories be produced again: a validation-reading trial under H3 or H4 is
+refused since E-60, both families being decided. The paths named in the committed logs, in the H4 row's
+`artifacts_dir` and in `h4_analysis_h4a-1x.json` now point to nothing. **The merged branches.** On 2026-11-11 the owner
+also deleted, themselves, the 42 merged `origin/claude/*` branches on GitHub with `git push origin --delete`, each an
+ancestor of `origin/main`, as the orchestrator reports; section 8's row "28 remain (the orchestrator's tooling cannot
+delete remote branches)" stays as written of 2026-11-08 and is superseded for the state of today. When this block was
+written, `git ls-remote --heads origin` listed `main` (at `2c8e3d8`, the merge of PR #49), `claude/quality-dependabot`
+(the branch of that PR, merged after the deletion) and two `dependabot/github_actions/*` branches. **Left as it is.**
+`.claude/skills/running-on-real-data/SKILL.md` (its "Kept decision runs" row, line 34) still names the two directories
+as kept; E-70 does not edit the guidance, and `CLAUDE.md` does not name them. **Nothing above this block changes.**
+No record, evidence file, row, threshold, ceiling or count moved, the test split stays locked,
+and a fresh registry counts 88 / 275.

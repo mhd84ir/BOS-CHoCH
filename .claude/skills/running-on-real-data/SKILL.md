@@ -31,7 +31,7 @@ yours.
 | Data store | `/Users/mhd84.ir/Desktop/github/indicator/data` (about 2.5 GB, 237 symbols, 1 h; no daily klines) | read it with `--data-dir`; never write to it, never backfill into it, never set `CTS_DATA_DIR` |
 | Program registry | `state/trials.db` of the main checkout | never written by a task unless the brief says so; use a scratch `--registry` |
 | Run directories | `artifacts/runs/<trial_id>/` under `--artifacts-dir` | in your worktree or scratchpad, never in another session's |
-| Kept decision runs | `.claude/worktrees/h3-decision-run2/`, `h4-decision-run1/` | never touch |
+| Decision runs of H3 and H4 | were `.claude/worktrees/h3-decision-run2/`, `h4-decision-run1/` | deleted on 2026-11-11 on the owner's word; the record is `docs/decisions/run_directories_deleted_2026-11-11.tsv` (names, sizes, hashes; no content) and `program_closure.md` §9 E-70 |
 
 ## The procedure
 

@@ -31,7 +31,9 @@ UTC time and the opening token, normally the trial id declared with
 :func:`declare_test_split_opening`); while the marker exists every unlock attempt that
 does not carry that same token is refused, whatever the family. The family the
 marker names is the one the unlocking document declares, and a record that names
-another family is refused before anything is written (E-62). The marker is
+another family is refused before anything is written (E-62); since E-69 so is a record
+that is missing, cannot be read or names no family: the unlock needs the record of the
+document's own family. The marker is
 meant to be committed with the opening. A harness run writes it only once its
 trial is registered (its guards before registration and the store's reads inside
 the run pass the same checks but defer the write), so a trial the registry
@@ -681,8 +683,9 @@ class OpeningRecord:
     ``hypothesis_id`` is the family the unlocking document declares in §8.1 (``H3`` for a run under ``H3-dev``).
     Until E-62 it was the ``hypothesis_family`` of the record the unlock was given, whose default is H1's; the
     field's name and the file's format are unchanged. ``record_sha256`` is the hash the record beside the document
-    carries (the family's own record, or one that names no family: another family's is refused), ``None`` when the
-    unlock was given no record or one without a hash.
+    carries: the family's own record, since E-69 the only one that unlocks (another family's is refused since E-62,
+    one that is missing, unreadable or names no family since E-69). It is ``None`` when that record has no valid
+    hash, which a Stage ≤ 4 unlock does not ask (the hash rule is Stage 5's).
     """
 
     hypothesis_id: str
@@ -744,22 +747,28 @@ def record_test_split_opening(opening: OpeningRecord, marker_path: str | Path | 
     return p
 
 
-def _record_family(record_path: str | Path) -> tuple[str | None, str | None]:
-    """``(hypothesis_family, sha256)`` of a pre-registration record, tolerant of a missing or draft record.
+def _record_family(record_path: str | Path) -> tuple[str | None, str | None, str | None]:
+    """``(hypothesis_family, sha256, problem)`` of a pre-registration record, tolerant of a missing or draft record.
 
-    The family is ``None`` when the record is missing, unreadable or names none: such a record belongs to no family,
-    which is not the same as belonging to another (:func:`check_test_unlock` refuses the second; the hash rule of
-    Stage 5 is what asks for a readable record).
+    The family is ``None`` when the record is missing, unreadable or names none, and ``problem`` then says which, as
+    :func:`check_test_unlock` quotes it: such a record belongs to no family, and since E-69 it unlocks nothing, as a
+    record of another family has not since E-62. ``problem`` is ``None`` when the record names a family. A file that
+    is not UTF-8 counts as unreadable (until E-69 its ``UnicodeDecodeError`` escaped the unlock).
     """
     try:
         raw = json.loads(Path(record_path).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None, None
+    except FileNotFoundError:
+        return None, None, "does not exist"
+    except (OSError, ValueError) as exc:  # ValueError: invalid JSON, and bytes that are not UTF-8
+        return None, None, f"cannot be read ({type(exc).__name__}: {exc})"
     if not isinstance(raw, Mapping):
-        return None, None
+        return None, None, "is not a JSON object"
     family = str(raw.get("hypothesis_family") or "").strip() or None
     sha = raw.get("sha256")
-    return family, (str(sha).lower() if isinstance(sha, str) and len(sha) == 64 else None)
+    digest = str(sha).lower() if isinstance(sha, str) and len(sha) == 64 else None
+    if family is None:
+        return None, digest, "names no family (its hypothesis_family is missing or empty)"
+    return family, digest, None
 
 
 def check_test_unlock(
@@ -797,9 +806,16 @@ def check_test_unlock(
     block that only reads as frozen unlocks nothing, with or without an id, at either stage, whatever record stands
     beside it. And the **record must not be another family's**: a ``record_path`` whose ``hypothesis_family`` is not
     the document's is refused before anything is written, so the loader, which passes no id and whose default record
-    is H1's, cannot open the split for one family on another's record. A record that is missing or names no family
-    is not refused here (no record is asked of a Stage ≤ 4 unlock; the hash rule is Stage 5's). The marker then names
-    **the family the document declares**, not the record's.
+    is H1's, cannot open the split for one family on another's record. The marker then names **the family the
+    document declares**, not the record's.
+
+    Since E-69 the record must be **the document's family's own**: a ``record_path`` that does not exist, cannot be
+    read (not a file, not UTF-8, not JSON, not a JSON object) or names no family is refused as a record of another
+    family is, at the same place (after every earlier refusal, before the hash rule), at both stages, with or without
+    an id, before anything is written. A harness run under an id whose record is missing (the family map's default,
+    ``config/preregistration_<f>.json``, for a family without one) is refused before its trial is registered. The hash
+    rule stays Stage 5's: at Stage ≤ 4 the family's own record is not asked for a hash, so one without a valid hash,
+    or with another document's, still unlocks and the marker carries that record's hash, or ``None``.
     """
     if not unlock_test:
         raise LockedTestSplitError(
@@ -866,13 +882,20 @@ def check_test_unlock(
             f"{hp} reads as frozen and the parser does not accept it as the pre-registration of {whose} ({reason}): "
             "only a frozen pre-registration that parses can unlock the test split (E-62)"
         )
-    # the record beside it must not be another family's (E-62): the opening is recorded under the document's family
-    record_family, record_sha = _record_family(record_path)
+    # the record beside it must be the document's family's own: not another family's (E-62), and not one that is
+    # missing, unreadable or names no family (E-69); the opening is recorded under the document's family
+    record_family, record_sha, record_problem = _record_family(record_path)
     if record_family is not None and record_family != document_family:
         raise LockedTestSplitError(
             f"the test split cannot be unlocked for family {document_family} ({hp}) with the pre-registration record "
             f"{record_path}: it is the record of family {record_family}, and the single opening is recorded under "
             "the family whose document unlocks, with that family's own record (E-62)"
+        )
+    if record_family is None:
+        raise LockedTestSplitError(
+            f"the test split cannot be unlocked for family {document_family} ({hp}) with the pre-registration record "
+            f"{record_path}: it {record_problem}, and the single opening is recorded under the family whose document "
+            "unlocks, with that family's own record (E-69)"
         )
     actual = hypothesis_sha256(hp)
     if require_hash:

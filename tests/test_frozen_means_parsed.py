@@ -763,29 +763,51 @@ class TestTheMarker:
 
     def test_the_marker_names_the_family_the_document_declares(self, tmp_path: Path) -> None:
         """Whatever the record says or does not say: its own record, no record at all, a record that names no
-        family. Until E-62 the last two wrote ``unknown``."""
+        family. Until E-62 the last two wrote ``unknown``.
+
+        Moved at E-69: this pinned that the last two, no record and a record that names no family, still opened the
+        split at Stage ≤ 4 and wrote a marker naming the document's family, with no record hash or the nameless
+        record's. Since E-69 the unlock needs the family's own record, so both are refused before anything is
+        written (``tests/test_unlock_needs_the_familys_record.py``); the marker still names the family the document
+        declares, now with its own record's hash, and the two others are pinned refused here, with no marker."""
         document, record = undecided_family(tmp_path / "document")
         sha = hypothesis_sha256(document)
         nameless = _record(tmp_path / "nameless.json", None, "a" * 64)
-        for name, record_path, record_sha in (
-            ("own", record, sha),
-            ("none", tmp_path / "no-record.json", None),
-            ("nameless", nameless, "a" * 64),
+        for hypothesis_id in (None, UNDECIDED_ID, "HX-dev"):
+            marker = tmp_path / f"own-{hypothesis_id}.json"
+            check_test_unlock(
+                True,
+                document,
+                record_path=record,
+                marker_path=marker,
+                opening_token="x",
+                hypothesis_id=hypothesis_id,
+            )
+            opening = read_test_split_opening(marker)
+            assert opening is not None and opening.hypothesis_id == UNDECIDED_ID, hypothesis_id
+            assert opening.document_sha256 == sha and opening.record_sha256 == sha
+            assert opening.document == str(document) and opening.opening_token == "x"
+        for name, record_path, problem in (
+            ("none", tmp_path / "no-record.json", "does not exist"),
+            ("nameless", nameless, "names no family (its hypothesis_family is missing or empty)"),
         ):
             for hypothesis_id in (None, UNDECIDED_ID, "HX-dev"):
                 marker = tmp_path / f"{name}-{hypothesis_id}.json"
-                check_test_unlock(
-                    True,
-                    document,
-                    record_path=record_path,
-                    marker_path=marker,
-                    opening_token="x",
-                    hypothesis_id=hypothesis_id,
-                )
-                opening = read_test_split_opening(marker)
-                assert opening is not None and opening.hypothesis_id == UNDECIDED_ID, (name, hypothesis_id)
-                assert opening.document_sha256 == sha and opening.record_sha256 == record_sha
-                assert opening.document == str(document) and opening.opening_token == "x"
+                with pytest.raises(LockedTestSplitError) as refused:
+                    check_test_unlock(
+                        True,
+                        document,
+                        record_path=record_path,
+                        marker_path=marker,
+                        opening_token="x",
+                        hypothesis_id=hypothesis_id,
+                    )
+                assert str(refused.value) == (
+                    f"the test split cannot be unlocked for family HX ({document}) with the pre-registration record "
+                    f"{record_path}: it {problem}, and the single opening is recorded under the family whose document "
+                    "unlocks, with that family's own record (E-69)"
+                ), (name, hypothesis_id)
+                assert not marker.exists(), (name, hypothesis_id)
 
     def test_the_loader_records_the_documents_family(self, tmp_path: Path) -> None:
         """The loader passes no id. With the family's own record it opens the split and the marker says ``HX``;
