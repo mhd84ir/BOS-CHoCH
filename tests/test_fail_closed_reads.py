@@ -406,7 +406,10 @@ class TestTheClosingRecordAndTheProtocol:
         marker = "**E-65 (2026-11-11).**"
         assert raw.count(marker) == 1 and raw.index("**E-62 (2026-11-10).**") < raw.index(marker)
         assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E65_SHA256
-        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        # Moved at E-67: this pinned that the E-65 block was the record's last. The E-67 block is appended after it
+        # (pinned in tests/test_cli_bad_data.py), so the E-65 block now ends, as it ended, just before that one.
+        after = raw.index("**E-67 (2026-11-11).**")
+        assert raw[:after].rstrip().endswith("a fresh registry counts 88 / 275."), "the block ends where it ended"
         block = " ".join(raw[raw.index(marker) :].split())
         for phrase in (
             "**What was open, and since when.**",

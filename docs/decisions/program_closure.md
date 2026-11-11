@@ -504,3 +504,67 @@ returns, with a traceback rather than a `refused:` or `error:` line; a null fund
 recognition is by the message's words, as the kline read's was. Q2's duplication of the data loading between the two
 harnesses stays. **Nothing above this block changes.** No threshold, kill level, ceiling or count moved, no result of
 a recorded run changes, and a fresh registry counts 88 / 275.
+
+**E-67 (2026-11-11).** The command line reports a damaged data file and an unusable trial ceiling as the bad inputs
+they are; the refusals themselves do not move. **What was open, and since when.** Two blocks above pin it as left
+open. The E-65 block (2026-11-11): a damaged kline, mark or funding file is refused before the trial is registered, but
+`python -m cts.backtest` caught none of the exceptions, so the process exited 1 with a traceback, the code a run that
+ends with status `failed` also gives; and a null funding rate was refused with `decimal.InvalidOperation`, whose
+message names no file. The CLI had never caught the loader's errors for a kline file, and the mark and funding reads
+raise them since E-65. The E-62 block (2026-11-10): a governing document whose `trial_budget.ceiling` is not an integer
+raises `HypothesisDocumentError` when a harness reads the ceiling, before a row is registered, train-only too, and the
+CLI did not catch that error either, a failure that block calls as old as the ceiling. **Who recorded it.** The E-62
+and E-65 sessions, in those blocks; the orchestrator named it the remaining task of substance. **The owner's word.**
+On 2026-11-11 the owner said **«ادامه بده»** ("continue") after the orchestrator had named this as the remaining task of
+substance ("the CLI's clean message and exit code on a damaged file and an invalid ceiling"), relayed by the
+orchestrator session; the owner reviews the result with the PR. **The rule.** (1) `python -m cts.backtest`
+(`cts/backtest/__main__.py`) catches `DataIntegrityError` (a kline, mark or funding file whose rows break strict
+ordering or uniqueness, and a null funding rate), `ColumnError` (a null price in a kline or mark file) and
+`HypothesisDocumentError` (a governing document whose ceiling is not an integer) with the other bad inputs: one line
+`error: <the message>` on stderr, nothing on stdout, **exit code 2**, no traceback. It catches those types by name and
+no broad `Exception`. Exit codes 0 (the run completed), 1 (a run that fails: its row is completed `failed` and its
+exception leaves `main`, so the interpreter exits 1 with the traceback) and 3 (`refused:` by a family guard, the
+test-split lock or the registry) mean what they meant. (2) A null funding rate is refused where the rate is parsed,
+`cts/backtest/harness.py::funding_from_frame`, which both harnesses call, with the loader's error for damaged data:
+`DataIntegrityError` reading `<symbol> fundingRate: <n> rows hold a null funding_rate (first at <funding_time_ms>)`,
+in place of `decimal.InvalidOperation`. Nothing catches `InvalidOperation` for it; the CLI's one
+`except InvalidOperation` parses `--costs` and `--forced-close-slippage` and is left alone. (3) Nothing else about
+these refusals changes. They come where they came: while the market data is loaded, before the harness is built, or
+when the harness reads the ceiling, before it registers the row. So there is no row, no run directory and no marker.
+The harnesses' Python API still raises, with the same exception types except the null rate's. On the test fixtures
+the CLI prints `error: BTCUSDT klines 1h: 1 rows break strict ordering/uniqueness on open_time_ms (first at
+1704085200000)`, the same with `markPriceKlines 1h`, `error: BTCUSDT fundingRate: 1 rows break strict
+ordering/uniqueness on funding_time_ms (first at 1704211200005)`, `error: BTCUSDT fundingRate: 1 rows hold a null
+funding_rate (first at 1704211200005)`, `error: close: null price/amount in silver row` for a null price in either
+kline dataset, and `error: 8.1 block: 'ceiling' must be an integer`; a symbol set names its damaged symbol.
+`tests/test_cli_bad_data.py` pins both paths of the CLI (one symbol, a symbol set) for both kinds of damage in all
+three datasets, the process (exit 2, one line), the ceiling, the null rate at both harnesses' loaders, and exit codes
+0, 1 and 3 (the code and 27 of these tests are `35b5e3f`; the 28th, which checks the moved pins' reasons, is
+`7d4d0e3`); 22 of its 28 tests fail on main. **The measures**, on main `040792b` before anything was changed.
+(a) The suite: the whole suite, serially, under a probe that wrapped the CLI's `main`, `funding_from_frame` and
+`trial_ceiling_for` at both harnesses and every `python -m cts.backtest` subprocess, logged and refused nothing (1459
+passed, 5 skipped). `main` was called 48 times: 15 returned 0, 4 returned 2, 23 returned 3, and 6 let one of these
+errors escape (3 `DataIntegrityError`, 2 `ColumnError`, 1 `InvalidOperation`); 3 subprocesses exited 1 with the
+`DataIntegrityError` traceback; `funding_from_frame` raised `InvalidOperation` 5 times; the ceiling raised
+`HypothesisDocumentError` twice, at the harness API alone, in E-62's
+`TestBothHarnesses::test_a_train_only_trial_does_what_it_did[no-ceiling]`, which stays as it is: no test reached the
+CLI with that error. The prediction was that 13 tests of `tests/test_fail_closed_reads.py` would move (the four
+null-rate cases of both harnesses, the six damage cases of `TestTheCli` and its three process cases) and that no test
+of E-62 would. After the change exactly those 13 failed (1473 passed). Each moved with its "Moved at E-67" reason
+(`7d4d0e3`), and the two CLI tests were renamed, since no record or hand-over cites them. Appending this block moves
+one pin of the record, E-65's "the block is the record's last" in `tests/test_fail_closed_reads.py`, which now pins
+that the E-65 block ends where it ended, with its "Moved at E-67" reason. (b) The scripts.
+`scripts/experiments/run_h3_campaign.py` and `scripts/experiments/run_e1_to_e7.py` do not call the CLI's `main`: they
+run trials through the harness API and catch errors themselves. Both catch `DataIntegrityError` (`refused: …`, exit
+2), so a null funding rate, a traceback there before, now reaches them as that refusal. Neither catches `ColumnError`,
+so a null price in a kline or mark file still ends either with a traceback and exit 1. `run_h3_campaign.py` catches
+`HypothesisDocumentError` and `run_e1_to_e7.py` does not. `scripts/acceptance_gate.py` reads no market data and
+registers no trial; it already reports a `HypothesisDocumentError` of the document it reads as `refused: …`, exit 2.
+None of the three was changed. **What it leaves open.** The CLI catches by type, not by phase: the same three types
+raised inside a run, after its row is registered, would also print `error: …` and return 2, as a `HarnessError` there
+already does; none is known to be raised there (the loop reads no file, and the ceiling is read before the row). The
+null-price line names neither the symbol nor the dataset, and the ceiling's line does not name the document; both
+messages are kept as they were. The campaign runners' handling of `ColumnError` is as stated in (b). **Nothing above
+this block changes.** The E-62 and E-65 sentences that describe the old behaviour stay as written and are superseded
+here. No threshold, kill level, ceiling or count moved, no result of a recorded run changes,
+and a fresh registry counts 88 / 275.

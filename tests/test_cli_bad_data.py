@@ -25,6 +25,7 @@ What these tests pin, on fixtures under ``tmp_path`` (January 2024, inside the t
 
 from __future__ import annotations
 
+import hashlib
 import inspect
 import os
 import subprocess
@@ -289,3 +290,85 @@ def test_the_moved_pins_carry_their_reason() -> None:
     assert "Moved at E-67" in (e65.TestTheCli.__doc__ or "") and "Moved at E-67" in (e65.__doc__ or "")
     assert not hasattr(e65.TestTheCli, "test_the_process_exits_1_with_the_traceback")
     assert "InvalidOperation" not in source.replace("decimal.InvalidOperation", "")
+
+
+# --------------------------------------------------------------------------------------
+# the record, the protocol and the CLI's docstring
+# --------------------------------------------------------------------------------------
+
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+PROTOCOL = ROOT / "docs" / "BACKTEST_PROTOCOL.md"
+#: the closing record up to the E-67 block, as E-65 left it (the E-65 block is its last), with the blank line between
+CLOSURE_BEFORE_E67_SHA256 = "a9a2c1a5e5579941cde23f1e16f879f5370332323cb1d91bc472568e2c3e9682"
+
+
+class TestTheClosingRecordAndTheProtocol:
+    """The dated E-67 block of docs/decisions/program_closure.md §9, the protocol's sentences and the docstring."""
+
+    def test_the_e67_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = "**E-67 (2026-11-11).**"
+        assert raw.count(marker) == 1 and raw.index("**E-65 (2026-11-11).**") < raw.index(marker)
+        assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E67_SHA256
+        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        block = " ".join(raw[raw.index(marker) :].split())
+        for phrase in (
+            "**What was open, and since when.** Two blocks above pin it as left open.",
+            "the process exited 1 with a traceback, the code a run that ends with status `failed` also gives",
+            "a null funding rate was refused with `decimal.InvalidOperation`, whose message names no file",
+            "a failure that block calls as old as the ceiling",
+            'the owner said **«ادامه بده»** ("continue") after the orchestrator had named this as the remaining task',
+            '("the CLI\'s clean message and exit code on a damaged file and an invalid ceiling")',
+            "`error: <the message>` on stderr, nothing on stdout, **exit code 2**, no traceback",
+            "It catches those types by name and no broad `Exception`.",
+            "`<symbol> fundingRate: <n> rows hold a null funding_rate (first at <funding_time_ms>)`",
+            "the CLI's one `except InvalidOperation` parses `--costs` and `--forced-close-slippage` and is left alone",
+            "So there is no row, no run directory and no marker.",
+            "`error: 8.1 block: 'ceiling' must be an integer`",
+            "22 of its 28 tests fail on main",
+            "**The measures**, on main `040792b` before anything was changed.",
+            "`main` was called 48 times: 15 returned 0, 4 returned 2, 23 returned 3, and 6 let one of these errors "
+            "escape",
+            "After the change exactly those 13 failed (1473 passed).",
+            "E-65's \"the block is the record's last\" in `tests/test_fail_closed_reads.py`",
+            "None of the three was changed.",
+            "**What it leaves open.** The CLI catches by type, not by phase",
+            "The E-62 and E-65 sentences that describe the old behaviour stay as written and are superseded here.",
+            "**Nothing above this block changes.**",
+        ):
+            assert phrase in block, phrase
+        assert all(f"`{sha}`" in block for sha in ("040792b", "35b5e3f", "7d4d0e3"))
+
+    def test_the_record_above_the_block_is_mains(self) -> None:
+        """The prefix is the record as E-65 left it, byte for byte, plus the one blank line before the block."""
+        raw = CLOSURE.read_text(encoding="utf-8")
+        before = raw[: raw.index("**E-67 (2026-11-11).**")]
+        assert before.endswith("a fresh registry counts 88 / 275.\n\n")
+        assert hashlib.sha256(before[:-1].encode("utf-8")).hexdigest() == (
+            "0dd845daa2d84d4d4d07e41922674431b447dee6f1401120a5fc78af2a5e8589"
+        ), "the record of main 040792b"
+
+    def test_the_protocol_states_the_exit_codes(self) -> None:
+        text = PROTOCOL.read_text(encoding="utf-8")
+        section = text[text.index("## 5. Trials and the registry") : text.index("## 6. Statistics")]
+        paragraph = " ".join(section[section.index("**The CLI's exit codes (E-67, 2026-11-11).**") :].split())
+        for phrase in (
+            "`python -m cts.backtest` returns 0 when the run completes; 2, with one line `error: …` on stderr, for a "
+            "bad input",
+            "a damaged kline, mark or funding file (rows that break strict ordering or uniqueness, a null price, a "
+            "null funding rate)",
+            "a governing document whose `trial_budget.ceiling` is not an integer, each refused before the trial is "
+            "registered, with no traceback",
+            "3, with `refused: …`, for a family guard, the test-split lock or the registry",
+            "so the process exits 1 with the traceback",
+        ):
+            assert phrase in paragraph, phrase
+        data = text[text.index("### 9.1 Data of a set") : text.index("### 9.2 Event order at one close of the set")]
+        bullet = " ".join(data[data.index("* **The CLI on a damaged file (E-67, 2026-11-11).**") :].split())
+        assert "one line `error: …` and exit 2, in place of the traceback and exit 1 above (§5)" in bullet
+        assert "`python -m cts.backtest` exits 1 with the traceback" in " ".join(data.split()), "E-65's, as written"
+
+    def test_the_cli_docstring_states_the_exit_codes(self) -> None:
+        doc = " ".join((cli.__doc__ or "").split())
+        assert "Exit codes: 0, the run completed; 2, a bad input, one line ``error: …`` on stderr" in doc
+        assert "a governing document whose trial ceiling is not an integer; 3, ``refused: …``" in doc

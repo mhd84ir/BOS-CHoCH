@@ -36,6 +36,11 @@ the test split is refused unless ``--unlock-test`` is passed and that document e
 family is not decided (plan E-10, E-47, E-60, E-62); the
 window may also be given explicitly with ``--start``/``--end`` (UTC dates or timestamps), which must then lie
 inside one split.
+
+Exit codes: 0, the run completed; 2, a bad input, one line ``error: …`` on stderr and nothing registered, which since
+E-67 includes a damaged kline, mark or funding file (mis-ordered rows, a null price or funding rate) and a governing
+document whose trial ceiling is not an integer; 3, ``refused: …`` by a family guard, the test-split lock or the trial
+registry; a run that fails once registered (its row completed ``failed``) leaves as its exception, exit 1.
 """
 
 from __future__ import annotations
