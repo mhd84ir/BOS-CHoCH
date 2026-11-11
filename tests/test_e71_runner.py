@@ -24,7 +24,11 @@ import gzip
 import hashlib
 import importlib.util
 import json
+import signal
 import sqlite3
+import subprocess
+import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -538,6 +542,30 @@ def test_no_run_starts_below_the_disk_floor(tmp_path: Path) -> None:
     summary = _loop(tmp_path, _three(), child, min_free_bytes=3_000_000_000, free_bytes=lambda path: 2_999_999_999)
     assert child.calls == [] and summary.exit_code == launcher.EXIT_DISK and summary.stopped.startswith("disk")
     assert not (tmp_path / "artifacts" / launcher.LOG_NAME).exists()
+
+
+def test_a_run_is_terminated_when_the_volume_runs_out_of_space() -> None:
+    floor = 1_500_000_000
+    sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    started = time.monotonic()
+    code = launcher.watched_wait(sleeper, kill_below_bytes=floor, free=lambda: floor - 1, poll_seconds=0.05)
+    assert code == -signal.SIGTERM and time.monotonic() - started < 60, "terminated, not waited for"
+    # with space to spare the child ends on its own and its exit code is the CLI's
+    refusal = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.3); raise SystemExit(3)"])
+    assert launcher.watched_wait(refusal, kill_below_bytes=floor, free=lambda: floor, poll_seconds=0.05) == 3
+    # and a floor of zero watches nothing
+    quick = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.3)"])
+    assert launcher.watched_wait(quick, kill_below_bytes=0, free=lambda: 0, poll_seconds=0.05) == 0
+
+
+def test_a_run_killed_for_space_stops_the_launcher_at_the_floor(tmp_path: Path) -> None:
+    child = _Child(tmp_path / "artifacts", {"t-1": -signal.SIGTERM})
+    space = iter([5_000_000_000, 1_000_000_000, 1_000_000_000])
+    summary = _loop(tmp_path, _three(), child, min_free_bytes=3_000_000_000, free_bytes=lambda path: next(space))
+    assert child.calls == ["t-1"] and summary.not_completed == ["t-1"]
+    assert summary.stopped.startswith("disk") and summary.exit_code == launcher.EXIT_DISK
+    log = launcher.read_log(tmp_path / "artifacts" / launcher.LOG_NAME)
+    assert [(r["event"], r.get("outcome")) for r in log] == [("start", None), ("end", "killed")]
 
 
 def test_a_dry_run_runs_and_writes_nothing(tmp_path: Path) -> None:

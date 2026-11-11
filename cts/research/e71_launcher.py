@@ -17,7 +17,8 @@ and the later phases' files, each committed before its first run) and nothing el
   ``--unlock-test`` are never passed to the CLI: the window is always ``--start`` / ``--end``.
 * **One process at a time**: a lock file in the artifacts directory, and each run is a child process that has ended
   before the next begins. No run starts while the free space of the artifacts volume is below ``--min-free-gb``
-  (exit 4).
+  (exit 4), and a run during which it falls below ``--kill-below-gb`` is terminated, because a full volume takes
+  every other process on the machine down with it.
 * **A refusal by a guard is a result** (the CLI's exit 3): it is logged, the entry is left out and the rest go on.
   Nothing is retried under another id.
 * **Resuming**: every attempt is logged before it starts and when it ends (``e71_launcher_log.jsonl`` in the artifacts
@@ -511,15 +512,41 @@ def check_places(*, data_dir: Path, registry: Path, artifacts_dir: Path, root: P
             raise LauncherError(f"the {name} {place} lies inside the run checkout: it is a scratch path outside it")
 
 
-def child_executor(python: str, *, root: Path = ROOT) -> Executor:
-    """Runs ``python -m cts.backtest`` in ``root`` as a child process and waits for it."""
+def watched_wait(
+    child: subprocess.Popen[bytes],
+    *,
+    kill_below_bytes: int,
+    free: Callable[[], int],
+    poll_seconds: float = 5.0,
+) -> int:
+    """Wait for ``child``; terminate it when the free space falls below ``kill_below_bytes`` while it runs (its exit
+    code is then the signal's, which the loop reads as ``killed``). A run that fills the volume takes every other
+    process on the machine down with it; a killed run is repeated under a new id."""
+    while True:
+        try:
+            return child.wait(timeout=poll_seconds)
+        except subprocess.TimeoutExpired:
+            if kill_below_bytes > 0 and free() < kill_below_bytes:
+                child.terminate()
+                return child.wait()
+
+
+def child_executor(
+    python: str,
+    *,
+    root: Path = ROOT,
+    kill_below_bytes: int = 0,
+    free_bytes: Callable[[Path], int] = lambda p: shutil.disk_usage(p).free,
+) -> Executor:
+    """Runs ``python -m cts.backtest`` in ``root`` as a child process and waits for it, watching the free space of
+    the volume its output goes to (:func:`watched_wait`)."""
 
     def execute(argv: Sequence[str], stdout: Path, stderr: Path) -> int:
         env = {k: v for k, v in os.environ.items() if k != "CTS_DATA_DIR"}
         with stdout.open("w", encoding="utf-8") as out, stderr.open("w", encoding="utf-8") as err:
             child = subprocess.Popen([python, "-m", "cts.backtest", *argv], cwd=root, env=env, stdout=out, stderr=err)
             try:
-                return child.wait()
+                return watched_wait(child, kill_below_bytes=kill_below_bytes, free=lambda: free_bytes(stdout.parent))
             except BaseException:
                 child.terminate()
                 child.wait()
@@ -708,6 +735,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=None, help="stop after this many attempts")
     p.add_argument("--dry-run", action="store_true", help="print what would run and why; run and write nothing")
     p.add_argument("--min-free-gb", type=float, default=3.0, help="no run starts below this much free space")
+    p.add_argument("--kill-below-gb", type=float, default=1.5, help="a run is terminated below this much free space")
     p.add_argument("--max-attempts", type=int, default=2, help="registered attempts per entry before it is given up")
     p.add_argument("--retry-failed", action="store_true", help="repeat an entry whose last attempt ended failed")
     p.add_argument("--python", default=sys.executable, help="the interpreter of the child processes")
@@ -756,7 +784,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 data_dir=args.data_dir.resolve(),
                 registry=args.registry.resolve(),
                 artifacts_dir=args.artifacts_dir.resolve(),
-                execute=child_executor(args.python),
+                execute=child_executor(args.python, kill_below_bytes=int(args.kill_below_gb * 1e9)),
                 git_sha=sha,
                 dry_run=args.dry_run,
                 min_free_bytes=int(args.min_free_gb * 1e9),
