@@ -250,7 +250,11 @@ class TestTheClosingRecordAndTheAudit:
         marker = "**E-68 (2026-11-11).**"
         assert raw.count(marker) == 1 and raw.index("**E-67 (2026-11-11).**") < raw.index(marker)
         assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E68_SHA256
-        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        # Moved at E-69: this pinned that the E-68 block was the record's last. The E-69 block is appended after it
+        # (pinned in tests/test_unlock_needs_the_familys_record.py), so the E-68 block now ends, as it ended, just
+        # before that one.
+        after = raw.index("**E-69 (2026-11-11).**")
+        assert raw[:after].rstrip().endswith("a fresh registry counts 88 / 275."), "the block ends where it ended"
         block = " ".join(raw[raw.index(marker) :].split())
         for phrase in (
             "H1's gate record has an erratum for three image links of its evidence; nothing in the record or its "

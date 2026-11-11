@@ -598,3 +598,65 @@ D4 and item 10 done. Appending this block moves one pin of the record, E-67's "t
 `tests/test_cli_bad_data.py`, which now pins that the E-67 block ends where it ended, with its "Moved at E-68" reason.
 **Nothing above this block changes.** `gate_c.md` and its evidence directory stay as committed. No threshold, kill
 level, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.
+
+**E-69 (2026-11-11).** The test-split unlock needs the record of the document's own family; a tightening, in
+`cts/backtest/splits.py::check_test_unlock`. **What was open, and since when.** The E-62 block above ends its "What it
+leaves open" with: "A record that is missing or names no family is not refused at Stage ≤ 4, and the marker then
+carries no record hash, or that record's (pinned as open)." No record was asked of a Stage ≤ 4 unlock since E-38
+(2026-10-18); since E-62 (2026-11-10) a record of another family is refused, through `_record_family`, which returned
+no family for a record that is missing, unreadable or names none and so let it pass. The single-opening marker, the
+one file of the program that is written once and never again, could therefore be written on a record that is not the
+family's. **Who recorded it.** The E-62 session, in that block; the orchestrator listed it with E-68's erratum as the
+two items left that only the owner could decide. **The owner's word.** On 2026-11-11 the owner said **«کار های باقی
+مانده را انجام بده تا تمام شود»** ("do the remaining tasks until it is finished") after the orchestrator had listed
+them, relayed by the orchestrator session; the owner reviews the result with the PR. **It was not used in the
+record.** `config/test_split_opened.json` has never been written. **The rule.** `check_test_unlock` refuses a record
+that does not exist, cannot be read (not a file, not UTF-8, not JSON, not a JSON object) or names no family (its
+`hypothesis_family` missing or empty), as it refuses a record of another family: at the same place, after every
+earlier refusal, which keep their order and their messages word for word, and before the hash rule; at both stages,
+with or without a hypothesis id, before anything is written (`LockedTestSplitError`, "… with the pre-registration
+record <path>: it does not exist" / "cannot be read (<the error>)" / "is not a JSON object" / "names no family (its
+hypothesis_family is missing or empty), and the single opening is recorded under the family whose document unlocks,
+with that family's own record (E-69)"). The record given must exist and name the family the unlocking document
+declares. A record that is not UTF-8, whose `UnicodeDecodeError` escaped the unlock until now, is refused as
+unreadable. The marker's fields are unchanged; it names the document's family and carries the hash of the family's
+own record. **The callers.** The loader's default record is H1's: beside any other family's document it is refused as
+another family's, as since E-62, and H1's own document is refused earlier, as decided. Both harnesses, and the CLI
+and the H3 campaign through them, take the family map's record for the run's id when none is given:
+`config/preregistration.json`, `_h3.json` and `_h4.json` name their families (and the three are refused earlier, as
+decided); for an id without a record, `HX` in the tests, the map gives `config/preregistration_hx.json`, which does not
+exist, and such a run is now refused before its trial is registered. A call with no `record_path` takes H1's and is
+refused as another family's, as before. **The measures**, on main `0b03fe9` in a detached scratch checkout, before
+anything was changed: the whole suite, serially, under a probe that wrapped `check_test_unlock` in every module that
+holds it, `_record_family` and `record_test_split_opening`, logged and refused nothing (1491 passed, 5 skipped). 152
+unlock calls reached the record check: 83 with the record of the document's family (80 passed, 3 refused at Stage 5
+by the hash rule; 33 wrote a scratch marker, every one naming `HX`); 57 with another family's (all refused by E-62's
+rule, none wrote); 6 with a record that did not exist (5 passed, of which 3 wrote a scratch marker with no record hash
+and 2 were harness guards whose write is deferred, whose trials the registry's ceiling then refused; 1 was refused at
+Stage 5 by the hash rule's "unreadable"); 6 with a record that names no family (3 passed and wrote a scratch marker
+carrying that record's hash; 3 were refused at Stage 5 by the hash rule); none with a record that cannot be read. All
+39 markers were scratch files under pytest's temporary directories. The 12 calls of the last two kinds came from five
+tests, the prediction: `tests/test_frozen_means_parsed.py::TestTheMarker::test_the_marker_names_the_family_the_document_declares`,
+`tests/test_harness_failure_paths.py::TestRefusedRegistrationLeavesNoMarker::test_single_symbol_family_ceiling` and
+`::test_symbol_set_duplicate_trial_id_and_ceiling`, `tests/test_splits.py::TestUnlockRule::test_hash_mismatch_raises`
+and `TestLoaderLock::test_unlock_without_document_or_with_hash_mismatch_stays_locked`. With the rule in and nothing
+moved (`ee45aa1`), the suite failed in exactly those five (1515 passed, 5 failed, 5 skipped). Each moved with its
+"Moved at E-69" reason and its name kept (`820911e`): the marker test pins the two refusals, the two ceiling tests
+hand over the ceiling copy's own record so that the ceiling is still what refuses, and the hash-rule tests give their
+records the document's family. A first run of the probe failed one test through a fault of the probe's own (its
+wrapper of `record_test_split_opening` required the marker argument); fixed, the run passed and logged the same 152
+calls. `tests/test_unlock_needs_the_familys_record.py` pins the rule (nine kinds of bad record at both stages, with and
+without an id, with and without the deferred write, no marker written; before the hash rule; the earlier refusals
+first; the loader, both harnesses and a call with no record; the family's own record opening the split once on a
+scratch marker that names `HX` and carries its hash; the program's marker absent; 88 / 275), and the five reasons.
+`docs/BACKTEST_PROTOCOL.md` §5 has a dated paragraph, and the docstrings of `check_test_unlock`, `OpeningRecord`,
+`_record_family`, the module and the single-symbol harness's guard say the rule. Appending this block moves one pin of
+the record, E-68's "the block is the record's last" in `tests/test_gate_c_errata.py`, which now pins that the E-68
+block ends where it ended, with its "Moved at E-69" reason. **What it leaves open.** The hash rule stays Stage 5's: at
+Stage ≤ 4 the family's own record is not asked for a hash, so a record that names the family and has no valid hash,
+or another document's hash, still unlocks there, and the marker carries that hash, or none (pinned in
+`test_what_the_hash_rule_still_leaves_to_stage_5`). A record is the family's by its `hypothesis_family` alone; its
+`document` field is not compared with the document that unlocks. **Nothing above this block changes.** The E-62 block
+stays as written; its "A record that is missing or names no family is not refused at Stage ≤ 4" and the protocol's
+"a record that is missing or names no family is not" are superseded here. No threshold, kill level, ceiling or count
+moved, the test split stays locked, and a fresh registry counts 88 / 275.

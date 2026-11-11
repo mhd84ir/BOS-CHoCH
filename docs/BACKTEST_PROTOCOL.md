@@ -230,6 +230,15 @@ another. A record that names **another family than the document's is refused** b
 the hash rule, with or without an id; a record that is missing or names no family is not (no record is asked of a
 Stage ≤ 4 unlock: the hash rule stays Stage 5's). The marker's fields are unchanged.
 
+**The record must be the family's own (E-69, 2026-11-11).** Since E-69 `check_test_unlock` refuses a record that is
+missing, cannot be read (not a file, not UTF-8, not JSON, not a JSON object) or names no family, as it refuses a
+record of another family: at the same place, after every earlier refusal and before the hash rule, at both stages,
+with or without a hypothesis id, before anything is written (`LockedTestSplitError`, its message ending "(E-69)").
+The sentence above that such a record "is not" refused is superseded. The loader and both harnesses refuse it before
+a trial is registered; a harness given no record takes the family map's record for its id, so a run under a family
+that has none is refused. The hash rule stays Stage 5's: at Stage ≤ 4 the family's own record is not asked for a
+hash, and the marker then carries that record's hash, or none.
+
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
 * **Returns.** Hourly simple returns of the equity curve, `r_t = E_t / E_{t−1} − 1` with

@@ -31,7 +31,9 @@ UTC time and the opening token, normally the trial id declared with
 :func:`declare_test_split_opening`); while the marker exists every unlock attempt that
 does not carry that same token is refused, whatever the family. The family the
 marker names is the one the unlocking document declares, and a record that names
-another family is refused before anything is written (E-62). The marker is
+another family is refused before anything is written (E-62); since E-69 so is a record
+that is missing, cannot be read or names no family: the unlock needs the record of the
+document's own family. The marker is
 meant to be committed with the opening. A harness run writes it only once its
 trial is registered (its guards before registration and the store's reads inside
 the run pass the same checks but defer the write), so a trial the registry
@@ -681,8 +683,9 @@ class OpeningRecord:
     ``hypothesis_id`` is the family the unlocking document declares in §8.1 (``H3`` for a run under ``H3-dev``).
     Until E-62 it was the ``hypothesis_family`` of the record the unlock was given, whose default is H1's; the
     field's name and the file's format are unchanged. ``record_sha256`` is the hash the record beside the document
-    carries (the family's own record, or one that names no family: another family's is refused), ``None`` when the
-    unlock was given no record or one without a hash.
+    carries: the family's own record, since E-69 the only one that unlocks (another family's is refused since E-62,
+    one that is missing, unreadable or names no family since E-69). It is ``None`` when that record has no valid
+    hash, which a Stage ≤ 4 unlock does not ask (the hash rule is Stage 5's).
     """
 
     hypothesis_id: str
@@ -803,9 +806,16 @@ def check_test_unlock(
     block that only reads as frozen unlocks nothing, with or without an id, at either stage, whatever record stands
     beside it. And the **record must not be another family's**: a ``record_path`` whose ``hypothesis_family`` is not
     the document's is refused before anything is written, so the loader, which passes no id and whose default record
-    is H1's, cannot open the split for one family on another's record. A record that is missing or names no family
-    is not refused here (no record is asked of a Stage ≤ 4 unlock; the hash rule is Stage 5's). The marker then names
-    **the family the document declares**, not the record's.
+    is H1's, cannot open the split for one family on another's record. The marker then names **the family the
+    document declares**, not the record's.
+
+    Since E-69 the record must be **the document's family's own**: a ``record_path`` that does not exist, cannot be
+    read (not a file, not UTF-8, not JSON, not a JSON object) or names no family is refused as a record of another
+    family is, at the same place (after every earlier refusal, before the hash rule), at both stages, with or without
+    an id, before anything is written. A harness run under an id whose record is missing (the family map's default,
+    ``config/preregistration_<f>.json``, for a family without one) is refused before its trial is registered. The hash
+    rule stays Stage 5's: at Stage ≤ 4 the family's own record is not asked for a hash, so one without a valid hash,
+    or with another document's, still unlocks and the marker carries that record's hash, or ``None``.
     """
     if not unlock_test:
         raise LockedTestSplitError(

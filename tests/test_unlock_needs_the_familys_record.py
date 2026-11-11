@@ -18,6 +18,7 @@ is a throwaway under ``tmp_path`` and every marker a scratch file.
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -395,3 +396,105 @@ def test_the_moved_pins_carry_their_reason() -> None:
         assert source.count(f"def {test}(") == 1, test
         body = source.split(f"def {test}(", 1)[1].split("\n    def ", 1)[0]
         assert "Moved at E-69" in body, f"{test} says why it moved, where it sits"
+
+
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+PROTOCOL = ROOT / "docs" / "BACKTEST_PROTOCOL.md"
+#: the closing record up to the E-69 block, as E-68 left it (the E-68 block is its last), with the blank line between
+CLOSURE_BEFORE_E69_SHA256 = "375ad08ecdeddd3655892dc3ec977578037e5ad2ce3a3c42c1dd735f45d008a6"
+
+
+class TestTheClosingRecordTheProtocolAndTheDocstrings:
+    """The dated E-69 block of docs/decisions/program_closure.md §9, the protocol's paragraph and the docstrings."""
+
+    def test_the_e69_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = "**E-69 (2026-11-11).**"
+        assert raw.count(marker) == 1 and raw.index("**E-68 (2026-11-11).**") < raw.index(marker)
+        assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E69_SHA256
+        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        block = " ".join(raw[raw.index(marker) :].split())
+        for phrase in (
+            "The test-split unlock needs the record of the document's own family; a tightening",
+            '"A record that is missing or names no family is not refused at Stage ≤ 4, and the marker then carries no '
+            "record hash, or that record's (pinned as open).\"",
+            "the one file of the program that is written once and never again",
+            "**Who recorded it.** The E-62 session, in that block",
+            'the owner said **«کار های باقی مانده را انجام بده تا تمام شود»** ("do the remaining tasks until it is '
+            'finished")',
+            "relayed by the orchestrator session",
+            "**It was not used in the record.** `config/test_split_opened.json` has never been written.",
+            "after every earlier refusal, which keep their order and their messages word for word, and before the "
+            "hash rule; at both stages, with or without a hypothesis id, before anything is written",
+            "The record given must exist and name the family the unlocking document declares.",
+            "**The callers.** The loader's default record is H1's",
+            "the map gives `config/preregistration_hx.json`, which does not exist, and such a run is now refused "
+            "before its trial is registered",
+            "**The measures**, on main `0b03fe9` in a detached scratch checkout, before anything was changed",
+            "(1491 passed, 5 skipped). 152 unlock calls reached the record check: 83 with the record of the "
+            "document's family",
+            "57 with another family's (all refused by E-62's rule, none wrote)",
+            "6 with a record that did not exist (5 passed, of which 3 wrote a scratch marker with no record hash",
+            "6 with a record that names no family (3 passed and wrote a scratch marker carrying that record's hash",
+            "none with a record that cannot be read",
+            "The 12 calls of the last two kinds came from five tests, the prediction",
+            "the suite failed in exactly those five (1515 passed, 5 failed, 5 skipped)",
+            "E-68's \"the block is the record's last\" in `tests/test_gate_c_errata.py`",
+            "**What it leaves open.** The hash rule stays Stage 5's",
+            "its `document` field is not compared with the document that unlocks",
+            "**Nothing above this block changes.** The E-62 block stays as written",
+            "are superseded here",
+        ):
+            assert phrase in block, phrase
+        assert all(f"`{sha}`" in block for sha in ("0b03fe9", "ee45aa1", "820911e"))
+        for name, test in MOVED:
+            assert f"`tests/{name}::" in block or f"::{test}`" in block, test
+            assert test in block, test
+
+    def test_the_record_above_the_block_is_e68s(self) -> None:
+        """The prefix is the record as E-68 left it, byte for byte, plus the one blank line before the block."""
+        raw = CLOSURE.read_text(encoding="utf-8")
+        before = raw[: raw.index("**E-69 (2026-11-11).**")]
+        assert before.endswith("a fresh registry counts 88 / 275.\n\n")
+        assert hashlib.sha256(before[:-1].encode("utf-8")).hexdigest() == (
+            "b731dd075642046aab4d811d47069b061c16f8dfc077b308e2a8b7e492416827"
+        ), "the record of E-68's tip"
+        e62 = " ".join(before[before.index("**E-62 (2026-11-10).**") :].split())
+        assert "A record that is missing or names no family is not refused at Stage ≤ 4" in e62, "stays as written"
+
+    def test_the_moved_record_pin_carries_its_reason(self) -> None:
+        moved = (ROOT / "tests" / "test_gate_c_errata.py").read_text(encoding="utf-8")
+        assert "Moved at E-69: this pinned that the E-68 block was the record's last." in moved
+
+    def test_the_protocol_states_the_rule(self) -> None:
+        protocol = " ".join(PROTOCOL.read_text(encoding="utf-8").split())
+        lock = protocol[protocol.index("**Test-split lock (plan E-10; E-38; E-47).**") :]
+        lock = lock[: lock.index("## 6. Statistics")]
+        paragraph = lock[lock.index("**The record must be the family's own (E-69, 2026-11-11).**") :]
+        for phrase in (
+            "Since E-69 `check_test_unlock` refuses a record that is missing, cannot be read (not a file, not UTF-8, "
+            "not JSON, not a JSON object) or names no family, as it refuses a record of another family",
+            "after every earlier refusal and before the hash rule, at both stages, with or without a hypothesis id, "
+            "before anything is written",
+            'The sentence above that such a record "is not" refused is superseded.',
+            "a harness given no record takes the family map's record for its id, so a run under a family that has "
+            "none is refused",
+            "The hash rule stays Stage 5's",
+        ):
+            assert phrase in paragraph, phrase
+        assert "a record that is missing or names no family is not" in lock, "E-62's sentence stays as written"
+
+    def test_the_docstrings_say_the_rule(self) -> None:
+        from cts.backtest import harness, splits
+
+        for text in (
+            splits.__doc__,
+            splits.check_test_unlock.__doc__,
+            splits.OpeningRecord.__doc__,
+            splits._record_family.__doc__,
+            harness.Backtest._guard_test_split.__doc__,
+        ):
+            assert text is not None and "E-69" in " ".join(text.split()), text
+        unlock = " ".join((splits.check_test_unlock.__doc__ or "").split())
+        assert "Since E-69 the record must be **the document's family's own**" in unlock
+        assert "is not refused here" not in unlock

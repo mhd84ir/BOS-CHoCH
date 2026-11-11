@@ -468,7 +468,10 @@ class Backtest:
         Every check runs here, before registration, but the marker is not written yet: :meth:`_open_test_split`
         writes it once the trial is registered. The run's hypothesis id goes with it: a decided family never unlocks
         the test split, whatever document the run was given (E-60). Neither does a document the parser does not
-        accept as the family's pre-registration, nor a record of another family than the document's (E-62).
+        accept as the family's pre-registration, nor a record of another family than the document's (E-62), nor,
+        since E-69, a record that is missing, cannot be read or names no family: the record must be the family's own.
+        The run's default record is the family map's for its id, so a run under a family without one is refused here,
+        before its trial is registered.
         """
         if self._splits().touches_test(self.spec.start_ms, self.spec.end_ms):
             check_test_unlock(
