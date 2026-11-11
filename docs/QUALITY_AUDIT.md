@@ -152,7 +152,7 @@ Recommendations only. Nothing was installed.
    are not worth it. `S` (bandit) would mostly flag the `urllib` calls that
    already carry reasoned `noqa: S310`. `D` (pydocstyle) would fight the house style. `SIM` and `RET` would churn
    working code whose bytes some reviews compare. If anything, consider `PT` (pytest style) for new tests only.
-6. **A type-checker language server, `pyright` / `basedpyright`. Optional, editor-side only.** `mypy --strict` is the
+6. **Measured on 2026-11-11 (section 8):** the real-data tests. The item read: **A type-checker language server, `pyright` / `basedpyright`. Optional, editor-side only.** `mypy --strict` is the
    gate and is clean. A second checker in CI would overlap and disagree on edge cases. Fixing the `tests/` mypy error
    (Q5) with `explicit_package_bases`, or renaming one `make_fixtures.py`, gives more for less.
 
@@ -237,7 +237,7 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
    `astral-sh/setup-uv` at `d0cc045` (v6.8.0), with the version in a comment. Nothing updates these pins by itself:
    a newer release is taken by editing the two lines (an updater such as Dependabot would open pull requests on its
    own, which is the owner's call). The item read: **S5: pin the two actions by commit SHA** (a CI change).
-8. **Q5: make `tests/` type-checkable** (`explicit_package_bases`, or rename one `make_fixtures.py`). Then decide
+8. **Measured on 2026-11-11 (section 8):** type-checking `tests/`. The item read: **Q5: make `tests/` type-checkable** (`explicit_package_bases`, or rename one `make_fixtures.py`). Then decide
    whether CI checks it.
 9. **Q2: no restructuring of the harnesses** while the search is closed. If a later family reopens work, share the
    data-loading function between the two harnesses first, since Q1 came from that split.
@@ -348,3 +348,26 @@ entry points and the code that talks to the network. The figures undercount in o
 a separate process is not traced (only in-process calls of `main([...])` are). They are a map of where an untested
 line may hide, not a target: a coverage gate would invite tests written for the number, and this suite is built
 around pins and behaviour. Nothing was changed on the strength of these numbers.
+
+## 8. Two more measurements (2026-11-11)
+
+Taken by the orchestrator session on main `dd6cdec`, read-only: no code, test, lock or CI change, and no trial
+registered outside the tests' temporary registries.
+
+**The five real-data tests (section 5, item 6) ran once, and passed.** They split in two kinds. Two read the store
+that `CTS_DATA_DIR` names (`tests/test_bar_columns.py`, `tests/test_daily_universe.py`): with the variable pointing at
+the program's data store, the parallel suite on a clean detached checkout gave 1493 passed, 3 skipped instead of 1491
+and 5. The other three look for `data/silver` inside the checkout itself (`tests/test_harness.py`, two in
+`tests/test_structure_feature.py`), so they skip in every worktree and detached checkout and run only in the main
+checkout, where the store lives: there the two files gave 31 passed and no skip. The store was the same before and
+after (161,949 files, the same size, no file modified), and in the main checkout neither `state/trials.db` nor
+anything under `state/` or `artifacts/` was written. So all five pass on today's data. They still run nowhere
+routinely: CI has no data store, and a task session's worktree has neither `CTS_DATA_DIR` nor `data/`. Running them is
+a manual step for the orchestrator after a change to the loaders, the bar columns or the structure features.
+
+**What type-checking `tests/` would cost (section 5, item 8).** `mypy tests --explicit-package-bases` (the flag
+removes the "Duplicate module named make_fixtures" stop) checks 103 files and reports **356 errors in 55 files** under
+the project's strict settings. That is a refactoring of the tests, not a configuration change, and it is not started:
+the suite's value here is in what it pins, and the code under `cts/`, `simulator/` and `scripts/` is already strict
+and clean (93 files).
+
