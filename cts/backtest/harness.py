@@ -294,8 +294,17 @@ def funding_from_frame(
 ) -> tuple[tuple[tuple[int, Decimal], ...], tuple[int | None, ...]]:
     """``((settlement_ms, rate), ...)`` and the declared interval hours per settlement from a silver funding frame.
 
-    The interval column is optional (older fixtures); absent or null entries are ``None``.
+    The interval column is optional (older fixtures); absent or null entries are ``None``. A null rate refuses the
+    frame with :class:`DataIntegrityError` naming the symbol, the dataset and the first such settlement, as the
+    loader names a mis-ordered one (E-67; it was a bare ``decimal.InvalidOperation``).
     """
+    nulls = funding_df.filter(pl.col("funding_rate").is_null()) if funding_df.height else funding_df
+    if nulls.height:
+        symbol = f"{nulls['symbol'][0]} " if "symbol" in nulls.columns else ""
+        raise DataIntegrityError(
+            f"{symbol}{Dataset.FUNDING_RATE}: {nulls.height} rows hold a null funding_rate "
+            f"(first at {nulls['funding_time_ms'][0]})"
+        )
     has_interval = "funding_interval_hours" in funding_df.columns
     funding: list[tuple[int, Decimal]] = []
     intervals: list[int | None] = []

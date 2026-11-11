@@ -47,6 +47,7 @@ from collections.abc import Sequence
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from cts.backtest.columns import ColumnError
 from cts.backtest.harness import DEFAULT_ARTIFACTS_DIR, DEFAULT_WARMUP_BARS, HarnessError, RunSpec, run_from_store
 from cts.backtest.portfolio import FORCED_CLOSE_SLIPPAGE_MULTIPLIER, PortfolioRunSpec, run_set_from_store
 from cts.backtest.splits import (
@@ -60,7 +61,7 @@ from cts.backtest.splits import (
 )
 from cts.config.loader import ConfigError, load_risk_limits, load_strategy_config
 from cts.core.time import parse_utc
-from cts.data.loader import SilverStore
+from cts.data.loader import DataIntegrityError, SilverStore
 from cts.data.symbol_registry import SymbolRegistry, SymbolRegistryError, UnknownSymbolError
 from cts.data.symbol_universe import DEFAULT_UNIVERSE_PATH, SymbolUniverseError, read_symbol_list, read_universe_csv
 from cts.data.universe_registry import UniverseRegistryError, registry_from_universe
@@ -70,6 +71,7 @@ from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.base import StrategyError
 from cts.strategies.catalog import CONFIG_DIR, is_portfolio_strategy, load_strategy, strategy_ids
 from cts.validation.families import governing_paths
+from cts.validation.hypothesis_doc import HypothesisDocumentError
 from cts.validation.registry import DEFAULT_REGISTRY_PATH, RegistryError, bootstrap_registry
 
 
@@ -333,6 +335,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         SymbolUniverseError,
         UniverseRegistryError,
         UnknownSymbolError,
+        DataIntegrityError,  # a damaged or mis-ordered kline, mark or funding file, or a null funding rate (E-67)
+        ColumnError,  # a null price in a kline or mark file (E-67)
+        HypothesisDocumentError,  # a governing document whose trial ceiling is not an integer (E-67)
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
