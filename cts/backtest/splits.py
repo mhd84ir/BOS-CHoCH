@@ -744,22 +744,28 @@ def record_test_split_opening(opening: OpeningRecord, marker_path: str | Path | 
     return p
 
 
-def _record_family(record_path: str | Path) -> tuple[str | None, str | None]:
-    """``(hypothesis_family, sha256)`` of a pre-registration record, tolerant of a missing or draft record.
+def _record_family(record_path: str | Path) -> tuple[str | None, str | None, str | None]:
+    """``(hypothesis_family, sha256, problem)`` of a pre-registration record, tolerant of a missing or draft record.
 
-    The family is ``None`` when the record is missing, unreadable or names none: such a record belongs to no family,
-    which is not the same as belonging to another (:func:`check_test_unlock` refuses the second; the hash rule of
-    Stage 5 is what asks for a readable record).
+    The family is ``None`` when the record is missing, unreadable or names none, and ``problem`` then says which, as
+    :func:`check_test_unlock` quotes it: such a record belongs to no family, and since E-69 it unlocks nothing, as a
+    record of another family has not since E-62. ``problem`` is ``None`` when the record names a family. A file that
+    is not UTF-8 counts as unreadable (until E-69 its ``UnicodeDecodeError`` escaped the unlock).
     """
     try:
         raw = json.loads(Path(record_path).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None, None
+    except FileNotFoundError:
+        return None, None, "does not exist"
+    except (OSError, ValueError) as exc:  # ValueError: invalid JSON, and bytes that are not UTF-8
+        return None, None, f"cannot be read ({type(exc).__name__}: {exc})"
     if not isinstance(raw, Mapping):
-        return None, None
+        return None, None, "is not a JSON object"
     family = str(raw.get("hypothesis_family") or "").strip() or None
     sha = raw.get("sha256")
-    return family, (str(sha).lower() if isinstance(sha, str) and len(sha) == 64 else None)
+    digest = str(sha).lower() if isinstance(sha, str) and len(sha) == 64 else None
+    if family is None:
+        return None, digest, "names no family (its hypothesis_family is missing or empty)"
+    return family, digest, None
 
 
 def check_test_unlock(
@@ -866,13 +872,20 @@ def check_test_unlock(
             f"{hp} reads as frozen and the parser does not accept it as the pre-registration of {whose} ({reason}): "
             "only a frozen pre-registration that parses can unlock the test split (E-62)"
         )
-    # the record beside it must not be another family's (E-62): the opening is recorded under the document's family
-    record_family, record_sha = _record_family(record_path)
+    # the record beside it must be the document's family's own: not another family's (E-62), and not one that is
+    # missing, unreadable or names no family (E-69); the opening is recorded under the document's family
+    record_family, record_sha, record_problem = _record_family(record_path)
     if record_family is not None and record_family != document_family:
         raise LockedTestSplitError(
             f"the test split cannot be unlocked for family {document_family} ({hp}) with the pre-registration record "
             f"{record_path}: it is the record of family {record_family}, and the single opening is recorded under "
             "the family whose document unlocks, with that family's own record (E-62)"
+        )
+    if record_family is None:
+        raise LockedTestSplitError(
+            f"the test split cannot be unlocked for family {document_family} ({hp}) with the pre-registration record "
+            f"{record_path}: it {record_problem}, and the single opening is recorded under the family whose document "
+            "unlocks, with that family's own record (E-69)"
         )
     actual = hypothesis_sha256(hp)
     if require_hash:
