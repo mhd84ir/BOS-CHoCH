@@ -1,0 +1,236 @@
+"""E-68: the erratum of family H1's gate record (2026-11-11).
+
+Three tear sheets of ``docs/decisions/gate_c_evidence/`` end with a link to a PNG of their own name that the directory
+does not hold and never held (``docs/QUALITY_AUDIT.md`` D4). The record and its evidence are not edited:
+``docs/decisions/gate_c_errata.md`` (G1) records the links, what is the case and the effect, which is none. The tests
+pin the erratum, the links where they stand, the directory as the erratum describes it, the facts it rests on (no
+per-bar series in the evidence, the gate's FAIL and its count) and that the protected files are unchanged. No data, no
+``CTS_DATA_DIR``, no network, no registry written, no image made.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import inspect
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from cts.analytics import tearsheet
+from cts.backtest.splits import ROOT
+from cts.validation.registry import load_historical_trials, registered_trial_files
+
+GATE = ROOT / "docs" / "decisions" / "gate_c.md"
+GATE_ERRATA = ROOT / "docs" / "decisions" / "gate_c_errata.md"
+EVIDENCE = ROOT / "docs" / "decisions" / "gate_c_evidence"
+DECISIONS = ROOT / "config" / "family_decisions.json"
+
+#: the three tear sheets whose last line links a missing image, with that line's number
+BROKEN = {
+    "s4-base-buy_hold-1x.md": 75,
+    "s4-base-donchian_20_55-1x.md": 76,
+    "s4-base-tsm_12_1_long_short-1x.md": 75,
+}
+#: the two images the directory holds, with their sizes in bytes
+IMAGES = {"s4-h1a-1x.png": 114_764, "s4-h1b-1x.png": 113_003}
+#: the protected files the erratum rests on, as they stood on main 0b03fe9; E-68 edits none of them
+PROTECTED_SHA256 = {
+    "gate_c.md": "6324de55343126ee80874e31ed0c4a72de6af08aac9c995b4b1faf95734d5321",
+    "gate_c_evidence/s4-base-buy_hold-1x.md": "316abb160a43d7dee11a08f140e4379cf6cad511ce4e63ec3b536762a724153d",
+    "gate_c_evidence/s4-base-donchian_20_55-1x.md": "0411cff63b9eae30a423148eae1d80e65951bc6722eee029d0576816c5aa3914",
+    "gate_c_evidence/s4-base-tsm_12_1_long_short-1x.md": (
+        "e34107bafecfbf0f6f8af9c38b9cd55a479c614f05ec349a2825753f05dbeadb"
+    ),
+    "gate_c_evidence/s4-h1a-1x.md": "7924186d0212279594af16303bc162aba0f19cff09b32f80e9f4fcc34a414bbf",
+    "gate_c_evidence/s4-h1b-1x.md": "0652450fb6aa4b892f2cc5c8ac0ad4e42835899d25d848d7bb8a450a80c083c1",
+    "gate_c_evidence/summary.md": "51d297b030b2de415b128e00dbeaa5075d8696082b4840ecb0e3e93f4bf7e501",
+    "gate_c_evidence/s4-h1a-1x.png": "8edb30f049603b3126fa8d8f72053df89bbf6fef6ec9248bae961039b232323f",
+    "gate_c_evidence/s4-h1b-1x.png": "8dad11506011e266d63408a43743bfec41e6db9c13f3dc8424506e26ca6eee3d",
+}
+#: docs/decisions/gate_c.md line 21, the evidence row
+EVIDENCE_ROW = (
+    "| Evidence | `docs/decisions/gate_c_evidence/` (summary, E0–E7 JSON, gate inputs, gate report, registry export, "
+    "tear sheets) |"
+)
+IMAGE_LINK = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
+
+
+def _text(path: Path) -> str:
+    """The file on one line; a blockquote's leading ``>`` is dropped so that a quoted line reads as its source."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return " ".join(" ".join(line.removeprefix(">").strip() for line in lines).split())
+
+
+def _link_line(name: str) -> str:
+    return f"![tear sheet]({name.removesuffix('.md')}.png)"
+
+
+def _walk(value: Any) -> list[Any]:
+    """Every list nested anywhere in a JSON value."""
+    if isinstance(value, list):
+        return [value, *(x for item in value for x in _walk(item))]
+    if isinstance(value, dict):
+        return [x for item in value.values() for x in _walk(item)]
+    return []
+
+
+class TestTheErratum:
+    """docs/decisions/gate_c_errata.md: the header and entry G1, in the form of gate_c_h3_errata.md."""
+
+    def test_the_header_and_the_one_entry(self) -> None:
+        raw = GATE_ERRATA.read_text(encoding="utf-8")
+        assert raw.startswith("# Errata to `docs/decisions/gate_c.md` (Gate C of family H1)\n")
+        headings = [line for line in raw.splitlines() if line.startswith("## ")]
+        assert headings == [
+            "## G1 — 2026-11-11 — three tear sheets of the evidence link a PNG that was never committed"
+        ]
+        text = _text(GATE_ERRATA)
+        header = text[: text.index("## G1 — ")]
+        for phrase in (
+            "**is not edited**, and neither is any file of its evidence directory",
+            "FAIL for both variants, H1a `leg_following` and H1b `bos_entry_choch_exit`, both killed at E1",
+            "rule R1's count was 37 validation-reading trials of H1 at the gate and is 88 across the program today",
+            "Line numbers are those of the files on main at `0b03fe9`",
+            "(`docs/QUALITY_AUDIT.md`, finding D4,",
+            "remaining work item 10",
+            'On 2026-11-11 the owner said «کار های باقی مانده را انجام بده تا تمام شود» ("do the remaining tasks '
+            'until it is finished")',
+            "relayed by the orchestrator session",
+            "nothing was run, no image was produced, no market data was read and no registry was written",
+        ):
+            assert phrase in header, phrase
+        g1 = text[text.index("## G1 — ") :]
+        labels = (
+            "**Recorded text (",
+            "**What is the case",
+            "**Effect.**",
+            "**Other statements of the record that depend on it.**",
+            "**Where the same statement is repeated.**",
+        )
+        positions = [g1.index(label) for label in labels]
+        assert positions == sorted(positions)
+
+    def test_g1_quotes_each_link_with_its_file_and_line(self) -> None:
+        g1 = _text(GATE_ERRATA)
+        g1 = g1[g1.index("## G1 — ") :]
+        for name, line in BROKEN.items():
+            assert f"`{name}`, line {line}: `{_link_line(name)}`" in g1, name
+        assert EVIDENCE_ROW.split("(", 1)[1].removesuffix(") |") in g1, "the evidence row, quoted"
+
+    def test_g1_states_the_facts_and_the_effect(self) -> None:
+        g1 = _text(GATE_ERRATA)
+        g1 = g1[g1.index("## G1 — ") :]
+        for phrase in (
+            "The three images are not in the tree and never were.",
+            "`git log --all` over each of the three paths, and over any path ending in its file name, lists no commit",
+            "The directory was added in one commit, `08db87f`",
+            "it holds 21 files, of which two are images, `s4-h1a-1x.png` (114,764 bytes) and `s4-h1b-1x.png` "
+            "(113,003 bytes), the only two PNGs in the repository's history",
+            "the `.gitignore` of `08db87f` ignores `/output/` and `/artifacts/`",
+            "The evidence holds five of the seven markdown files and two of the seven images.",
+            "The tear sheets of `s4-base-flat-1x` and `s4-base-tsm_12_1_long_flat-1x` were not copied in either form",
+            "Every number of the three tear sheets is in their markdown, complete",
+            "What only the image showed is the shape of the paths",
+            "**Could they still be produced.** Not from what is committed.",
+            "no per-bar series, so the panels cannot be redrawn from it",
+            "the family guards refuse since E-60",
+            "E-68 runs nothing, and no image is made.",
+            "**Effect.** None on the decision or on any number of the gate or of the record.",
+            "No kill, gate test or count reads a tear sheet's image",
+            "a fresh registry counts 88 / 275",
+            "`docs/decisions/status_audit_2026-10-23.md` (line 17)",
+            "`docs/QUALITY_AUDIT.md` D4 gives the place as `s4-base-*.md:75`",
+            "the link of `s4-base-donchian_20_55-1x.md` is at line 76, the file's last",
+        ):
+            assert phrase in g1, phrase
+
+
+class TestTheEvidenceAsTheErratumDescribesIt:
+    """The committed directory, its links, and what the tear sheets and the run summary hold."""
+
+    def test_the_three_links_stand_where_g1_quotes_them_and_point_to_no_file(self) -> None:
+        for name, line in BROKEN.items():
+            lines = (EVIDENCE / name).read_text(encoding="utf-8").splitlines()
+            assert len(lines) == line and lines[line - 1] == _link_line(name), name
+            assert not (EVIDENCE / f"{name.removesuffix('.md')}.png").exists(), name
+
+    def test_every_image_link_of_the_evidence_and_which_resolve(self) -> None:
+        links = {
+            path.name: IMAGE_LINK.findall(path.read_text(encoding="utf-8")) for path in sorted(EVIDENCE.glob("*.md"))
+        }
+        assert links == {
+            "s4-base-buy_hold-1x.md": ["s4-base-buy_hold-1x.png"],
+            "s4-base-donchian_20_55-1x.md": ["s4-base-donchian_20_55-1x.png"],
+            "s4-base-tsm_12_1_long_short-1x.md": ["s4-base-tsm_12_1_long_short-1x.png"],
+            "s4-h1a-1x.md": ["s4-h1a-1x.png"],
+            "s4-h1b-1x.md": ["s4-h1b-1x.png"],
+            "summary.md": [],
+        }
+        resolved = {target for targets in links.values() for target in targets if (EVIDENCE / target).is_file()}
+        assert resolved == set(IMAGES)
+
+    def test_the_directory_holds_21_files_and_two_images(self) -> None:
+        files = sorted(path.name for path in EVIDENCE.iterdir())
+        assert len(files) == 21 and all((EVIDENCE / name).is_file() for name in files)
+        assert {name: (EVIDENCE / name).stat().st_size for name in files if name.endswith(".png")} == IMAGES
+        tear_sheets = [name for name in files if name.startswith("s4-") and name.endswith(".md")]
+        assert tear_sheets == sorted([*BROKEN, "s4-h1a-1x.md", "s4-h1b-1x.md"]), "five of the seven 1× tear sheets"
+        assert not any("flat" in name for name in tear_sheets), "neither the flat nor the long/flat baseline"
+
+    def test_the_markdown_carries_every_number_and_the_image_only_its_panels(self) -> None:
+        for name in BROKEN:
+            text = (EVIDENCE / name).read_text(encoding="utf-8")
+            for heading in (
+                "## Headline (",
+                "## Bootstrap intervals (",
+                "Max-drawdown bootstrap (USD, block 16)",
+                "## By direction",
+                "## By regime (",
+                "## Autocorrelation diagnostic (to 7 days)",
+                "Ljung–Box Q(24) =",
+            ):
+                assert heading in text, (name, heading)
+        source = inspect.getsource(tearsheet.render_png)
+        titles = re.findall(r'set_title\("([^"]+)"\)', source)
+        assert titles == [
+            "Equity (USD)",
+            "Drawdown (fraction of peak)",
+            "Hourly simple returns",
+            "Autocorrelation to 168 lags",
+        ]
+        assert "png_name=png.name" in inspect.getsource(tearsheet.write_tearsheet), "the link names the PNG beside it"
+
+    def test_the_run_summary_keeps_no_per_bar_series(self) -> None:
+        runs = json.loads((EVIDENCE / "runs.json").read_text(encoding="utf-8"))
+        assert len(runs) == 29
+        assert all(
+            set(run) == {"cost_multiplier", "metrics", "reused", "strategy_id", "trial_id"} for run in runs.values()
+        )
+        assert _walk(runs) == [], "no list anywhere: aggregated metrics only"
+
+
+class TestTheDecisionAndTheRecordStand:
+    """The effect is none: the gate's FAIL and count, the decided family, and the protected files unchanged."""
+
+    def test_the_gate_report_is_fail_for_both_variants_on_37_trials(self) -> None:
+        report = json.loads((EVIDENCE / "gate_report.json").read_text(encoding="utf-8"))
+        assert report["gate_c"] == "FAIL"
+        assert {v["variant"]: (v["passed"], v["trial_count"]) for v in report["variants"]} == {
+            "leg_following": (False, 37),
+            "bos_entry_choch_exit": (False, 37),
+        }
+        decided = json.loads(DECISIONS.read_text(encoding="utf-8"))["families"]["H1"]
+        assert decided["decision"] == "FAIL" and decided["record"] == "docs/decisions/gate_c.md"
+
+    def test_a_fresh_registry_restores_275_rows_88_of_them_reading_validation(self) -> None:
+        records = [r for path in registered_trial_files() for r in load_historical_trials(path)]
+        assert len(records) == 275
+        assert sum(r.reads_validation for r in records) == 88
+
+    def test_the_protected_files_are_unchanged(self) -> None:
+        root = ROOT / "docs" / "decisions"
+        observed = {rel: hashlib.sha256((root / rel).read_bytes()).hexdigest() for rel in PROTECTED_SHA256}
+        assert observed == PROTECTED_SHA256
+        assert GATE.read_text(encoding="utf-8").splitlines()[20] == EVIDENCE_ROW
+        assert "E-68" not in GATE.read_text(encoding="utf-8") and "errata" not in GATE.read_text(encoding="utf-8")
