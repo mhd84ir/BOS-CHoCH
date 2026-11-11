@@ -20,6 +20,11 @@ What these tests pin, on fixtures under ``tmp_path``:
 * ``python -m cts.backtest`` does not catch these errors, for a damaged mark or funding file as for a damaged kline
   file: the exception leaves ``main`` and the process exits 1 with its traceback.
 
+Moved at E-67 (2026-11-11): two of these items are no longer true, and the tests that pinned them now pin the E-67
+rule (``tests/test_cli_bad_data.py``). A null funding rate is a ``DataIntegrityError`` naming the symbol, the dataset
+and the first settlement (``REFUSALS``), still before the trial is registered; and ``python -m cts.backtest`` reports
+every one of these damages as a bad input, one line ``error: …`` on stderr and exit 2, with nothing registered.
+
 Every window lies in January 2024, inside the train split, under the bare test family ``HX`` (train-only runs).
 """
 
@@ -30,7 +35,7 @@ import os
 import subprocess
 import sys
 from contextlib import AbstractContextManager
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 
 import polars as pl
@@ -69,7 +74,10 @@ REFUSALS = {
         DataIntegrityError,
         "fundingRate: 1 rows break strict ordering/uniqueness on funding_time_ms",
     ),
-    ("null", Dataset.FUNDING_RATE): (InvalidOperation, ""),
+    # Moved at E-67: this pinned a bare decimal.InvalidOperation (no message, no file) for a null funding rate, from
+    # funding_from_frame. funding_from_frame now refuses it with the loader's error for damaged data, naming the
+    # symbol, the dataset and the first settlement; the four null-rate cases of both harnesses below pin that.
+    ("null", Dataset.FUNDING_RATE): (DataIntegrityError, "fundingRate: 1 rows hold a null funding_rate (first at "),
 }
 DAMAGED = [(damage, dataset) for damage, dataset in REFUSALS if dataset != Dataset.KLINES]
 
@@ -314,7 +322,11 @@ def _cli_args(tmp_path: Path, data_dir: Path, *extra: str) -> list[str]:
 class TestTheCli:
     """``python -m cts.backtest`` catches neither ``DataIntegrityError`` nor ``ColumnError``: a damaged kline file
     has always left ``main`` as its exception, and a damaged mark or funding file now does the same, before the
-    trial is registered (the registry is bootstrapped first, as for every run)."""
+    trial is registered (the registry is bootstrapped first, as for every run).
+
+    Moved at E-67: since E-67 the CLI catches both, and a null funding rate's ``DataIntegrityError``, as bad inputs:
+    one line ``error: …`` and exit 2, still before the trial is registered. The two tests below that pinned the
+    exception and the interpreter's exit 1 pin that now."""
 
     def test_the_intact_store_runs(self, tmp_path: Path) -> None:
         _write_store(tmp_path, ("BTCUSDT",))
@@ -327,19 +339,29 @@ class TestTheCli:
         ("damage", "dataset"),
         [("mis-ordered", Dataset.KLINES), ("null", Dataset.KLINES), *DAMAGED],
     )
-    def test_a_damaged_file_leaves_main_as_its_exception_and_registers_nothing(
-        self, tmp_path: Path, damage: str, dataset: Dataset
+    def test_a_damaged_file_is_an_error_line_and_exit_2_and_registers_nothing(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], damage: str, dataset: Dataset
     ) -> None:
+        """Moved at E-67: this was ``test_a_damaged_file_leaves_main_as_its_exception_and_registers_nothing`` and
+        pinned that the loader's exception left ``main``. ``main`` now prints the exception's message as one line
+        ``error: …`` and returns 2; nothing is registered, as before. (Renamed: no record or hand-over cites the old
+        name.)"""
         store = _write_store(tmp_path, ("BTCUSDT",))
         _damage(store, "BTCUSDT", dataset, damage)
-        with _expect(damage, dataset):
-            cli.main(_cli_args(tmp_path, tmp_path / "data"))
+        assert cli.main(_cli_args(tmp_path, tmp_path / "data")) == 2
+        captured = capsys.readouterr()
+        assert captured.out == "" and captured.err.startswith("error: ") and captured.err.count("\n") == 1
+        assert REFUSALS[(damage, dataset)][1] in captured.err
         with TrialRegistry(tmp_path / "trials.db") as registry:
             assert registry.get("e65-cli") is None and registry.count(UNDECIDED_ID, all_splits=True) == 0
         assert not (tmp_path / "artifacts" / "runs" / "e65-cli").exists()
 
     @pytest.mark.parametrize("dataset", [Dataset.KLINES, Dataset.MARK_PRICE_KLINES, Dataset.FUNDING_RATE])
-    def test_the_process_exits_1_with_the_traceback(self, tmp_path: Path, dataset: Dataset) -> None:
+    def test_the_process_exits_2_with_one_error_line(self, tmp_path: Path, dataset: Dataset) -> None:
+        """Moved at E-67: this was ``test_the_process_exits_1_with_the_traceback`` and pinned the interpreter's exit
+        1 with the ``DataIntegrityError`` traceback, the code a run that ends ``failed`` also gives. The process now
+        exits 2 and its stderr is the one line ``error: …``, no traceback. (Renamed: no record or hand-over cites the
+        old name.)"""
         store = _write_store(tmp_path, ("BTCUSDT",))
         _damage(store, "BTCUSDT", dataset, "mis-ordered")
         env = {k: v for k, v in os.environ.items() if k != "CTS_DATA_DIR"}
@@ -352,9 +374,9 @@ class TestTheCli:
             timeout=300,
             check=False,
         )
-        last = done.stderr.strip().splitlines()[-1]
-        assert done.returncode == 1, done.stderr
-        assert last.startswith("cts.data.loader.DataIntegrityError: ") and REFUSALS[("mis-ordered", dataset)][1] in last
+        assert done.returncode == 2, done.stderr
+        assert "Traceback" not in done.stderr and done.stderr.count("\n") == 1
+        assert done.stderr.startswith("error: ") and REFUSALS[("mis-ordered", dataset)][1] in done.stderr
         with TrialRegistry(tmp_path / "trials.db") as registry:
             assert registry.get("e65-cli") is None
 
@@ -384,7 +406,10 @@ class TestTheClosingRecordAndTheProtocol:
         marker = "**E-65 (2026-11-11).**"
         assert raw.count(marker) == 1 and raw.index("**E-62 (2026-11-10).**") < raw.index(marker)
         assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E65_SHA256
-        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        # Moved at E-67: this pinned that the E-65 block was the record's last. The E-67 block is appended after it
+        # (pinned in tests/test_cli_bad_data.py), so the E-65 block now ends, as it ended, just before that one.
+        after = raw.index("**E-67 (2026-11-11).**")
+        assert raw[:after].rstrip().endswith("a fresh registry counts 88 / 275."), "the block ends where it ended"
         block = " ".join(raw[raw.index(marker) :].split())
         for phrase in (
             "**What was open, and since when.**",

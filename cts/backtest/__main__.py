@@ -36,6 +36,11 @@ the test split is refused unless ``--unlock-test`` is passed and that document e
 family is not decided (plan E-10, E-47, E-60, E-62); the
 window may also be given explicitly with ``--start``/``--end`` (UTC dates or timestamps), which must then lie
 inside one split.
+
+Exit codes: 0, the run completed; 2, a bad input, one line ``error: …`` on stderr and nothing registered, which since
+E-67 includes a damaged kline, mark or funding file (mis-ordered rows, a null price or funding rate) and a governing
+document whose trial ceiling is not an integer; 3, ``refused: …`` by a family guard, the test-split lock or the trial
+registry; a run that fails once registered (its row completed ``failed``) leaves as its exception, exit 1.
 """
 
 from __future__ import annotations
@@ -47,6 +52,7 @@ from collections.abc import Sequence
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from cts.backtest.columns import ColumnError
 from cts.backtest.harness import DEFAULT_ARTIFACTS_DIR, DEFAULT_WARMUP_BARS, HarnessError, RunSpec, run_from_store
 from cts.backtest.portfolio import FORCED_CLOSE_SLIPPAGE_MULTIPLIER, PortfolioRunSpec, run_set_from_store
 from cts.backtest.splits import (
@@ -60,7 +66,7 @@ from cts.backtest.splits import (
 )
 from cts.config.loader import ConfigError, load_risk_limits, load_strategy_config
 from cts.core.time import parse_utc
-from cts.data.loader import SilverStore
+from cts.data.loader import DataIntegrityError, SilverStore
 from cts.data.symbol_registry import SymbolRegistry, SymbolRegistryError, UnknownSymbolError
 from cts.data.symbol_universe import DEFAULT_UNIVERSE_PATH, SymbolUniverseError, read_symbol_list, read_universe_csv
 from cts.data.universe_registry import UniverseRegistryError, registry_from_universe
@@ -70,6 +76,7 @@ from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH
 from cts.strategies.base import StrategyError
 from cts.strategies.catalog import CONFIG_DIR, is_portfolio_strategy, load_strategy, strategy_ids
 from cts.validation.families import governing_paths
+from cts.validation.hypothesis_doc import HypothesisDocumentError
 from cts.validation.registry import DEFAULT_REGISTRY_PATH, RegistryError, bootstrap_registry
 
 
@@ -333,6 +340,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         SymbolUniverseError,
         UniverseRegistryError,
         UnknownSymbolError,
+        DataIntegrityError,  # a damaged or mis-ordered kline, mark or funding file, or a null funding rate (E-67)
+        ColumnError,  # a null price in a kline or mark file (E-67)
+        HypothesisDocumentError,  # a governing document whose trial ceiling is not an integer (E-67)
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

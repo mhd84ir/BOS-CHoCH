@@ -153,6 +153,14 @@ by a volatility target) and a grid with any axes; what it returns for H1 is unch
 family's document to be **at least as demanding** on every H1 criterion and kill level (`looser_than_h1`);
 extra criteria and kills are allowed.
 
+**The CLI's exit codes (E-67, 2026-11-11).** `python -m cts.backtest` returns 0 when the run completes; 2, with one
+line `error: …` on stderr, for a bad input, which since E-67 includes a damaged kline, mark or funding file (rows that
+break strict ordering or uniqueness, a null price, a null funding rate) and a governing document whose
+`trial_budget.ceiling` is not an integer, each refused before the trial is registered, with no traceback; 3, with
+`refused: …`, for a family guard, the test-split lock or the registry; and a run that fails after its row is
+registered leaves `main` as its exception, so the process exits 1 with the traceback (`docs/decisions/program_closure.md`
+§9, E-67; `tests/test_cli_bad_data.py`).
+
 The registry is bootstrapped with `config/preregistration.json` (the SHA-256 of the frozen
 hypothesis document, verified against the file on every import), with
 `config/historical_trials.json`: the eight runs that read validation data before the registry
@@ -455,6 +463,10 @@ harness of §1, unchanged byte for byte.
   funding file whose rows break strict ordering or uniqueness, or that holds a null price or rate, **refuses the run**
   as a damaged kline file does: the same exception, before the trial is registered, and `python -m cts.backtest` exits
   1 with the traceback (`docs/decisions/program_closure.md` §9, E-65; `tests/test_fail_closed_reads.py`).
+* **The CLI on a damaged file (E-67, 2026-11-11).** Since E-67 `python -m cts.backtest` reports such a file, a null
+  funding rate included, as a bad input: one line `error: …` and exit 2, in place of the traceback and exit 1 above
+  (§5). A null funding rate is now the loader's `DataIntegrityError`, naming the symbol, the dataset and the first
+  settlement.
 
 ### 9.2 Event order at one close of the set
 
