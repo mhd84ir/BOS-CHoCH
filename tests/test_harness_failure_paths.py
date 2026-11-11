@@ -48,7 +48,7 @@ from cts.risk.ledger import ApprovalLedger
 from cts.strategies.base import BaseStrategy
 from cts.strategies.portfolio import CloseView
 from cts.validation.registry import RegistryError, TrialBudgetExceededError, TrialRegistry
-from tests.decided_helpers import UNDECIDED_ID, undecided_document, undecided_family
+from tests.decided_helpers import UNDECIDED_ID, undecided_document, undecided_family, undecided_record
 from tests.harness_helpers import make_spec, synthetic_market
 from tests.portfolio_helpers import market_of, three_symbol_set, write_bars, write_registry
 from tests.synthetic import random_walk_bars
@@ -361,6 +361,10 @@ class TestRefusedRegistrationLeavesNoMarker:
 
     def test_single_symbol_family_ceiling(self, tmp_path: Path) -> None:
         # a window straddling validation and test: it reads the validation split, so the family ceiling applies
+        # Moved at E-69: the run was given the document alone, so the harness took the family map's record for HX,
+        # config/preregistration_hx.json, which does not exist; the unlock passed at Stage <= 4 and the registry's
+        # ceiling refused the trial. Since E-69 the unlock needs the family's own record and would refuse first, so
+        # the copy's own record is handed over and the ceiling is still what this test pins.
         bars = _test_split_bars(start_ms=TEST_START - 10 * MS_PER_HOUR)
         document = _ceiling_zero_copy(tmp_path)
         with TrialRegistry(tmp_path / "trials.db") as registry:
@@ -369,6 +373,7 @@ class TestRefusedRegistrationLeavesNoMarker:
                 synthetic_market(bars),
                 artifacts_dir=tmp_path,
                 hypothesis_path=document,
+                preregistration_path=undecided_record(document),
                 registry=registry,
             )
             assert bt.reads_validation()
@@ -446,9 +451,17 @@ class TestRefusedRegistrationLeavesNoMarker:
         spec2 = set_spec(
             ds2, registry_of(tmp_path, ds2), trial_id="over-ceiling", unlock_test=True, hypothesis_id=UNDECIDED_ID
         )
+        # Moved at E-69: as in test_single_symbol_family_ceiling, the copy's own record is handed over; the family
+        # map's record for HX does not exist, and since E-69 the unlock would refuse it before the ceiling is asked.
+        ceiling0 = _ceiling_zero_copy(tmp_path)
         with TrialRegistry(tmp_path / "trials2.db") as registry:
             bt = PortfolioBacktest(
-                spec2, ds2, artifacts_dir=tmp_path, hypothesis_path=_ceiling_zero_copy(tmp_path), registry=registry
+                spec2,
+                ds2,
+                artifacts_dir=tmp_path,
+                hypothesis_path=ceiling0,
+                preregistration_path=undecided_record(ceiling0),
+                registry=registry,
             )
             assert bt.reads_validation()
             with pytest.raises(TrialBudgetExceededError):

@@ -377,3 +377,21 @@ class TestNothingElseMoves:
         for family in ("H1", "H3", "H4"):
             record = families.governing_paths(family).record
             assert json.loads(record.read_text(encoding="utf-8"))["hypothesis_family"] == family
+
+
+#: the five tests the rule moved at E-69, each with its reason where it sits (the names stay)
+MOVED = (
+    ("test_frozen_means_parsed.py", "test_the_marker_names_the_family_the_document_declares"),
+    ("test_harness_failure_paths.py", "test_single_symbol_family_ceiling"),
+    ("test_harness_failure_paths.py", "test_symbol_set_duplicate_trial_id_and_ceiling"),
+    ("test_splits.py", "test_hash_mismatch_raises"),
+    ("test_splits.py", "test_unlock_without_document_or_with_hash_mismatch_stays_locked"),
+)
+
+
+def test_the_moved_pins_carry_their_reason() -> None:
+    for name, test in MOVED:
+        source = (ROOT / "tests" / name).read_text(encoding="utf-8")
+        assert source.count(f"def {test}(") == 1, test
+        body = source.split(f"def {test}(", 1)[1].split("\n    def ", 1)[0]
+        assert "Moved at E-69" in body, f"{test} says why it moved, where it sits"

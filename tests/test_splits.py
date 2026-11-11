@@ -134,16 +134,23 @@ class TestUnlockRule:
         check_test_unlock(True, document, record_path=record)  # a frozen document exists: Stage <= 4 unlock passes
 
     def test_hash_mismatch_raises(self, tmp_path: Path, hx: tuple[Path, Path]) -> None:
+        """Moved at E-69: two of the three records of the hash rule named no family and the third did not exist, and
+        all three reached the hash rule at Stage 5. Since E-69 the unlock refuses a record that is missing or names no
+        family before the hash rule, so the two records now name the document's family, HX, and the hash rule is shown
+        on them as before; the missing record is refused by its absence, and the hash rule's own "unreadable" is
+        pinned on ``recorded_hypothesis_sha256``, which still says it."""
         document, own_record = hx
         record = tmp_path / "preregistration.json"
-        record.write_text(json.dumps({"sha256": "0" * 64}))
+        record.write_text(json.dumps({"hypothesis_family": "HX", "sha256": "0" * 64}))
         with pytest.raises(LockedTestSplitError, match="edited after registration"):
             check_test_unlock(True, document, require_hash=True, record_path=record)
-        record.write_text(json.dumps({"sha256": "short"}))
+        record.write_text(json.dumps({"hypothesis_family": "HX", "sha256": "short"}))
         with pytest.raises(LockedTestSplitError, match="no valid sha256"):
             check_test_unlock(True, document, require_hash=True, record_path=record)
-        with pytest.raises(LockedTestSplitError, match="unreadable"):
+        with pytest.raises(LockedTestSplitError, match=r"none\.json: it does not exist, .* \(E-69\)$"):
             check_test_unlock(True, document, require_hash=True, record_path=tmp_path / "none.json")
+        with pytest.raises(LockedTestSplitError, match="unreadable"):
+            recorded_hypothesis_sha256(tmp_path / "none.json")
         # H1's committed document still matches its record (the test below); the rule is not reached for it any more
         with pytest.raises(LockedTestSplitError, match="it is decided FAIL"):
             check_test_unlock(True, require_hash=True)
@@ -416,7 +423,9 @@ class TestLoaderLock:
         with pytest.raises(LockedTestSplitError):
             no_doc.bars("BTCUSDT", "1h", self.JUNE_START, self.JUNE_END)
         record = tmp_path / "preregistration.json"
-        record.write_text(json.dumps({"sha256": "f" * 64}))
+        # Moved at E-69: the record named no family and reached the hash rule; since E-69 the unlock refuses such a
+        # record before the hash rule, so it names the document's family, HX, and the mismatch is still what refuses
+        record.write_text(json.dumps({"hypothesis_family": "HX", "sha256": "f" * 64}))
         stage5 = SilverStore(
             test_period_store.data_dir,
             unlock_test=True,
