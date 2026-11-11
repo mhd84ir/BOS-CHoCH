@@ -75,7 +75,7 @@ reported to the orchestrator early.
 | D1 | important | **No project guide for sessions.** Nothing in the tree stated the rules that the history and the memory directory carry: protected files, append-only records, the `HX` test family, the shared `.venv` and the commit shape. | — | read the tree and the memory directory | **fixed**: `CLAUDE.md` (`1db7ad5`), five skills (`ff48481`) |
 | D2 | important | **Setup assumes `uv`.** There is no `requirements.txt` and no word on running without uv, which is the case on the owner's Mac. | `README.md` Setup | read; ran every CLI with the shared `.venv` | **fixed** in `b410507` (one paragraph; no pinned sentence touched) |
 | D3 | — (sound) | **Every CLI's `--help` works**, from the root and from another directory, without `PYTHONPATH`: the ten scripts add the root to `sys.path`. `python -m cts.backtest --help` and `python -m simulator.run --help` work from the root. | `scripts/` | ran all twelve | nothing to fix |
-| D4 | nice-to-have | **Three broken image links** in protected evidence files. `s4-base-buy_hold-1x.png`, `s4-base-donchian_20_55-1x.png` and `s4-base-tsm_12_1_long_short-1x.png` were never committed (`git log --all` has none). Only the two H1 PNGs exist. | `docs/decisions/gate_c_evidence/s4-base-*.md:75` | link check over every tracked `.md` | remaining (5, item 10): protected, recorded only |
+| D4 | nice-to-have | **Three broken image links** in protected evidence files. `s4-base-buy_hold-1x.png`, `s4-base-donchian_20_55-1x.png` and `s4-base-tsm_12_1_long_short-1x.png` were never committed (`git log --all` has none). Only the two H1 PNGs exist. | `docs/decisions/gate_c_evidence/s4-base-*.md:75` | link check over every tracked `.md` | **recorded** in E-68 (2026-11-11): erratum G1 of `docs/decisions/gate_c_errata.md`, the evidence not edited; the donchian link is at line 76, the other two at line 75 (5, item 10) |
 | D5 | nice-to-have | **Where a newcomer gets lost.** The README is mostly the program's dated history; the platform's purpose and commands come only after the Persian indicator guide. `docs/BACKTEST_PROTOCOL.md` has 1,341 lines and is pinned by phrase. `CLAUDE.md` now gives the short path. Restructuring the README would move pins. | `README.md`, `docs/BACKTEST_PROTOCOL.md` | read; pins in five test files | not changed |
 
 ### 2.5 Repository hygiene
@@ -241,8 +241,12 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
    whether CI checks it.
 9. **Q2: no restructuring of the harnesses** while the search is closed. If a later family reopens work, share the
    data-loading function between the two harnesses first, since Q1 came from that split.
-10. **D4: the three missing tear-sheet PNGs** are in protected evidence files. Recording them in an errata entry is
-    the owner's call. Regenerating them would need the H1 runs' artifacts.
+10. **Done in E-68 (2026-11-11):** the erratum is written, `docs/decisions/gate_c_errata.md` (G1), on the owner's
+    «کار های باقی مانده را انجام بده تا تمام شود» ("do the remaining tasks until it is finished"); the evidence files
+    and `gate_c.md` are not edited, the effect on the verdict and the counts is none, and no image is made: the
+    committed evidence keeps no per-bar series, the run directories are gone, and a rerun of H1 on validation is
+    refused. The item read: **D4: the three missing tear-sheet PNGs** are in protected evidence files. Recording
+    them in an errata entry is the owner's call. Regenerating them would need the H1 runs' artifacts.
 11. **Three changes drafted by the task session and not applied by it.** The orchestrator's addenda of 2026-11-10
     asked for them on a relayed widening of the mandate. Each changes permission settings or project config, so the
     task session left each for the owner's own word. The orchestrator session, which had that word, then acted on

@@ -568,3 +568,33 @@ messages are kept as they were. The campaign runners' handling of `ColumnError` 
 this block changes.** The E-62 and E-65 sentences that describe the old behaviour stay as written and are superseded
 here. No threshold, kill level, ceiling or count moved, no result of a recorded run changes,
 and a fresh registry counts 88 / 275.
+
+**E-68 (2026-11-11).** H1's gate record has an erratum for three image links of its evidence; nothing in the record or
+its evidence is edited. **What was wrong, and since when.** Since the gate's commit `08db87f` (2026-10-17), three
+tear sheets of `docs/decisions/gate_c_evidence/` end with a link to a PNG of their own name that the directory does not
+hold: `s4-base-buy_hold-1x.md` line 75, `s4-base-donchian_20_55-1x.md` line 76 and `s4-base-tsm_12_1_long_short-1x.md`
+line 75. No commit in the history ever held the three; the directory holds two images, `s4-h1a-1x.png` and
+`s4-h1b-1x.png`, which the tear sheets of H1a and H1b link. **Who found it.** The quality audit of 2026-11-10, finding
+D4 of `docs/QUALITY_AUDIT.md` (remaining work item 10), by a link check over every tracked `.md`; it left the erratum
+to the owner. **The owner's word.** On 2026-11-11 the owner said **«کار های باقی مانده را انجام بده تا تمام شود»** ("do
+the remaining tasks until it is finished") after the orchestrator had listed this erratum as one of the two items
+left, relayed by the orchestrator session; the owner reviews the result with the PR. **What was written.**
+`docs/decisions/gate_c_errata.md`, entry G1, in the form of `gate_c_h3_errata.md`: the three links quoted with file and
+line, what is the case (the history, the directory's 21 files, why the runner wrote the links, that the evidence holds
+five of the campaign's seven 1× tear sheets, those of the flat and the long/flat baselines in neither form), what only
+the images showed (the four panels of `render_png`: the paths of equity and drawdown, the return histogram, the
+autocorrelation to 168 lags) and that every number of the three is in their markdown, why the images cannot be
+produced again (the evidence keeps no per-bar series, the run directories are not in the main checkout, and a rerun
+of H1 on validation is refused since E-60 and would be three new validation-reading trials), the statements that
+depend on it (`gate_c.md` line 21, "tear sheets") and where the same statement is repeated (the commit message of
+`08db87f`; `docs/BACKTEST_PROTOCOL.md` §6 and §7 describe what the code writes, which is so;
+`status_audit_2026-10-23.md` line 17 cites the two images that exist; `docs/QUALITY_AUDIT.md` D4 gives line 75 for all
+three, and the donchian link is at line 76). `tests/test_gate_c_errata.py` pins the erratum, the links where they
+stand, the directory as G1 describes it, the facts it rests on and the protected files' hashes (11 tests in `161868f`;
+this block's pins are the next commit's). Nothing was run, no image was made, no market data was read and no registry
+was written. **The effect.** None on the decision or on any number: FAIL for both H1 variants, killed at E1, on 37
+validation-reading trials of H1 at the gate; no kill, gate test or count reads an image. `docs/QUALITY_AUDIT.md` marks
+D4 and item 10 done. Appending this block moves one pin of the record, E-67's "the block is the record's last" in
+`tests/test_cli_bad_data.py`, which now pins that the E-67 block ends where it ended, with its "Moved at E-68" reason.
+**Nothing above this block changes.** `gate_c.md` and its evidence directory stay as committed. No threshold, kill
+level, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.

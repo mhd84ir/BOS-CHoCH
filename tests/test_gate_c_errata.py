@@ -234,3 +234,68 @@ class TestTheDecisionAndTheRecordStand:
         assert observed == PROTECTED_SHA256
         assert GATE.read_text(encoding="utf-8").splitlines()[20] == EVIDENCE_ROW
         assert "E-68" not in GATE.read_text(encoding="utf-8") and "errata" not in GATE.read_text(encoding="utf-8")
+
+
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+AUDIT = ROOT / "docs" / "QUALITY_AUDIT.md"
+#: the closing record up to the E-68 block, as E-67 left it (the E-67 block is its last), with the blank line between
+CLOSURE_BEFORE_E68_SHA256 = "b118560382138871c90f2da1b69e1e59d936610b9208446fc1b4903eba44d15d"
+
+
+class TestTheClosingRecordAndTheAudit:
+    """The dated E-68 block of docs/decisions/program_closure.md §9, and D4 and item 10 of the quality audit."""
+
+    def test_the_e68_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = "**E-68 (2026-11-11).**"
+        assert raw.count(marker) == 1 and raw.index("**E-67 (2026-11-11).**") < raw.index(marker)
+        assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E68_SHA256
+        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        block = " ".join(raw[raw.index(marker) :].split())
+        for phrase in (
+            "H1's gate record has an erratum for three image links of its evidence; nothing in the record or its "
+            "evidence is edited.",
+            "**What was wrong, and since when.** Since the gate's commit `08db87f` (2026-10-17)",
+            "`s4-base-buy_hold-1x.md` line 75, `s4-base-donchian_20_55-1x.md` line 76 and "
+            "`s4-base-tsm_12_1_long_short-1x.md` line 75",
+            "No commit in the history ever held the three",
+            "**Who found it.** The quality audit of 2026-11-10, finding D4 of `docs/QUALITY_AUDIT.md` (remaining work "
+            "item 10)",
+            'the owner said **«کار های باقی مانده را انجام بده تا تمام شود»** ("do the remaining tasks until it is '
+            'finished")',
+            "relayed by the orchestrator session",
+            "`docs/decisions/gate_c_errata.md`, entry G1, in the form of `gate_c_h3_errata.md`",
+            "every number of the three is in their markdown",
+            "a rerun of H1 on validation is refused since E-60 and would be three new validation-reading trials",
+            "**The effect.** None on the decision or on any number",
+            "on 37 validation-reading trials of H1 at the gate",
+            "E-67's \"the block is the record's last\" in `tests/test_cli_bad_data.py`",
+            "**Nothing above this block changes.**",
+            "the test split stays locked",
+        ):
+            assert phrase in block, phrase
+        assert "`161868f`" in block and "`08db87f`" in block
+
+    def test_the_record_above_the_block_is_mains(self) -> None:
+        """The prefix is the record as E-67 left it, byte for byte, plus the one blank line before the block."""
+        raw = CLOSURE.read_text(encoding="utf-8")
+        before = raw[: raw.index("**E-68 (2026-11-11).**")]
+        assert before.endswith("a fresh registry counts 88 / 275.\n\n")
+        assert hashlib.sha256(before[:-1].encode("utf-8")).hexdigest() == (
+            "d72e9fd3c215af139f126adab1c7d5470721bb7bd5dce0b27ec0abd0cdcc3f86"
+        ), "the record of main 0b03fe9"
+
+    def test_the_moved_pin_carries_its_reason(self) -> None:
+        moved = (ROOT / "tests" / "test_cli_bad_data.py").read_text(encoding="utf-8")
+        assert "Moved at E-68: this pinned that the E-67 block was the record's last." in moved
+
+    def test_the_audit_marks_d4_and_item_10_done(self) -> None:
+        text = AUDIT.read_text(encoding="utf-8")
+        (d4,) = [line for line in text.splitlines() if line.startswith("| D4 |")]
+        assert "**recorded** in E-68 (2026-11-11): erratum G1 of `docs/decisions/gate_c_errata.md`" in d4
+        assert "remaining (5, item 10)" not in d4
+        flat = " ".join(text.split())
+        assert (
+            "10. **Done in E-68 (2026-11-11):** the erratum is written, `docs/decisions/gate_c_errata.md` (G1)" in flat
+        )
+        assert "The item read: **D4: the three missing tear-sheet PNGs** are in protected evidence files." in flat
