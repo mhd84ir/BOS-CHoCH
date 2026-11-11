@@ -84,3 +84,91 @@ def test_what_stays_committed() -> None:
         assert (ROOT / "docs" / "decisions" / name).is_dir(), name
     for name in ("registered_trials_h3_decision_2026-11-03.json", "registered_trials_h4_decision_2026-11-04.json"):
         assert (ROOT / "config" / name).is_file(), name
+
+
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+#: the closing record up to the E-70 block, as E-69 left it (the E-69 block is its last), with the blank line between
+CLOSURE_BEFORE_E70_SHA256 = "4cd3dfd931b95d7c3cb4eebfd1bd606f8ed56e496a93024f91b3f68c05067014"
+
+
+def _flat(path: str) -> str:
+    return " ".join((ROOT / path).read_text(encoding="utf-8").split())
+
+
+class TestTheClosingRecord:
+    """The dated E-70 block of docs/decisions/program_closure.md §9."""
+
+    def test_the_e70_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        marker = "**E-70 (2026-11-11).**"
+        assert raw.count(marker) == 1 and raw.index("**E-69 (2026-11-11).**") < raw.index(marker)
+        assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E70_SHA256
+        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        before = raw[: raw.index(marker)]
+        assert before.endswith("a fresh registry counts 88 / 275.\n\n")
+        assert hashlib.sha256(before[:-1].encode("utf-8")).hexdigest() == (
+            "5b7aa6d9c8fff6b0e37ee62ee0293f5e1e3cb6b1ff803e053d1eab723cc12186"
+        ), "the record of E-69's tip"
+        block = " ".join(raw[raw.index(marker) :].split())
+        for phrase in (
+            "The kept outputs of the H3 and H4 decision campaigns are deleted, on the owner's word",
+            "`.claude/worktrees/h3-decision-run2` (HEAD `5627a20`) and `.claude/worktrees/h4-decision-run1` (HEAD "
+            "`b67f780`)",
+            "`docs/decisions/h4_freeze.md` D5 (lines 351–363",
+            "`docs/HYPOTHESIS_H4.md` §5, line 589",
+            "None of these files is edited: each sentence describes the state of its date.",
+            "«دو پوشهٔ اجرای H3 و H4 (۸٫۹ گیگابایت، غیرقابل بازتولید) برای همیشه حذف شوند؟»",
+            '**«بله، حذف کن»** ("yes, delete")',
+            "relayed and recorded by the orchestrator session",
+            "with `git worktree remove --force` on 2026-11-11",
+            "903 files, 9,345,848,617 bytes",
+            "34 files, 227,736,836 bytes, plus 20 symbolic links",
+            "`docs/decisions/run_directories_deleted_2026-11-11.tsv`, committed unchanged (`a249691`; 957 rows",
+            "sha256 `1d57489bb0ded0a43d8657fdf6bd4e1d4f514046ec235e3d22b2544d2f3e04b5`",
+            "it preserves **no content**",
+            "The raw per-run outputs behind `gate_c_h3.md` and `gate_c_h4.md` no longer exist on the machine",
+            "Every number the two gate records state is in those files.",
+            "What can no longer be re-derived is anything else",
+            "a validation-reading trial under H3 or H4 is refused since E-60",
+            "the 42 merged `origin/claude/*` branches on GitHub with `git push origin --delete`",
+            "stays as written of 2026-11-08 and is superseded for the state of today",
+            "**Nothing above this block changes.**",
+        ):
+            assert phrase in block, phrase
+        assert MANIFEST_SHA256 in block
+
+    def test_the_block_quotes_the_records_as_they_stand(self) -> None:
+        block = " ".join(CLOSURE.read_text(encoding="utf-8").split("**E-70 (2026-11-11).**", 1)[1].split())
+        for path, quoted in (
+            ("docs/decisions/gate_c_h3.md", "a clean detached worktree (`.claude/worktrees/h3-decision-run2`"),
+            (
+                "docs/decisions/gate_c_h3.md",
+                "The 47 run directories (per-bar tables, trades, fills, `metrics.json`, the compressed audits; 32 GB) "
+                "stay on the machine under `.claude/worktrees/h3-decision-run2/artifacts/runs/` and are not committed",
+            ),
+            (
+                "docs/decisions/gate_c_h4.md",
+                "The run directory (fills, funding, decisions, allocations, equity, `metrics.json`, the compressed "
+                "tables; about 0.1 GB) stays on the machine under `.claude/worktrees/h4-decision-run1/artifacts/runs/` "
+                "and is not committed",
+            ),
+            (
+                "docs/decisions/h4_freeze.md",
+                "(i)** — keep the `h3-decision-run2` worktree and its artifacts until the H4 campaign has ended",
+            ),
+            (
+                "docs/HYPOTHESIS_H4.md",
+                "`.claude/worktrees/h3-decision-run2/artifacts/runs/`, kept on the machine until the H4 campaign has "
+                "ended, sheet D5",
+            ),
+            (
+                "docs/decisions/program_closure.md",
+                "28 remain (the orchestrator's tooling cannot delete remote branches)",
+            ),
+        ):
+            assert quoted in _flat(path), (path, quoted)
+            assert quoted.replace("(i)** — ", "(i) — ") in block, quoted
+
+    def test_the_moved_record_pin_carries_its_reason(self) -> None:
+        moved = (ROOT / "tests" / "test_unlock_needs_the_familys_record.py").read_text(encoding="utf-8")
+        assert "Moved at E-70: this pinned that the E-69 block was the record's last." in moved

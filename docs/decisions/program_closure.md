@@ -660,3 +660,58 @@ or another document's hash, still unlocks there, and the marker carries that has
 stays as written; its "A record that is missing or names no family is not refused at Stage ≤ 4" and the protocol's
 "a record that is missing or names no family is not" are superseded here. No threshold, kill level, ceiling or count
 moved, the test split stays locked, and a fresh registry counts 88 / 275.
+
+**E-70 (2026-11-11).** The kept outputs of the H3 and H4 decision campaigns are deleted, on the owner's word, and the
+merged work branches on GitHub with them; this block records it, and nothing above it is edited. **What existed, and
+where the records cite it.** Two detached worktrees kept the uncommitted run outputs of the two campaigns:
+`.claude/worktrees/h3-decision-run2` (HEAD `5627a20`) and `.claude/worktrees/h4-decision-run1` (HEAD `b67f780`). The
+records that say so, each of its date: `docs/decisions/gate_c_h3.md` line 18 (the code row: "a clean detached worktree
+(`.claude/worktrees/h3-decision-run2`") and §6 item 4 (lines 201–202: "The 47 run directories (per-bar tables, trades,
+fills, `metrics.json`, the compressed audits; 32 GB) stay on the machine under
+`.claude/worktrees/h3-decision-run2/artifacts/runs/` and are not committed"); `docs/decisions/gate_c_h4.md` line 18
+(the code row, "`.claude/worktrees/h4-decision-run1`") and §6 item 3 (lines 121–123: "The run directory (fills, funding,
+decisions, allocations, equity, `metrics.json`, the compressed tables; about 0.1 GB) stays on the machine under
+`.claude/worktrees/h4-decision-run1/artifacts/runs/` and is not committed"); `docs/decisions/h4_freeze.md` D5 (lines
+351–363: the 47 directories "not committed", and the decision "(i) — keep the `h3-decision-run2` worktree and its
+artifacts until the H4 campaign has ended"); `docs/HYPOTHESIS_H4.md` §5, line 589 (the adoption loads the adopted
+runs' artifacts from "`.claude/worktrees/h3-decision-run2/artifacts/runs/`, kept on the machine until the H4 campaign
+has ended, sheet D5"); and section 8 of this record, its two rows "H3's 47 run directories and outputs" (8.7 GB) and
+"H4's run directory and outputs" (219 MB), measured on 2026-11-08. The same paths are written into committed files
+that are evidence or rows, and stay as they are: the campaign logs, `gate_stdout.txt` and the orchestrator scripts of
+`gate_c_h3_evidence/` and `gate_c_h4_evidence/`, `gate_c_h4_evidence/h4_analysis_h4a-1x.json` (its `artifacts`),
+`config/registered_trials_h4_decision_2026-11-04.json` (the H4 row's absolute `artifacts_dir`) and
+`docs/HYPOTHESIS_H4_calibration/dry_run_e53.txt` (line 5); the H3 rows name `artifacts/runs/…`, relative. None of these
+files is edited: each sentence describes the state of its date. **The owner's word.** On 2026-11-11 the orchestrator
+asked the owner «دو پوشهٔ اجرای H3 و H4 (۸٫۹ گیگابایت، غیرقابل بازتولید) برای همیشه حذف شوند؟» ("shall the two run
+directories of H3 and H4, 8.9 GB, not reproducible, be deleted for good?"), and the owner answered **«بله، حذف کن»**
+("yes, delete"), relayed and recorded by the orchestrator session. **What was deleted, and by whom.** The orchestrator
+session removed both worktrees with `git worktree remove --force` on 2026-11-11, and with them their uncommitted
+`artifacts/`: 903 files, 9,345,848,617 bytes, under `h3-decision-run2` (the 47 run directories, `experiments_h3/` and
+the campaign's logs), and 34 files, 227,736,836 bytes, plus 20 symbolic links (the twenty adopted H3 directories)
+under `h4-decision-run1`. E-70 found both paths gone and neither in `git worktree list`. Nothing committed was
+touched: the evidence directories of the gate records, the registered-trials files and the tags `h3-frozen` and
+`h4-frozen` are as they were. **The manifest.** Before deleting, the orchestrator wrote a manifest of every file:
+`docs/decisions/run_directories_deleted_2026-11-11.tsv`, committed unchanged (`a249691`; 957 rows after two header
+lines, 155,147 bytes, sha256 `1d57489bb0ded0a43d8657fdf6bd4e1d4f514046ec235e3d22b2544d2f3e04b5`), with each file's
+SHA-256, size and path, and each link's target; `tests/test_run_directories_deleted.py` pins it. It preserves names,
+sizes and hashes, so a copy that turns up elsewhere can be checked against it; it preserves **no content**. **What this
+means from now on.** The raw per-run outputs behind `gate_c_h3.md` and `gate_c_h4.md` no longer exist on the machine:
+the per-bar tables, trades, fills, funding, decisions, allocations and equity series, the compressed audit logs, each
+run's `metrics.json` and OMS store, and the campaigns' output directories as the runners wrote them. What is committed
+is the evidence under `docs/decisions/gate_c_h3_evidence/` and `docs/decisions/gate_c_h4_evidence/` (the E-results,
+gate inputs and reports, summaries, registry exports and logs) and the registered rows, with the metrics they carry.
+Every number the two gate records state is in those files. What can no longer be re-derived is anything else: a
+statistic over a run's hourly series that the evidence does not hold, a bar-by-bar check of a fill, a funding payment,
+a halt or a drawdown path, a bootstrap or a regime split recomputed from the series, and a fresh adoption of the
+twenty H3 baseline runs. Nor can the directories be produced again: a validation-reading trial under H3 or H4 is
+refused since E-60, both families being decided. The paths named in the committed logs, in the H4 row's
+`artifacts_dir` and in `h4_analysis_h4a-1x.json` now point to nothing. **The merged branches.** On 2026-11-11 the owner
+also deleted, themselves, the 42 merged `origin/claude/*` branches on GitHub with `git push origin --delete`, each an
+ancestor of `origin/main`, as the orchestrator reports; section 8's row "28 remain (the orchestrator's tooling cannot
+delete remote branches)" stays as written of 2026-11-08 and is superseded for the state of today. When this block was
+written, `git ls-remote --heads origin` listed `main` (at `2c8e3d8`, the merge of PR #49), `claude/quality-dependabot`
+(the branch of that PR, merged after the deletion) and two `dependabot/github_actions/*` branches. **Left as it is.**
+`.claude/skills/running-on-real-data/SKILL.md` (its "Kept decision runs" row, line 34) still names the two directories
+as kept; E-70 does not edit the guidance, and `CLAUDE.md` does not name them. **Nothing above this block changes.**
+No record, evidence file, row, threshold, ceiling or count moved, the test split stays locked,
+and a fresh registry counts 88 / 275.

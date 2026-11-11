@@ -412,7 +412,11 @@ class TestTheClosingRecordTheProtocolAndTheDocstrings:
         marker = "**E-69 (2026-11-11).**"
         assert raw.count(marker) == 1 and raw.index("**E-68 (2026-11-11).**") < raw.index(marker)
         assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E69_SHA256
-        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        # Moved at E-70: this pinned that the E-69 block was the record's last. The E-70 block is appended after it
+        # (pinned in tests/test_run_directories_deleted.py), so the E-69 block now ends, as it ended, just before
+        # that one.
+        after = raw.index("**E-70 (2026-11-11).**")
+        assert raw[:after].rstrip().endswith("a fresh registry counts 88 / 275."), "the block ends where it ended"
         block = " ".join(raw[raw.index(marker) :].split())
         for phrase in (
             "The test-split unlock needs the record of the document's own family; a tightening",
