@@ -25,6 +25,7 @@ What these tests pin, on fixtures under ``tmp_path`` (January 2024, inside the t
 
 from __future__ import annotations
 
+import inspect
 import os
 import subprocess
 import sys
@@ -40,6 +41,7 @@ from cts.backtest.splits import DEFAULT_HYPOTHESIS_PATH, ROOT
 from cts.data.binance_vision import Dataset
 from cts.data.loader import DataIntegrityError, SilverStore
 from cts.validation.registry import TrialRegistry
+from tests import test_fail_closed_reads as e65
 from tests.decided_helpers import UNDECIDED_ID, govern_undecided_family
 from tests.synthetic import START_MS
 from tests.test_fail_closed_reads import END_MS, SET, _damage, _month_file, _write_store
@@ -270,3 +272,20 @@ class TestTheOtherExitCodes:
         captured = capsys.readouterr()
         assert captured.err.startswith("refused: ") and captured.err.count("\n") == 1
         _nothing_registered(tmp_path)
+
+
+def test_the_moved_pins_carry_their_reason() -> None:
+    """The E-65 pins E-67 moved (``tests/test_fail_closed_reads.py``): the null-rate entry of the refusal table,
+    which four tests of both harnesses read, and the two CLI tests, each renamed and with its ``Moved at E-67``
+    reason."""
+    source = inspect.getsource(e65)
+    table = source[source.index("REFUSALS = {") : source.index("DAMAGED = [")]
+    assert "# Moved at E-67: this pinned a bare decimal.InvalidOperation" in table
+    for name in (
+        "test_a_damaged_file_is_an_error_line_and_exit_2_and_registers_nothing",
+        "test_the_process_exits_2_with_one_error_line",
+    ):
+        assert "Moved at E-67" in inspect.getsource(getattr(e65.TestTheCli, name)), name
+    assert "Moved at E-67" in (e65.TestTheCli.__doc__ or "") and "Moved at E-67" in (e65.__doc__ or "")
+    assert not hasattr(e65.TestTheCli, "test_the_process_exits_1_with_the_traceback")
+    assert "InvalidOperation" not in source.replace("decimal.InvalidOperation", "")
