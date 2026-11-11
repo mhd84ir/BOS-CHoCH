@@ -226,7 +226,7 @@ Items marked **(owner)** need the owner's decision. Each item is one task with i
    shared by the workers of a local run. With `loadfile` each Hypothesis test runs in exactly one worker, so no two
    processes write the same key, and in CI the `CI` variable turns the database off. No test needed a fix. The CI
    time of the parallel step is for the orchestrator to add from the PR's run.
-4. **Section 4 item 3: take one coverage measurement.** (Item 2, `pip-audit` in CI, is done: section 6.)
+4. **Done on 2026-11-11 (section 7):** one coverage measurement. The item read: **Section 4 item 3: take one coverage measurement.** (Item 2, `pip-audit` in CI, is done: section 6.)
 5. **Done in E-66 (2026-11-11):** the `cts` profile is derandomized and database-free everywhere, with
    `HYPOTHESIS_PROFILE=cts-explore` for the profile as it was (`tests/test_hypothesis_profile.py`). The item read:
    **T2: derandomize local Hypothesis runs** (`derandomize=True`, `database=None` in the `cts` profile), so that local
@@ -309,3 +309,42 @@ dependency version and nothing deleted. On that word it did four things.
 
 The orchestrator also corrected two statements in the task session's files after reading them against the repository:
 merged remote branches stay on origin (`program_closure.md` §8), and the owner's local time is UTC+03:30.
+
+## 7. One coverage measurement (2026-11-11)
+
+Section 4, item 3, asked for a single measured run and no gate. It was taken by the orchestrator session on main
+`c2d0366`, on a clean detached checkout: the whole suite once, serially, under `coverage` 7.17.2 with branch coverage
+(`coverage run --branch --source=cts,simulator,scripts -m pytest -q`; 1459 passed, 5 skipped, 922 s under the
+tracer). The tool was installed into a scratch directory and put on `PYTHONPATH`; the project's environment, the
+lock and CI are unchanged, and nothing here is enforced.
+
+| Scope | Statements | Lines covered | Branches covered |
+|---|---|---|---|
+| **All of `cts/`, `simulator/`, `scripts/`** | 14,279 | **93.9 %** | **85.1 %** (92.0 % combined) |
+| `cts/analytics` | 1,907 | 96.0 % | 86.1 % |
+| `cts/backtest` | 2,382 | 94.4 % | 85.1 % |
+| `cts/config` | 235 | 96.6 % | 91.4 % |
+| `cts/core` | 417 | 97.6 % | 91.3 % |
+| `cts/data` | 1,511 | 94.0 % | 87.2 % |
+| `cts/execution` | 779 | 96.3 % | 85.6 % |
+| `cts/features` | 307 | 98.0 % | 95.1 % |
+| `cts/portfolio` | 688 | 96.9 % | 91.7 % |
+| `cts/research` | 1,282 | 93.6 % | 83.3 % |
+| `cts/risk` | 799 | 96.5 % | 90.5 % |
+| `cts/strategies` | 1,188 | 96.0 % | 88.2 % |
+| `cts/validation` | 1,236 | 96.4 % | 86.7 % |
+| `scripts` | 1,045 | 83.1 % | 69.0 % |
+| `simulator` | 503 | 77.1 % | 72.7 % |
+
+The least covered files with at least 40 statements: `scripts/max_swings_diff.py` (0 %, 67 statements: no test
+imports it), `simulator/run.py` (40.2 %: the legacy CLI's `--symbol` path needs the optional `yfinance`),
+`scripts/experiments/run_e1_to_e7.py` (45.5 %: H1's campaign, refused whole since E-60, so most of it can no longer
+run), `scripts/build_symbol_registry.py` (75.0 %), `cts/risk/audit.py` (76.9 %), `cts/data/exchange_info.py` (79.8 %:
+the network call itself is not exercised), `scripts/mark_vs_close.py` (84.1 %), `cts/data/vision_listing.py`
+(84.9 %), `cts/backtest/__main__.py` (85.5 %). 27 of the 93 files have no missed line.
+
+How to read it. The platform's own packages are each above 93 % of lines; what is thin is the two legacy or one-off
+entry points and the code that talks to the network. The figures undercount in one way: a CLI that a test starts as
+a separate process is not traced (only in-process calls of `main([...])` are). They are a map of where an untested
+line may hide, not a target: a coverage gate would invite tests written for the number, and this suite is built
+around pins and behaviour. Nothing was changed on the strength of these numbers.
