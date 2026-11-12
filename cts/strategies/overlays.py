@@ -1,4 +1,5 @@
-"""The per-coin overlays of task E-71 (``docs/e71/addendum_1_phase3_candidates.md`` sections 1 and 2).
+"""The overlays of task E-71 (``docs/e71/addendum_1_phase3_candidates.md``): four per coin (sections 1 and 2) and
+one for a book (section 3, :class:`BookBrake` at the end of the module).
 
 An overlay wraps one single-symbol strategy of the catalog. At a close it asks the base first, exactly as the base
 is asked without it, and may then change two things in the answer and nothing else: the **strength** of the signal
@@ -37,6 +38,8 @@ from typing import ClassVar, Final
 from cts.core.types import Bar, Direction, Position, Regime, Signal, StructureSignal
 from cts.features.regime import RegimeDetector
 from cts.strategies.base import FLAT, LONG, SHORT, BaseStrategy, StrategyError, as_direction
+from cts.strategies.portfolio import CloseView, PortfolioStrategy, is_hedged_book
+from cts.strategies.tsm import TSM_STRATEGY_CLASSES
 
 VOL_SCALED: Final[str] = "vol_scaled"
 LOSS_LIMIT: Final[str] = "loss_limit"
@@ -47,6 +50,10 @@ OVERLAYS: Final[tuple[str, ...]] = (VOL_SCALED, LOSS_LIMIT, REGIME_GATE, LOSS_BR
 GATED_REGIMES: Final[frozenset[Regime]] = frozenset({Regime.SIDEWAYS, Regime.UNKNOWN})
 #: the closes the loss brake looks back over (90 days at 1 h); fixed by the addendum, not a parameter
 BRAKE_WINDOW_BARS: Final[int] = 2_160
+BOOK_BRAKE: Final[str] = "book_brake"
+#: the in-window closes the book brake looks back over (30 days at 1 h) and the factor it applies; both fixed
+BOOK_BRAKE_WINDOW_BARS: Final[int] = 720
+BOOK_BRAKE_FACTOR: Final[Decimal] = Decimal("0.5")
 STRENGTH_DECIMALS: Final[int] = 4
 #: cells the protocol and the addendum exclude: (overlay, base strategy)
 EXCLUDED_CELLS: Final[Mapping[tuple[str, str], str]] = {
@@ -256,8 +263,111 @@ def build_overlay(name: str, base: BaseStrategy, params: Mapping[str, object]) -
     return LossBrake(base, float(value), label)
 
 
+# --------------------------------------------------------------------------------------
+# the book overlay (addendum section 3)
+# --------------------------------------------------------------------------------------
+
+
+class BookBrake:
+    """``book_brake``: a portfolio strategy asked first; at a decision its target weights are halved when the book's
+    equity is at least ``θ`` under its highest value over the 720 most recent in-window closes.
+
+    It is a :class:`~cts.strategies.portfolio.PortfolioStrategy` itself: the weights allocator, the risk engine and
+    every limit of the run act on its weights as they act on the base's. Its decision record is the base's with one
+    key added, so the analytics that read a base's record read this one."""
+
+    def __init__(
+        self, base: PortfolioStrategy, theta: Decimal, label: str = "", *, window: int = BOOK_BRAKE_WINDOW_BARS
+    ) -> None:
+        if isinstance(base, BookBrake):
+            raise StrategyError("an overlay wraps a strategy of the catalog, not another overlay")
+        if not isinstance(theta, Decimal) or not Decimal(0) < theta < Decimal(1):
+            raise StrategyError("book_brake: theta must be a Decimal in (0, 1)")
+        if window < 1:
+            raise StrategyError("book_brake: the window must hold at least one close")
+        self.base = base
+        self.theta = theta
+        self.window = window
+        self._label = label
+        self._index = 0
+        self._peaks: deque[tuple[int, Decimal]] = deque()  # (close index, equity), equities decreasing
+        self._drawdown = Decimal(0)
+        self._braked = False
+
+    @property
+    def strategy_id(self) -> str:
+        suffix = f":{self._label}" if self._label else ""
+        return f"{self.base.strategy_id}+{BOOK_BRAKE}{suffix}"
+
+    @property
+    def hedged_book(self) -> bool:
+        return is_hedged_book(self.base)
+
+    @property
+    def drawdown(self) -> Decimal:
+        """``D_t`` at the last in-window close seen."""
+        return self._drawdown
+
+    def on_close(self, view: CloseView) -> Mapping[str, Decimal] | None:
+        if view.in_window:
+            equity = view.equity_usd
+            while self._peaks and self._peaks[-1][1] <= equity:
+                self._peaks.pop()
+            self._peaks.append((self._index, equity))
+            while self._peaks[0][0] <= self._index - self.window:
+                self._peaks.popleft()
+            self._index += 1
+            peak = self._peaks[0][1]
+            self._drawdown = (peak - equity) / peak if peak > 0 else Decimal(0)
+        weights = self.base.on_close(view)
+        if weights is None:
+            return None
+        self._braked = view.in_window and self._drawdown >= self.theta
+        if not self._braked:
+            return weights
+        return {symbol: weight * BOOK_BRAKE_FACTOR for symbol, weight in weights.items()}
+
+    def decision_record(self) -> dict[str, object]:
+        record_of_base = getattr(self.base, "decision_record", None)
+        record: dict[str, object] = dict(record_of_base()) if callable(record_of_base) else {}
+        record["e71_book_brake"] = {
+            "theta": str(self.theta),
+            "drawdown": str(self._drawdown),
+            "factor": str(BOOK_BRAKE_FACTOR if self._braked else Decimal(1)),
+        }
+        return record
+
+    def state_dict(self) -> dict[str, object]:
+        return {
+            "strategy_id": self.strategy_id,
+            "theta": str(self.theta),
+            "window": self.window,
+            "drawdown": str(self._drawdown),
+            "base": self.base.state_dict(),
+        }
+
+    def load_state(self, state: dict[str, object]) -> None:
+        raise StrategyError("a book overlay is not restored from a checkpoint")
+
+
+def build_book_overlay(name: str, base: PortfolioStrategy, params: Mapping[str, object]) -> BookBrake:
+    """The book overlay ``name`` (only ``book_brake``) on ``base`` with exactly its own parameter."""
+    if name != BOOK_BRAKE:
+        raise StrategyError(f"unknown book overlay {name!r}; only {BOOK_BRAKE!r}")
+    if base.strategy_id.split("/")[0] in TSM_STRATEGY_CLASSES:
+        raise StrategyError(f"{name} on {base.strategy_id} is not run: a strategy of the closed family H5")
+    if set(params) != {"theta"}:
+        raise StrategyError(f"{name}: parameters must be exactly ['theta'], got {sorted(params)}")
+    return BookBrake(base, _number(params, "theta", name), str(params["theta"]))
+
+
 __all__ = [
+    "BOOK_BRAKE",
+    "BOOK_BRAKE_FACTOR",
+    "BOOK_BRAKE_WINDOW_BARS",
     "BRAKE_WINDOW_BARS",
+    "BookBrake",
+    "build_book_overlay",
     "EXCLUDED_CELLS",
     "GATED_REGIMES",
     "LOSS_BRAKE",

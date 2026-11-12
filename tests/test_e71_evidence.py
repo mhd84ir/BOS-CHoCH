@@ -42,7 +42,7 @@ def _entries() -> list[launcher.Entry]:
             trial_id=f"e71-t-{strategy}-{symbol}-{envelope}",
             strategy=strategy,
             symbols_file=f"docs/e71/coins/{symbol}.txt",
-            hypothesis_id="E71",
+            hypothesis_id="H1",
             envelope=envelope,
             **WINDOW,
             **(SIG if envelope == "sig" else {}),
@@ -145,7 +145,7 @@ def test_each_run_is_read_on_the_series_of_its_envelope(finished: Path, tmp_path
     for e in by_id.values():
         assert e["cost_split_usd"]["ties_to_the_cent"] is True
         assert e["entry"]["split"] == "train" and e["entry"]["reads_validation"] is False
-        assert e["entry"]["hypothesis_id"] == "E71" and len(e["entry"]["data_manifest_hash"]) == 64
+        assert e["entry"]["hypothesis_id"] == "H1" and len(e["entry"]["data_manifest_hash"]) == 64
 
 
 def test_the_regime_of_another_coin_comes_from_the_btc_run(finished: Path, tmp_path: Path) -> None:
@@ -196,7 +196,7 @@ def test_the_registry_rows_of_the_runs_are_exported(finished: Path, tmp_path: Pa
     rows = json.loads((tmp_path / "registry_rows.json").read_text(encoding="utf-8"))
     assert [r["trial_id"] for r in rows] == [e.trial_id for e in _entries()]
     assert {r["status"] for r in rows} == {"completed"} and {r["reads_validation"] for r in rows} == {0}
-    assert {r["hypothesis_id"] for r in rows} == {"E71"} and {r["split"] for r in rows} == {"train"}
+    assert {r["hypothesis_id"] for r in rows} == {"H1"} and {r["split"] for r in rows} == {"train"}
     log = (tmp_path / "launcher_log.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(log) == 12, "a start, an end and a compression record per run"
 

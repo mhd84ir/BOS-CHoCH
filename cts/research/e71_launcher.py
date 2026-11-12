@@ -60,7 +60,8 @@ from typing import IO, Final
 
 from cts.backtest.splits import Splits
 from cts.core.time import format_utc, parse_utc
-from cts.strategies.catalog import strategy_ids
+from cts.strategies.catalog import is_portfolio_strategy, strategy_ids
+from cts.strategies.overlays import BOOK_BRAKE, EXCLUDED_CELLS, OVERLAY_PARAMETER, OVERLAYS
 from cts.strategies.tsm import TSM_STRATEGY_CLASSES
 
 ROOT: Final[Path] = Path(__file__).resolve().parents[2]
@@ -70,6 +71,29 @@ HOLDOUT_SHORTLIST: Final[Path] = ROOT / "docs" / "e71" / "holdout_shortlist.md"
 EXPLORATION_END: Final[str] = "2023-01-31T23:59:59.999Z"
 #: the ids a run of E-71 may register under (section 3.2); every other id is refused here, before the CLI is called
 ADMITTED_IDS: Final[tuple[str, ...]] = ("H1", "H3-dev", "H4-dev", "E71")
+#: the id of every new construct (an overlay, a control), and of nothing else
+CONSTRUCT_ID: Final[str] = "E71"
+#: section 3.2: the id a catalog strategy runs under when nothing wraps it. A strategy is filed under its own
+#: family's train-only lane and under no other id, so that "never relabelled" is a check and not a habit.
+FAMILY_IDS: Final[Mapping[str, tuple[str, ...]]] = {
+    "bos_choch": ("H1",),
+    "buy_hold": ("H1",),
+    "donchian_20_55": ("H1",),
+    "tsm_12_1": ("H1",),
+    "flat": ("H1", "H3-dev"),  # the zero yardstick of a coin (H1) and of the union (H3-dev)
+    "rank_carry": ("H3-dev",),
+    "rank_carry_buffered": ("H3-dev",),
+    "naive_carry": ("H3-dev",),
+    "market_ew": ("H3-dev",),
+    "market_vol_targeted": ("H3-dev",),
+    "btc_buy_hold": ("H3-dev",),
+    "rank_momentum": ("H4-dev",),
+    "rank_momentum_buffered": ("H4-dev",),
+    "naive_momentum": ("H4-dev",),
+}
+#: the module a child process runs: the CLI, or the overlay runner for an entry that names an overlay
+CLI_MODULE: Final[str] = "cts.backtest"
+OVERLAY_MODULE: Final[str] = "cts.research.e71_overlay_run"
 #: never on a command line this launcher builds (section 2 rule 1)
 NEVER_PASSED: Final[tuple[str, ...]] = ("--split", "--splits", "--unlock-test")
 HARNESSES: Final[tuple[str, ...]] = ("set", "single")
@@ -137,6 +161,25 @@ class Entry:
     window: str = ""
     envelope: str = ""
     tier: str | None = None
+    #: an overlay of ``cts/strategies/overlays.py`` on the strategy: ``{"name": …, "params": {…}}`` (Phase 3)
+    overlay: Mapping[str, object] | None = None
+
+    @property
+    def overlay_name(self) -> str | None:
+        return None if self.overlay is None else str(self.overlay.get("name", ""))
+
+    @property
+    def overlay_params(self) -> dict[str, str]:
+        raw = {} if self.overlay is None else self.overlay.get("params", {})
+        return {str(k): str(v) for k, v in raw.items()} if isinstance(raw, Mapping) else {}
+
+    @property
+    def overlay_label(self) -> str:
+        """``vol_scaled:0.60``, ``regime_gate``, or ``""`` without an overlay: what tells a variant from its base."""
+        if self.overlay is None:
+            return ""
+        values = ",".join(self.overlay_params.values())
+        return f"{self.overlay_name}:{values}" if values else str(self.overlay_name)
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, object]) -> Entry:
@@ -164,6 +207,9 @@ class Entry:
         step_sizes = raw.get("exchange_step_sizes")
         if not isinstance(step_sizes, bool):
             raise LauncherError(f"manifest entry {raw.get('trial_id')!r}: 'exchange_step_sizes' must be true or false")
+        overlay = raw.get("overlay")
+        if overlay is not None and not (isinstance(overlay, Mapping) and isinstance(overlay.get("name"), str)):
+            raise LauncherError(f"manifest entry {raw.get('trial_id')!r}: 'overlay' must be an object with a name")
         return cls(
             order=integer("order"),
             trial_id=text("trial_id"),
@@ -187,6 +233,7 @@ class Entry:
             window=optional("window") or "",
             envelope=optional("envelope") or "",
             tier=optional("tier"),
+            overlay=overlay,
         )
 
 
@@ -262,6 +309,36 @@ def check_entry(entry: Entry, policy: WindowPolicy, *, root: Path = ROOT) -> Non
         raise LauncherError(f"{label}: {entry.strategy!r} is a strategy of the closed family H5 and is never run")
     if f"{entry.strategy}/{entry.variant}" not in strategy_ids():
         raise LauncherError(f"{label}: {entry.strategy}/{entry.variant} is not in the strategy catalog")
+    if entry.overlay is None:
+        family = FAMILY_IDS.get(entry.strategy, ())
+        if entry.hypothesis_id not in family:
+            raise LauncherError(
+                f"{label}: {entry.strategy} runs under {' or '.join(family)}, its own family's id, "
+                f"not {entry.hypothesis_id}: nothing is relabelled under another id"
+            )
+    else:
+        if entry.hypothesis_id != CONSTRUCT_ID:
+            raise LauncherError(f"{label}: an overlay run registers under {CONSTRUCT_ID}, not {entry.hypothesis_id}")
+        if entry.harness != "set":
+            raise LauncherError(f"{label}: an overlay runs through the symbol-set harness")
+        name = entry.overlay_name
+        if name == BOOK_BRAKE:
+            expected: set[str] = {"theta"}
+            if not is_portfolio_strategy(entry.strategy):
+                raise LauncherError(f"{label}: {BOOK_BRAKE} wraps a book, and {entry.strategy} is not one")
+        elif name in OVERLAYS:
+            key = OVERLAY_PARAMETER[name]
+            expected = set() if key is None else {key}
+            if is_portfolio_strategy(entry.strategy):
+                raise LauncherError(f"{label}: {name} wraps a single-symbol strategy, and {entry.strategy} is a book")
+            if (name, entry.strategy) in EXCLUDED_CELLS:
+                raise LauncherError(
+                    f"{label}: {name} on {entry.strategy} is not run: {EXCLUDED_CELLS[name, entry.strategy]}"
+                )
+        else:
+            raise LauncherError(f"{label}: unknown overlay {name!r}")
+        if set(entry.overlay_params) != expected:
+            raise LauncherError(f"{label}: {name} takes exactly {sorted(expected)}, got {sorted(entry.overlay_params)}")
     if entry.harness not in HARNESSES:
         raise LauncherError(f"{label}: harness {entry.harness!r} is not one of {', '.join(HARNESSES)}")
     if entry.harness == "single" and (entry.symbol is None or entry.symbols_file is not None):
@@ -286,10 +363,15 @@ def check_entry(entry: Entry, policy: WindowPolicy, *, root: Path = ROOT) -> Non
 
 
 def build_argv(entry: Entry, *, data_dir: Path, registry: Path, artifacts_dir: Path, trial_id: str) -> list[str]:
-    """The arguments of ``python -m cts.backtest`` for one attempt of ``entry`` under ``trial_id``."""
+    """The arguments of one attempt of ``entry`` under ``trial_id``: of ``python -m cts.backtest``, or of the overlay
+    runner when the entry names an overlay (:func:`module_of`)."""
     argv = ["--strategy", entry.strategy]
     if entry.variant != "default":
         argv += ["--variant", entry.variant]
+    if entry.overlay is not None:
+        argv += ["--overlay", str(entry.overlay_name)]
+        for key, value in sorted(entry.overlay_params.items()):
+            argv += ["--overlay-param", f"{key}={value}"]
     if entry.symbols_file is not None:
         argv += ["--symbols-file", entry.symbols_file]
     if entry.symbol is not None:
@@ -305,6 +387,11 @@ def build_argv(entry: Entry, *, data_dir: Path, registry: Path, artifacts_dir: P
     if forbidden:
         raise LauncherError(f"manifest entry {entry.trial_id!r}: {forbidden} must never be passed")
     return argv
+
+
+def module_of(argv: Sequence[str]) -> str:
+    """The module that runs a command line of :func:`build_argv`."""
+    return OVERLAY_MODULE if "--overlay" in argv else CLI_MODULE
 
 
 # --------------------------------------------------------------------------------------
@@ -538,13 +625,14 @@ def child_executor(
     kill_below_bytes: int = 0,
     free_bytes: Callable[[Path], int] = lambda p: shutil.disk_usage(p).free,
 ) -> Executor:
-    """Runs ``python -m cts.backtest`` in ``root`` as a child process and waits for it, watching the free space of
-    the volume its output goes to (:func:`watched_wait`)."""
+    """Runs ``python -m cts.backtest`` (the overlay runner for an overlay entry) in ``root`` as a child process and
+    waits for it, watching the free space of the volume its output goes to (:func:`watched_wait`)."""
 
     def execute(argv: Sequence[str], stdout: Path, stderr: Path) -> int:
         env = {k: v for k, v in os.environ.items() if k != "CTS_DATA_DIR"}
+        command = [python, "-m", module_of(argv), *argv]
         with stdout.open("w", encoding="utf-8") as out, stderr.open("w", encoding="utf-8") as err:
-            child = subprocess.Popen([python, "-m", "cts.backtest", *argv], cwd=root, env=env, stdout=out, stderr=err)
+            child = subprocess.Popen(command, cwd=root, env=env, stdout=out, stderr=err)
             try:
                 return watched_wait(child, kill_below_bytes=kill_below_bytes, free=lambda: free_bytes(stdout.parent))
             except BaseException:

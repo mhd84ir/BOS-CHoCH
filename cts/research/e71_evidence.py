@@ -54,8 +54,12 @@ from cts.validation.bootstrap import DEFAULT_REPS, DEFAULT_SEED
 EVALUATION_VERSION: Final[str] = "1"
 REFERENCE_SYMBOL: Final[str] = "BTCUSDT"
 #: the steps whose runs hold one coin (section 4.3): the signal-level ones are read per unit of notional
-COIN_STEPS: Final[frozenset[str]] = frozenset({"smoke", "coin", "coin_full_window"})
+COIN_STEPS: Final[frozenset[str]] = frozenset({"smoke", "coin", "coin_full_window", "overlay"})
+#: the steps whose runs are pooled over the voting coins and summarised across them
+POOLED_STEPS: Final[tuple[str, ...]] = ("coin", "coin_full_window", "overlay")
 VOTING_TIERS: Final[tuple[str, ...]] = ("large", "mid", "small")
+#: the first columns of every table: what identifies a run
+HEAD_COLUMNS: Final[int] = 11
 #: a position left open at the last close: one taker fee and twice the slippage on its notional (section 4.3)
 EXIT_SLIPPAGE_MULTIPLE: Final[int] = 2
 
@@ -66,6 +70,12 @@ class EvaluateError(RuntimeError):
 
 def _dumps(obj: object) -> str:
     return json.dumps(obj, sort_keys=True, allow_nan=False)
+
+
+def _variant_label(entry: Mapping[str, object]) -> str:
+    """The variant of a run with its overlay, so that an overlay run is never grouped with its base."""
+    overlay = str(entry.get("overlay") or "")
+    return f"{entry['variant']}+{overlay}" if overlay else str(entry["variant"])
 
 
 # --------------------------------------------------------------------------------------
@@ -124,6 +134,7 @@ def describe(entry: Entry, attempt: str, run: RunArtifacts) -> dict[str, object]
         "step": entry.step,
         "strategy": entry.strategy,
         "variant": entry.variant,
+        "overlay": entry.overlay_label,
         "symbol": symbol_of(entry),
         "tier": entry.tier,
         "window": entry.window,
@@ -220,10 +231,10 @@ def cross_coin(evaluations: Sequence[Mapping[str, object]]) -> list[dict[str, ob
     groups: dict[tuple[str, str, str, str, str], list[Mapping[str, object]]] = {}
     for e in evaluations:
         entry = _entry_of(e)
-        if entry["step"] in ("coin", "coin_full_window") and entry["tier"] in VOTING_TIERS:
+        if entry["step"] in POOLED_STEPS and entry["tier"] in VOTING_TIERS:
             key = (
                 str(entry["strategy"]),
-                str(entry["variant"]),
+                _variant_label(entry),
                 str(entry["window"]),
                 str(entry["envelope"]),
                 str(entry["costs"]),
@@ -272,12 +283,8 @@ def pooled(
     groups: dict[tuple[str, str, str, str], list[Mapping[str, object]]] = {}
     for e in evaluations:
         entry = _entry_of(e)
-        if (
-            entry["step"] in ("coin", "coin_full_window")
-            and entry["envelope"] == "sig"
-            and entry["tier"] in VOTING_TIERS
-        ):
-            key = (str(entry["strategy"]), str(entry["variant"]), str(entry["window"]), str(entry["costs"]))
+        if entry["step"] in POOLED_STEPS and entry["envelope"] == "sig" and entry["tier"] in VOTING_TIERS:
+            key = (str(entry["strategy"]), _variant_label(entry), str(entry["window"]), str(entry["costs"]))
             groups.setdefault(key, []).append(e)
     cells: list[dict[str, object]] = []
     for (strategy, variant, window, costs), members in sorted(groups.items()):
@@ -324,6 +331,7 @@ RUN_COLUMNS: Final[tuple[str, ...]] = (
     "step",
     "strategy",
     "variant",
+    "overlay",
     "symbol",
     "tier",
     "window",
@@ -384,7 +392,7 @@ def run_row(e: Mapping[str, object]) -> dict[str, object]:
     halts = _get(e, "risk", "halt_times_ms")
     first_halt = ev.period_label(int(halts[0]), "day") if isinstance(halts, list) and halts else None
     return {
-        **{k: _get(e, "entry", k) for k in RUN_COLUMNS[:10]},
+        **{k: _get(e, "entry", k) for k in RUN_COLUMNS[:HEAD_COLUMNS]},
         "series_kind": _get(e, "series", "kind"),
         "bars": _get(e, "series", "bars"),
         "net_return": e["net_return"],
@@ -428,7 +436,7 @@ def run_row(e: Mapping[str, object]) -> dict[str, object]:
 
 
 LABEL_COLUMNS: Final[tuple[str, ...]] = (
-    *RUN_COLUMNS[:10],
+    *RUN_COLUMNS[:HEAD_COLUMNS],
     "label",
     "bars",
     "share_of_bars",
@@ -447,7 +455,7 @@ def label_rows(e: Mapping[str, object], table: str) -> list[dict[str, object]]:
     cells = e.get(table)
     if not isinstance(cells, list):
         return []
-    head = {k: _get(e, "entry", k) for k in RUN_COLUMNS[:10]}
+    head = {k: _get(e, "entry", k) for k in RUN_COLUMNS[:HEAD_COLUMNS]}
     return [{**head, **cell} for cell in cells if isinstance(cell, Mapping)]
 
 

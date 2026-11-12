@@ -14,7 +14,7 @@ What these tests pin, with no market data:
 * the places: nothing inside the data store, nothing from the main checkout, ``CTS_DATA_DIR`` unset;
 * compression: every gzipped file reads back to the same bytes and the analytics read the run as before;
 * end to end on a fixture store (January 2024, inside the train split): the command line of a per-coin entry runs the
-  symbol-set harness of the real CLI under id ``E71``, and a second invocation runs nothing.
+  symbol-set harness of the real CLI under ``H1``, the family id of the strategy, and a second invocation runs nothing.
 """
 
 from __future__ import annotations
@@ -118,6 +118,56 @@ def test_every_entry_of_the_committed_manifest_may_run() -> None:
     assert entries[0].step == "smoke" and entries[4].strategy == "bos_choch", "the smoke run, then BOS/CHoCH first"
 
 
+PHASE3 = ROOT / "docs" / "e71" / "run_manifest_phase3.json"
+
+
+def test_the_phase_3_manifest_is_the_addendums_table() -> None:
+    """``docs/e71/addendum_1_phase3_candidates.md`` section 4: 46 variants, 468 per-coin runs and 12 book runs."""
+    spec = importlib.util.spec_from_file_location("e71_build_phase3", ROOT / "docs/e71/build_run_manifest_phase3.py")
+    assert spec is not None and spec.loader is not None
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    assert PHASE3.read_text(encoding="utf-8") == builder.render()
+    entries = launcher.load_manifest(PHASE3)
+    for entry in entries:
+        launcher.check_entry(entry, POLICY)
+        argv = _argv(entry)
+        assert launcher.module_of(argv) == launcher.OVERLAY_MODULE and not set(launcher.NEVER_PASSED) & set(argv)
+    assert {e.hypothesis_id for e in entries} == {"E71"} and len(entries) == 480
+    runs: dict[str, int] = {}
+    variants: dict[str, set[tuple[str, str, str]]] = {}
+    for entry in entries:
+        name = str(entry.overlay_name)
+        runs[name] = runs.get(name, 0) + 1
+        variants.setdefault(name, set()).add((entry.strategy, entry.variant, entry.overlay_label))
+    assert runs == {"vol_scaled": 144, "loss_limit": 108, "regime_gate": 72, "loss_brake": 144, "book_brake": 12}
+    assert {name: len(v) for name, v in variants.items()} == {
+        "vol_scaled": 12,
+        "loss_limit": 9,
+        "regime_gate": 4,
+        "loss_brake": 12,
+        "book_brake": 9,
+    }
+    assert sum(len(v) for v in variants.values()) == 46, "N of line 9 of the acceptance rule"
+    coins = {Path(str(e.symbols_file)).stem for e in entries if e.step == "overlay"}
+    phase1 = {
+        Path(str(e.symbols_file)).stem
+        for e in launcher.load_manifest(launcher.DEFAULT_MANIFEST)
+        if e.tier in ("large", "mid", "small")
+    }
+    assert coins == phase1 and len(coins) == 9, "the nine voting coins of Phase 1 and no stress coin"
+    assert {(e.window, e.envelope) for e in entries if e.step == "overlay"} == {("w2009", "sig")}
+    assert {(e.window, e.envelope) for e in entries if e.step == "overlay_book"} == {("w2002", "asis")}
+    # an overlay run has a base among the Phase-1 runs: the same strategy, coin, window, envelope and costs
+    base_ids = {e.trial_id for e in launcher.load_manifest(launcher.DEFAULT_MANIFEST)}
+    for entry in entries:
+        tag = entry.strategy if entry.variant == "default" else f"{entry.strategy}.{entry.variant}"
+        where = "u237" if entry.step == "overlay_book" else Path(str(entry.symbols_file)).stem
+        kind = "port" if entry.step == "overlay_book" else "coin"
+        base = f"e71-p1-{kind}-{tag}-{where}-{entry.window}-{entry.envelope}-{entry.costs[0]}x"
+        assert base in base_ids, f"{entry.trial_id} has no Phase-1 base {base}"
+
+
 def test_no_command_line_carries_a_split_or_an_unlock() -> None:
     for entry in launcher.load_manifest(launcher.DEFAULT_MANIFEST):
         argv = _argv(entry)
@@ -214,8 +264,85 @@ def test_the_holdout_opens_only_inside_the_train_split() -> None:
 def test_only_the_four_ids_of_the_protocol_run(family_id: str) -> None:
     with pytest.raises(LauncherError, match="is not one of H1, H3-dev, H4-dev, E71|non-empty"):
         launcher.check_entry(_entry(hypothesis_id=family_id), POLICY)
-    for admitted in launcher.ADMITTED_IDS:
-        launcher.check_entry(_entry(hypothesis_id=admitted), POLICY)
+    assert launcher.ADMITTED_IDS == ("H1", "H3-dev", "H4-dev", "E71")
+
+
+@pytest.mark.parametrize(
+    ("strategy", "variant", "own", "others"),
+    [
+        ("buy_hold", "default", ("H1",), ("H3-dev", "H4-dev", "E71")),
+        ("bos_choch", "leg_following", ("H1",), ("H3-dev", "H4-dev", "E71")),
+        ("rank_carry", "default", ("H3-dev",), ("H1", "H4-dev", "E71")),
+        ("market_ew", "default", ("H3-dev",), ("H1", "H4-dev", "E71")),
+        ("rank_momentum", "default", ("H4-dev",), ("H1", "H3-dev", "E71")),
+        ("flat", "default", ("H1", "H3-dev"), ("H4-dev", "E71")),
+    ],
+)
+def test_a_catalog_strategy_runs_under_its_own_familys_id_and_no_other(
+    strategy: str, variant: str, own: tuple[str, ...], others: tuple[str, ...]
+) -> None:
+    """Section 3.2 as a check: a strategy that nothing wraps is never filed under another family's id or under E71."""
+    for family_id in own:
+        launcher.check_entry(_entry(strategy=strategy, variant=variant, hypothesis_id=family_id), POLICY)
+    for family_id in others:
+        with pytest.raises(LauncherError, match="nothing is relabelled under another id"):
+            launcher.check_entry(_entry(strategy=strategy, variant=variant, hypothesis_id=family_id), POLICY)
+    assert set(launcher.FAMILY_IDS) | set(launcher.TSM_STRATEGY_CLASSES) == {
+        s.split("/")[0] for s in launcher.strategy_ids()
+    }, "every strategy of the catalog has its id here, or is refused as H5"
+
+
+def _overlay(name: str, params: dict[str, str], **changes: object) -> Entry:
+    changes.setdefault("hypothesis_id", "E71")
+    return _entry(overlay={"name": name, "params": params}, **changes)
+
+
+def test_an_overlay_entry_runs_the_overlay_runner_under_e71() -> None:
+    entry = _overlay("vol_scaled", {"sigma_target": "0.60"}, strategy="bos_choch", variant="leg_following")
+    launcher.check_entry(entry, POLICY)
+    argv = _argv(entry)
+    assert argv[:8] == [
+        "--strategy",
+        "bos_choch",
+        "--variant",
+        "leg_following",
+        "--overlay",
+        "vol_scaled",
+        "--overlay-param",
+        "sigma_target=0.60",
+    ]
+    assert launcher.module_of(argv) == "cts.research.e71_overlay_run"
+    assert launcher.module_of(_argv(_entry())) == "cts.backtest"
+    assert entry.overlay_label == "vol_scaled:0.60" and _entry().overlay_label == ""
+    gate = _overlay("regime_gate", {})
+    launcher.check_entry(gate, POLICY)
+    assert "--overlay-param" not in _argv(gate) and gate.overlay_label == "regime_gate"
+    book = _overlay("book_brake", {"theta": "0.075"}, strategy="market_ew", symbols_file="config/universe_screen.json")
+    launcher.check_entry(book, POLICY)
+    assert not set(launcher.NEVER_PASSED) & set(_argv(book))
+
+
+@pytest.mark.parametrize(
+    ("name", "params", "changes", "says"),
+    [
+        ("vol_scaled", {"sigma_target": "0.60"}, {"hypothesis_id": "H1"}, "registers under E71"),
+        ("vol_scaled", {"sigma_target": "0.60"}, {"strategy": "tsm_12_1", "variant": "long_short"}, "H5 in substance"),
+        ("loss_limit", {"limit": "0.10"}, {}, "one trade"),  # the default entry is buy_hold
+        ("vol_scaled", {}, {}, "takes exactly"),
+        ("regime_gate", {"x": "1"}, {}, "takes exactly"),
+        ("trailing_stop", {}, {}, "unknown overlay"),
+        ("book_brake", {"theta": "0.075"}, {}, "wraps a book"),
+        ("vol_scaled", {"sigma_target": "0.60"}, {"strategy": "market_ew"}, "wraps a single-symbol strategy"),
+        ("regime_gate", {}, {"strategy": "naive_tsm"}, "closed family H5"),
+        ("regime_gate", {}, {"harness": "single", "symbol": "BTCUSDT", "symbols_file": None}, "symbol-set harness"),
+        ("regime_gate", {}, {"end": "2023-02-01"}, "reads the holdout"),
+    ],
+)
+def test_an_overlay_entry_outside_the_addendum_is_refused(
+    name: str, params: dict[str, str], changes: dict[str, object], says: str
+) -> None:
+    with pytest.raises(LauncherError, match=says):
+        launcher.check_entry(_overlay(name, params, **changes), POLICY)
 
 
 @pytest.mark.parametrize("strategy", ["tsm_vol_scaled", "tsm_vol_scaled_banded", "naive_tsm"])
@@ -611,7 +738,7 @@ def test_a_per_coin_entry_runs_the_set_harness_of_the_cli_under_e71(
     _write_store(tmp_path, ("BTCUSDT",))
     entry = _entry(
         trial_id="e71-test-buy_hold-BTCUSDT",
-        hypothesis_id="E71",
+        hypothesis_id="H1",
         start="2024-01-01",
         end="2024-01-02T23:59:59.999Z",
         warmup_bars=0,
@@ -648,7 +775,7 @@ def test_a_per_coin_entry_runs_the_set_harness_of_the_cli_under_e71(
     )
     assert metrics["fills"] >= 1 and metrics["initial_equity_usd"] == "100000"
     trial = json.loads((run_dir / "trial.json").read_text(encoding="utf-8"))
-    assert trial["hypothesis_id"] == "E71" and trial["split"] == "train" and trial["reads_validation"] is False
+    assert trial["hypothesis_id"] == "H1" and trial["split"] == "train" and trial["reads_validation"] is False
     with TrialRegistry(tmp_path / "scratch" / "trials.db") as registry:
         row = registry.get(entry.trial_id)
         assert row is not None and row.status == "completed" and registry.count_all() == 88
