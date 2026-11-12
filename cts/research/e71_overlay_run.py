@@ -186,7 +186,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--overlay",
         required=True,
-        help="vol_scaled | loss_limit | regime_gate | loss_brake | book_brake, or a control: lagged | replay",
+        help="vol_scaled | loss_limit | regime_gate | loss_brake | book_brake, or a control: lagged | replay | "
+        "book_lagged",
     )
     p.add_argument("--overlay-param", action="append", default=[], help="KEY=VALUE, once per parameter")
     p.add_argument("--symbols-file", required=True, type=Path)

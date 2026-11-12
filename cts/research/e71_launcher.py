@@ -63,6 +63,7 @@ from cts.core.time import format_utc, parse_utc
 from cts.strategies.catalog import is_portfolio_strategy, strategy_ids
 from cts.strategies.overlays import (
     BOOK_BRAKE,
+    BOOK_LAGGED,
     CONTROLS,
     EXCLUDED_CELLS,
     OVERLAY_PARAMETER,
@@ -333,10 +334,10 @@ def check_entry(entry: Entry, policy: WindowPolicy, *, root: Path = ROOT) -> Non
         if entry.harness != "set":
             raise LauncherError(f"{label}: an overlay runs through the symbol-set harness")
         name = entry.overlay_name
-        if name == BOOK_BRAKE:
-            expected: set[str] = {"theta"}
+        if name in (BOOK_BRAKE, BOOK_LAGGED):
+            expected: set[str] = {"theta"} if name == BOOK_BRAKE else {"bars"}
             if not is_portfolio_strategy(entry.strategy):
-                raise LauncherError(f"{label}: {BOOK_BRAKE} wraps a book, and {entry.strategy} is not one")
+                raise LauncherError(f"{label}: {name} wraps a book, and {entry.strategy} is not one")
         elif name == REPLAY:
             expected = {"source", "shift"}
             if entry.strategy != REPLAY_BASE:

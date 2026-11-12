@@ -1,9 +1,17 @@
 {
  "addendum": "docs/e71/addendum_3_phase4_controls.md",
+ "addendum_books": "docs/e71/addendum_4_book_controls.md",
+ "book_lags": [
+  1,
+  2,
+  4,
+  8
+ ],
  "counts": {
+  "book_lag": 8,
   "lag": 225,
   "replay": 15,
-  "total": 240
+  "total": 248
  },
  "lags": [
   1,
@@ -7485,6 +7493,254 @@
    "variant": "default",
    "warmup_bars": 8760,
    "window": "w2009"
+  },
+  {
+   "condition": null,
+   "costs": "1.0",
+   "end": "2023-01-31T23:59:59.999Z",
+   "envelope": "asis",
+   "exchange_step_sizes": true,
+   "execution_config": "config/execution/h3_research.yaml",
+   "harness": "set",
+   "hypothesis_id": "E71",
+   "order": 241,
+   "overlay": {
+    "name": "book_lagged",
+    "params": {
+     "bars": "1"
+    }
+   },
+   "purpose": "e71-control",
+   "reproduces": null,
+   "risk_config": "config/risk/h3.yaml",
+   "role": "control",
+   "start": "2020-02-01",
+   "step": "book_lag",
+   "strategy": "rank_carry_buffered",
+   "symbol": null,
+   "symbols_file": "config/universe_screen.json",
+   "tier": null,
+   "trial_id": "e71-p4-book_lagged1-rank_carry_buffered-u237-w2002-asis-1x",
+   "variant": "default",
+   "warmup_bars": 8760,
+   "window": "w2002"
+  },
+  {
+   "condition": null,
+   "costs": "1.0",
+   "end": "2023-01-31T23:59:59.999Z",
+   "envelope": "asis",
+   "exchange_step_sizes": true,
+   "execution_config": "config/execution/h3_research.yaml",
+   "harness": "set",
+   "hypothesis_id": "E71",
+   "order": 242,
+   "overlay": {
+    "name": "book_lagged",
+    "params": {
+     "bars": "2"
+    }
+   },
+   "purpose": "e71-control",
+   "reproduces": null,
+   "risk_config": "config/risk/h3.yaml",
+   "role": "control",
+   "start": "2020-02-01",
+   "step": "book_lag",
+   "strategy": "rank_carry_buffered",
+   "symbol": null,
+   "symbols_file": "config/universe_screen.json",
+   "tier": null,
+   "trial_id": "e71-p4-book_lagged2-rank_carry_buffered-u237-w2002-asis-1x",
+   "variant": "default",
+   "warmup_bars": 8760,
+   "window": "w2002"
+  },
+  {
+   "condition": null,
+   "costs": "1.0",
+   "end": "2023-01-31T23:59:59.999Z",
+   "envelope": "asis",
+   "exchange_step_sizes": true,
+   "execution_config": "config/execution/h3_research.yaml",
+   "harness": "set",
+   "hypothesis_id": "E71",
+   "order": 243,
+   "overlay": {
+    "name": "book_lagged",
+    "params": {
+     "bars": "4"
+    }
+   },
+   "purpose": "e71-control",
+   "reproduces": null,
+   "risk_config": "config/risk/h3.yaml",
+   "role": "control",
+   "start": "2020-02-01",
+   "step": "book_lag",
+   "strategy": "rank_carry_buffered",
+   "symbol": null,
+   "symbols_file": "config/universe_screen.json",
+   "tier": null,
+   "trial_id": "e71-p4-book_lagged4-rank_carry_buffered-u237-w2002-asis-1x",
+   "variant": "default",
+   "warmup_bars": 8760,
+   "window": "w2002"
+  },
+  {
+   "condition": null,
+   "costs": "1.0",
+   "end": "2023-01-31T23:59:59.999Z",
+   "envelope": "asis",
+   "exchange_step_sizes": true,
+   "execution_config": "config/execution/h3_research.yaml",
+   "harness": "set",
+   "hypothesis_id": "E71",
+   "order": 244,
+   "overlay": {
+    "name": "book_lagged",
+    "params": {
+     "bars": "8"
+    }
+   },
+   "purpose": "e71-control",
+   "reproduces": null,
+   "risk_config": "config/risk/h3.yaml",
+   "role": "control",
+   "start": "2020-02-01",
+   "step": "book_lag",
+   "strategy": "rank_carry_buffered",
+   "symbol": null,
+   "symbols_file": "config/universe_screen.json",
+   "tier": null,
+   "trial_id": "e71-p4-book_lagged8-rank_carry_buffered-u237-w2002-asis-1x",
+   "variant": "default",
+   "warmup_bars": 8760,
+   "window": "w2002"
+  },
+  {
+   "condition": null,
+   "costs": "1.0",
+   "end": "2023-01-31T23:59:59.999Z",
+   "envelope": "asis",
+   "exchange_step_sizes": true,
+   "execution_config": "config/execution/h3_research.yaml",
+   "harness": "set",
+   "hypothesis_id": "E71",
+   "order": 245,
+   "overlay": {
+    "name": "book_lagged",
+    "params": {
+     "bars": "1"
+    }
+   },
+   "purpose": "e71-control",
+   "reproduces": null,
+   "risk_config": "config/risk/h3.yaml",
+   "role": "control",
+   "start": "2020-02-01",
+   "step": "book_lag",
+   "strategy": "rank_momentum",
+   "symbol": null,
+   "symbols_file": "config/universe_screen.json",
+   "tier": null,
+   "trial_id": "e71-p4-book_lagged1-rank_momentum-u237-w2002-asis-1x",
+   "variant": "default",
+   "warmup_bars": 8760,
+   "window": "w2002"
+  },
+  {
+   "condition": null,
+   "costs": "1.0",
+   "end": "2023-01-31T23:59:59.999Z",
+   "envelope": "asis",
+   "exchange_step_sizes": true,
+   "execution_config": "config/execution/h3_research.yaml",
+   "harness": "set",
+   "hypothesis_id": "E71",
+   "order": 246,
+   "overlay": {
+    "name": "book_lagged",
+    "params": {
+     "bars": "2"
+    }
+   },
+   "purpose": "e71-control",
+   "reproduces": null,
+   "risk_config": "config/risk/h3.yaml",
+   "role": "control",
+   "start": "2020-02-01",
+   "step": "book_lag",
+   "strategy": "rank_momentum",
+   "symbol": null,
+   "symbols_file": "config/universe_screen.json",
+   "tier": null,
+   "trial_id": "e71-p4-book_lagged2-rank_momentum-u237-w2002-asis-1x",
+   "variant": "default",
+   "warmup_bars": 8760,
+   "window": "w2002"
+  },
+  {
+   "condition": null,
+   "costs": "1.0",
+   "end": "2023-01-31T23:59:59.999Z",
+   "envelope": "asis",
+   "exchange_step_sizes": true,
+   "execution_config": "config/execution/h3_research.yaml",
+   "harness": "set",
+   "hypothesis_id": "E71",
+   "order": 247,
+   "overlay": {
+    "name": "book_lagged",
+    "params": {
+     "bars": "4"
+    }
+   },
+   "purpose": "e71-control",
+   "reproduces": null,
+   "risk_config": "config/risk/h3.yaml",
+   "role": "control",
+   "start": "2020-02-01",
+   "step": "book_lag",
+   "strategy": "rank_momentum",
+   "symbol": null,
+   "symbols_file": "config/universe_screen.json",
+   "tier": null,
+   "trial_id": "e71-p4-book_lagged4-rank_momentum-u237-w2002-asis-1x",
+   "variant": "default",
+   "warmup_bars": 8760,
+   "window": "w2002"
+  },
+  {
+   "condition": null,
+   "costs": "1.0",
+   "end": "2023-01-31T23:59:59.999Z",
+   "envelope": "asis",
+   "exchange_step_sizes": true,
+   "execution_config": "config/execution/h3_research.yaml",
+   "harness": "set",
+   "hypothesis_id": "E71",
+   "order": 248,
+   "overlay": {
+    "name": "book_lagged",
+    "params": {
+     "bars": "8"
+    }
+   },
+   "purpose": "e71-control",
+   "reproduces": null,
+   "risk_config": "config/risk/h3.yaml",
+   "role": "control",
+   "start": "2020-02-01",
+   "step": "book_lag",
+   "strategy": "rank_momentum",
+   "symbol": null,
+   "symbols_file": "config/universe_screen.json",
+   "tier": null,
+   "trial_id": "e71-p4-book_lagged8-rank_momentum-u237-w2002-asis-1x",
+   "variant": "default",
+   "warmup_bars": 8760,
+   "window": "w2002"
   }
  ],
  "task": "E-71",

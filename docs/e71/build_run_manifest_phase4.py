@@ -1,4 +1,5 @@
-"""E-71: build ``docs/e71/run_manifest_phase4.json``, the control runs of ``docs/e71/addendum_3_phase4_controls.md``.
+"""E-71: build ``docs/e71/run_manifest_phase4.json``, the control runs of ``docs/e71/addendum_3_phase4_controls.md``
+and of ``docs/e71/addendum_4_book_controls.md``.
 
 Run from the repository root::
 
@@ -6,13 +7,15 @@ Run from the repository root::
     python docs/e71/build_run_manifest_phase4.py --check    # exit 1 when the committed file differs
 
 It reads the Phase-1 manifest for the nine voting coins and for the trial ids of the runs it controls, and the
-constants below, which are the addendum's sections 2 and 4 as data. Nothing else is an input: no result, no market
-data. Every entry registers under ``E71`` and is run by the overlay runner through the launcher.
+constants below, which are the two addenda as data. Nothing else is an input: no result, no market data. Every
+entry registers under ``E71`` and is run by the overlay runner through the launcher.
 
 * **lag** — the ``lagged`` control on every per-coin strategy that has a signal to delay, on the nine voting coins,
   primary window, signal-level envelope, 1×, at 1, 2, 4, 8 and 24 bars.
 * **replay** — the ``replay`` control: the position path of three Phase-1 runs moved by five shifts drawn once with
   the seed below, each run through the engine on the coin's own bars.
+* **book_lag** — the ``book_lagged`` control on the two primary books, as-is envelope, the books' window, 1×: their
+  decisions handed to the allocator 1, 2, 4 and 8 closes late.
 """
 
 from __future__ import annotations
@@ -46,6 +49,13 @@ REPLAY_SOURCE = ("bos_choch", "leg_following")
 REPLAY_SEED = 20261017
 REPLAY_SHIFTS = 5
 MIN_SHIFT_BARS = 720
+#: the books of addendum 4: the two primaries, the Phase-1 window and envelope of a book
+BOOK_PRIMARIES = ("rank_carry_buffered", "rank_momentum")
+BOOK_LAGS = (1, 2, 4, 8)
+BOOK_WINDOW = "w2002"
+BOOK_START = "2020-02-01"
+BOOK_ENVELOPE = ("config/risk/h3.yaml", "config/execution/h3_research.yaml")
+UNIVERSE_FILE = "config/universe_screen.json"
 
 
 def tag(strategy: str, variant: str) -> str:
@@ -127,6 +137,31 @@ def build() -> dict[str, object]:
                     tier=tier,
                 )
             )
+    # the books last: each is a run of the 237-symbol set
+    for strategy in BOOK_PRIMARIES:
+        for lag in BOOK_LAGS:
+            book = entry(
+                trial_id=f"e71-p4-book_lagged{lag}-{strategy}-u237-{BOOK_WINDOW}-asis-1x",
+                step="book_lag",
+                strategy=strategy,
+                variant="default",
+                overlay={"name": "book_lagged", "params": {"bars": str(lag)}},
+                symbol="",
+                tier="",
+            )
+            book.update(
+                {
+                    "symbols_file": UNIVERSE_FILE,
+                    "tier": None,
+                    "window": BOOK_WINDOW,
+                    "start": BOOK_START,
+                    "envelope": "asis",
+                    "risk_config": BOOK_ENVELOPE[0],
+                    "execution_config": BOOK_ENVELOPE[1],
+                    "exchange_step_sizes": True,
+                }
+            )
+            runs.append(book)
     for order, run in enumerate(runs, start=1):
         run["order"] = order
     ids = [str(r["trial_id"]) for r in runs]
@@ -136,14 +171,17 @@ def build() -> dict[str, object]:
         "task": "E-71",
         "protocol": "docs/E71_PROTOCOL.md",
         "addendum": "docs/e71/addendum_3_phase4_controls.md",
+        "addendum_books": "docs/e71/addendum_4_book_controls.md",
         "phase": 4,
         "voting_coins": [c for c, _ in coins],
         "lags": list(LAGS),
+        "book_lags": list(BOOK_LAGS),
         "replay": {"seed": REPLAY_SEED, "shifts": shifts, "window_bars": WINDOW_BARS, "coins": first_of_tier},
         "counts": {
             "total": len(runs),
             "lag": sum(1 for r in runs if r["step"] == "lag"),
             "replay": sum(1 for r in runs if r["step"] == "replay"),
+            "book_lag": sum(1 for r in runs if r["step"] == "book_lag"),
         },
         "runs": runs,
     }

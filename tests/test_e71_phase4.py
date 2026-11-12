@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
 from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
@@ -20,6 +21,7 @@ import pytest
 
 from cts.analytics.artifacts import RunArtifacts
 from cts.backtest.dataset import MarketDataSet
+from cts.backtest.portfolio import PortfolioBacktest, PortfolioResult, PortfolioRunSpec
 from cts.core.time import MS_PER_HOUR
 from cts.core.types import Direction
 from cts.execution.sim import SimConfig
@@ -30,7 +32,10 @@ from cts.research import e71_shift_null as null
 from cts.research.e71_launcher import LauncherError
 from cts.strategies.base import StrategyError
 from cts.strategies.catalog import build_strategy, load_strategy
-from cts.strategies.overlays import Replayed, build_overlay
+from cts.strategies.overlays import BookLagged, Replayed, build_book_overlay, build_overlay
+from cts.strategies.portfolio import CloseView
+from cts.validation.registry import TrialRegistry
+from tests.h3_helpers import h3_fixture_set, run_h3, write_h3_registry
 from tests.harness_helpers import ScriptedStrategy
 from tests.portfolio_helpers import market_of
 from tests.test_e71_phase3 import SIG, _run
@@ -38,6 +43,7 @@ from tests.test_e71_runner import OPEN, POLICY, ROOT, _argv, _entry
 from tests.test_e71_shift_null import ALWAYS, SCRIPT, SYMBOL, UNIT, _bars, _rates, _settlements, _walk
 from tests.test_fail_closed_reads import _write_store
 from tests.test_portfolio_harness import run_set
+from tests.test_portfolio_strategy_runs import h3_test_limits, strategy_config
 
 COINS = ("BTCUSDT", "ETHUSDT")
 WINDOW = {"start": "2024-01-01", "end": "2024-01-02T23:59:59.999Z", "warmup_bars": 0, "window": "w2009"}
@@ -175,7 +181,8 @@ def test_the_launcher_admits_a_replay_of_a_named_run_and_nothing_else() -> None:
 
 
 def test_the_phase_4_manifest_is_the_addendums_table() -> None:
-    """``docs/e71/addendum_3_phase4_controls.md``: 225 lag runs and 15 replay runs, every one under ``E71``."""
+    """``docs/e71/addendum_3_phase4_controls.md``: 225 lag runs and 15 replay runs; ``addendum_4_book_controls.md``:
+    8 lag runs of the two primary books. Every one under ``E71``."""
     spec = importlib.util.spec_from_file_location("e71_build_phase4", ROOT / "docs/e71/build_run_manifest_phase4.py")
     assert spec is not None and spec.loader is not None
     builder = importlib.util.module_from_spec(spec)
@@ -188,10 +195,22 @@ def test_the_phase_4_manifest_is_the_addendums_table() -> None:
         argv = _argv(entry)
         assert launcher.module_of(argv) == launcher.OVERLAY_MODULE and not set(launcher.NEVER_PASSED) & set(argv)
     assert {e.hypothesis_id for e in entries} == {"E71"} and {e.role for e in entries} == {"control"}
-    assert {(e.window, e.envelope, e.costs) for e in entries} == {("w2009", "sig", "1.0")}
     lag = [e for e in entries if e.step == "lag"]
     replay = [e for e in entries if e.step == "replay"]
-    assert len(lag) == 225 and len(replay) == 15 and len(entries) == 240
+    book_lag = [e for e in entries if e.step == "book_lag"]
+    assert len(lag) == 225 and len(replay) == 15 and len(book_lag) == 8 and len(entries) == 248
+    assert {(e.window, e.envelope, e.costs) for e in [*lag, *replay]} == {("w2009", "sig", "1.0")}
+    # the books come last, on the books' own window, envelope and symbol set, with the exchange's step sizes
+    assert entries[-8:] == book_lag and {(e.window, e.envelope, e.costs) for e in book_lag} == {
+        ("w2002", "asis", "1.0")
+    }
+    assert {(e.strategy, int(e.overlay_params["bars"])) for e in book_lag} == {
+        (book, k) for book in phase4.BOOK_PRIMARIES for k in (1, 2, 4, 8)
+    }
+    assert all(e.overlay_name == "book_lagged" and e.exchange_step_sizes for e in book_lag)
+    assert {(e.risk_config, e.execution_config, e.symbols_file) for e in book_lag} == {
+        ("config/risk/h3.yaml", "config/execution/h3_research.yaml", "config/universe_screen.json")
+    }
     phase1 = launcher.load_manifest(launcher.DEFAULT_MANIFEST)
     primaries = phase4.primaries(phase1)
     assert len(primaries) == 12 and all(len(members) == 9 for members in primaries.values())
@@ -209,6 +228,13 @@ def test_the_phase_4_manifest_is_the_addendums_table() -> None:
     assert len(shifts) == 5 and null.MIN_SHIFT_BARS <= shifts[0] and shifts[-1] <= 883 * 24 - null.MIN_SHIFT_BARS
     assert {phase4.symbol_of(e) for e in replay} == {"BTCUSDT", "ATOMUSDT", "ZILUSDT"}, "the first coin of each tier"
     assert all(phase4.market_id(e) in ids for e in [*lag, *replay])
+    # every book lag run has its Phase-1 book, and the books of the shift calculation have their rates run
+    held = phase4.books(phase1)
+    assert sorted(held) == sorted(
+        (book, costs) for book in (*phase4.BOOK_PRIMARIES, phase4.BOOK_REFERENCE) for costs in ("1.0", "2.0")
+    )
+    assert all(held[e.strategy, "1.0"].trial_id == phase4.book_id(e.strategy, e) for e in book_lag)
+    assert all(phase4.book_id(phase4.BOOK_REFERENCE, e, "sig") in ids for e in held.values())
 
 
 # --------------------------------------------------------------------------------------
@@ -389,3 +415,244 @@ def test_the_runner_refuses_a_replay_of_a_run_it_cannot_find(
         assert overlay_runner.main([*argv, "--quiet"]) == 2
     assert "the source run 'e71-p1-no-such-run' cannot be replayed" in capsys.readouterr().err
     assert not (finished / "artifacts" / "runs" / "e71-p4-replay-nothing").exists(), "refused before anything ran"
+
+
+# --------------------------------------------------------------------------------------
+# the controls of a book (addendum 4)
+# --------------------------------------------------------------------------------------
+
+BOOK = {"start": "2024-01-01", "end": "2024-01-02T23:59:59.999Z", "window": "w2002", "envelope": "asis"}
+PRIMARY_BOOK = "rank_carry_buffered"
+
+
+class _Fixed:
+    """A book that decides at the closes it is told to, and holds otherwise."""
+
+    strategy_id = "fixed/default"
+    hedged_book = False
+
+    def __init__(self, decisions: dict[int, dict[str, Decimal]]) -> None:
+        self._decisions = decisions
+        self._last = -1
+
+    def on_close(self, view: CloseView) -> dict[str, Decimal] | None:
+        self._last = view.close_time_ms
+        return self._decisions.get(view.close_time_ms)
+
+    def decision_record(self) -> dict[str, object]:
+        return {"decided": self._last}
+
+    def state_dict(self) -> dict[str, object]:
+        return {}
+
+    def load_state(self, state: dict[str, object]) -> None:
+        raise NotImplementedError
+
+
+def _view(i: int, *, in_window: bool = True) -> CloseView:
+    return CloseView(
+        close_time_ms=i,
+        in_window=in_window,
+        bars={},
+        structure={},
+        regime={},
+        positions={},
+        equity_usd=Decimal(1000),
+        latest_bars={},
+        ended=frozenset(),
+    )
+
+
+def test_the_book_lag_control_hands_a_decision_on_a_fixed_number_of_closes_late() -> None:
+    first, second = {"AUSDT": Decimal("0.5")}, {"AUSDT": Decimal("-0.5")}
+    control = BookLagged(_Fixed({1: first, 4: second}), 2, "2")
+    assert control.strategy_id == "fixed/default+book_lagged:2" and control.hedged_book is False
+    answers = [control.on_close(_view(i)) for i in range(8)]
+    assert answers == [None, None, None, first, None, None, second, None], "decided at 1 and 4, handed on at 3 and 6"
+    assert control.decision_record() == {"decided": 4, "e71_book_lagged": {"bars": 2, "decided_close_time_ms": 4}}
+    # a close before the window passes through: the harness acts on none of them, and the count starts in the window
+    warm = BookLagged(_Fixed({0: first, 2: second}), 1)
+    assert warm.on_close(_view(0, in_window=False)) == first
+    assert [warm.on_close(_view(i)) for i in (1, 2, 3)] == [None, None, second]
+    with pytest.raises(StrategyError, match="at least 1"):
+        BookLagged(_Fixed({}), 0)
+    with pytest.raises(StrategyError, match="not another overlay"):
+        BookLagged(control, 1)
+    with pytest.raises(StrategyError, match=r"parameters must be exactly \['bars'\]"):
+        build_book_overlay("book_lagged", _Fixed({}), {"theta": "0.1"})  # type: ignore[arg-type]
+    with pytest.raises(StrategyError, match="a whole number"):
+        build_book_overlay("book_lagged", _Fixed({}), {"bars": "1.5"})  # type: ignore[arg-type]
+    built = build_book_overlay("book_lagged", _Fixed({}), {"bars": "4"})  # type: ignore[arg-type]
+    assert isinstance(built, BookLagged) and built.bars == 4
+
+
+def _lagged_book(tmp_path: Path, name: str, bars: str, trial_id: str) -> tuple[PortfolioBacktest, PortfolioResult]:
+    """A book of the carry fixture under the lag control, built as the overlay runner builds it."""
+    ds, _ = h3_fixture_set()
+    base = strategy_config(name)
+    sim = SimConfig(initial_equity_usd=Decimal(10_000))
+    params = {"bars": bars}
+    spec = PortfolioRunSpec(
+        strategy_config=overlay_runner.overlay_config(base, "book_lagged", params),
+        risk_limits=h3_test_limits(),
+        sim_config=sim,
+        symbols=ds.symbols,
+        interval="1h",
+        start_ms=ds.start_ms,
+        end_ms=ds.end_ms,
+        split="synthetic",
+        warmup_bars=ds.warmup_bars,
+        purpose="test",
+        hypothesis_id="E71",
+        trial_id=trial_id,
+        registry=write_h3_registry(tmp_path / "registry.csv", ds),
+    )
+    source = overlay_runner.build_source(
+        base,
+        "book_lagged",
+        params,
+        symbols=ds.symbols,
+        risk_limits=spec.risk_limits,
+        sim_config=sim,
+        min_notional_usd={},
+    )
+    with TrialRegistry(tmp_path / "trials.db") as trials:
+        bt = PortfolioBacktest(spec, ds, artifacts_dir=tmp_path / "art", registry=trials, decision_source=source)
+        return bt, bt.run()
+
+
+def _book_entry(strategy: str, costs: str = "1.0", envelope: str = "asis", **changes: object) -> launcher.Entry:
+    fields: dict[str, object] = {
+        "trial_id": f"e71-p1-port-{strategy}-u237-w2002-{envelope}-{costs[0]}x",
+        "step": "portfolio",
+        "strategy": strategy,
+        "symbols_file": "config/universe_screen.json",
+        "costs": costs,
+        "hypothesis_id": "H3-dev",
+        **BOOK,
+        "envelope": envelope,
+    }
+    fields.update(changes)
+    return _entry(**fields)
+
+
+def _book_lag_entry(bars: int, **changes: object) -> launcher.Entry:
+    fields: dict[str, object] = {
+        "trial_id": f"e71-p4-book_lagged{bars}-{PRIMARY_BOOK}-u237-w2002-asis-1x",
+        "step": "book_lag",
+        "hypothesis_id": "E71",
+        "overlay": {"name": "book_lagged", "params": {"bars": str(bars)}},
+        "role": "control",
+    }
+    fields.update(changes)
+    return _book_entry(str(fields.pop("strategy", PRIMARY_BOOK)), **fields)
+
+
+@pytest.fixture(scope="module")
+def book_runs(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Two books of the carry fixture and one of them acted on three closes late, laid out as the launcher leaves
+    its runs. The rates run of the shift calculation is the equal-weight book itself, under the signal-level id."""
+    tmp = tmp_path_factory.mktemp("e71-phase4-books")
+    artifacts = tmp / "artifacts"
+    ds, _ = h3_fixture_set()
+    made: dict[str, Path] = {}
+    for name in (PRIMARY_BOOK, "market_ew"):
+        bt, result = run_h3(tmp / name, ds, name, trial_id=name)
+        assert result.status == "completed" and result.fills
+        made[_book_entry(name).trial_id] = bt.out_dir
+    made[_book_entry("market_ew", envelope="sig").trial_id] = made[_book_entry("market_ew").trial_id]
+    late_bt, late = _lagged_book(tmp / "late", PRIMARY_BOOK, "3", "late")
+    assert late.status == "completed" and late.fills
+    made[_book_lag_entry(3).trial_id] = late_bt.out_dir
+    for trial_id, source in made.items():
+        shutil.copytree(source, artifacts / "runs" / trial_id)
+        for event in ({"event": "start"}, {"event": "end", "outcome": launcher.COMPLETED}):
+            launcher.append_log(
+                artifacts / launcher.LOG_NAME, {"base_trial_id": trial_id, "trial_id": trial_id, **event}
+            )
+    return artifacts
+
+
+def test_the_launcher_admits_the_book_lag_control_on_a_book_only() -> None:
+    entry = _book_lag_entry(3)
+    launcher.check_entry(entry, OPEN)
+    argv = _argv(entry)
+    assert launcher.module_of(argv) == launcher.OVERLAY_MODULE and "bars=3" in argv
+    with pytest.raises(LauncherError, match="book_lagged wraps a book"):
+        launcher.check_entry(_book_lag_entry(3, strategy="buy_hold"), OPEN)
+    with pytest.raises(LauncherError, match="takes exactly"):
+        launcher.check_entry(_book_lag_entry(3, overlay={"name": "book_lagged", "params": {"theta": "0.1"}}), OPEN)
+    with pytest.raises(LauncherError, match="registers under E71"):
+        launcher.check_entry(_book_lag_entry(3, hypothesis_id="H3-dev"), OPEN)
+
+
+def test_a_book_acted_on_late_fills_the_same_decisions_later(book_runs: Path) -> None:
+    base = RunArtifacts.load(book_runs / "runs" / _book_entry(PRIMARY_BOOK).trial_id)
+    late = RunArtifacts.load(book_runs / "runs" / _book_lag_entry(3).trial_id)
+    first_base, first_late = min(f.fill_time_ms for f in base.fills), min(f.fill_time_ms for f in late.fills)
+    assert first_late - first_base == 3 * MS_PER_HOUR, "the first decision is filled three opens later"
+    assert {f.symbol for f in late.fills if f.fill_time_ms == first_late} == {
+        f.symbol for f in base.fills if f.fill_time_ms == first_base
+    }, "and it is the same decision: the same names"
+    plans = [a for a in late.allocations if a.get("in_window")]
+    assert plans and all(a["e71_book_lagged"]["bars"] == 3 for a in plans)  # type: ignore[index]
+    late_by = {int(str(a["decision_time_ms"])) - int(a["e71_book_lagged"]["decided_close_time_ms"]) for a in plans}  # type: ignore[index]
+    assert late_by == {3 * MS_PER_HOUR}, "every plan is sized three closes after the base decided"
+
+
+def test_the_controls_of_a_book_are_read_from_its_runs(book_runs: Path, tmp_path: Path) -> None:
+    phase1 = [_book_entry(PRIMARY_BOOK), _book_entry("market_ew"), _book_entry("market_ew", envelope="sig")]
+    said: list[str] = []
+    summary = phase4.analyse(
+        phase1,
+        [_book_lag_entry(3)],
+        artifacts_dir=book_runs,
+        out_dir=tmp_path,
+        tables=phase4.BOOK_TABLES,
+        min_shift_days=1,
+        reps=50,
+        say=said.append,
+    )
+    assert summary["tables"] == list(phase4.BOOK_TABLES)
+    document = json.loads((tmp_path / "controls.json").read_text(encoding="utf-8"))
+    nulls = {row["strategy"]: row for row in document["book_shift_null"]}
+    assert sorted(nulls) == ["market_ew", PRIMARY_BOOK]
+    for row in nulls.values():
+        assert row["tied"] is True and row["tie"]["largest_bar_difference"] < 1e-9, "the calculation is the book"
+        assert row["verdict"] in ("timing", "not distinguishable", "no shift") and row["min_shift_days"] == 1
+    attribution = {row["strategy"]: row for row in document["book_attribution"]}
+    assert all(row["verdict"] == "computed" and row["attribution_gap_usd"] < 1e-6 for row in attribution.values())
+    assert len(attribution[PRIMARY_BOOK]["top_symbols"]) >= 3
+    (lagged,) = document["book_lagged"]
+    assert lagged["strategy"] == PRIMARY_BOOK and sorted(lagged["sharpe_by_lag"]) == ["0", "3"]
+    assert lagged["sharpe_by_lag"]["3"] != lagged["sharpe_by_lag"]["0"] and lagged["needs_first_bar"] is False
+    assert "shift_null" not in document, "the per-coin tables were not asked for"
+    # a later call for one table keeps the tables an earlier call wrote
+    phase4.analyse(
+        phase1, [], artifacts_dir=book_runs, out_dir=tmp_path, tables=("book_attribution",), say=lambda s: None
+    )
+    again = json.loads((tmp_path / "controls.json").read_text(encoding="utf-8"))
+    assert again["book_shift_null"] == document["book_shift_null"] and again["book_lagged"] == document["book_lagged"]
+    # a book whose rates run, or whose lag run, is missing
+    never_run = [
+        _book_entry(PRIMARY_BOOK, "2.0"),
+        _book_entry("market_ew", "2.0"),
+        _book_entry("market_ew", "2.0", "sig"),
+    ]
+    missing = phase4.analyse(
+        [*phase1, *never_run],
+        [_book_lag_entry(3), _book_lag_entry(8)],
+        artifacts_dir=book_runs,
+        out_dir=tmp_path / "missing",
+        tables=("book_shift_null", "book_lagged"),
+        min_shift_days=1,
+        reps=50,
+        say=lambda s: None,
+    )
+    verdicts = missing["verdicts"]
+    assert isinstance(verdicts, dict) and verdicts["book_shift_null"]["incomplete"] == 2, "the two books at 2x"
+    assert sum(verdicts["book_shift_null"].values()) == 4 and verdicts["book_lagged"] == {"incomplete": 1}
+    with pytest.raises(phase4.Phase4Error, match="neither manifest"):  # the rates run is named in no manifest
+        phase4.analyse(
+            phase1[:2], [], artifacts_dir=book_runs, out_dir=tmp_path, tables=("book_shift_null",), say=lambda s: None
+        )

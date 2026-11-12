@@ -18,7 +18,18 @@ launcher's log names and writes ``controls.json`` with four tables:
 * ``replay`` — the engine cross-check of the shift calculation: each replay run against the calculation on the path
   it held (the tie) and against the calculation's shifted result of its source at the same shift.
 
+And three for the books (``docs/e71/addendum_4_book_controls.md``; the two primary books and ``market_ew`` as the
+reference row, as-is envelope):
+
+* ``book_shift_null`` — the book's weight matrix moved against the returns by whole days
+  (:mod:`cts.research.e71_book_controls`), with the settlement rates of the signal-level ``market_ew`` run;
+* ``book_attribution`` — the symbols and the months that carry the book, and the Sharpe ratio without each;
+* ``book_lagged`` — the book's Sharpe ratio with its decisions acted on 1, 2, 4 and 8 closes late (the
+  ``book_lagged`` control runs), read as ``lagged`` is.
+
 A table row whose runs are not all complete says ``incomplete`` and names them; nothing is estimated from a part.
+With ``--table`` only the named tables are computed and the others stay in ``controls.json`` as an earlier call
+wrote them.
 """
 
 from __future__ import annotations
@@ -35,6 +46,8 @@ import numpy as np
 from cts.analytics import evaluation as ev
 from cts.analytics.artifacts import FloatArray, RunArtifacts
 from cts.analytics.metrics import annualized_sharpe
+from cts.research import e71_book_controls as controls
+from cts.research import e71_book_rule as book_rule
 from cts.research import e71_shift_null as null
 from cts.research.e71_launcher import (
     DEFAULT_MANIFEST,
@@ -55,7 +68,15 @@ MARKET_STRATEGY: Final[str] = "buy_hold"
 #: a replay run and the calculation's shifted result of its source may differ by one trade cut at each seam: the
 #: annualised Sharpe ratios of the two are within this (addendum 3, section 4)
 REPLAY_MAX_SHARPE_GAP: Final[float] = 0.10
-TABLES: Final[tuple[str, ...]] = ("shift_null", "leave_one_out", "lagged", "replay")
+#: the books of addendum 4: the two primaries and the reference row, their Phase-1 step and their symbol set
+BOOK_PRIMARIES: Final[tuple[str, ...]] = ("rank_carry_buffered", "rank_momentum")
+BOOK_REFERENCE: Final[str] = "market_ew"
+BOOK_STEP: Final[str] = "portfolio"
+BOOK_LAG_STEP: Final[str] = "book_lag"
+BOOK_SET: Final[str] = "u237"
+COIN_TABLES: Final[tuple[str, ...]] = ("shift_null", "leave_one_out", "lagged", "replay")
+BOOK_TABLES: Final[tuple[str, ...]] = ("book_shift_null", "book_attribution", "book_lagged")
+TABLES: Final[tuple[str, ...]] = (*COIN_TABLES, *BOOK_TABLES)
 
 RunDir = Callable[[str], Path | None]
 #: a primary: (strategy, variant, cost multiplier)
@@ -186,8 +207,14 @@ def lagged_row(
     if any(names != coins[0] for names in coins.values()):
         raise Phase4Error(f"the lags of a primary cover different coins: {coins}")
     pooled = {lag: ev.pooled_returns(cell) for lag, cell in cells.items()}
-    union = np.unique(np.concatenate([times for times, _ in pooled.values()]))
-    series = {lag: ev.aligned(times, returns, union) for lag, (times, returns) in pooled.items()}
+    return {"verdict": "computed", "coins": coins[0], **lag_reading(pooled, reps=reps, seed=seed)}
+
+
+def lag_reading(by_lag: Mapping[int, tuple[ev.IntArray, FloatArray]], *, reps: int, seed: int) -> dict[str, object]:
+    """The reading of addenda 3 and 4 for a series at lag 0 and at each lag, put on the union of their closes: the
+    Sharpe ratio at each lag, the paired interval of its difference to lag 0, and the two flags."""
+    union = np.unique(np.concatenate([times for times, _ in by_lag.values()]))
+    series = {lag: ev.aligned(times, returns, union) for lag, (times, returns) in by_lag.items()}
     sharpe = {lag: annualized_sharpe(r) for lag, r in series.items()}
     differences: dict[str, object] = {}
     improved: list[int] = []
@@ -201,13 +228,82 @@ def lagged_row(
             improved.append(lag)
     first = sharpe.get(1)
     return {
-        "verdict": "computed",
-        "coins": coins[0],
         "sharpe_by_lag": {str(lag): value for lag, value in sorted(sharpe.items())},
         "difference_to_unlagged": differences,
         "needs_first_bar": first is not None and sharpe[0] > 0.0 and first <= sharpe[0] / 2.0,
         "improves_when_lagged": improved,
     }
+
+
+# --------------------------------------------------------------------------------------
+# the three tables of the books (addendum 4)
+# --------------------------------------------------------------------------------------
+
+
+def books(phase1: Sequence[Entry]) -> dict[tuple[str, str], Entry]:
+    """The as-is Phase-1 runs of the two primary books and of the reference book, by strategy and costs."""
+    return {
+        (e.strategy, e.costs): e
+        for e in phase1
+        if e.step == BOOK_STEP and e.envelope == "asis" and e.strategy in (*BOOK_PRIMARIES, BOOK_REFERENCE)
+    }
+
+
+def book_id(strategy: str, entry: Entry, envelope: str | None = None) -> str:
+    """The Phase-1 trial of the book ``strategy`` on the window and costs of ``entry``."""
+    return f"e71-p1-port-{strategy}-{BOOK_SET}-{entry.window}-{envelope or entry.envelope}-{entry.costs[0]}x"
+
+
+def book_shift_null_row(entry: Entry, run_dir: RunDir, *, min_shift_days: int) -> dict[str, object]:
+    """Addendum 4, section 3: the book's weight matrix moved against the returns, with the settlement rates of the
+    signal-level run of the reference book."""
+    missing: list[str] = []
+    run = _load(entry.trial_id, run_dir, missing)
+    market = _load(book_id(BOOK_REFERENCE, entry, "sig"), run_dir, missing)
+    if run is None or market is None:
+        return {"verdict": "incomplete", "missing_runs": sorted(set(missing))}
+    path = controls.book_path(run)
+    rates = controls.funding_matrix(path, market)
+    run.release()
+    market.release()
+    result = controls.book_shift_null(path, rates, min_shift_days=min_shift_days)
+    share = result["share_at_least"]
+    if not result["tied"]:
+        verdict = "not tied"
+    elif share is None:
+        verdict = "no shift"
+    else:
+        verdict = "timing" if float(str(share)) <= 0.05 else "not distinguishable"
+    return {"verdict": verdict, **result}
+
+
+def book_attribution_row(entry: Entry, run_dir: RunDir) -> dict[str, object]:
+    """Addendum 4, section 4: the symbols and the months that carry the book."""
+    missing: list[str] = []
+    run = _load(entry.trial_id, run_dir, missing)
+    if run is None:
+        return {"verdict": "incomplete", "missing_runs": missing}
+    side = book_rule.book_side(run)
+    run.release()
+    summary = controls.attribution_summary(side)
+    tied = side.attribution_gap_usd <= book_rule.MAX_ATTRIBUTION_GAP_USD
+    return {"verdict": "computed" if tied else "not tied", **summary}
+
+
+def book_lagged_row(
+    base: Entry, lagged: Mapping[int, Entry], run_dir: RunDir, *, reps: int, seed: int
+) -> dict[str, object]:
+    """Addendum 4, section 2: the book's equity returns with its decisions acted on 1, 2, 4 and 8 closes late."""
+    missing: list[str] = []
+    by_lag: dict[int, tuple[ev.IntArray, FloatArray]] = {}
+    for lag, entry in [(0, base), *sorted(lagged.items())]:
+        run = _load(entry.trial_id, run_dir, missing)
+        if run is not None:
+            by_lag[lag] = (run.close_times, ev.run_returns(run))
+            run.release()
+    if missing:
+        return {"verdict": "incomplete", "missing_runs": sorted(set(missing))}
+    return {"verdict": "computed", **lag_reading(by_lag, reps=reps, seed=seed)}
 
 
 def replay_row(entry: Entry, run_dir: RunDir) -> dict[str, object]:
@@ -263,6 +359,7 @@ def analyse(
     tables: Sequence[str] = TABLES,
     min_shift: int = null.MIN_SHIFT_BARS,
     step: int = 1,
+    min_shift_days: int = controls.MIN_SHIFT_DAYS,
     reps: int = DEFAULT_REPS,
     seed: int = DEFAULT_SEED,
     say: Callable[[str], None] = print,
@@ -279,7 +376,13 @@ def analyse(
         return completed_run_dir(trial_id, attempts, artifacts_dir)
 
     groups = primaries(phase1)
-    document: dict[str, object] = {"min_shift": min_shift, "step": step, "reps": reps, "seed": seed}
+    document: dict[str, object] = {
+        "min_shift": min_shift,
+        "step": step,
+        "min_shift_days": min_shift_days,
+        "reps": reps,
+        "seed": seed,
+    }
     verdicts: dict[str, dict[str, int]] = {}
 
     def record(table: str, row: dict[str, object], head: Mapping[str, object]) -> dict[str, object]:
@@ -330,8 +433,46 @@ def analyse(
         ]
         document["replay"] = replays
         document["replay_validated"] = bool(replays) and all(r["verdict"] == "within" for r in replays)
+    held = books(phase1)
+    if "book_shift_null" in tables:
+        document["book_shift_null"] = [
+            record(
+                "book_shift_null",
+                book_shift_null_row(entry, run_dir, min_shift_days=min_shift_days),
+                {"strategy": strategy, "costs": costs},
+            )
+            for (strategy, costs), entry in sorted(held.items())
+        ]
+    if "book_attribution" in tables:
+        document["book_attribution"] = [
+            record("book_attribution", book_attribution_row(entry, run_dir), {"strategy": strategy, "costs": costs})
+            for (strategy, costs), entry in sorted(held.items())
+        ]
+    if "book_lagged" in tables:
+        book_lags: dict[str, dict[int, Entry]] = {}
+        for e in phase4:
+            if e.step == BOOK_LAG_STEP:
+                book_lags.setdefault(e.strategy, {})[int(e.overlay_params["bars"])] = e
+        book_rows: list[dict[str, object]] = []
+        for strategy, by_book_lag in sorted(book_lags.items()):
+            base_book = held.get((strategy, "1.0"))
+            if base_book is None:
+                raise Phase4Error(f"{strategy} has lag runs and no Phase-1 book at 1x")
+            book_rows.append(
+                record(
+                    "book_lagged",
+                    book_lagged_row(base_book, by_book_lag, run_dir, reps=reps, seed=seed),
+                    {"strategy": strategy},
+                )
+            )
+        document["book_lagged"] = book_rows
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "controls.json").write_text(
+    target = out_dir / "controls.json"
+    if set(tables) != set(TABLES) and target.is_file():
+        # some tables only: the others stay as an earlier call wrote them (each is a function of the artifacts alone)
+        earlier = json.loads(target.read_text(encoding="utf-8"))
+        document = {**earlier, **ev.json_ready(document)}
+    target.write_text(
         json.dumps(ev.json_ready(document), indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8"
     )
     return {"tables": list(tables), "verdicts": verdicts}
@@ -348,6 +489,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--table", action="append", default=[], choices=TABLES, help="a table to compute (default: all)")
     p.add_argument("--min-shift", type=int, default=null.MIN_SHIFT_BARS)
     p.add_argument("--step", type=int, default=1, help="every step-th shift (1: every offset, as the protocol says)")
+    p.add_argument("--min-shift-days", type=int, default=controls.MIN_SHIFT_DAYS, help="the books' smallest shift")
     p.add_argument("--reps", type=int, default=DEFAULT_REPS)
     p.add_argument("--seed", type=int, default=DEFAULT_SEED)
     return p
@@ -364,6 +506,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             tables=tuple(args.table) or TABLES,
             min_shift=args.min_shift,
             step=args.step,
+            min_shift_days=args.min_shift_days,
             reps=args.reps,
             seed=args.seed,
         )

@@ -57,6 +57,8 @@ GATED_REGIMES: Final[frozenset[Regime]] = frozenset({Regime.SIDEWAYS, Regime.UNK
 #: the closes the loss brake looks back over (90 days at 1 h); fixed by the addendum, not a parameter
 BRAKE_WINDOW_BARS: Final[int] = 2_160
 BOOK_BRAKE: Final[str] = "book_brake"
+#: the lag control of a book (Phase 4): run like the book overlay, never counted as a candidate
+BOOK_LAGGED: Final[str] = "book_lagged"
 #: the in-window closes the book brake looks back over (30 days at 1 h) and the factor it applies; both fixed
 BOOK_BRAKE_WINDOW_BARS: Final[int] = 720
 BOOK_BRAKE_FACTOR: Final[Decimal] = Decimal("0.5")
@@ -416,24 +418,90 @@ class BookBrake:
         raise StrategyError("a book overlay is not restored from a checkpoint")
 
 
-def build_book_overlay(name: str, base: PortfolioStrategy, params: Mapping[str, object]) -> BookBrake:
-    """The book overlay ``name`` (only ``book_brake``) on ``base`` with exactly its own parameter."""
-    if name != BOOK_BRAKE:
-        raise StrategyError(f"unknown book overlay {name!r}; only {BOOK_BRAKE!r}")
+class BookLagged:
+    """A **control** of Phase 4 (``docs/e71/addendum_4_book_controls.md`` section 2), not a candidate: the base
+    book's decision, handed to the allocator ``bars`` closes after the base made it. The base is asked at every
+    close exactly as it is asked without the control and decides on what it knows then; nothing of it is computed
+    again at the later close, where the allocator sizes the weights with the equity and the prices of that close.
+    Closes before the window pass through unchanged (the harness acts on none of them)."""
+
+    def __init__(self, base: PortfolioStrategy, bars: int, label: str = "") -> None:
+        if isinstance(base, BookBrake | BookLagged):
+            raise StrategyError("an overlay wraps a strategy of the catalog, not another overlay")
+        if isinstance(bars, bool) or not isinstance(bars, int) or bars < 1:
+            raise StrategyError("book_lagged: bars must be a whole number of closes, at least 1")
+        self.base = base
+        self.bars = bars
+        self._label = label
+        # (the close the base answered at, its answer, its decision record), oldest first
+        self._pending: deque[tuple[int, Mapping[str, Decimal] | None, dict[str, object]]] = deque()
+        self._record: dict[str, object] = {}
+
+    @property
+    def strategy_id(self) -> str:
+        suffix = f":{self._label}" if self._label else ""
+        return f"{self.base.strategy_id}+{BOOK_LAGGED}{suffix}"
+
+    @property
+    def hedged_book(self) -> bool:
+        return is_hedged_book(self.base)
+
+    def on_close(self, view: CloseView) -> Mapping[str, Decimal] | None:
+        weights = self.base.on_close(view)
+        if not view.in_window:
+            return weights
+        record_of_base = getattr(self.base, "decision_record", None)
+        record: dict[str, object] = dict(record_of_base()) if weights is not None and callable(record_of_base) else {}
+        self._pending.append((view.close_time_ms, weights, record))
+        if len(self._pending) <= self.bars:
+            return None
+        decided_ms, late, record = self._pending.popleft()
+        if late is not None:
+            self._record = {**record, "e71_book_lagged": {"bars": self.bars, "decided_close_time_ms": decided_ms}}
+        return late
+
+    def decision_record(self) -> dict[str, object]:
+        return dict(self._record)
+
+    def state_dict(self) -> dict[str, object]:
+        return {
+            "strategy_id": self.strategy_id,
+            "bars": self.bars,
+            "pending": len(self._pending),
+            "base": self.base.state_dict(),
+        }
+
+    def load_state(self, state: dict[str, object]) -> None:
+        raise StrategyError("a book control is not restored from a checkpoint")
+
+
+def build_book_overlay(name: str, base: PortfolioStrategy, params: Mapping[str, object]) -> BookBrake | BookLagged:
+    """The book overlay ``name`` (``book_brake``, or the control ``book_lagged``) on ``base`` with exactly its own
+    parameter."""
+    if name not in (BOOK_BRAKE, BOOK_LAGGED):
+        raise StrategyError(f"unknown book overlay {name!r}; only {BOOK_BRAKE!r} and the control {BOOK_LAGGED!r}")
     if base.strategy_id.split("/")[0] in TSM_STRATEGY_CLASSES:
         raise StrategyError(f"{name} on {base.strategy_id} is not run: a strategy of the closed family H5")
-    if set(params) != {"theta"}:
-        raise StrategyError(f"{name}: parameters must be exactly ['theta'], got {sorted(params)}")
-    return BookBrake(base, _number(params, "theta", name), str(params["theta"]))
+    key = "theta" if name == BOOK_BRAKE else "bars"
+    if set(params) != {key}:
+        raise StrategyError(f"{name}: parameters must be exactly [{key!r}], got {sorted(params)}")
+    value = _number(params, key, name)
+    if name == BOOK_BRAKE:
+        return BookBrake(base, value, str(params[key]))
+    if value != value.to_integral_value():
+        raise StrategyError(f"book_lagged: parameter 'bars' must be a whole number, got {params[key]!r}")
+    return BookLagged(base, int(value), str(params[key]))
 
 
 __all__ = [
     "BOOK_BRAKE",
     "BOOK_BRAKE_FACTOR",
     "BOOK_BRAKE_WINDOW_BARS",
+    "BOOK_LAGGED",
     "BRAKE_WINDOW_BARS",
     "CONTROLS",
     "BookBrake",
+    "BookLagged",
     "build_book_overlay",
     "EXCLUDED_CELLS",
     "GATED_REGIMES",
