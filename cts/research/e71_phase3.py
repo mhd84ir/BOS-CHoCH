@@ -15,9 +15,13 @@ It runs nothing and chooses nothing: the candidates, their values and the count 
   pooled differences. A candidate whose runs are not all complete is listed as ``incomplete`` with what is missing,
   and gets no verdict.
 
-Written to ``--out``: ``acceptance.json`` (every line of every candidate) and ``acceptance.csv`` (one row each).
-The book candidate is read by the same lines on the books' own series (section 11.2, last paragraph) and is not
-handled here.
+* The **book candidate** (``book_brake`` on three books) is read by the same lines on each book's own series
+  (section 11.2, last paragraph; :mod:`cts.research.e71_book_rule`): its base is the Phase-1 run of the same book,
+  window, envelope and costs, its nine variants count in V with the others, and in the table its "pooled" columns
+  hold the book's own Sharpe ratios.
+
+Written to ``--out``: ``acceptance.json`` (every line of every candidate) and ``acceptance.csv`` (one row each,
+``kind`` telling a per-coin candidate from a book).
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ from typing import Final
 from cts.analytics.artifacts import RunArtifacts
 from cts.analytics.metrics import annualized_sharpe
 from cts.research import e71_acceptance as acc
+from cts.research import e71_book_rule as book
 from cts.research.e71_launcher import (
     DEFAULT_MANIFEST,
     LOG_NAME,
@@ -50,6 +55,9 @@ PHASE3_MANIFEST: Final[Path] = ROOT / "docs" / "e71" / "run_manifest_phase3.json
 N_VARIANTS: Final[int] = 46
 PRIMARY: Final[str] = "primary"
 NEIGHBOUR: Final[str] = "neighbour"
+BOOK_STEP: Final[str] = "overlay_book"
+#: the symbol set of the books in the trial ids of both manifests
+BOOK_SET: Final[str] = "u237"
 
 #: a candidate: (overlay, base strategy, base variant); a variant adds the parameter value's label
 Candidate = tuple[str, str, str]
@@ -62,6 +70,8 @@ class Phase3Error(RuntimeError):
 def base_id(entry: Entry) -> str:
     """The Phase-1 trial an overlay run is compared with."""
     tag = entry.strategy if entry.variant == "default" else f"{entry.strategy}.{entry.variant}"
+    if entry.step == BOOK_STEP:
+        return f"e71-p1-port-{tag}-{BOOK_SET}-{entry.window}-{entry.envelope}-{entry.costs[0]}x"
     symbol = Path(str(entry.symbols_file)).stem
     return f"e71-p1-coin-{tag}-{symbol}-{entry.window}-{entry.envelope}-{entry.costs[0]}x"
 
@@ -91,6 +101,21 @@ def build_pairs(
         base.release()
         overlay.release()
     return pairs, missing
+
+
+def build_book_pair(
+    entry: Entry, run_dir: Callable[[str], Path | None], *, keep_attribution: bool
+) -> tuple[book.BookPair | None, list[str]]:
+    """The pair of one book overlay run and its Phase-1 base, or the trial ids whose runs are not complete."""
+    overlay_dir, base_dir = run_dir(entry.trial_id), run_dir(base_id(entry))
+    if overlay_dir is None or base_dir is None:
+        return None, [t for t, d in ((entry.trial_id, overlay_dir), (base_id(entry), base_dir)) if d is None]
+    sides: list[book.BookSide] = []
+    for path in (base_dir, overlay_dir):
+        run = RunArtifacts.load(path, lazy=True)
+        sides.append(book.book_side(run, keep_attribution=keep_attribution))
+        run.release()
+    return book.BookPair(sides[0], sides[1]), []
 
 
 def analyse(
@@ -129,8 +154,70 @@ def analyse(
     for (candidate, label, costs), found in pairs.items():
         if costs == "1.0" and found and not missing[candidate, label, costs]:
             sharpes[candidate, label] = annualized_sharpe(acc.difference_series(acc.pool(found)))
+    # the book candidate: one run per value and cost; read without the attribution first, for V
+    book_cells: dict[tuple[Candidate, str, str], Entry] = {}
+    book_roles: dict[tuple[Candidate, str], str] = {}
+    for e in phase3:
+        if e.step == BOOK_STEP:
+            candidate = (str(e.overlay_name), e.strategy, e.variant)
+            book_cells[candidate, e.overlay_label, e.costs] = e
+            book_roles[candidate, e.overlay_label] = e.role
+    books: dict[tuple[Candidate, str, str], book.BookPair] = {}
+    for key, entry in sorted(book_cells.items()):
+        found_book, missing[key] = build_book_pair(entry, run_dir, keep_attribution=False)
+        state = "no pair" if found_book is None else "a pair"
+        say(f"paired {key[0][0]} {key[1]} on the book {key[0][1]} at {key[2]}x: {state}")
+        if found_book is not None:
+            books[key] = found_book
+            if key[2] == "1.0":
+                sharpes[key[0], key[1]] = annualized_sharpe(book.difference_series(found_book))
     variance = acc.variance_of_variant_sharpes(list(sharpes.values())) if len(sharpes) >= 2 else None
     results: list[dict[str, object]] = []
+    book_rows: list[dict[str, object]] = []  # listed after the per-coin candidates
+    row: dict[str, object]
+    for candidate in sorted({c for c, _ in book_roles}):
+        labels = sorted(label for c, label in book_roles if c == candidate)
+        primary = next(label for label in labels if book_roles[candidate, label] == PRIMARY)
+        neighbours = [label for label in labels if book_roles[candidate, label] == NEIGHBOUR]
+        needed = [
+            (candidate, primary, "1.0"),
+            (candidate, primary, "2.0"),
+            *((candidate, n, "1.0") for n in neighbours),
+        ]
+        lacking = sorted(t for key in needed for t in missing.get(key, ["<no entry>"]))
+        row = {
+            "kind": "book",
+            "overlay": candidate[0],
+            "strategy": candidate[1],
+            "variant": candidate[2],
+            "primary": primary,
+            "neighbours": neighbours,
+            "variants_in_v": len(sharpes),
+            "n_variants": N_VARIANTS,
+        }
+        if lacking or variance is None:
+            row.update({"verdict": "incomplete", "missing_runs": lacking})
+        else:
+            # line 7 reads the per-symbol attribution of the primary value at 1x: that pair is read again with it
+            full, _ = build_book_pair(book_cells[candidate, primary, "1.0"], run_dir, keep_attribution=True)
+            assert full is not None
+            row.update(
+                book.evaluate_book_overlay(
+                    full,
+                    books[candidate, primary, "2.0"],
+                    {n: books[candidate, n, "1.0"] for n in neighbours} if neighbours else None,
+                    n_variants=N_VARIANTS,
+                    var_sharpes_period=variance,
+                    reps=reps,
+                    seed=seed,
+                )
+            )
+            row["neighbour_differences"] = {n: books[candidate, n, "1.0"].difference for n in neighbours}
+            # the table's columns: for a book the "pooled" series is the book's own
+            for column in ("base", "overlay", "difference"):
+                row[f"pooled_sharpe_{column}"] = row.get(f"sharpe_{column}")
+        book_rows.append(row)
+        say(f"{candidate[0]} on the book {candidate[1]}: {row['verdict']}")
     for candidate in sorted({c for c, _ in roles}):
         labels = sorted(label for c, label in roles if c == candidate)
         primary = next(label for label in labels if roles[candidate, label] == PRIMARY)
@@ -141,7 +228,8 @@ def analyse(
             *((candidate, n, "1.0") for n in neighbours),
         ]
         lacking = sorted(t for key in needed for t in missing.get(key, ["<no entry>"]))
-        row: dict[str, object] = {
+        row = {
+            "kind": "coin",
             "overlay": candidate[0],
             "strategy": candidate[1],
             "variant": candidate[2],
@@ -173,6 +261,7 @@ def analyse(
             }
         results.append(row)
         say(f"{candidate[0]} on {candidate[1]}/{candidate[2]}: {row['verdict']}")
+    results.extend(book_rows)
     out_dir.mkdir(parents=True, exist_ok=True)
     document = {
         "n_variants": N_VARIANTS,
@@ -185,6 +274,7 @@ def analyse(
         json.dumps(document, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8"
     )
     columns: tuple[str, ...] = (
+        "kind",
         "overlay",
         "strategy",
         "variant",
