@@ -752,7 +752,7 @@ def run_entries(
             entry, data_dir=data_dir, registry=registry, artifacts_dir=artifacts_dir, trial_id=plan.trial_id
         )
         if dry_run:
-            say(f"{entry.order:>4}  {'run':<17}  {plan.trial_id}  python -m cts.backtest {' '.join(argv)}")
+            say(f"{entry.order:>4}  {'run':<17}  {plan.trial_id}  python -m {module_of(argv)} {' '.join(argv)}")
             summary.ran.append(entry.trial_id)
             if limit is not None and len(summary.ran) >= limit:
                 break
