@@ -163,6 +163,8 @@ class Entry:
     tier: str | None = None
     #: an overlay of ``cts/strategies/overlays.py`` on the strategy: ``{"name": …, "params": {…}}`` (Phase 3)
     overlay: Mapping[str, object] | None = None
+    #: ``primary`` or ``neighbour`` for an overlay value (the addendum's table); empty otherwise
+    role: str = ""
 
     @property
     def overlay_name(self) -> str | None:
@@ -234,6 +236,7 @@ class Entry:
             envelope=optional("envelope") or "",
             tier=optional("tier"),
             overlay=overlay,
+            role=optional("role") or "",
         )
 
 
