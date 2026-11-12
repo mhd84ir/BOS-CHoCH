@@ -22,10 +22,11 @@ from cts.portfolio.allocator import Allocator
 from cts.strategies import overlays
 from cts.strategies.base import BaseStrategy, StrategyError
 from cts.strategies.catalog import build_strategy, load_strategy
-from cts.strategies.overlays import LossBrake, LossLimit, RegimeGate, VolScaled, build_overlay
+from cts.strategies.overlays import Lagged, LossBrake, LossLimit, RegimeGate, VolScaled, build_overlay
 from tests.harness_helpers import ScriptedStrategy
 from tests.portfolio_helpers import market_of
 from tests.synthetic import START_MS, make_bar, random_walk_bars, shuffle_after
+from tests.test_lookahead import _prefix
 from tests.test_portfolio_harness import run_set
 
 SYMBOL = "BTCUSDT"
@@ -120,7 +121,7 @@ def test_the_cells_the_protocol_excludes_are_refused() -> None:
             build_overlay("loss_limit", base, {"limit": "0.10"}).strategy_id == f"{strategy}/{variant}+loss_limit:0.10"
         )
     assert build_overlay("regime_gate", hold, {}).strategy_id == "buy_hold/default+regime_gate"
-    assert set(overlays.OVERLAYS) == set(overlays.OVERLAY_PARAMETER)
+    assert set(overlays.OVERLAYS) | set(overlays.CONTROLS) == set(overlays.OVERLAY_PARAMETER)
 
 
 # --------------------------------------------------------------------------------------
@@ -279,6 +280,27 @@ def test_loss_brake_releases_when_the_old_peak_leaves_the_window() -> None:
 
 
 # --------------------------------------------------------------------------------------
+# the lag control of Phase 4
+# --------------------------------------------------------------------------------------
+
+
+def test_the_lag_control_repeats_its_base_a_fixed_number_of_closes_late() -> None:
+    lagged = Lagged(_scripted({0: "long", 3: "short", 5: "flat"}), 2)
+    answers = [target for target, _ in _answers(lagged, _closes(100, 101, 102, 103, 104, 105, 106, 107))]
+    #          base:  long  long  long  short short flat  flat  flat
+    assert answers == ["flat", "flat", "long", "long", "long", "short", "short", "flat"]
+    built = build_overlay("lagged", _scripted({0: "long"}), {"bars": "24"})
+    assert isinstance(built, Lagged) and built.bars == 24 and built.strategy_id == "scripted/default+lagged:24"
+    assert "lagged" in overlays.CONTROLS and "lagged" not in overlays.OVERLAYS, "a control is never a candidate"
+    for bars in ("0", "-1", "1.5"):
+        with pytest.raises(StrategyError, match="lagged"):
+            build_overlay("lagged", _scripted({0: "long"}), {"bars": bars})
+    # a control may wrap any single-symbol strategy, tsm_12_1 included: it changes no size
+    tsm = build_strategy(load_strategy("tsm_12_1"), SYMBOL)
+    assert build_overlay("lagged", tsm, {"bars": "1"}).strategy_id == "tsm_12_1/long_short+lagged:1"
+
+
+# --------------------------------------------------------------------------------------
 # causality
 # --------------------------------------------------------------------------------------
 
@@ -289,6 +311,7 @@ def _all(base_script: dict[int, Direction]) -> list[BaseStrategy]:
         LossLimit(_scripted(base_script), Decimal("0.10")),
         RegimeGate(_scripted(base_script)),
         LossBrake(_scripted(base_script), 0.20, window=200),
+        Lagged(_scripted(base_script), 5),
     ]
 
 
@@ -391,3 +414,56 @@ def test_loss_limit_exits_at_the_open_after_the_close_that_reached_it(tmp_path: 
     assert exit_.decision_time_ms == bars[8].close_time_ms and exit_.fill.fill_time_ms == bars[9].open_time_ms
     assert result.per_bar[-1].position_quantity == 0, "and the long is not opened again while the base says long"
     assert [r.target_direction for r in result.per_bar[8:]] == ["flat"] * 12
+
+
+# --------------------------------------------------------------------------------------
+# the leakage tests of tests/test_lookahead.py, for every wrapper over the BOS/CHoCH rule
+# --------------------------------------------------------------------------------------
+
+CUT, AFTER = 800, 100
+
+
+def _wrappers() -> dict[str, BaseStrategy]:
+    def base() -> BaseStrategy:
+        return build_strategy(load_strategy("bos_choch", "leg_following"), SYMBOL)
+
+    return {
+        "vol_scaled": VolScaled(base(), 0.60),
+        "loss_limit": LossLimit(base(), Decimal("0.02")),
+        "regime_gate": RegimeGate(base()),
+        "loss_brake": LossBrake(base(), 0.02),
+        "lagged": Lagged(base(), 4),
+    }
+
+
+@pytest.mark.parametrize("name", ["vol_scaled", "loss_limit", "regime_gate", "loss_brake", "lagged"])
+def test_a_wrapper_passes_the_truncation_and_the_shuffled_future_tests(tmp_path: Path, name: str) -> None:
+    """``docs/E71_PROTOCOL.md`` section 12: what a run with a wrapper recorded up to a close does not change when
+    the bars after it are cut off, or replaced by other bars. The whole harness, as ``tests/test_lookahead.py``."""
+    from tests.harness_helpers import run_synthetic, synthetic_market
+
+    start = START_MS - 40 * MS_PER_DAY
+    bars = random_walk_bars(CUT + 1 + AFTER, seed=31, vol=0.006, start_ms=start, volume=Decimal("5000"))
+    until = bars[CUT].close_time_ms
+    scale = SimConfig(initial_equity_usd=Decimal(100_000))  # the signal-level scale: the wrapper's rule is what acts
+    _, full = run_synthetic(tmp_path / "full", bars, scripted=_wrappers()[name], sim_config=scale, trial_id="full")
+    _, short = run_synthetic(
+        tmp_path / "short", bars[: CUT + 1], scripted=_wrappers()[name], sim_config=scale, trial_id="short"
+    )
+    assert _prefix(short, until) == _prefix(full, until)
+    shuffled = shuffle_after(bars, CUT, seed=99)
+    _, other = run_synthetic(
+        tmp_path / "other",
+        shuffled,
+        data=synthetic_market(shuffled),
+        scripted=_wrappers()[name],
+        sim_config=scale,
+        trial_id="other",
+    )
+    assert _prefix(other, until) == _prefix(full, until)
+    if (
+        name != "regime_gate"
+    ):  # the label is UNKNOWN for 2,880 bars: the gate opens nothing on this fixture, by its rule
+        assert len(full.fills) >= 4, f"{name}: the fixture trades"
+    else:
+        assert full.fills == [] and len(full.equity) == CUT + 1 + AFTER

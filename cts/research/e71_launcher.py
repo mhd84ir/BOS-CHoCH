@@ -61,7 +61,7 @@ from typing import IO, Final
 from cts.backtest.splits import Splits
 from cts.core.time import format_utc, parse_utc
 from cts.strategies.catalog import is_portfolio_strategy, strategy_ids
-from cts.strategies.overlays import BOOK_BRAKE, EXCLUDED_CELLS, OVERLAY_PARAMETER, OVERLAYS
+from cts.strategies.overlays import BOOK_BRAKE, CONTROLS, EXCLUDED_CELLS, OVERLAY_PARAMETER, OVERLAYS
 from cts.strategies.tsm import TSM_STRATEGY_CLASSES
 
 ROOT: Final[Path] = Path(__file__).resolve().parents[2]
@@ -326,7 +326,7 @@ def check_entry(entry: Entry, policy: WindowPolicy, *, root: Path = ROOT) -> Non
             expected: set[str] = {"theta"}
             if not is_portfolio_strategy(entry.strategy):
                 raise LauncherError(f"{label}: {BOOK_BRAKE} wraps a book, and {entry.strategy} is not one")
-        elif name in OVERLAYS:
+        elif name in OVERLAYS or name in CONTROLS:
             key = OVERLAY_PARAMETER[name]
             expected = set() if key is None else {key}
             if is_portfolio_strategy(entry.strategy):

@@ -46,6 +46,9 @@ LOSS_LIMIT: Final[str] = "loss_limit"
 REGIME_GATE: Final[str] = "regime_gate"
 LOSS_BRAKE: Final[str] = "loss_brake"
 OVERLAYS: Final[tuple[str, ...]] = (VOL_SCALED, LOSS_LIMIT, REGIME_GATE, LOSS_BRAKE)
+#: the controls of Phase 4: run like an overlay, never counted as a candidate
+LAGGED: Final[str] = "lagged"
+CONTROLS: Final[tuple[str, ...]] = (LAGGED,)
 #: the regimes in which the gate of docs/HYPOTHESIS.md §4 admits no new exposure
 GATED_REGIMES: Final[frozenset[Regime]] = frozenset({Regime.SIDEWAYS, Regime.UNKNOWN})
 #: the closes the loss brake looks back over (90 days at 1 h); fixed by the addendum, not a parameter
@@ -218,6 +221,30 @@ class LossBrake(OverlayStrategy):
         return {"delta": self.delta, "window": self.window, "paper": self._paper, "fall": self.fall}
 
 
+class Lagged(OverlayStrategy):
+    """A **control** of Phase 4 (``docs/E71_PROTOCOL.md`` section 12), not a candidate: the base's target, ``bars``
+    closes late. Until that many closes have passed it is flat. A rule whose result needs its first bar, or improves
+    when its signal is delayed, is flagged by it; it is never counted among the variants of the acceptance rule."""
+
+    variants: ClassVar[tuple[str, ...]] = (LAGGED,)
+
+    def __init__(self, base: BaseStrategy, bars: int, label: str = "") -> None:
+        if isinstance(bars, bool) or not isinstance(bars, int) or bars < 1:
+            raise StrategyError("lagged: bars must be a whole number of closes, at least 1")
+        super().__init__(base, label)
+        self.bars = bars
+        self._targets: deque[Direction] = deque()
+
+    def _adjust(self, bar: Bar, base_target: Direction, regime: Regime, position: Position) -> tuple[Direction, float]:
+        self._targets.append(base_target)
+        if len(self._targets) <= self.bars:
+            return FLAT, 1.0
+        return self._targets.popleft(), 1.0
+
+    def _extra_state(self) -> dict[str, object]:
+        return {"bars": self.bars, "pending": list(self._targets)}
+
+
 def _number(params: Mapping[str, object], key: str, overlay: str) -> Decimal:
     raw = params.get(key)
     if isinstance(raw, bool) or not isinstance(raw, str | int | float | Decimal):
@@ -237,13 +264,14 @@ OVERLAY_PARAMETER: Final[Mapping[str, str | None]] = {
     LOSS_LIMIT: "limit",
     REGIME_GATE: None,
     LOSS_BRAKE: "delta",
+    LAGGED: "bars",
 }
 
 
 def build_overlay(name: str, base: BaseStrategy, params: Mapping[str, object]) -> OverlayStrategy:
-    """The overlay ``name`` on ``base`` with exactly its own parameter; an excluded cell is refused."""
-    if name not in OVERLAYS:
-        raise StrategyError(f"unknown overlay {name!r}; one of {OVERLAYS}")
+    """The overlay or control ``name`` on ``base`` with exactly its own parameter; an excluded cell is refused."""
+    if name not in OVERLAYS and name not in CONTROLS:
+        raise StrategyError(f"unknown overlay {name!r}; one of {(*OVERLAYS, *CONTROLS)}")
     excluded = EXCLUDED_CELLS.get((name, base.strategy))
     if excluded is not None:
         raise StrategyError(f"{name} on {base.strategy_id} is not run: {excluded}")
@@ -256,6 +284,10 @@ def build_overlay(name: str, base: BaseStrategy, params: Mapping[str, object]) -
     assert key is not None
     value = _number(params, key, name)
     label = str(params[key])
+    if name == LAGGED:
+        if value != value.to_integral_value():
+            raise StrategyError(f"lagged: parameter 'bars' must be a whole number, got {params[key]!r}")
+        return Lagged(base, int(value), label)
     if name == VOL_SCALED:
         return VolScaled(base, float(value), label)
     if name == LOSS_LIMIT:
@@ -366,16 +398,19 @@ __all__ = [
     "BOOK_BRAKE_FACTOR",
     "BOOK_BRAKE_WINDOW_BARS",
     "BRAKE_WINDOW_BARS",
+    "CONTROLS",
     "BookBrake",
     "build_book_overlay",
     "EXCLUDED_CELLS",
     "GATED_REGIMES",
+    "LAGGED",
     "LOSS_BRAKE",
     "LOSS_LIMIT",
     "OVERLAYS",
     "OVERLAY_PARAMETER",
     "REGIME_GATE",
     "VOL_SCALED",
+    "Lagged",
     "LossBrake",
     "LossLimit",
     "OverlayStrategy",
