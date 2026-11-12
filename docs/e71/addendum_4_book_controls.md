@@ -73,3 +73,11 @@ book whose Sharpe ratio changes sign when one symbol, or one month, is left out.
 `scripts/experiments/e71_phase4.py` reads the completed attempts the launcher's log names and adds three tables to
 `controls.json`: `book_lagged`, `book_shift_null` and `book_attribution`. A row whose runs are not all complete says
 `incomplete` and names them.
+
+**Added 2026-11-13, before any portfolio run of E-71 was evaluated.** A subagent that was given the code of the book
+controls and this addendum, and no result, reviewed them and reported no defect. Its question about the thinner
+shifted books is answered with a number: the `book_shift_null` table also reports `unmet_share`, the share of the
+gross the book held that lies on a bar its symbol does not have, as the book ran (`realised`) and on average over
+the shifts (`null_mean`). It describes the first limit of section 3 and changes no reading: a shifted book keeps the
+real book's costs whole while that share of its weights earns nothing, so the larger `null_mean` is, the weaker a
+small share of shifts is as evidence of timing.

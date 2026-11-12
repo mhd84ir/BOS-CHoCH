@@ -55,6 +55,8 @@ class BookPath:
     returns: FloatArray  # symbols × closes
     cost: FloatArray  # closes
     engine_returns: FloatArray  # closes: E_t / E_{t−1} − 1
+    #: symbols × closes: 1 where the symbol has a bar and a close before it, 0 where a weight would earn nothing
+    live: FloatArray | None = None
 
 
 def book_path(run: RunArtifacts) -> BookPath:
@@ -80,6 +82,7 @@ def book_path(run: RunArtifacts) -> BookPath:
     held = np.zeros((len(symbols), n), dtype=np.float64)
     carried = np.zeros((len(symbols), n), dtype=np.float64)
     returns = np.zeros((len(symbols), n), dtype=np.float64)
+    live = np.zeros((len(symbols), n), dtype=np.float64)
     cost_usd = np.zeros(n, dtype=np.float64)
     for i, symbol in enumerate(symbols):
         records = rows[symbol]
@@ -92,6 +95,7 @@ def book_path(run: RunArtifacts) -> BookPath:
         mark_before = np.concatenate(([0.0], marks[:-1]))
         listed_before = np.concatenate(([False], last[:-1] >= 0))
         returns[i] = np.where(listed_before, marks / np.where(listed_before, mark_before, 1.0) - 1.0, 0.0)
+        live[i] = listed_before & (known >= 0)
         opened = np.zeros(n, dtype=np.float64)  # the signed quantity filled at each bar's open
         closed = np.zeros(n, dtype=np.float64)  # and at its close (a forced close, a liquidation)
         for bar, signed, price, fee in at_open.get(symbol, ()):
@@ -116,6 +120,7 @@ def book_path(run: RunArtifacts) -> BookPath:
         returns=returns,
         cost=cost_usd / before,
         engine_returns=equity / before - 1.0,
+        live=live,
     )
 
 
@@ -142,12 +147,27 @@ class _Doubled:
 
     returns: FloatArray
     rates: FloatArray
+    live: FloatArray | None
 
 
 def _doubled(path: BookPath, rates: FloatArray) -> _Doubled:
     if rates.shape != path.returns.shape:
         raise ShiftNullError(f"{path.trial_id}: the rates are {rates.shape}, the path {path.returns.shape}")
-    return _Doubled(np.concatenate((path.returns, path.returns), axis=1), np.concatenate((rates, rates), axis=1))
+    return _Doubled(
+        np.concatenate((path.returns, path.returns), axis=1),
+        np.concatenate((rates, rates), axis=1),
+        None if path.live is None else np.concatenate((path.live, path.live), axis=1),
+    )
+
+
+def _unmet(gross: FloatArray, doubled: _Doubled, shift: int) -> float | None:
+    """The share of the gross held that lies, at this shift, on a bar its symbol does not have: it earns nothing
+    there while the book's costs stay whole. ``None`` for a path built without that knowledge."""
+    total = float(gross.sum())
+    if doubled.live is None or total <= 0.0:
+        return None
+    n = int(gross.shape[1])
+    return 1.0 - float(np.einsum("it,it->", gross, doubled.live[:, shift : shift + n])) / total
 
 
 def _shifted(path: BookPath, doubled: _Doubled, shift: int) -> FloatArray:
@@ -188,11 +208,14 @@ def book_shift_null(
     path: BookPath, rates: FloatArray, *, min_shift_days: int = MIN_SHIFT_DAYS, bars_per_day: int = BARS_PER_DAY
 ) -> dict[str, object]:
     """The control: the Sharpe ratio at every whole-day shift from ``min_shift_days`` to the length minus that,
-    against the unshifted one."""
+    against the unshifted one. ``unmet_share`` says how much of the gross held meets no bar of its symbol, as the
+    book ran and on average over the shifts: the larger the second, the thinner the shifted books and the more the
+    comparison favours the real one (the addendum's section 3)."""
     if min_shift_days < 1 or bars_per_day < 1:
         raise ShiftNullError("min_shift_days and bars_per_day are at least 1")
     n = int(path.close_times.shape[0])
     doubled = _doubled(path, rates)
+    gross = np.abs(path.held)
     realised = annualized_sharpe(_shifted(path, doubled, 0))
     out: dict[str, object] = {
         "bars": n,
@@ -203,6 +226,7 @@ def book_shift_null(
         "gross_mean": float(np.mean(np.abs(path.held).sum(axis=0))),
         "cost_total": float(path.cost.sum()),
         "min_shift_days": min_shift_days,
+        "unmet_share": {"realised": _unmet(gross, doubled, 0), "null_mean": None},
     }
     out["tied"] = bool(out["tie"]["tied"])  # type: ignore[index]
     first = min_shift_days * bars_per_day
@@ -211,6 +235,10 @@ def book_shift_null(
         out.update({"shifts": 0, "share_at_least": None})
         return out
     values = np.array([annualized_sharpe(_shifted(path, doubled, s)) for s in shifts], dtype=np.float64)
+    unmet = [_unmet(gross, doubled, s) for s in shifts]
+    out["unmet_share"]["null_mean"] = (  # type: ignore[index]
+        None if any(u is None for u in unmet) else float(np.mean([u for u in unmet if u is not None]))
+    )
     out.update(
         {
             "shifts": len(shifts),

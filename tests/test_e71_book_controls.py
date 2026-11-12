@@ -9,6 +9,8 @@ that knows its returns has no shift as good. Last, the per-symbol and per-month 
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pytest
 
@@ -49,6 +51,8 @@ def test_what_a_book_held_times_what_it_met_is_its_equity_return(runs: dict[str,
     path = controls.book_path(run)
     assert path.held.shape == (len(path.symbols), run.bars) and set(path.symbols) == {f.symbol for f in run.fills}
     assert float(np.max(np.abs(path.held).sum(axis=0))) > 0.1, "the book is invested"
+    assert path.live is not None and path.live.shape == path.returns.shape
+    assert set(np.unique(path.live).tolist()) <= {0.0, 1.0} and bool(np.all(path.returns[path.live == 0.0] == 0.0))
     # without funding the identity is exact: price moves less costs is the change of equity plus what funding took
     paid = np.zeros(run.bars)
     equity_before = np.concatenate(([run.initial_equity_usd], run.equity[:-1]))
@@ -148,6 +152,27 @@ def test_a_book_of_constant_weights_is_the_same_book_at_every_shift() -> None:
     assert result["null_sd"] == pytest.approx(0.0, abs=1e-9)
     assert result["null_mean"] == pytest.approx(result["realised_sharpe"], abs=1e-9)
     assert result["gross_mean"] == pytest.approx(0.8) and result["symbols"] == 3
+    assert result["unmet_share"] == {"realised": None, "null_mean": None}, "a path built without its listings"
+
+
+def test_the_null_says_how_much_of_a_shifted_book_meets_no_bar() -> None:
+    """A symbol listed halfway: as the book ran it is held only where it has bars; shifted, a part of its weights
+    lies on its unlisted half, earns nothing and still pays the book's costs. The table reports that share."""
+    n = 24 * 100
+    rng = np.random.default_rng(8)
+    returns = 0.004 * rng.standard_normal((2, n))
+    returns[1, : n // 2] = 0.0
+    live = np.ones((2, n))
+    live[1, : n // 2] = 0.0
+    held = np.vstack((np.full(n, 0.5), np.where(np.arange(n) >= n // 2, 0.5, 0.0)))
+    path = dataclasses.replace(_path(held, returns), live=live)
+    result = controls.book_shift_null(path, np.zeros((2, n)))
+    shifts = range(30 * 24, n - 30 * 24 + 1, 24)
+    # at a shift of s bars the second symbol's last min(s, n − s) held bars meet its unlisted half
+    expected = float(np.mean([0.5 * min(s, n - s) / (0.75 * n) for s in shifts]))
+    assert result["unmet_share"]["realised"] == pytest.approx(0.0, abs=1e-12)  # type: ignore[index]
+    assert result["unmet_share"]["null_mean"] == pytest.approx(expected, abs=1e-12)  # type: ignore[index]
+    assert expected > 0.25, "more than a quarter of this book's gross earns nothing under the average shift"
 
 
 def test_a_book_that_knows_its_returns_has_no_shift_as_good() -> None:
