@@ -19,8 +19,9 @@ with the functions of the acceptance rule (:mod:`cts.research.e71_acceptance`, :
 the interval is line 3's, the risk comparison line 4's. The paired difference is the only inferential statistic:
 twelve months give a Sharpe ratio a standard error near 1, so **consistent means "not contradicted"** and nothing
 more, and no reading changes a verdict of section 11.2. A cell whose runs are not all complete is listed as
-``incomplete`` with what is missing, and gets no reading. It runs nothing and chooses nothing: the cells are the
-manifest's.
+``incomplete`` with what is missing, and gets no reading. It runs nothing: the cells are the manifest's, and the
+manifest's are what :func:`shortlist` gives on the Phase-3 evidence, which is the selection rule of
+``docs/e71/addendum_5_holdout_selection.md`` (written before any book overlay had run).
 
 Written to ``--out``: ``holdout.json`` (every figure of every cell) and ``holdout.csv`` (one row each).
 """
@@ -33,7 +34,7 @@ import json
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from cts.analytics.metrics import annualized_sharpe
 from cts.research import e71_acceptance as acc
@@ -59,6 +60,8 @@ INCOMPLETE: Final[str] = "incomplete"
 COIN: Final[str] = "coin"
 BOOK: Final[str] = "book"
 COSTS: Final[tuple[str, str]] = ("1.0", "2.0")
+#: docs/E71_PROTOCOL.md section 12.1: at most three overlay × base cells
+MAX_CELLS: Final[int] = 3
 
 
 class HoldoutError(RuntimeError):
@@ -145,6 +148,50 @@ def read_book_cell(
         "turnover": book.line_8_turnover(pair_1x),
         "reading": reading(size, risk),
     }
+
+
+def eligible(candidate: Mapping[str, Any]) -> bool:
+    """Addendum 5: a candidate of Phase 3 may be shortlisted when the rule was evaluated for it, its Sharpe
+    difference is positive at 1× and at 2×, it holds line 2 (years) and, per coin, line 1 (breadth)."""
+    if candidate.get("verdict") not in (acc.PASS, acc.FAIL):
+        return False
+    lines = candidate["lines"]
+    size = lines["3_size"]
+    at_2x = size["difference_2x"]
+    if not (float(size["difference_1x"]) > 0.0 and at_2x is not None and float(at_2x) > 0.0):
+        return False
+    breadth = lines.get("1_breadth")
+    return bool(lines["2_years"]["passed"]) and (breadth is None or bool(breadth["passed"]))
+
+
+def shortlist(candidates: Sequence[Mapping[str, Any]], *, max_cells: int = MAX_CELLS) -> list[dict[str, object]]:
+    """Addendum 5: the eligible candidates in order — the fewest failed lines first (a candidate that passes has
+    none), then the larger Sharpe ratio of the difference series — and the first ``max_cells`` of them, each with
+    what exploration said of it."""
+    ordered = sorted(
+        (c for c in candidates if eligible(c)),
+        key=lambda c: (
+            len(c["failed_lines"]),
+            -float(c["sharpe_of_the_difference_series"]),
+            str(c["kind"]),
+            str(c["overlay"]),
+            str(c["strategy"]),
+            str(c["variant"]),
+        ),
+    )
+    return [
+        {
+            "kind": c["kind"],
+            "overlay": c["primary"],
+            "strategy": c["strategy"],
+            "variant": c["variant"],
+            "exploration_difference": c["pooled_sharpe_difference"],
+            "exploration_verdict": c["verdict"],
+            "exploration_failed_lines": list(c["failed_lines"]),
+            "exploration_sharpe_of_the_difference": c["sharpe_of_the_difference_series"],
+        }
+        for c in ordered[:max_cells]
+    ]
 
 
 def load_cells(path: Path) -> list[dict[str, object]]:

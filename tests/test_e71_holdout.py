@@ -306,3 +306,79 @@ def test_the_cells_of_a_manifest_are_checked_when_they_are_read(tmp_path: Path) 
         holdout.load_cells(write([{**good, "strategy": ""}]))
     with pytest.raises(holdout.HoldoutError, match="no positive difference"):
         holdout.load_cells(write([{**good, "exploration_difference": -0.1}]))
+
+
+# --------------------------------------------------------------------------------------
+# which cells are shortlisted (addendum 5)
+# --------------------------------------------------------------------------------------
+
+
+def _candidate(
+    name: str,
+    *,
+    kind: str = "coin",
+    failed: int = 1,
+    sharpe: float = 0.5,
+    at_1x: float = 0.3,
+    at_2x: float | None = 0.3,
+    years: bool = True,
+    breadth: bool = True,
+    verdict: str | None = None,
+) -> dict[str, object]:
+    lines: dict[str, dict[str, object]] = {
+        "2_years": {"passed": years},
+        "3_size": {"difference_1x": at_1x, "difference_2x": at_2x},
+    }
+    if kind == "coin":
+        lines["1_breadth"] = {"passed": breadth}
+    return {
+        "kind": kind,
+        "overlay": name,
+        "strategy": "bos_choch",
+        "variant": "leg_following",
+        "primary": f"{name}:0.5",
+        "verdict": verdict or ("pass" if failed == 0 else "fail"),
+        "failed_lines": [f"{i}_x" for i in range(failed)],
+        "pooled_sharpe_difference": at_1x,
+        "sharpe_of_the_difference_series": sharpe,
+        "lines": lines,
+    }
+
+
+def test_the_shortlist_is_the_eligible_candidates_with_the_fewest_failed_lines() -> None:
+    candidates = [
+        _candidate("four", failed=4, sharpe=0.65),
+        _candidate("no_breadth", failed=1, sharpe=2.0, breadth=False),
+        _candidate("three", failed=3, sharpe=0.69),
+        _candidate("book_two", kind="book", failed=2, sharpe=0.1),
+        _candidate("negative_at_2x", failed=1, at_2x=-0.01),
+        _candidate("no_2x", failed=1, at_2x=None),
+        _candidate("negative", failed=1, at_1x=-0.2),
+        _candidate("no_years", failed=1, years=False),
+        _candidate("one", failed=1, sharpe=0.89),
+        _candidate("one_smaller", failed=1, sharpe=0.5),
+        _candidate("not_run", verdict="incomplete"),
+        _candidate("too_short", verdict="not evaluable"),
+    ]
+    assert [c["overlay"] for c in holdout.shortlist(candidates)] == ["one:0.5", "one_smaller:0.5", "book_two:0.5"]
+    assert [c["overlay"] for c in holdout.shortlist(candidates, max_cells=6)] == [
+        "one:0.5",
+        "one_smaller:0.5",
+        "book_two:0.5",
+        "three:0.5",
+        "four:0.5",
+    ], "five are eligible, in the order of their failed lines and then of the Sharpe ratio of the difference"
+    passed = _candidate("passes", failed=0, sharpe=0.1)
+    first = holdout.shortlist([*candidates, passed])[0]
+    assert first == {
+        "kind": "coin",
+        "overlay": "passes:0.5",
+        "strategy": "bos_choch",
+        "variant": "leg_following",
+        "exploration_difference": 0.3,
+        "exploration_verdict": "pass",
+        "exploration_failed_lines": [],
+        "exploration_sharpe_of_the_difference": 0.1,
+    }
+    assert holdout.shortlist([c for c in candidates if not holdout.eligible(c)]) == []
+    assert holdout.MAX_CELLS == 3
