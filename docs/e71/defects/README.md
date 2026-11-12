@@ -29,7 +29,7 @@ other row is the 237-symbol set, no row has status `running`, and no row has a r
 | S12 | An error while a run is set up, after its trial is registered, leaves the row `running` | I | no recorded row is `running`; only the status of a run that never started its loop changes |
 | S13 | The single-symbol CLI path rejects every order of a coin outside the committed five-row registry and ends completed and flat | I | every recorded single-symbol row is BTCUSDT, for which the registry the CLI loaded is the committed file |
 | — | A window past a symbol's delisting leaves the single-symbol CLI path as a traceback (exit 1), not exit 2 | I | an input that crashes today |
-| S14 | After an exception on one intent the engine rejects every later intent of that close, exits included | I | no recorded row shows an engine exception |
+| S14 | After an exception on one intent the engine rejects every later intent of that close, exits included | owner (corrected, see below) | no recorded row shows an engine exception, but the behaviour is what `docs/RISK_POLICY.md` §5 states, and a fix would make the engine refuse less |
 | S18 | A limit order is approved and fills at the market price beyond its limit | I | no strategy or allocator emits one |
 
 The three that weaken risk control and bear on how recorded results are read are S2, S3 and S4.
@@ -119,11 +119,28 @@ The three that weaken risk control and bear on how recorded results are read are
 | S12 | `test_s12_single_symbol_set_up_failure_completes_the_row_failed`, `test_s12_symbol_set_set_up_failure_completes_the_row_failed` | `the row of a run that never started its loop says 'running'` |
 | S13 | `test_s13_single_symbol_cli_trades_a_coin_of_the_registry_it_was_given` (fixed point: the set path trades the coin) | `buy-and-hold of a listed coin ended with 0 fills and rejections {'unknown_symbol': 48}` |
 | — | `test_single_symbol_cli_reports_a_window_past_the_delisting_as_a_bad_input` (fixed point: the set path clips the window) | `SymbolNotListedError: AAAUSDT: requested [2024-01-01T00:00:00.000Z, 2024-01-02T23:59:59.999Z] is outside the listed window …` |
-| S14 | `test_s14_an_exit_is_approved_at_a_close_at_which_another_intent_raised` | `the exit of an open position was rejected with ('risk_engine_exception_this_bar',)` |
 | S18 | `test_s18_an_order_type_the_venue_cannot_honour_is_refused` | `a buy limited to 40000 was approved and filled at 50010.000000` |
 
 S13 is why every per-coin run of E-71 goes through the symbol-set harness (`docs/E71_PROTOCOL.md` section 4.3): the
 protocol stated it as a suspicion from reading the code, and the test confirms it.
+
+## S14 — two sentences of the policy against each other (for the owner; corrected on 2026-11-12)
+
+This register first listed S14 as class I. That was a reading of half the policy, and it is corrected here before
+any fix was made.
+
+* **Code.** `cts/risk/engine.py` `evaluate`: after an exception on one intent, every later intent of that close is
+  answered `risk_engine_exception_this_bar`, a reduce-only exit included.
+* **For the behaviour.** `docs/RISK_POLICY.md` §5: "Any exception inside `evaluate` rejects the intent and every
+  further intent of that bar (plan D.4)". `tests/test_risk_bypass.py::test_risk_exception_fails_closed` pins it.
+* **Against it.** §4 of the same document: reduce-only exits "are never blocked … every uncertainty resolves to *no
+  new exposure*, never to *no exit*".
+* **Proof of the conflict.** `test_s14_an_exit_is_approved_at_a_close_at_which_another_intent_raised`:
+  `the exit of an open position was rejected with ('risk_engine_exception_this_bar',)`. The exit would evaluate
+  without touching the line that raised.
+* **Why it is the owner's.** Letting exits through after an exception makes the engine refuse less than it does
+  today, and which of the two sentences wins is a rule of the risk policy, not a correction. No recorded row shows
+  an engine exception, so neither choice moves a recorded number. Nothing is changed.
 
 ## Assumptions the documents state, pinned and not counted as defects
 

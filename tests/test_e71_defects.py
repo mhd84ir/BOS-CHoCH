@@ -520,7 +520,11 @@ def test_s14_an_exit_is_approved_at_a_close_at_which_another_intent_raised(tmp_p
     """``RiskEngine.evaluate`` remembers the close of an exception and answers ``risk_engine_exception_this_bar`` to
     everything after it. The exit below would evaluate without touching the line that failed (a reduce-only intent
     returns before any exposure limit), and ``docs/RISK_POLICY.md`` §4 says of exits that they "are never blocked
-    (… every uncertainty resolves to *no new exposure*, never to *no exit*)"."""
+    (… every uncertainty resolves to *no new exposure*, never to *no exit*)".
+
+    §5 of the same document states the behaviour as it is ("rejects the intent and every further intent of that
+    bar"), so this test proves a conflict between two sentences of the policy and not a slip of the code: which of
+    them wins is the owner's decision, and nothing is changed (``docs/e71/defects/README.md``, S14)."""
     engine = RiskEngine(RiskPolicy.from_yaml(), ApprovalLedger(tmp_path / "approvals.db"))
     book = _BookWhoseGrossFails(Decimal("2000"))
     bar = _bar(0)
