@@ -85,15 +85,16 @@ def _unit(run: RunArtifacts) -> float:
 
 
 def build_pairs(
-    entries: Sequence[Entry], run_dir: Callable[[str], Path | None]
+    entries: Sequence[Entry], run_dir: Callable[[str], Path | None], *, base_of: Callable[[Entry], str] = base_id
 ) -> tuple[list[acc.CoinPair], list[str]]:
-    """The pairs of the given overlay entries (one coin each) and the trial ids whose runs are not complete."""
+    """The pairs of the given overlay entries (one coin each) and the trial ids whose runs are not complete.
+    ``base_of`` names the run an overlay run is compared with (the Phase-1 run unless another manifest says so)."""
     pairs: list[acc.CoinPair] = []
     missing: list[str] = []
     for entry in entries:
-        overlay_dir, base_dir = run_dir(entry.trial_id), run_dir(base_id(entry))
+        overlay_dir, base_dir = run_dir(entry.trial_id), run_dir(base_of(entry))
         if overlay_dir is None or base_dir is None:
-            missing.extend(t for t, d in ((entry.trial_id, overlay_dir), (base_id(entry), base_dir)) if d is None)
+            missing.extend(t for t, d in ((entry.trial_id, overlay_dir), (base_of(entry), base_dir)) if d is None)
             continue
         symbol = Path(str(entry.symbols_file)).stem
         base, overlay = RunArtifacts.load(base_dir, lazy=True), RunArtifacts.load(overlay_dir, lazy=True)
@@ -104,12 +105,17 @@ def build_pairs(
 
 
 def build_book_pair(
-    entry: Entry, run_dir: Callable[[str], Path | None], *, keep_attribution: bool
+    entry: Entry,
+    run_dir: Callable[[str], Path | None],
+    *,
+    keep_attribution: bool,
+    base_of: Callable[[Entry], str] = base_id,
 ) -> tuple[book.BookPair | None, list[str]]:
-    """The pair of one book overlay run and its Phase-1 base, or the trial ids whose runs are not complete."""
-    overlay_dir, base_dir = run_dir(entry.trial_id), run_dir(base_id(entry))
+    """The pair of one book overlay run and its base (the Phase-1 run unless ``base_of`` names another), or the
+    trial ids whose runs are not complete."""
+    overlay_dir, base_dir = run_dir(entry.trial_id), run_dir(base_of(entry))
     if overlay_dir is None or base_dir is None:
-        return None, [t for t, d in ((entry.trial_id, overlay_dir), (base_id(entry), base_dir)) if d is None]
+        return None, [t for t, d in ((entry.trial_id, overlay_dir), (base_of(entry), base_dir)) if d is None]
     sides: list[book.BookSide] = []
     for path in (base_dir, overlay_dir):
         run = RunArtifacts.load(path, lazy=True)
