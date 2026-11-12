@@ -5,8 +5,13 @@ reason names the suspect. ``pytest --runxfail tests/test_e71_defects.py`` shows 
 ``docs/e71/defects/README.md`` records each one with its verdict, the lines of code, the output of the failing test
 and whether a fix could move a recorded number. A plain test beside a proof is a fixed point: what the other harness
 does on the same input, or an assumption the documents state, pinned so that a later measurement has something to
-stand on. Nothing is fixed here. A fix that moves no recorded number follows the ``changing-pinned-behaviour`` skill
-after the Phase-1 baselines have run on the code as it stands; a fix that could move one goes to the owner.
+stand on. A fix that moves no recorded number follows the ``changing-pinned-behaviour`` skill after the Phase-1
+baselines have run on the code as it stands; a fix that could move one goes to the owner.
+
+**Fixed at E-71** (after the 409 per-coin baselines had run on the unfixed code; the logging probe of the skill found
+no other test that reaches the changed lines): **S8**, **S12**, **S13**, **S18** and the listing window of the
+single-symbol path. Their proofs below are plain tests now and pin the fixed behaviour; each docstring quotes what
+the proof showed. Still ``xfail(strict=True)``, for the owner: S1, S2, S3, S4 and S14.
 
 Proven (each contradicts a sentence of the repository's own documents):
 
@@ -54,7 +59,7 @@ import pytest
 
 from cts.backtest import __main__ as cli
 from cts.backtest.dataset import MarketDataSet
-from cts.backtest.harness import Backtest, MarketData
+from cts.backtest.harness import Backtest, MarketData, fail_row_left_running
 from cts.backtest.portfolio import PortfolioBacktest
 from cts.config.loader import RiskLimits, load_risk_limits
 from cts.core.time import MS_PER_DAY, MS_PER_HOUR
@@ -295,13 +300,14 @@ def _gapped() -> tuple[list[Bar], MarketData, int]:
     return bars, data, held_through
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="E-71 S8: the single-symbol harness never charges a settlement that falls inside a gap of the klines",
-)
 def test_s8_single_symbol_charges_a_settlement_inside_a_kline_gap(tmp_path: Path) -> None:
     """``cts/backtest/harness.py`` asks for the settlements of each bar it holds (``settlements_at_open``,
-    ``settlements_later_in``); one that falls where no bar exists is never asked for."""
+    ``settlements_later_in``); one that falls where no bar exists was never asked for.
+
+    Fixed at E-71: this was an ``xfail(strict=True)`` proof ("7 settlements charged on a position that lived
+    through 8"). The harness now also asks for the settlements between the previous bar's close and this bar's open
+    (``MarketData.settlements_in_gap``) and charges them on the position carried through the gap, before the bar's
+    fills, as the symbol-set harness does."""
     bars, data, held_through = _gapped()
     assert held_through == 8
     _, result = run_synthetic(
@@ -314,6 +320,22 @@ def test_s8_single_symbol_charges_a_settlement_inside_a_kline_gap(tmp_path: Path
         f"{len(charged)} settlements charged on a position that lived through {held_through}; "
         f"the one at {in_gap[0]} (inside the gap) is among the charged: {in_gap[0] in charged}"
     )
+    # the gap's settlement is charged once, on the quantity carried through the gap, like its neighbours
+    (gap_event,) = [f for f in result.funding if f.settlement_ms == in_gap[0]]
+    others = {f.position_quantity for f in result.funding if f.settlement_ms != in_gap[0]}
+    assert others == {gap_event.position_quantity} and gap_event.payment_usd != 0
+
+
+def test_s8_without_a_gap_no_settlement_is_asked_for_twice() -> None:
+    """The lookup the fix adds returns nothing between two adjacent bars, at the first bar, and for a settlement
+    that carries the open's millisecond jitter: on klines without a gap the harness makes the calls it always made."""
+    bars = random_walk_bars(24, seed=5, volume=DEEP)
+    data = synthetic_market(bars)
+    assert data.settlements_in_gap(None, bars[0]) == ()
+    assert all(data.settlements_in_gap(a, b) == () for a, b in zip(bars, bars[1:], strict=False))
+    assert data.settlements_at_open(bars[8]) != (), "the fixture settles at the open of every eighth bar"
+    (in_gap,) = data.settlements_in_gap(bars[6], bars[9])  # bars 7 and 8 missing: the settlement of bar 8's open
+    assert in_gap == data.settlements_at_open(bars[8])[0]
 
 
 def test_s8_the_symbol_set_harness_charges_the_same_settlement(tmp_path: Path) -> None:
@@ -364,12 +386,13 @@ def _unusable_limits() -> RiskLimits:
     return dataclasses.replace(load_risk_limits(DEFAULT_RISK_CONFIG_PATH), max_realized_vol_multiple=Decimal("1.5"))
 
 
-@pytest.mark.xfail(
-    strict=True, reason="E-71 S12: a single-symbol run that fails while it is set up leaves its registry row running"
-)
 def test_s12_single_symbol_set_up_failure_completes_the_row_failed(tmp_path: Path) -> None:
     """``Backtest._run`` builds the ledger, the policy and the structure series before the ``try`` whose ``finally``
-    completes the row; ``RiskPolicy`` raises there for these limits, after ``_register``."""
+    completes the row; ``RiskPolicy`` raises there for these limits, after ``_register``.
+
+    Fixed at E-71: this was an ``xfail(strict=True)`` proof ("the row of a run that never started its loop says
+    'running'"). ``run`` now completes a row that ``_run`` left ``running`` as ``failed`` with the error
+    (``fail_row_left_running``), and the exception propagates as before."""
     bars = random_walk_bars(50, seed=9, volume=Decimal("5000"))
     spec = make_spec(bars, strategy="flat", variant="default", trial_id="s12-single", risk_limits=_unusable_limits())
     with TrialRegistry(tmp_path / "trials.db") as registry:
@@ -380,12 +403,12 @@ def test_s12_single_symbol_set_up_failure_completes_the_row_failed(tmp_path: Pat
         assert row is not None, "the trial was registered before the set-up failed"
         assert row.status == "failed", f"the row of a run that never started its loop says {row.status!r}"
         assert registry.trials(status="running") == []
+        assert row.error is not None and row.error.startswith("PolicyError: vol_clear_multiple")
+        assert row.metrics_json is None, "a run that never started has no metrics"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="E-71 S12: a symbol-set run that fails while it is set up leaves its registry row running"
-)
 def test_s12_symbol_set_set_up_failure_completes_the_row_failed(tmp_path: Path) -> None:
+    """Fixed at E-71 with the single-symbol harness (the test above): it was an ``xfail(strict=True)`` proof."""
     ds, _ = three_symbol_set(n=60, ccc_bars=60)
     spec = set_spec(ds, registry_of(tmp_path, ds), trial_id="s12-set", risk_limits=_unusable_limits())
     with TrialRegistry(tmp_path / "trials.db") as registry:
@@ -396,6 +419,21 @@ def test_s12_symbol_set_set_up_failure_completes_the_row_failed(tmp_path: Path) 
         assert row is not None, "the trial was registered before the set-up failed"
         assert row.status == "failed", f"the row of a run that never started its loop says {row.status!r}"
         assert registry.trials(status="running") == []
+        assert row.error is not None and row.error.startswith("PolicyError: vol_clear_multiple")
+
+
+def test_s12_a_row_the_loop_completed_is_left_as_it_is(tmp_path: Path) -> None:
+    """The fix completes only a row that is still ``running``: a run whose own finish recorded ``failed`` or
+    ``completed`` keeps that row, its metrics and its error."""
+    bars = random_walk_bars(50, seed=9, volume=Decimal("5000"))
+    spec = make_spec(bars, strategy="flat", variant="default", trial_id="s12-done")
+    with TrialRegistry(tmp_path / "trials.db") as registry:
+        Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry).run()
+        done = registry.get("s12-done")
+        assert done is not None and done.status == "completed" and done.metrics_json is not None
+        fail_row_left_running(registry, "s12-done", RuntimeError("late"))
+        assert registry.get("s12-done") == done
+        fail_row_left_running(registry, "no-such-trial", RuntimeError("late"))  # nothing to complete: no error
 
 
 # --------------------------------------------------------------------------------------
@@ -442,14 +480,13 @@ def _listing(tmp_path: Path) -> Path:
     return path
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="E-71 S13: the single-symbol CLI path gives the harness no symbol registry, so a coin outside the committed "
-    "five-row file is rejected as unknown_symbol and the run completes flat",
-)
 def test_s13_single_symbol_cli_trades_a_coin_of_the_registry_it_was_given(tmp_path: Path) -> None:
-    """``cts/backtest/__main__.py`` builds the ``RunSpec`` of one symbol without ``registry=``; the harness then
-    loads the committed file (``spec.registry if spec.registry is not None else SymbolRegistry.load()``)."""
+    """``cts/backtest/__main__.py`` built the ``RunSpec`` of one symbol without ``registry=``; the harness then
+    loaded the committed file (``spec.registry if spec.registry is not None else SymbolRegistry.load()``).
+
+    Fixed at E-71: this was an ``xfail(strict=True)`` proof ("buy-and-hold of a listed coin ended with 0 fills and
+    rejections {'unknown_symbol': 48}"). The command now hands the harness the registry it loaded, as it does on
+    the symbol-set path."""
     _write_store(tmp_path, (COIN,))  # the store and a registry file that lists the coin
     assert cli.main(_cli(tmp_path, "s13-single", "--symbol", COIN)) == 0
     metrics = _metrics(tmp_path, "s13-single")
@@ -475,18 +512,17 @@ def _delisted_store(tmp_path: Path) -> None:
     write_registry(tmp_path / "symbols.csv", {COIN: (START_MS, START_MS + 24 * MS_PER_HOUR - 1)})
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="E-71: a window past the symbol's delisting is a bad input, but the single-symbol CLI path lets "
-    "SymbolNotListedError escape (exit 1 with a traceback) instead of exit 2 and one error line",
-)
 def test_single_symbol_cli_reports_a_window_past_the_delisting_as_a_bad_input(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """Fixed at E-71: this was an ``xfail(strict=True)`` proof (``SymbolNotListedError`` left ``main`` as a traceback
+    and exit 1). The command now reports it as it reports every bad input: one ``error:`` line and exit 2, before
+    any trial is registered."""
     _delisted_store(tmp_path)
     code = cli.main(_cli(tmp_path, "delisted-single", "--symbol", COIN))
     assert code == 2
-    assert capsys.readouterr().err.startswith("error: ")
+    err = capsys.readouterr().err
+    assert err.startswith("error: ") and "is outside the listed window" in err and err.count("\n") == 1
     with TrialRegistry(tmp_path / "trials.db") as registry:
         assert registry.get("delisted-single") is None
 
@@ -541,16 +577,15 @@ def test_s14_an_exit_is_approved_at_a_close_at_which_another_intent_raised(tmp_p
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="E-71 S18: a limit order is approved and fills at the market price beyond its limit, because nothing "
-    "after the order contract reads the order type",
-)
 def test_s18_an_order_type_the_venue_cannot_honour_is_refused(venue: Venue) -> None:
-    """``OrderIntent`` admits ``order_type = "limit"`` with a limit price. ``cts/risk/engine.py`` only writes the
-    type to the audit line and ``cts/execution`` never reads it, so a buy limited to 40,000 fills near 50,010.
+    """``OrderIntent`` admits ``order_type = "limit"`` with a limit price. ``cts/risk/engine.py`` only wrote the
+    type to the audit line and ``cts/execution`` never reads it, so a buy limited to 40,000 filled near 50,010.
     ``docs/BACKTEST_PROTOCOL.md`` §2 says limit orders are "not in Phase 1"; no strategy or allocator emits one
-    today, so the path is latent, and failing closed means refusing the intent."""
+    today, so the path is latent, and failing closed means refusing the intent.
+
+    Fixed at E-71: this was an ``xfail(strict=True)`` proof ("a buy limited to 40000 was approved and filled at
+    50010.000000"). The engine now refuses an opening intent whose type is not ``market``
+    (``order_type_not_executed``)."""
     bar = _bar(0)
     venue.on_bar(bar)
     limit = OrderIntent(
@@ -569,3 +604,36 @@ def test_s18_an_order_type_the_venue_cannot_honour_is_refused(venue: Venue) -> N
         venue.oms.submit(decision)
         price = venue.sim.on_bar_open(_bar(1))[0].price
     assert not decision.approved, f"a buy limited to 40000 was approved and filled at {price}"
+    assert decision.reasons == ("order_type_not_executed",) and venue.engine.ledger.count() == 0
+
+
+def test_s18_a_market_order_and_an_exit_are_decided_as_before(venue: Venue) -> None:
+    """What the fix leaves alone: a market intent is evaluated by every limit as it was, and a reduce-only intent
+    returns before the new line whatever its type, because exits are never blocked (``docs/RISK_POLICY.md`` §4); a
+    reduce-only limit intent, which nothing emits, is still approved and still goes out as the market exit the
+    simulator executes."""
+    bar = _bar(0)
+    venue.on_bar(bar)
+    opened = venue.engine.evaluate(intent(bar, "buy", "1000"), venue.book, market(bar))
+    assert opened.approved and opened.reasons == ()
+    venue.oms.submit(opened)
+    venue.sim.on_bar_open(_bar(1))
+    venue.on_bar(_bar(1))
+    exit_ = OrderIntent(
+        decision_time_ms=_bar(1).close_time_ms,
+        symbol=SYMBOL,
+        strategy_id="test/limit",
+        side="sell",
+        notional_usd=Decimal("1000"),
+        reduce_only=True,
+        order_type="limit",
+        limit_price=Decimal("60000"),
+    )
+    assert venue.engine.evaluate(exit_, venue.book, market(_bar(1))).approved
+    # the new refusal comes before the other limits of an opening intent, which a market intent still meets
+    halted_first = RiskEngine(RiskPolicy.from_yaml(), ApprovalLedger(venue.engine.ledger.path.parent / "b.db"))
+    book = FakeBook(Decimal("2000"))
+    halted_first.on_bar(book, market(bar))
+    limit = dataclasses.replace(exit_, decision_time_ms=bar.close_time_ms, side="buy", reduce_only=False)
+    assert halted_first.evaluate(limit, book, market(bar, rate=None)).reasons == ("order_type_not_executed",)
+    assert halted_first.evaluate(intent(bar, "buy"), book, market(bar, rate=None)).reasons == ("funding_rate_unknown",)

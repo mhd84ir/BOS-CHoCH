@@ -184,6 +184,13 @@ class MarketData:
             if nominal_settlement_ms(s[0]) != bar.open_time_ms
         )
 
+    def settlements_in_gap(self, prev_bar: Bar | None, bar: Bar) -> tuple[tuple[int, Decimal], ...]:
+        """Settlements after ``prev_bar``'s close and before ``bar``'s open: none unless klines are missing between
+        the two (E-71 S8)."""
+        if prev_bar is None or prev_bar.close_time_ms + 1 >= bar.open_time_ms:
+            return ()
+        return self.settlements_in(prev_bar.close_time_ms + 1, bar.open_time_ms - 1)
+
     def settlements_in(self, start_ms: int, end_ms: int) -> tuple[tuple[int, Decimal], ...]:
         times = self.settlement_times
         lo = bisect_right(times, start_ms - 1)
@@ -589,7 +596,11 @@ class Backtest:
         try:
             self._register(trials)  # logged before running (plan D.3 step 7; HYPOTHESIS.md §9)
             self._open_test_split(trials)  # the single opening is recorded for a registered trial only (E-38)
-            return self._run(trials)
+            try:
+                return self._run(trials)
+            except BaseException as exc:
+                fail_row_left_running(trials, self.trial_id, exc)
+                raise
         finally:
             if owns_registry:
                 trials.close()
@@ -638,7 +649,19 @@ class Backtest:
                 mark_bar = self.data.mark_for(bar)
                 if in_window:
                     at_open = self.data.settlements_at_open(bar)
-                    if at_open:  # charged on the position carried into the bar, before this bar's fills
+                    # E-71 (S8): a settlement that fell where the klines have a gap is charged here too, on the
+                    # position carried through the gap, as the symbol-set harness charges it (BACKTEST_PROTOCOL.md
+                    # §9.2). Without a gap there is none and the call below is the one it always was.
+                    in_gap = self.data.settlements_in_gap(prev_bar, bar)
+                    if in_gap:
+                        sim.on_settlements(
+                            bar,
+                            in_gap + at_open,
+                            mark_known_at=self.data.mark_known_at,
+                            prev_bar=prev_bar,
+                            allow_before_open=True,
+                        )
+                    elif at_open:  # charged on the position carried into the bar, before this bar's fills
                         sim.on_settlements(bar, at_open, mark_known_at=self.data.mark_known_at, prev_bar=prev_bar)
                     sim.on_bar_open(bar)
                     later = self.data.settlements_later_in(bar)
@@ -793,6 +816,19 @@ class Backtest:
             pass
 
 
+def fail_row_left_running(trials: TrialRegistry, trial_id: str, exc: BaseException) -> None:
+    """E-71 (S12): a run that raised while it was being set up (its stores, its risk policy, its structure series:
+    everything between the registration and the loop, whose own finish completes the row) is completed ``failed``
+    with its error, so no registered trial stays ``running`` after its process has gone on. A row the loop's finish
+    already completed is left as it is. Best effort: the run's own exception is the one that propagates."""
+    try:
+        row = trials.get(trial_id)
+        if row is not None and row.status == "running":
+            trials.complete(trial_id, "failed", error=f"{type(exc).__name__}: {exc}")
+    except Exception:  # the registry itself failed: nothing more can be recorded
+        pass
+
+
 def _best_effort(errors: list[Exception], action: Callable[..., object], *args: object) -> None:
     """One step of a run's finish: an exception is collected in ``errors`` instead of skipping the steps after it."""
     try:
@@ -945,6 +981,7 @@ __all__ = [
     "data_set_manifest_hash",
     "default_risk_limits",
     "evaluate_and_submit",
+    "fail_row_left_running",
     "funding_from_frame",
     "git_sha",
     "load_market_data",

@@ -78,6 +78,7 @@ from cts.backtest.harness import (
     _plain_mapping,
     _raise_finish_errors,
     evaluate_and_submit,
+    fail_row_left_running,
 )
 from cts.backtest.result import (
     DecisionRecord,
@@ -941,7 +942,11 @@ class PortfolioBacktest:
         try:
             self._register(trials)
             self._open_test_split(trials)  # the single opening is recorded for a registered trial only (E-38)
-            return self._run(trials)
+            try:
+                return self._run(trials)
+            except BaseException as exc:
+                fail_row_left_running(trials, self.trial_id, exc)  # E-71 (S12): a failure while setting up
+                raise
         finally:
             if owns_registry:
                 trials.close()

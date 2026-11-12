@@ -483,6 +483,11 @@ class RiskEngine:
             return self._mint(intent, approved, market, tuple(reasons))
 
         # ---- opening or increasing exposure: every limit applies ----
+        if intent.order_type != "market":
+            # E-71 (S18): nothing after the engine reads the order type, so a limit order would fill as a market
+            # order beyond its limit. An opening intent of a type that is not executed is refused; a reduce-only one
+            # returned above and goes out as the market exit it is executed as (exits are never blocked, §4).
+            return _rejected(intent, ("order_type_not_executed",))
         if self._stopped:
             return _rejected(intent, (f"stopped:{self._stop_reason}",))
         if self._halted:
