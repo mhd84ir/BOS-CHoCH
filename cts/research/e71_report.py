@@ -729,10 +729,68 @@ def holdout_table(evidence: Path) -> list[str]:
     return out
 
 
+def defect_baseline_tables(evidence: Path) -> list[str]:
+    path = evidence / "phase2" / "baselines.json"
+    if not path.is_file():
+        return [f"Not available: `{path.relative_to(evidence)}` does not exist."]
+    document = read_json(path)
+    flattens = document["s4_flattens"]
+    out = [
+        f"Source: `phase2/baselines.json`: what the {document['runs']} per-coin runs of Phase 1 show, with no code",
+        "changed. S1, the participation cap: entries it cut, and exits that filled in full and were logged as cut.",
+        "",
+    ]
+    out += table(
+        (
+            "envelope",
+            "runs",
+            "runs with records",
+            "records",
+            "entries cut",
+            "exits logged as cut",
+            "USD logged on exits",
+        ),
+        (
+            (
+                "signal level" if r["envelope"] == "sig" else "as it stands",
+                str(r["runs"]),
+                str(r["runs_with_records"]),
+                str(r["records"]),
+                str(r["entries_cut"]),
+                str(r["exits_filled_in_full"]),
+                num(r["usd_logged_as_rejected_on_exits"], 0),
+            )
+            for r in document["s1_excess_records"]
+        ),
+    )
+    out += ["", "S3, the leverage limit: opening orders the engine reduced.", ""]
+    out += table(
+        ("envelope", "strategy", "runs", "runs with a reduction", "reductions", "fills"),
+        (
+            (
+                "signal level" if r["envelope"] == "sig" else "as it stands",
+                str(r["strategy"]),
+                str(r["runs"]),
+                str(r["runs_with_reductions"]),
+                str(r["reductions"]),
+                str(r["fills"]),
+            )
+            for r in document["s3_leverage_reductions"]
+        ),
+    )
+    out += [
+        "",
+        f"S4, a flatten that does not fill: {flattens['runs_with_a_flatten_request']} runs record "
+        f"{flattens['flatten_requests']} flatten requests (a halt, a stop or a daily-loss breach); in "
+        f"{flattens['runs_with_a_flatten_not_filled']} of them the position was still open at the next close.",
+    ]
+    return out
+
+
 def probe_tables(evidence: Path) -> list[str]:
-    paths = sorted((evidence / "defects").glob("*.json")) if (evidence / "defects").is_dir() else []
+    paths = sorted((evidence / "phase2").glob("probe_*.json")) if (evidence / "phase2").is_dir() else []
     if not paths:
-        return ["Not available: `defects/` holds no probe comparison."]
+        return ["Not available: `phase2/` holds no probe comparison."]
     out: list[str] = []
     for path in paths:
         document = read_json(path)
@@ -740,8 +798,9 @@ def probe_tables(evidence: Path) -> list[str]:
         pairs = document["pairs"]
         changed = [p for p in pairs if not p["identical"]]
         out += [
-            f"Source: `defects/{path.name}` (probe `{document['probe']}`): {len(pairs)} pairs of a Phase-1 run and the "
-            f"same run on the probe commit, {len(changed)} of them changed.",
+            f"Source: `phase2/{path.name}` (probe `{document['probe']}`): {len(pairs)} pairs of a Phase-1 run and the "
+            f"same run on the probe commit, {len(changed)} of them changed"
+            + (f"; not complete: {len(document['missing_runs'])} runs." if document.get("missing_runs") else "."),
             "",
         ]
         out += table(
@@ -787,7 +846,8 @@ SECTIONS: Final[tuple[tuple[str, Callable[[Path], list[str]]], ...]] = (
     ("11. Phase 4: the books' weights moved against the returns", book_shift_table),
     ("12. Phase 4: no single symbol or month of a book", book_attribution_table),
     ("13. The holdout", holdout_table),
-    ("14. Phase 2: the measured effect of the open defects", probe_tables),
+    ("14. Phase 2: what the baselines show of the open defects", defect_baseline_tables),
+    ("15. Phase 2: the open defects patched in a probe", probe_tables),
 )
 
 

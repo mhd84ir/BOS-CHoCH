@@ -265,6 +265,36 @@ Not available: `phase4/controls.json` holds no `book_attribution` table.
 
 Not available: `holdout/holdout.json` does not exist.
 
-## 14. Phase 2: the measured effect of the open defects
+## 14. Phase 2: what the baselines show of the open defects
 
-Not available: `defects/` holds no probe comparison.
+Source: `phase2/baselines.json`: what the 409 per-coin runs of Phase 1 show, with no code
+changed. S1, the participation cap: entries it cut, and exits that filled in full and were logged as cut.
+
+| envelope | runs | runs with records | records | entries cut | exits logged as cut | USD logged on exits |
+|---|---|---|---|---|---|---|
+| as it stands | 205 | 87 | 839 | 585 | 254 | 67728 |
+| signal level | 204 | 78 | 2023 | 1268 | 755 | 191843 |
+
+S3, the leverage limit: opening orders the engine reduced.
+
+| envelope | strategy | runs | runs with a reduction | reductions | fills |
+|---|---|---|---|---|---|
+| as it stands | bos_choch/bos_entry_choch_exit | 34 | 0 | 0 | 1162 |
+| as it stands | bos_choch/leg_following | 34 | 14 | 48 | 1392 |
+| as it stands | buy_hold | 34 | 0 | 0 | 496 |
+| as it stands | donchian_20_55/long_short | 34 | 0 | 0 | 592 |
+| as it stands | flat | 1 | 0 | 0 | 0 |
+| as it stands | tsm_12_1/long_flat | 34 | 0 | 0 | 376 |
+| as it stands | tsm_12_1/long_short | 34 | 0 | 0 | 388 |
+| signal level | bos_choch/bos_entry_choch_exit | 34 | 0 | 0 | 8514 |
+| signal level | bos_choch/leg_following | 34 | 0 | 0 | 10846 |
+| signal level | buy_hold | 34 | 0 | 0 | 34 |
+| signal level | donchian_20_55/long_short | 34 | 0 | 0 | 712 |
+| signal level | tsm_12_1/long_flat | 34 | 0 | 0 | 64 |
+| signal level | tsm_12_1/long_short | 34 | 0 | 0 | 100 |
+
+S4, a flatten that does not fill: 192 runs record 1402 flatten requests (a halt, a stop or a daily-loss breach); in 0 of them the position was still open at the next close.
+
+## 15. Phase 2: the open defects patched in a probe
+
+Not available: `phase2/` holds no probe comparison.

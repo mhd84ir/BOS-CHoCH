@@ -1,0 +1,136 @@
+{
+ "runs": 409,
+ "s1_excess_records": [
+  {
+   "entries_cut": 585,
+   "envelope": "asis",
+   "exits_filled_in_full": 254,
+   "records": 839,
+   "runs": 205,
+   "runs_with_records": 87,
+   "usd_logged_as_rejected_on_exits": 67728.33516148975
+  },
+  {
+   "entries_cut": 1268,
+   "envelope": "sig",
+   "exits_filled_in_full": 755,
+   "records": 2023,
+   "runs": 204,
+   "runs_with_records": 78,
+   "usd_logged_as_rejected_on_exits": 191843.44479069478
+  }
+ ],
+ "s3_leverage_reductions": [
+  {
+   "envelope": "asis",
+   "fills": 1162,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "bos_choch/bos_entry_choch_exit"
+  },
+  {
+   "envelope": "asis",
+   "fills": 1392,
+   "reductions": 48,
+   "runs": 34,
+   "runs_with_reductions": 14,
+   "strategy": "bos_choch/leg_following"
+  },
+  {
+   "envelope": "asis",
+   "fills": 496,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "buy_hold"
+  },
+  {
+   "envelope": "asis",
+   "fills": 592,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "donchian_20_55/long_short"
+  },
+  {
+   "envelope": "asis",
+   "fills": 0,
+   "reductions": 0,
+   "runs": 1,
+   "runs_with_reductions": 0,
+   "strategy": "flat"
+  },
+  {
+   "envelope": "asis",
+   "fills": 376,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "tsm_12_1/long_flat"
+  },
+  {
+   "envelope": "asis",
+   "fills": 388,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "tsm_12_1/long_short"
+  },
+  {
+   "envelope": "sig",
+   "fills": 8514,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "bos_choch/bos_entry_choch_exit"
+  },
+  {
+   "envelope": "sig",
+   "fills": 10846,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "bos_choch/leg_following"
+  },
+  {
+   "envelope": "sig",
+   "fills": 34,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "buy_hold"
+  },
+  {
+   "envelope": "sig",
+   "fills": 712,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "donchian_20_55/long_short"
+  },
+  {
+   "envelope": "sig",
+   "fills": 64,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "tsm_12_1/long_flat"
+  },
+  {
+   "envelope": "sig",
+   "fills": 100,
+   "reductions": 0,
+   "runs": 34,
+   "runs_with_reductions": 0,
+   "strategy": "tsm_12_1/long_short"
+  }
+ ],
+ "s4_flattens": {
+  "flatten_requests": 1402,
+  "not_filled": [],
+  "runs_with_a_flatten_not_filled": 0,
+  "runs_with_a_flatten_request": 192
+ },
+ "source": "docs/e71/evidence/phase1/evaluation.jsonl"
+}
