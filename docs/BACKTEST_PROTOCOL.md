@@ -1367,3 +1367,31 @@ volatility estimator of `cts/portfolio/weights.py` omits a name that left the ba
 whose funding is not yet known is ranked into a leg the engine then refuses to open; a reduce-only order ignores the
 participation cap and is recorded as a partial fill; `OmsStore.orders()` scans every order at every close (an estimated 10–20
 minutes per decision-window trial). Each is a proposal requiring the §11.7 check.
+
+---
+
+## 13. Defects fixed at E-71 (2026-11-12; branch `claude/e71-system-evaluation`)
+
+E-71's defect hunt (`docs/e71/defects/README.md`) proved each item below with a test of the correct behaviour that
+failed on the code of `c61f549`. A fix was made only where it cannot move a recorded number: every recorded
+single-symbol row is BTCUSDT, whose klines have no gap and whose registry row is the committed file's; no recorded row
+is `running`; no strategy or allocator emits a limit order. Before the change a logging probe over the whole suite
+found no test outside `tests/test_e71_defects.py` that reaches a changed line with another outcome (24 tests reach the
+single-symbol command path, 22 of them with the committed registry record and the other two the proofs themselves).
+The 409 per-coin baselines of E-71 ran on the unfixed code; all of them go through the symbol-set path, where these
+fixes change one thing only, the status of a run that fails while it is set up.
+
+| Item | Was | Now | Test |
+|---|---|---|---|
+| a settlement inside a kline gap, single-symbol harness (S8) | never charged: the harness asked only for the settlements inside each bar it held | charged at the first bar after the gap, before its fills, on the position carried through the gap, as §9.2 does for a set | `tests/test_e71_defects.py` |
+| an error while a run is set up, after its trial is registered, in both harnesses (S12) | the row stayed `running` | the row is completed `failed` with the error; the exception propagates as before | same |
+| `python -m cts.backtest --symbol <coin>` for a coin outside `config/symbol_registry.csv` (S13) | the harness fell back to the committed registry: every order was rejected `unknown_symbol` and the run ended `completed` and flat | the harness gets the registry the command loaded (`--symbol-registry`, or the universe file's row), as on the symbol-set path | same |
+| a single-symbol window outside the symbol's listing | `SymbolNotListedError` left the command as a traceback, exit 1 | one `error:` line, exit 2, nothing registered | same |
+| an opening intent whose order type is not `market` (S18) | approved; the simulator filled it as a market order beyond its limit | refused by the risk engine, `order_type_not_executed` (`docs/RISK_POLICY.md` §5); a reduce-only intent is decided as before | same |
+
+**Found and not changed at E-71 (each could move a recorded number or is a rule of the risk policy; for the user's
+decision, each with its failing test in the same file):** the abnormal-volatility limit is not fed by warm-up bars and
+cannot act in a run's first 744 in-window bars (S2); `max_leverage` does not count what was approved at the same close
+(S3); a risk flatten whose order does not fill is not asked for again (S4); an exception inside `evaluate` also rejects
+the exits of that close, where `docs/RISK_POLICY.md` §4 and §5 say different things (S14); and the reduce-only order
+above the participation cap that §12 already lists (S1).

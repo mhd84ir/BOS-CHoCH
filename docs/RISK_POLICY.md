@@ -94,6 +94,10 @@ a fill whose quantity rounds to zero.
 
 * Any exception inside `evaluate` rejects the intent and every further intent of that bar
   (plan D.4); the exception text goes into the decision's reasons and the audit line.
+* An opening or increasing intent whose order type is not `market` is rejected `order_type_not_executed`
+  (task E-71): nothing after the engine executes another type, and a limit order would otherwise fill at the
+  market price beyond its limit. A reduce-only intent is decided by §4 whatever its type, and is executed as
+  the market order the simulator makes of it.
 * A daily-loss breach and a drawdown halt both ask the harness to flatten; the harness turns that
   into reduce-only intents that go back through `evaluate` and are recorded with source
   `risk_flatten`. Position cuts while the volatility limit is active use source `risk_reduce`.

@@ -637,3 +637,31 @@ def test_s18_a_market_order_and_an_exit_are_decided_as_before(venue: Venue) -> N
     limit = dataclasses.replace(exit_, decision_time_ms=bar.close_time_ms, side="buy", reduce_only=False)
     assert halted_first.evaluate(limit, book, market(bar, rate=None)).reasons == ("order_type_not_executed",)
     assert halted_first.evaluate(intent(bar, "buy"), book, market(bar, rate=None)).reasons == ("funding_rate_unknown",)
+
+
+# --------------------------------------------------------------------------------------
+# where the fixes and the open entries are recorded
+# --------------------------------------------------------------------------------------
+
+
+def test_the_fixes_and_the_open_entries_are_recorded() -> None:
+    """The record of the class-I fixes is ``docs/BACKTEST_PROTOCOL.md`` §13 (what was, what is now, the test), the new
+    refusal is in ``docs/RISK_POLICY.md`` §5, and the register names every proof that is still expected to fail.
+    No block is appended to ``docs/decisions/program_closure.md`` at E-71: the task leaves every existing file of
+    that directory as it is."""
+    root = Path(__file__).resolve().parent.parent
+    protocol = (root / "docs" / "BACKTEST_PROTOCOL.md").read_text(encoding="utf-8")
+    section = protocol.split("## 13. Defects fixed at E-71")[1]
+    for item in ("(S8)", "(S12)", "(S13)", "outside the symbol's listing", "(S18)", "`order_type_not_executed`"):
+        assert item in section, item
+    assert "**Found and not changed at E-71" in section
+    for entry in ("(S1)", "(S2)", "(S3)", "(S4)", "(S14)"):
+        assert entry in section.split("**Found and not changed at E-71")[1], entry
+    policy = (root / "docs" / "RISK_POLICY.md").read_text(encoding="utf-8")
+    assert "is rejected `order_type_not_executed`" in policy
+    assert "rejects the intent and every further intent of that bar" in policy, "§5 as it was: S14 is not decided"
+    register = (root / "docs" / "e71" / "defects" / "README.md").read_text(encoding="utf-8")
+    source = Path(__file__).read_text(encoding="utf-8")
+    mark = "@pytest.mark." + "xfail("  # in two parts, so that this line is not counted as a mark
+    still_failing = [block.split("def ")[1].split("(")[0] for block in source.split(mark)[1:]]
+    assert len(still_failing) == 6 and all(name in register for name in still_failing), still_failing

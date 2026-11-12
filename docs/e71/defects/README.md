@@ -1,10 +1,19 @@
 # E-71 Phase 2: the defect register
 
-**State on 2026-11-12: proven, nothing fixed, no effect measured yet.** Every entry below was found by reading the
-code and is proven by a test of the correct behaviour that fails on the code as it stands
-(`tests/test_e71_defects.py`, decorated `xfail(strict=True)`; `pytest --runxfail tests/test_e71_defects.py` shows
-the twelve failures quoted here). No market data was read for any of it. The fixes wait for the Phase-1 baselines,
-which must run on the code as it stands (`docs/E71_PROTOCOL.md` sections 9.2 and 10.2).
+**State on 2026-11-12, later the same day: the five class-I entries are fixed; the class-II entries and S14 are
+proven and unchanged, and their effect is not measured yet.** Every entry below was found by reading the code and
+was proven by a test of the correct behaviour that failed on the code of `c61f549`
+(`tests/test_e71_defects.py`). No market data was read for any of it. The fixes waited for the 409 per-coin
+baselines of Phase 1, which ran on the unfixed code (`docs/E71_PROTOCOL.md` sections 9.2 and 10.2). Six proofs are
+still decorated `xfail(strict=True)` (`pytest --runxfail tests/test_e71_defects.py` shows them fail): S1, S2, S3
+(two), S4 and S14.
+
+**How the fixes were made** (`changing-pinned-behaviour`): a logging probe wrapped the five code paths and the whole
+suite ran once on the unfixed code (1770 passed, 5 skipped, 12 xfailed). Outside `tests/test_e71_defects.py` no test
+reached a gap settlement, a set-up failure after registration, a listing error in the command, or an intent that is
+not a market order; 24 tests reached the single-symbol command path, 22 of them with a registry record equal to the
+committed file's. The prediction was therefore: no existing test moves, and the six class-I proofs pass. The table
+of what was and what is now is `docs/BACKTEST_PROTOCOL.md` §13.
 
 Two classes, as the owner's task prompt defines them:
 
@@ -111,9 +120,11 @@ The three that weaken risk control and bear on how recorded results are read are
 * **Bearing on E-71.** The evaluation will report, per run, how many of its excess records are exits that filled in
   full.
 
-## The class-I entries
+## The class-I entries (fixed)
 
-| # | Proof | The failing output |
+Each proof is a plain test now and pins the fixed behaviour; the last column is what it showed before the fix.
+
+| # | Proof | The failing output before the fix |
 |---|---|---|
 | S8 | `test_s8_single_symbol_charges_a_settlement_inside_a_kline_gap` (fixed point: the set harness charges it) | `7 settlements charged on a position that lived through 8; the one at 1704124800005 (inside the gap) is among the charged: False` |
 | S12 | `test_s12_single_symbol_set_up_failure_completes_the_row_failed`, `test_s12_symbol_set_set_up_failure_completes_the_row_failed` | `the row of a run that never started its loop says 'running'` |
