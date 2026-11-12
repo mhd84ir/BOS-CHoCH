@@ -1,0 +1,19 @@
+kind,overlay,strategy,variant,primary,verdict,failed_lines,pooled_sharpe_base,pooled_sharpe_overlay,pooled_sharpe_difference,sharpe_of_the_difference_series
+coin,loss_brake,bos_choch,bos_entry_choch_exit,loss_brake:0.20,fail,1_breadth 3_size 4_risk 5_timing 6_neighbours 9_deflation,-0.4030322933488174,-0.25945674494031856,0.14357554840849884,0.4403498959221101
+coin,loss_brake,bos_choch,leg_following,loss_brake:0.20,fail,1_breadth 2_years 3_size 4_risk 5_timing 7_concentration 9_deflation,-0.3896269513100074,-0.7751925019039253,-0.3855655505939179,0.13086765737011677
+coin,loss_brake,buy_hold,default,loss_brake:0.20,fail,1_breadth 3_size 5_timing 6_neighbours 7_concentration 9_deflation,-0.07889646133815208,-0.07070851553585654,0.008187945802295538,0.2177067406947401
+coin,loss_brake,donchian_20_55,long_short,loss_brake:0.20,fail,1_breadth 3_size 4_risk 5_timing 7_concentration 9_deflation,0.2854534940216959,0.3267765268136321,0.04132303279193622,-0.22288234396170123
+coin,loss_limit,bos_choch,bos_entry_choch_exit,loss_limit:0.10,fail,1_breadth 3_size 5_timing 6_neighbours 7_concentration 9_deflation,-0.4030322933488174,-0.4252719964535765,-0.02223970310475909,-0.029357308138727313
+coin,loss_limit,bos_choch,leg_following,loss_limit:0.10,fail,1_breadth 3_size 4_risk 5_timing 6_neighbours 7_concentration 9_deflation,-0.3896269513100074,-0.4379065641603006,-0.048279612850293196,-0.04951635342942573
+coin,loss_limit,donchian_20_55,long_short,loss_limit:0.10,fail,1_breadth 3_size 4_risk 5_timing 6_neighbours 7_concentration 9_deflation,0.2854534940216959,0.16067540977021874,-0.12477808425147716,-0.2825555007357596
+coin,regime_gate,bos_choch,bos_entry_choch_exit,regime_gate,fail,1_breadth 2_years 3_size 4_risk 5_timing 7_concentration 9_deflation,-0.4030322933488174,-0.6243869846291169,-0.2213546912802995,-0.5548660092050474
+coin,regime_gate,bos_choch,leg_following,regime_gate,fail,1_breadth 2_years 3_size 4_risk 5_timing 7_concentration 9_deflation,-0.3896269513100074,-0.9202851776756477,-0.5306582263656403,-1.3328967785375645
+coin,regime_gate,buy_hold,default,regime_gate,fail,3_size 4_risk 5_timing 7_concentration 9_deflation,-0.07889646133815208,-0.037912538476057245,0.04098392286209483,0.03366852392721488
+coin,regime_gate,donchian_20_55,long_short,regime_gate,fail,3_size 4_risk 5_timing 9_deflation,0.2854534940216959,0.3270771317388956,0.04162363771719968,0.6489765943340237
+coin,vol_scaled,bos_choch,bos_entry_choch_exit,vol_scaled:0.60,fail,9_deflation,-0.4030322933488174,0.06809118470025552,0.47112347804907295,0.8942571379833218
+coin,vol_scaled,bos_choch,leg_following,vol_scaled:0.60,fail,3_size 4_risk 9_deflation,-0.3896269513100074,-0.07466324558662024,0.31496370572338717,0.6886161533419246
+coin,vol_scaled,buy_hold,default,vol_scaled:0.60,fail,1_breadth 2_years 3_size 4_risk 5_timing 9_deflation,-0.07889646133815208,-0.05575332162667239,0.023143139711479688,0.16237482646892795
+coin,vol_scaled,donchian_20_55,long_short,vol_scaled:0.60,fail,1_breadth 3_size 5_timing 9_deflation,0.2854534940216959,0.3865467517222497,0.10109325770055383,-0.13076439230774223
+book,book_brake,market_ew,default,book_brake:0.075,incomplete,,,,,
+book,book_brake,rank_carry_buffered,default,book_brake:0.075,incomplete,,,,,
+book,book_brake,rank_momentum,default,book_brake:0.075,incomplete,,,,,

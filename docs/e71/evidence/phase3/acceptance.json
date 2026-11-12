@@ -1,0 +1,2439 @@
+{
+ "candidates": [
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "6_neighbours",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "ETHUSDT",
+      "ATOMUSDT",
+      "ZILUSDT",
+      "IOTAUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": 0.06528402809385969,
+      "BTCUSDT": -0.7656070516594409,
+      "DASHUSDT": -0.06258777935918983,
+      "ETCUSDT": -0.12009151185496125,
+      "ETHUSDT": 0.18202108964745775,
+      "IOTAUSDT": 0.7098779479195781,
+      "LINKUSDT": -0.30638233197089093,
+      "ZECUSDT": -0.27601303638804464,
+      "ZILUSDT": 0.6555978754623903
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": -0.5183122344860648,
+      "2021-09-01": 0.594478475645198,
+      "2022-09-01": 0.6368019110616217
+     },
+     "passed": true,
+     "positive": 2
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": 0.14357554840849884,
+     "difference_2x": 0.17631907588797996,
+     "lower_1x": -0.47774632070236434,
+     "passed": false,
+     "upper_1x": 0.7570714884064859
+    },
+    "4_risk": {
+     "base_drawdown": 1.049322518554476,
+     "base_worst_month": {
+      "bars": 744,
+      "label": "2021-01",
+      "value": -0.2981715581389273
+     },
+     "k": 0.44191217743308736,
+     "matched_drawdown": 0.46370839900397964,
+     "matched_worst_month": -0.13176564250578976,
+     "overlay_drawdown": 0.5504752946185263,
+     "overlay_worst_month": {
+      "bars": 744,
+      "label": "2021-03",
+      "value": -0.11962956243584144
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": 0.19754958971861086,
+     "share_at_least": 0.569381866045664,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999935411163556,
+      "sum_of_the_run": -0.17112927599913225,
+      "sum_scale_times_base": -0.13552945633872537
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "loss_brake:0.15": -0.17684527731614452,
+      "loss_brake:0.25": 0.035121210699841254
+     },
+     "passed": false,
+     "primary": 0.14357554840849884
+    },
+    "7_concentration": {
+     "passed": true,
+     "without_coin": {
+      "ATOMUSDT": 0.14996616470600987,
+      "BTCUSDT": 0.27670806367703044,
+      "DASHUSDT": 0.1763877530764536,
+      "ETCUSDT": 0.17185988932745377,
+      "ETHUSDT": 0.0767684647500883,
+      "IOTAUSDT": 0.006941520215466235,
+      "LINKUSDT": 0.20025647994883333,
+      "ZECUSDT": 0.19195120748677835,
+      "ZILUSDT": 0.008509622755943413
+     },
+     "without_month_argmin": "2022-03",
+     "without_month_min": 0.031181406716432603
+    },
+    "8_turnover": {
+     "base_traded_usd": 2603066.7584641976,
+     "overlay_traded_usd": 910422.257908664,
+     "passed": true,
+     "ratio": 0.3497498690528439
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.8876311016720615,
+     "p_value_n_321": 0.9221082912390273,
+     "p_value_n_46": 0.8249575110158365,
+     "passed": false,
+     "sharpe_of_the_difference": 0.4403498959221101
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "loss_brake:0.15": -0.17684527731614452,
+    "loss_brake:0.25": 0.035121210699841254
+   },
+   "neighbours": [
+    "loss_brake:0.15",
+    "loss_brake:0.25"
+   ],
+   "overlay": "loss_brake",
+   "pooled_sharpe_base": -0.4030322933488174,
+   "pooled_sharpe_difference": 0.14357554840849884,
+   "pooled_sharpe_overlay": -0.25945674494031856,
+   "primary": "loss_brake:0.20",
+   "sharpe_of_the_difference_series": 0.4403498959221101,
+   "strategy": "bos_choch",
+   "variant": "bos_entry_choch_exit",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "2_years",
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "7_concentration",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "LINKUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": -0.1183172217114693,
+      "BTCUSDT": -0.6030346792031303,
+      "DASHUSDT": -0.27770048025301486,
+      "ETCUSDT": -0.4957505157831529,
+      "ETHUSDT": -0.5582717247112102,
+      "IOTAUSDT": -0.3435193644602422,
+      "LINKUSDT": 0.36599318870386316,
+      "ZECUSDT": -0.218734333078338,
+      "ZILUSDT": -0.07215640897449396
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": -0.7135515185590167,
+      "2021-09-01": -0.6166953809368889,
+      "2022-09-01": 1.3895991097368174
+     },
+     "passed": false,
+     "positive": 1
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": -0.3855655505939179,
+     "difference_2x": -0.35957483519353217,
+     "lower_1x": -1.0765621944157762,
+     "passed": false,
+     "upper_1x": 0.3429957903943817
+    },
+    "4_risk": {
+     "base_drawdown": 1.1338243296390087,
+     "base_worst_month": {
+      "bars": 744,
+      "label": "2021-03",
+      "value": -0.30249442107076663
+     },
+     "k": 0.3521183226985841,
+     "matched_drawdown": 0.39924032118733427,
+     "matched_worst_month": -0.10651382817311758,
+     "overlay_drawdown": 0.6309884718054802,
+     "overlay_worst_month": {
+      "bars": 744,
+      "label": "2021-08",
+      "value": -0.12113125222104523
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": -0.3651462698219367,
+     "share_at_least": 0.9926593428846251,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999970996184157,
+      "sum_of_the_run": -0.4880067218765811,
+      "sum_scale_times_base": -0.47514836504284164
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "loss_brake:0.15": -0.4772300846342829,
+      "loss_brake:0.25": -0.5044581475464376
+     },
+     "passed": true,
+     "primary": -0.3855655505939179
+    },
+    "7_concentration": {
+     "passed": false,
+     "without_coin": {
+      "ATOMUSDT": -0.3765166540418473,
+      "BTCUSDT": -0.35796816397943354,
+      "DASHUSDT": -0.36822891651855666,
+      "ETCUSDT": -0.281395458137786,
+      "ETHUSDT": -0.3176796326316931,
+      "IOTAUSDT": -0.37520539535772723,
+      "LINKUSDT": -0.49173604383676833,
+      "ZECUSDT": -0.3972576216959816,
+      "ZILUSDT": -0.40774954152858184
+     },
+     "without_month_argmin": "2021-04",
+     "without_month_min": -0.474368755729191
+    },
+    "8_turnover": {
+     "base_traded_usd": 3401809.941490058,
+     "overlay_traded_usd": 1057682.6144790212,
+     "passed": true,
+     "ratio": 0.31091760935231316
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.955062046568494,
+     "p_value_n_321": 0.9713878574948617,
+     "p_value_n_46": 0.9216443109300687,
+     "passed": false,
+     "sharpe_of_the_difference": 0.13086765737011677
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "loss_brake:0.15": -0.4772300846342829,
+    "loss_brake:0.25": -0.5044581475464376
+   },
+   "neighbours": [
+    "loss_brake:0.15",
+    "loss_brake:0.25"
+   ],
+   "overlay": "loss_brake",
+   "pooled_sharpe_base": -0.3896269513100074,
+   "pooled_sharpe_difference": -0.3855655505939179,
+   "pooled_sharpe_overlay": -0.7751925019039253,
+   "primary": "loss_brake:0.20",
+   "sharpe_of_the_difference_series": 0.13086765737011677,
+   "strategy": "bos_choch",
+   "variant": "leg_following",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "3_size",
+    "5_timing",
+    "6_neighbours",
+    "7_concentration",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "ZECUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": 0.0,
+      "BTCUSDT": 0.0,
+      "DASHUSDT": 0.0,
+      "ETCUSDT": 0.0,
+      "ETHUSDT": 0.0,
+      "IOTAUSDT": 0.0,
+      "LINKUSDT": 0.0,
+      "ZECUSDT": 5.267122848984229e-11,
+      "ZILUSDT": 0.0
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.024484118155542633,
+      "2021-09-01": -0.00401769449888989,
+      "2022-09-01": 0.024382341819172232
+     },
+     "passed": true,
+     "positive": 2
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": 0.008187945802295538,
+     "difference_2x": 0.008189983893613403,
+     "lower_1x": -0.028300450041009187,
+     "passed": false,
+     "upper_1x": 0.04324820904293875
+    },
+    "4_risk": {
+     "base_drawdown": 3.820521685945853,
+     "base_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.8421954594701561
+     },
+     "k": 0.9681875494793153,
+     "matched_drawdown": 3.6989815288484973,
+     "matched_worst_month": -0.8154031580870164,
+     "overlay_drawdown": 3.6811235103151616,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.8093888716773784
+     },
+     "passed": true
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": 0.008187945798439109,
+     "share_at_least": 0.49779780286538755,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 1.0,
+      "sum_of_the_run": -0.31656777988889306,
+      "sum_scale_times_base": -0.3165677799061519
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "loss_brake:0.15": 0.02405877983933888,
+      "loss_brake:0.25": 0.0
+     },
+     "passed": false,
+     "primary": 0.008187945802295538
+    },
+    "7_concentration": {
+     "passed": false,
+     "without_coin": {
+      "ATOMUSDT": 0.009176778193235854,
+      "BTCUSDT": 0.009452918842968366,
+      "DASHUSDT": 0.008619664155244192,
+      "ETCUSDT": 0.008076815232921405,
+      "ETHUSDT": 0.008695307759431767,
+      "IOTAUSDT": 0.008444709382386423,
+      "LINKUSDT": 0.01029370598486249,
+      "ZECUSDT": 0.0,
+      "ZILUSDT": 0.009529617925497925
+     },
+     "without_month_argmin": "2021-05",
+     "without_month_min": 0.0024199862166728314
+    },
+    "8_turnover": {
+     "base_traded_usd": 5682.757860290527,
+     "overlay_traded_usd": 5329.646746115412,
+     "passed": true,
+     "ratio": 0.9378627203804417
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9417729243173696,
+     "p_value_n_321": 0.9621768287318139,
+     "p_value_n_46": 0.901201829803989,
+     "passed": false,
+     "sharpe_of_the_difference": 0.2177067406947401
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "loss_brake:0.15": 0.02405877983933888,
+    "loss_brake:0.25": 0.0
+   },
+   "neighbours": [
+    "loss_brake:0.15",
+    "loss_brake:0.25"
+   ],
+   "overlay": "loss_brake",
+   "pooled_sharpe_base": -0.07889646133815208,
+   "pooled_sharpe_difference": 0.008187945802295538,
+   "pooled_sharpe_overlay": -0.07070851553585654,
+   "primary": "loss_brake:0.20",
+   "sharpe_of_the_difference_series": 0.2177067406947401,
+   "strategy": "buy_hold",
+   "variant": "default",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "7_concentration",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "BTCUSDT",
+      "ETCUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": -0.07784804824594616,
+      "BTCUSDT": 0.1550942043095196,
+      "DASHUSDT": -0.3298436074458149,
+      "ETCUSDT": 0.056422786408772574,
+      "ETHUSDT": -0.16625621856055373,
+      "IOTAUSDT": -0.06361942982207991,
+      "LINKUSDT": -0.2255462893463922,
+      "ZECUSDT": -0.14349311926794936,
+      "ZILUSDT": -0.0028631394015481426
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.004172452082677691,
+      "2021-09-01": 0.018086803941777252,
+      "2022-09-01": 0.3698124322775802
+     },
+     "passed": true,
+     "positive": 3
+    },
+    "3_size": {
+     "block_length": 19,
+     "difference_1x": 0.04132303279193622,
+     "difference_2x": 0.04168524490076736,
+     "lower_1x": -0.19469553849102295,
+     "passed": false,
+     "upper_1x": 0.2790045990295338
+    },
+    "4_risk": {
+     "base_drawdown": 2.1850902541248427,
+     "base_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.18693074259788328
+     },
+     "k": 0.5523365023158043,
+     "matched_drawdown": 1.2069051082076676,
+     "matched_worst_month": -0.10324867254181078,
+     "overlay_drawdown": 1.1790730387860957,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2020-09",
+      "value": -0.10343732503349341
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": 0.04480150705930491,
+     "share_at_least": 0.38110666734166965,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999998044649084,
+      "sum_of_the_run": 0.5536216434033203,
+      "sum_scale_times_base": 0.5595114723568942
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "loss_brake:0.15": 0.017137524846380203,
+      "loss_brake:0.25": 0.07618575290697971
+     },
+     "passed": true,
+     "primary": 0.04132303279193622
+    },
+    "7_concentration": {
+     "passed": false,
+     "without_coin": {
+      "ATOMUSDT": 0.0647229194082056,
+      "BTCUSDT": -0.05755359613272282,
+      "DASHUSDT": 0.06521470557356734,
+      "ETCUSDT": 0.023816968795562304,
+      "ETHUSDT": 0.06625197041893288,
+      "IOTAUSDT": 0.06115923793957634,
+      "LINKUSDT": 0.04936356602812747,
+      "ZECUSDT": 0.054469395029495216,
+      "ZILUSDT": 0.02754697512277096
+     },
+     "without_month_argmin": "2021-03",
+     "without_month_min": -0.005527152534806651
+    },
+    "8_turnover": {
+     "base_traded_usd": 246985.0711104729,
+     "overlay_traded_usd": 128613.6474988015,
+     "passed": true,
+     "ratio": 0.5207344999458468
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9875177467906153,
+     "p_value_n_321": 0.9928001246732048,
+     "p_value_n_46": 0.975154062826572,
+     "passed": false,
+     "sharpe_of_the_difference": -0.22288234396170123
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "loss_brake:0.15": 0.017137524846380203,
+    "loss_brake:0.25": 0.07618575290697971
+   },
+   "neighbours": [
+    "loss_brake:0.15",
+    "loss_brake:0.25"
+   ],
+   "overlay": "loss_brake",
+   "pooled_sharpe_base": 0.2854534940216959,
+   "pooled_sharpe_difference": 0.04132303279193622,
+   "pooled_sharpe_overlay": 0.3267765268136321,
+   "primary": "loss_brake:0.20",
+   "sharpe_of_the_difference_series": -0.22288234396170123,
+   "strategy": "donchian_20_55",
+   "variant": "long_short",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "3_size",
+    "5_timing",
+    "6_neighbours",
+    "7_concentration",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ETCUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": 0.04591223800490485,
+      "BTCUSDT": -0.08882150811565068,
+      "DASHUSDT": 0.061449066482652734,
+      "ETCUSDT": 0.0045158021322679875,
+      "ETHUSDT": 0.03813762074309365,
+      "IOTAUSDT": 0.18617693289112147,
+      "LINKUSDT": 0.056516531241178725,
+      "ZECUSDT": -0.5474135600015488,
+      "ZILUSDT": -0.014727584094305357
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.07103627261229584,
+      "2021-09-01": -0.16571242046686377,
+      "2022-09-01": 0.07140703621439126
+     },
+     "passed": true,
+     "positive": 2
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": -0.02223970310475909,
+     "difference_2x": -0.027579697952473614,
+     "lower_1x": -0.1635221356200239,
+     "passed": false,
+     "upper_1x": 0.118937727252699
+    },
+    "4_risk": {
+     "base_drawdown": 1.049322518554476,
+     "base_worst_month": {
+      "bars": 744,
+      "label": "2021-01",
+      "value": -0.2981715581389273
+     },
+     "k": 0.968146329370464,
+     "matched_drawdown": 1.0158977446642865,
+     "matched_worst_month": -0.2886736995348744,
+     "overlay_drawdown": 0.9835299071056555,
+     "overlay_worst_month": {
+      "bars": 744,
+      "label": "2021-01",
+      "value": -0.25220938689449557
+     },
+     "passed": true
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": 0.04465308739992563,
+     "share_at_least": 0.5981369918493393,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999923757255536,
+      "sum_of_the_run": -0.5653635179424163,
+      "sum_scale_times_base": -0.4764296566094838
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "loss_limit:0.05": 0.12641589878652426,
+      "loss_limit:0.15": 0.03686824771993219
+     },
+     "passed": false,
+     "primary": -0.02223970310475909
+    },
+    "7_concentration": {
+     "passed": false,
+     "without_coin": {
+      "ATOMUSDT": -0.03314124720102041,
+      "BTCUSDT": -0.013652728772373668,
+      "DASHUSDT": -0.04023986341701008,
+      "ETCUSDT": -0.04031867881373352,
+      "ETHUSDT": -0.03343501432700041,
+      "IOTAUSDT": -0.06211932389872998,
+      "LINKUSDT": -0.033458936851971655,
+      "ZECUSDT": 0.073402076874485,
+      "ZILUSDT": -0.018139869011483345
+     },
+     "without_month_argmin": "2021-03",
+     "without_month_min": -0.05861915505807366
+    },
+    "8_turnover": {
+     "base_traded_usd": 2603066.7584641976,
+     "overlay_traded_usd": 2602277.7869823417,
+     "passed": true,
+     "ratio": 0.9996969069351408
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9741952503585599,
+     "p_value_n_321": 0.9843034609044621,
+     "p_value_n_46": 0.9521788732430722,
+     "passed": false,
+     "sharpe_of_the_difference": -0.029357308138727313
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "loss_limit:0.05": 0.12641589878652426,
+    "loss_limit:0.15": 0.03686824771993219
+   },
+   "neighbours": [
+    "loss_limit:0.05",
+    "loss_limit:0.15"
+   ],
+   "overlay": "loss_limit",
+   "pooled_sharpe_base": -0.4030322933488174,
+   "pooled_sharpe_difference": -0.02223970310475909,
+   "pooled_sharpe_overlay": -0.4252719964535765,
+   "primary": "loss_limit:0.10",
+   "sharpe_of_the_difference_series": -0.029357308138727313,
+   "strategy": "bos_choch",
+   "variant": "bos_entry_choch_exit",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "6_neighbours",
+    "7_concentration",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "ETCUSDT",
+      "ZILUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": -0.08246135978583824,
+      "BTCUSDT": -0.03099692361124118,
+      "DASHUSDT": -0.21064654772361563,
+      "ETCUSDT": 0.12291230052962182,
+      "ETHUSDT": -0.07101023667271475,
+      "IOTAUSDT": -0.17466502911300974,
+      "LINKUSDT": -0.04604551867032358,
+      "ZECUSDT": -0.0710508475659799,
+      "ZILUSDT": 0.15036358157861784
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": -0.2276137292499293,
+      "2021-09-01": 0.0653853136723277,
+      "2022-09-01": 0.2096447595015134
+     },
+     "passed": true,
+     "positive": 2
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": -0.048279612850293196,
+     "difference_2x": -0.0596885999329847,
+     "lower_1x": -0.3419643082863681,
+     "passed": false,
+     "upper_1x": 0.28011949048790324
+    },
+    "4_risk": {
+     "base_drawdown": 1.1338243296390087,
+     "base_worst_month": {
+      "bars": 744,
+      "label": "2021-03",
+      "value": -0.30249442107076663
+     },
+     "k": 0.9244795638073535,
+     "matched_drawdown": 1.0481974216988357,
+     "matched_worst_month": -0.2796499104456603,
+     "overlay_drawdown": 1.2047924337273264,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2021-04",
+      "value": -0.2939041374722663
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": -0.04406238015352332,
+     "share_at_least": 0.791322837037412,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999984379926042,
+      "sum_of_the_run": -0.6610785256198337,
+      "sum_scale_times_base": -0.6547228872227503
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "loss_limit:0.05": 0.2655052195465542,
+      "loss_limit:0.15": -0.0599760982945709
+     },
+     "passed": false,
+     "primary": -0.048279612850293196
+    },
+    "7_concentration": {
+     "passed": false,
+     "without_coin": {
+      "ATOMUSDT": -0.04211376620293547,
+      "BTCUSDT": -0.05476395910242804,
+      "DASHUSDT": 0.0002502256891782628,
+      "ETCUSDT": -0.10988004413876096,
+      "ETHUSDT": -0.03996040522929489,
+      "IOTAUSDT": -0.007659392358485062,
+      "LINKUSDT": -0.03930850728298635,
+      "ZECUSDT": -0.03515750107927676,
+      "ZILUSDT": -0.09867320468332791
+     },
+     "without_month_argmin": "2022-06",
+     "without_month_min": -0.08892827663508157
+    },
+    "8_turnover": {
+     "base_traded_usd": 3401809.941490058,
+     "overlay_traded_usd": 3400189.500188165,
+     "passed": true,
+     "ratio": 0.9995236531935164
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9761961840501,
+     "p_value_n_321": 0.9856235020765569,
+     "p_value_n_46": 0.9554714357086238,
+     "passed": false,
+     "sharpe_of_the_difference": -0.04951635342942573
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "loss_limit:0.05": 0.2655052195465542,
+    "loss_limit:0.15": -0.0599760982945709
+   },
+   "neighbours": [
+    "loss_limit:0.05",
+    "loss_limit:0.15"
+   ],
+   "overlay": "loss_limit",
+   "pooled_sharpe_base": -0.3896269513100074,
+   "pooled_sharpe_difference": -0.048279612850293196,
+   "pooled_sharpe_overlay": -0.4379065641603006,
+   "primary": "loss_limit:0.10",
+   "sharpe_of_the_difference_series": -0.04951635342942573,
+   "strategy": "bos_choch",
+   "variant": "leg_following",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "6_neighbours",
+    "7_concentration",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "BTCUSDT",
+      "ETHUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": -0.20542176132237672,
+      "BTCUSDT": 0.04498799506850637,
+      "DASHUSDT": -0.1252977938298549,
+      "ETCUSDT": -0.5584634731494407,
+      "ETHUSDT": 0.07241086950431097,
+      "IOTAUSDT": -0.2503904530614509,
+      "LINKUSDT": -0.24439964813392223,
+      "ZECUSDT": -1.2333845955832947,
+      "ZILUSDT": -0.10321892430889273
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": -0.057258549722320806,
+      "2021-09-01": 0.0924838236412974,
+      "2022-09-01": 0.1383482305635393
+     },
+     "passed": true,
+     "positive": 2
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": -0.12477808425147716,
+     "difference_2x": -0.12535720852596488,
+     "lower_1x": -1.1087736491231115,
+     "passed": false,
+     "upper_1x": 0.8098362618454051
+    },
+    "4_risk": {
+     "base_drawdown": 2.1850902541248427,
+     "base_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.18693074259788328
+     },
+     "k": 0.48855273394837057,
+     "matched_drawdown": 1.0675318175766317,
+     "matched_worst_month": -0.09132552535519502,
+     "overlay_drawdown": 0.5884332658157101,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.16335405911621798
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": -0.11814853298207034,
+     "share_at_least": 0.6355996557484939,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.999999134071607,
+      "sum_of_the_run": 0.19792120005592964,
+      "sum_scale_times_base": 0.20609038717209
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "loss_limit:0.05": 0.06133990549321483,
+      "loss_limit:0.15": -0.2616172659432556
+     },
+     "passed": false,
+     "primary": -0.12477808425147716
+    },
+    "7_concentration": {
+     "passed": false,
+     "without_coin": {
+      "ATOMUSDT": -0.11289281408425805,
+      "BTCUSDT": -0.30076967557033063,
+      "DASHUSDT": -0.07724586914220849,
+      "ETCUSDT": -0.003292116065599038,
+      "ETHUSDT": -0.24700681982057376,
+      "IOTAUSDT": -0.11732303688212067,
+      "LINKUSDT": -0.08483934736538029,
+      "ZECUSDT": -0.03849473254493191,
+      "ZILUSDT": -0.1681726523352376
+     },
+     "without_month_argmin": "2022-03",
+     "without_month_min": -0.21967067851234448
+    },
+    "8_turnover": {
+     "base_traded_usd": 246985.0711104729,
+     "overlay_traded_usd": 239625.6656871013,
+     "passed": true,
+     "ratio": 0.9702030353888077
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9902135339213033,
+     "p_value_n_321": 0.9944511679499652,
+     "p_value_n_46": 0.9800654724111602,
+     "passed": false,
+     "sharpe_of_the_difference": -0.2825555007357596
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "loss_limit:0.05": 0.06133990549321483,
+    "loss_limit:0.15": -0.2616172659432556
+   },
+   "neighbours": [
+    "loss_limit:0.05",
+    "loss_limit:0.15"
+   ],
+   "overlay": "loss_limit",
+   "pooled_sharpe_base": 0.2854534940216959,
+   "pooled_sharpe_difference": -0.12477808425147716,
+   "pooled_sharpe_overlay": 0.16067540977021874,
+   "primary": "loss_limit:0.10",
+   "sharpe_of_the_difference_series": -0.2825555007357596,
+   "strategy": "donchian_20_55",
+   "variant": "long_short",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "2_years",
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "7_concentration",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "BTCUSDT",
+      "ZILUSDT",
+      "DASHUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": -0.45592323164393217,
+      "BTCUSDT": 0.15443324844650913,
+      "DASHUSDT": 0.1776909094954098,
+      "ETCUSDT": -0.15161641076598442,
+      "ETHUSDT": -0.37011792621710404,
+      "IOTAUSDT": -0.09134474545721172,
+      "LINKUSDT": -0.5790992636997532,
+      "ZECUSDT": -0.15625355531821516,
+      "ZILUSDT": 0.1899850821235515
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.13457297458795903,
+      "2021-09-01": -0.7565366827277744,
+      "2022-09-01": -0.09649426546969186
+     },
+     "passed": false,
+     "positive": 1
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": -0.2213546912802995,
+     "difference_2x": -0.1776886370616939,
+     "lower_1x": -0.6312751355725623,
+     "passed": false,
+     "upper_1x": 0.1742599502736084
+    },
+    "4_risk": {
+     "base_drawdown": 1.049322518554476,
+     "base_worst_month": {
+      "bars": 744,
+      "label": "2021-01",
+      "value": -0.2981715581389273
+     },
+     "k": 0.7438128556596504,
+     "matched_drawdown": 0.7804995790339812,
+     "matched_worst_month": -0.221783838135803,
+     "overlay_drawdown": 1.0699021181922295,
+     "overlay_worst_month": {
+      "bars": 744,
+      "label": "2021-03",
+      "value": -0.2473188252790294
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": -0.16181375300945766,
+     "share_at_least": 0.8198248367336607,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999941431973787,
+      "sum_of_the_run": -0.8046222143139461,
+      "sum_scale_times_base": -0.727897080795501
+     }
+    },
+    "6_neighbours": {
+     "passed": true,
+     "status": "not applicable"
+    },
+    "7_concentration": {
+     "passed": false,
+     "without_coin": {
+      "ATOMUSDT": -0.1421809428961866,
+      "BTCUSDT": -0.24551422038070703,
+      "DASHUSDT": -0.3160987793051234,
+      "ETCUSDT": -0.2182901650256578,
+      "ETHUSDT": -0.17727156129969318,
+      "IOTAUSDT": -0.22490403931952385,
+      "LINKUSDT": -0.13125653196728254,
+      "ZECUSDT": -0.2125875271272193,
+      "ZILUSDT": -0.29441186782552436
+     },
+     "without_month_argmin": "2021-02",
+     "without_month_min": -0.32290499467863765
+    },
+    "8_turnover": {
+     "base_traded_usd": 2603066.7584641976,
+     "overlay_traded_usd": 1567058.72854755,
+     "passed": true,
+     "ratio": 0.6020048173762975
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9971761723904503,
+     "p_value_n_321": 0.9985280290480086,
+     "p_value_n_46": 0.9935615423168297,
+     "passed": false,
+     "sharpe_of_the_difference": -0.5548660092050474
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {},
+   "neighbours": [],
+   "overlay": "regime_gate",
+   "pooled_sharpe_base": -0.4030322933488174,
+   "pooled_sharpe_difference": -0.2213546912802995,
+   "pooled_sharpe_overlay": -0.6243869846291169,
+   "primary": "regime_gate",
+   "sharpe_of_the_difference_series": -0.5548660092050474,
+   "strategy": "bos_choch",
+   "variant": "bos_entry_choch_exit",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "2_years",
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "7_concentration",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "DASHUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": -0.22061801875514486,
+      "BTCUSDT": -0.2682434285250223,
+      "DASHUSDT": 0.05915823097276712,
+      "ETCUSDT": -0.3207512712605034,
+      "ETHUSDT": -0.46341008981540016,
+      "IOTAUSDT": -0.3307201206572422,
+      "LINKUSDT": -0.3856246315153426,
+      "ZECUSDT": -0.46580291783548633,
+      "ZILUSDT": -0.23510115731738968
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": -0.26977317959643055,
+      "2021-09-01": -0.9858624065450722,
+      "2022-09-01": -0.6249857350877264
+     },
+     "passed": false,
+     "positive": 0
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": -0.5306582263656403,
+     "difference_2x": -0.493589334144067,
+     "lower_1x": -0.9704614827784193,
+     "passed": false,
+     "upper_1x": -0.14506212211598335
+    },
+    "4_risk": {
+     "base_drawdown": 1.1338243296390087,
+     "base_worst_month": {
+      "bars": 744,
+      "label": "2021-03",
+      "value": -0.30249442107076663
+     },
+     "k": 0.6927503132297125,
+     "matched_drawdown": 0.785457159504892,
+     "matched_worst_month": -0.20955310494701412,
+     "overlay_drawdown": 1.6619741551248497,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2021-04",
+      "value": -0.28818148151115586
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": -0.48983304496480756,
+     "share_at_least": 0.9631954639801549,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999968058263882,
+      "sum_of_the_run": -1.3461773894315945,
+      "sum_scale_times_base": -1.2865029200808342
+     }
+    },
+    "6_neighbours": {
+     "passed": true,
+     "status": "not applicable"
+    },
+    "7_concentration": {
+     "passed": false,
+     "without_coin": {
+      "ATOMUSDT": -0.5306558512097722,
+      "BTCUSDT": -0.5126022359956746,
+      "DASHUSDT": -0.6184114410738693,
+      "ETCUSDT": -0.5095744140103426,
+      "ETHUSDT": -0.4960847179643998,
+      "IOTAUSDT": -0.5066599951657407,
+      "LINKUSDT": -0.5013034106587666,
+      "ZECUSDT": -0.4758989435696063,
+      "ZILUSDT": -0.5273749742366556
+     },
+     "without_month_argmin": "2021-02",
+     "without_month_min": -0.6324695713584488
+    },
+    "8_turnover": {
+     "base_traded_usd": 3401809.941490058,
+     "overlay_traded_usd": 2215237.7194592147,
+     "passed": true,
+     "ratio": 0.6511938519671967
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9999670408852274,
+     "p_value_n_321": 0.9999864824790287,
+     "p_value_n_46": 0.9998961061374151,
+     "passed": false,
+     "sharpe_of_the_difference": -1.3328967785375645
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {},
+   "neighbours": [],
+   "overlay": "regime_gate",
+   "pooled_sharpe_base": -0.3896269513100074,
+   "pooled_sharpe_difference": -0.5306582263656403,
+   "pooled_sharpe_overlay": -0.9202851776756477,
+   "primary": "regime_gate",
+   "sharpe_of_the_difference_series": -1.3328967785375645,
+   "strategy": "bos_choch",
+   "variant": "leg_following",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "7_concentration",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "BTCUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": true,
+     "per_coin": {
+      "ATOMUSDT": 0.008554228891332984,
+      "BTCUSDT": 0.016816469323056873,
+      "DASHUSDT": 0.03425953620931829,
+      "ETCUSDT": 0.00998342143518785,
+      "ETHUSDT": 0.0,
+      "IOTAUSDT": 0.021303017505771127,
+      "LINKUSDT": 0.0,
+      "ZECUSDT": 0.04575034502261724,
+      "ZILUSDT": 0.013842504178770448
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.01994783642083331,
+      "2021-09-01": 0.0237447962566254,
+      "2022-09-01": -0.21958855752700948
+     },
+     "passed": true,
+     "positive": 2
+    },
+    "3_size": {
+     "block_length": 17,
+     "difference_1x": 0.04098392286209483,
+     "difference_2x": 0.04100210524630543,
+     "lower_1x": -0.1790185687407163,
+     "passed": false,
+     "upper_1x": 0.28778415617309633
+    },
+    "4_risk": {
+     "base_drawdown": 3.820521685945853,
+     "base_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.8421954594701561
+     },
+     "k": 1.3993097548952675,
+     "matched_drawdown": 5.3460932639329455,
+     "matched_worst_month": -1.1784923219650913,
+     "overlay_drawdown": 6.293259128766836,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -1.2036277806123175
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": 0.0410367123726792,
+     "share_at_least": 0.19657773502759074,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999999991941206,
+      "sum_of_the_run": -0.27373266992855516,
+      "sum_scale_times_base": -0.27335152526696005
+     }
+    },
+    "6_neighbours": {
+     "passed": true,
+     "status": "not applicable"
+    },
+    "7_concentration": {
+     "passed": false,
+     "without_coin": {
+      "ATOMUSDT": 0.04424006901854829,
+      "BTCUSDT": 0.0414280149892887,
+      "DASHUSDT": 0.04295889861933219,
+      "ETCUSDT": 0.0011013567665522778,
+      "ETHUSDT": 0.06713736828495384,
+      "IOTAUSDT": 0.05209632389056514,
+      "LINKUSDT": 0.032041691587789994,
+      "ZECUSDT": 0.0386496755902762,
+      "ZILUSDT": 0.033266052721103424
+     },
+     "without_month_argmin": "2021-05",
+     "without_month_min": -0.030049020568821215
+    },
+    "8_turnover": {
+     "base_traded_usd": 5682.757860290527,
+     "overlay_traded_usd": 6847.274518052106,
+     "passed": true,
+     "ratio": 1.2049210412252271
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9676923303123645,
+     "p_value_n_321": 0.9799898089915291,
+     "p_value_n_46": 0.941554511228294,
+     "passed": false,
+     "sharpe_of_the_difference": 0.03366852392721488
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {},
+   "neighbours": [],
+   "overlay": "regime_gate",
+   "pooled_sharpe_base": -0.07889646133815208,
+   "pooled_sharpe_difference": 0.04098392286209483,
+   "pooled_sharpe_overlay": -0.037912538476057245,
+   "primary": "regime_gate",
+   "sharpe_of_the_difference_series": 0.03366852392721488,
+   "strategy": "buy_hold",
+   "variant": "default",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "BTCUSDT",
+      "LINKUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": true,
+     "per_coin": {
+      "ATOMUSDT": -0.02455660876557647,
+      "BTCUSDT": 0.09751164675043233,
+      "DASHUSDT": 0.04943013347856828,
+      "ETCUSDT": 0.008226466852234104,
+      "ETHUSDT": -0.05845747373902532,
+      "IOTAUSDT": 0.04201978919763644,
+      "LINKUSDT": 0.00435343796205212,
+      "ZECUSDT": 0.014444942672443561,
+      "ZILUSDT": 0.047776481568196416
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.02399611243262212,
+      "2021-09-01": -0.007644192373546299,
+      "2022-09-01": 0.42020400857350154
+     },
+     "passed": true,
+     "positive": 2
+    },
+    "3_size": {
+     "block_length": 17,
+     "difference_1x": 0.04162363771719968,
+     "difference_2x": 0.04217965645535887,
+     "lower_1x": -0.042883046956100505,
+     "passed": false,
+     "upper_1x": 0.1259747338259792
+    },
+    "4_risk": {
+     "base_drawdown": 2.1850902541248427,
+     "base_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.18693074259788328
+     },
+     "k": 0.9771167449919743,
+     "matched_drawdown": 2.135088276624152,
+     "matched_worst_month": -0.1826531587461763,
+     "overlay_drawdown": 2.2329789525263832,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.1874878434989999
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": 0.045258263832374745,
+     "share_at_least": 0.3040044550194907,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999998308173416,
+      "sum_of_the_run": 1.024742968863545,
+      "sum_scale_times_base": 1.036120678553382
+     }
+    },
+    "6_neighbours": {
+     "passed": true,
+     "status": "not applicable"
+    },
+    "7_concentration": {
+     "passed": true,
+     "without_coin": {
+      "ATOMUSDT": 0.05171824761954927,
+      "BTCUSDT": 0.03882083450887072,
+      "DASHUSDT": 0.03329358960137435,
+      "ETCUSDT": 0.049143326945834315,
+      "ETHUSDT": 0.05349563768375848,
+      "IOTAUSDT": 0.03746627506703437,
+      "LINKUSDT": 0.03918559574196123,
+      "ZECUSDT": 0.04148293940528863,
+      "ZILUSDT": 0.022126386645392154
+     },
+     "without_month_argmin": "2020-12",
+     "without_month_min": 0.023392145456802516
+    },
+    "8_turnover": {
+     "base_traded_usd": 246985.0711104729,
+     "overlay_traded_usd": 228393.72143525514,
+     "passed": true,
+     "ratio": 0.9247268282587732
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.8134140124329623,
+     "p_value_n_321": 0.8634686879834186,
+     "p_value_n_46": 0.7293287914026569,
+     "passed": false,
+     "sharpe_of_the_difference": 0.6489765943340237
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {},
+   "neighbours": [],
+   "overlay": "regime_gate",
+   "pooled_sharpe_base": 0.2854534940216959,
+   "pooled_sharpe_difference": 0.04162363771719968,
+   "pooled_sharpe_overlay": 0.3270771317388956,
+   "primary": "regime_gate",
+   "sharpe_of_the_difference_series": 0.6489765943340237,
+   "strategy": "donchian_20_55",
+   "variant": "long_short",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": true,
+     "per_coin": {
+      "ATOMUSDT": 0.32746937516914704,
+      "BTCUSDT": 0.2769538364620223,
+      "DASHUSDT": 0.2138023698299124,
+      "ETCUSDT": 0.18245055714214475,
+      "ETHUSDT": 0.21726045192199475,
+      "IOTAUSDT": 0.09234035032968413,
+      "LINKUSDT": 0.31437884876072203,
+      "ZECUSDT": -0.1455069389292375,
+      "ZILUSDT": 0.6274953467047026
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.5278727814422792,
+      "2021-09-01": 0.4458678392046452,
+      "2022-09-01": 0.3412591998356892
+     },
+     "passed": true,
+     "positive": 3
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": 0.47112347804907295,
+     "difference_2x": 0.46401576968028924,
+     "lower_1x": 0.07764608151382643,
+     "passed": true,
+     "upper_1x": 0.8799633513547476
+    },
+    "4_risk": {
+     "base_drawdown": 1.049322518554476,
+     "base_worst_month": {
+      "bars": 744,
+      "label": "2021-01",
+      "value": -0.2981715581389273
+     },
+     "k": 0.6223104145968449,
+     "matched_drawdown": 0.6530043315674413,
+     "matched_worst_month": -0.1855552659664231,
+     "overlay_drawdown": 0.41269783913912583,
+     "overlay_worst_month": {
+      "bars": 744,
+      "label": "2021-03",
+      "value": -0.10389573499105692
+     },
+     "passed": true
+    },
+    "5_timing": {
+     "passed": true,
+     "realised": 0.5385027942887926,
+     "share_at_least": 0.04313268870551309,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.999992159066023,
+      "sum_of_the_run": 0.05374445030585853,
+      "sum_scale_times_base": 0.10692630665373237
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "vol_scaled:0.40": 0.5422889286761046,
+      "vol_scaled:0.80": 0.3227619220349285
+     },
+     "passed": true,
+     "primary": 0.47112347804907295
+    },
+    "7_concentration": {
+     "passed": true,
+     "without_coin": {
+      "ATOMUSDT": 0.4420717213010541,
+      "BTCUSDT": 0.4401624526261331,
+      "DASHUSDT": 0.4606928492744048,
+      "ETCUSDT": 0.5439926681184332,
+      "ETHUSDT": 0.4635892856548374,
+      "IOTAUSDT": 0.47211010657011987,
+      "LINKUSDT": 0.45368518764953814,
+      "ZECUSDT": 0.5227518944603166,
+      "ZILUSDT": 0.3676724901186154
+     },
+     "without_month_argmin": "2022-03",
+     "without_month_min": 0.37496199419836207
+    },
+    "8_turnover": {
+     "base_traded_usd": 2603066.7584641976,
+     "overlay_traded_usd": 1563713.3520070538,
+     "passed": true,
+     "ratio": 0.6007196499753392
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.6939514230988845,
+     "p_value_n_321": 0.7616536914780031,
+     "p_value_n_46": 0.5904093094087992,
+     "passed": false,
+     "sharpe_of_the_difference": 0.8942571379833218
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "vol_scaled:0.40": 0.5422889286761046,
+    "vol_scaled:0.80": 0.3227619220349285
+   },
+   "neighbours": [
+    "vol_scaled:0.40",
+    "vol_scaled:0.80"
+   ],
+   "overlay": "vol_scaled",
+   "pooled_sharpe_base": -0.4030322933488174,
+   "pooled_sharpe_difference": 0.47112347804907295,
+   "pooled_sharpe_overlay": 0.06809118470025552,
+   "primary": "vol_scaled:0.60",
+   "sharpe_of_the_difference_series": 0.8942571379833218,
+   "strategy": "bos_choch",
+   "variant": "bos_entry_choch_exit",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "3_size",
+    "4_risk",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": true,
+     "per_coin": {
+      "ATOMUSDT": 0.23369969689918446,
+      "BTCUSDT": 0.1517274267664005,
+      "DASHUSDT": 0.09330665432224738,
+      "ETCUSDT": 0.02299943180176084,
+      "ETHUSDT": 0.23771431843259228,
+      "IOTAUSDT": -0.15307074738102844,
+      "LINKUSDT": 0.13357587904141532,
+      "ZECUSDT": -0.17394347194233406,
+      "ZILUSDT": 0.4527862090243398
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.2973540324948427,
+      "2021-09-01": 0.34892972889520646,
+      "2022-09-01": 0.6370786463826459
+     },
+     "passed": true,
+     "positive": 3
+    },
+    "3_size": {
+     "block_length": 16,
+     "difference_1x": 0.31496370572338717,
+     "difference_2x": 0.3020972285516845,
+     "lower_1x": -0.07179468686672197,
+     "passed": false,
+     "upper_1x": 0.6909060122889351
+    },
+    "4_risk": {
+     "base_drawdown": 1.1338243296390087,
+     "base_worst_month": {
+      "bars": 744,
+      "label": "2021-03",
+      "value": -0.30249442107076663
+     },
+     "k": 0.6116500362142373,
+     "matched_drawdown": 0.693503692284283,
+     "matched_worst_month": -0.18502072360253916,
+     "overlay_drawdown": 0.47128841871969585,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2022-09",
+      "value": -0.2061559195402159
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": true,
+     "realised": 0.3173303275357793,
+     "share_at_least": 0.04125955551055536,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999994550534413,
+      "sum_of_the_run": -0.06726027958110939,
+      "sum_scale_times_base": -0.06512857241519618
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "vol_scaled:0.40": 0.3851280397816693,
+      "vol_scaled:0.80": 0.2503034290114088
+     },
+     "passed": true,
+     "primary": 0.31496370572338717
+    },
+    "7_concentration": {
+     "passed": true,
+     "without_coin": {
+      "ATOMUSDT": 0.26902247181497974,
+      "BTCUSDT": 0.2619175353063177,
+      "DASHUSDT": 0.30745293833011006,
+      "ETCUSDT": 0.38255878432483736,
+      "ETHUSDT": 0.2765888949340364,
+      "IOTAUSDT": 0.36099222640781564,
+      "LINKUSDT": 0.31732174022806175,
+      "ZECUSDT": 0.35833161577368844,
+      "ZILUSDT": 0.23899590052966846
+     },
+     "without_month_argmin": "2021-03",
+     "without_month_min": 0.24938108503174053
+    },
+    "8_turnover": {
+     "base_traded_usd": 3401809.941490058,
+     "overlay_traded_usd": 2039916.8548294327,
+     "passed": true,
+     "ratio": 0.5996563270480391
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.7949138178992536,
+     "p_value_n_321": 0.847966407304118,
+     "p_value_n_46": 0.7073421702740417,
+     "passed": false,
+     "sharpe_of_the_difference": 0.6886161533419246
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "vol_scaled:0.40": 0.3851280397816693,
+    "vol_scaled:0.80": 0.2503034290114088
+   },
+   "neighbours": [
+    "vol_scaled:0.40",
+    "vol_scaled:0.80"
+   ],
+   "overlay": "vol_scaled",
+   "pooled_sharpe_base": -0.3896269513100074,
+   "pooled_sharpe_difference": 0.31496370572338717,
+   "pooled_sharpe_overlay": -0.07466324558662024,
+   "primary": "vol_scaled:0.60",
+   "sharpe_of_the_difference_series": 0.6886161533419246,
+   "strategy": "bos_choch",
+   "variant": "leg_following",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "2_years",
+    "3_size",
+    "4_risk",
+    "5_timing",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": 4.33368688157465e-11,
+      "BTCUSDT": 0.0,
+      "DASHUSDT": 0.0,
+      "ETCUSDT": 0.0,
+      "ETHUSDT": -2.3205742882836944e-13,
+      "IOTAUSDT": 0.0,
+      "LINKUSDT": 7.783251820825399e-11,
+      "ZECUSDT": 6.698780419256423e-11,
+      "ZILUSDT": 0.0
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.05238130608636293,
+      "2021-09-01": -0.03072574036755027,
+      "2022-09-01": -0.05431825787330685
+     },
+     "passed": false,
+     "positive": 1
+    },
+    "3_size": {
+     "block_length": 18,
+     "difference_1x": 0.023143139711479688,
+     "difference_2x": 0.023150262314594938,
+     "lower_1x": -0.07287227739010292,
+     "passed": false,
+     "upper_1x": 0.12029616343170711
+    },
+    "4_risk": {
+     "base_drawdown": 3.820521685945853,
+     "base_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.8421954594701561
+     },
+     "k": 0.8068023247199781,
+     "matched_drawdown": 3.082405777864204,
+     "matched_worst_month": -0.679485254569132,
+     "overlay_drawdown": 3.1548947015868802,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.6967535887116975
+     },
+     "passed": false
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": 0.0231431396975596,
+     "share_at_least": 0.49769655242241684,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 1.0,
+      "sum_of_the_run": -0.20754724243471445,
+      "sum_scale_times_base": -0.20754724248653988
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "vol_scaled:0.40": 0.028901509206201707,
+      "vol_scaled:0.80": 0.02068584427154324
+     },
+     "passed": true,
+     "primary": 0.023143139711479688
+    },
+    "7_concentration": {
+     "passed": true,
+     "without_coin": {
+      "ATOMUSDT": 0.025422921797499692,
+      "BTCUSDT": 0.028276198326854247,
+      "DASHUSDT": 0.02518868912341503,
+      "ETCUSDT": 0.015894011617493695,
+      "ETHUSDT": 0.03194040730412866,
+      "IOTAUSDT": 0.024346448475871425,
+      "LINKUSDT": 0.006628735620437087,
+      "ZECUSDT": 0.018419414064001334,
+      "ZILUSDT": 0.029247142075256062
+     },
+     "without_month_argmin": "2022-03",
+     "without_month_min": 0.006473949030816301
+    },
+    "8_turnover": {
+     "base_traded_usd": 5682.757860290527,
+     "overlay_traded_usd": 4147.689284829869,
+     "passed": true,
+     "ratio": 0.7298726053088987
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9507020617399212,
+     "p_value_n_321": 0.9684024631717948,
+     "p_value_n_46": 0.9148251754233112,
+     "passed": false,
+     "sharpe_of_the_difference": 0.16237482646892795
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "vol_scaled:0.40": 0.028901509206201707,
+    "vol_scaled:0.80": 0.02068584427154324
+   },
+   "neighbours": [
+    "vol_scaled:0.40",
+    "vol_scaled:0.80"
+   ],
+   "overlay": "vol_scaled",
+   "pooled_sharpe_base": -0.07889646133815208,
+   "pooled_sharpe_difference": 0.023143139711479688,
+   "pooled_sharpe_overlay": -0.05575332162667239,
+   "primary": "vol_scaled:0.60",
+   "sharpe_of_the_difference_series": 0.16237482646892795,
+   "strategy": "buy_hold",
+   "variant": "default",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "evaluable": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "failed_lines": [
+    "1_breadth",
+    "3_size",
+    "5_timing",
+    "9_deflation"
+   ],
+   "kind": "coin",
+   "lines": {
+    "1_breadth": {
+     "better": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "ATOMUSDT",
+      "ETCUSDT",
+      "ZILUSDT"
+     ],
+     "evaluable": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "LINKUSDT",
+      "ATOMUSDT",
+      "ZECUSDT",
+      "ETCUSDT",
+      "ZILUSDT",
+      "DASHUSDT",
+      "IOTAUSDT"
+     ],
+     "passed": false,
+     "per_coin": {
+      "ATOMUSDT": 0.09003739541536687,
+      "BTCUSDT": 0.0010479242131036237,
+      "DASHUSDT": -0.12061160426618028,
+      "ETCUSDT": 0.0005719529078813401,
+      "ETHUSDT": 0.0879695290013911,
+      "IOTAUSDT": -0.032050773747996836,
+      "LINKUSDT": -0.11924120776379377,
+      "ZECUSDT": -0.1318639941836752,
+      "ZILUSDT": 0.03860103635196582
+     }
+    },
+    "2_years": {
+     "blocks": {
+      "2020-09-01": 0.1477260047207105,
+      "2021-09-01": 0.18746739766722992,
+      "2022-09-01": -0.06551470658846936
+     },
+     "passed": true,
+     "positive": 2
+    },
+    "3_size": {
+     "block_length": 19,
+     "difference_1x": 0.10109325770055383,
+     "difference_2x": 0.10031320480711592,
+     "lower_1x": -0.16313803441369495,
+     "passed": false,
+     "upper_1x": 0.36583216117657613
+    },
+    "4_risk": {
+     "base_drawdown": 2.1850902541248427,
+     "base_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.18693074259788328
+     },
+     "k": 0.6538754656441219,
+     "matched_drawdown": 1.4287769073903143,
+     "matched_worst_month": -0.12222942635939242,
+     "overlay_drawdown": 1.0677231030241447,
+     "overlay_worst_month": {
+      "bars": 720,
+      "label": "2022-04",
+      "value": -0.09978098926569028
+     },
+     "passed": true
+    },
+    "5_timing": {
+     "passed": false,
+     "realised": 0.1042309629606864,
+     "share_at_least": 0.3024856983749304,
+     "shifts": 19753,
+     "tie": {
+      "correlation_with_the_run": 0.9999997812126672,
+      "sum_of_the_run": 0.6922040309155048,
+      "sum_scale_times_base": 0.6978241487440492
+     }
+    },
+    "6_neighbours": {
+     "neighbours": {
+      "vol_scaled:0.40": 0.17120281086705474,
+      "vol_scaled:0.80": 0.05080117652334082
+     },
+     "passed": true,
+     "primary": 0.10109325770055383
+    },
+    "7_concentration": {
+     "passed": true,
+     "without_coin": {
+      "ATOMUSDT": 0.10246818397696186,
+      "BTCUSDT": 0.056201062329530316,
+      "DASHUSDT": 0.11648646842743482,
+      "ETCUSDT": 0.13727252246827235,
+      "ETHUSDT": 0.067678023351943,
+      "IOTAUSDT": 0.11792433685256154,
+      "LINKUSDT": 0.1035813520088672,
+      "ZECUSDT": 0.10784049137943469,
+      "ZILUSDT": 0.08819826068538203
+     },
+     "without_month_argmin": "2021-03",
+     "without_month_min": 0.07112498192819655
+    },
+    "8_turnover": {
+     "base_traded_usd": 246985.0711104729,
+     "overlay_traded_usd": 166852.95727051035,
+     "passed": true,
+     "ratio": 0.6755588769811897
+    },
+    "9_deflation": {
+     "expected_max_sharpe_annual": 1.0420472191712273,
+     "p_value_n_134": 0.9821989109011177,
+     "p_value_n_321": 0.989468693774812,
+     "p_value_n_46": 0.9657554948772239,
+     "passed": false,
+     "sharpe_of_the_difference": -0.13076439230774223
+    }
+   },
+   "n_variants": 46,
+   "neighbour_differences": {
+    "vol_scaled:0.40": 0.17120281086705474,
+    "vol_scaled:0.80": 0.05080117652334082
+   },
+   "neighbours": [
+    "vol_scaled:0.40",
+    "vol_scaled:0.80"
+   ],
+   "overlay": "vol_scaled",
+   "pooled_sharpe_base": 0.2854534940216959,
+   "pooled_sharpe_difference": 0.10109325770055383,
+   "pooled_sharpe_overlay": 0.3865467517222497,
+   "primary": "vol_scaled:0.60",
+   "sharpe_of_the_difference_series": -0.13076439230774223,
+   "strategy": "donchian_20_55",
+   "variant": "long_short",
+   "variants_in_v": 37,
+   "verdict": "fail"
+  },
+  {
+   "kind": "book",
+   "missing_runs": [
+    "e71-p1-port-market_ew-u237-w2002-asis-1x",
+    "e71-p1-port-market_ew-u237-w2002-asis-1x",
+    "e71-p1-port-market_ew-u237-w2002-asis-1x",
+    "e71-p1-port-market_ew-u237-w2002-asis-2x",
+    "e71-p3-book_brake0.05-market_ew-u237-w2002-asis-1x",
+    "e71-p3-book_brake0.075-market_ew-u237-w2002-asis-1x",
+    "e71-p3-book_brake0.075-market_ew-u237-w2002-asis-2x",
+    "e71-p3-book_brake0.10-market_ew-u237-w2002-asis-1x"
+   ],
+   "n_variants": 46,
+   "neighbours": [
+    "book_brake:0.05",
+    "book_brake:0.10"
+   ],
+   "overlay": "book_brake",
+   "primary": "book_brake:0.075",
+   "strategy": "market_ew",
+   "variant": "default",
+   "variants_in_v": 37,
+   "verdict": "incomplete"
+  },
+  {
+   "kind": "book",
+   "missing_runs": [
+    "e71-p1-port-rank_carry_buffered-u237-w2002-asis-1x",
+    "e71-p1-port-rank_carry_buffered-u237-w2002-asis-1x",
+    "e71-p1-port-rank_carry_buffered-u237-w2002-asis-1x",
+    "e71-p1-port-rank_carry_buffered-u237-w2002-asis-2x",
+    "e71-p3-book_brake0.05-rank_carry_buffered-u237-w2002-asis-1x",
+    "e71-p3-book_brake0.075-rank_carry_buffered-u237-w2002-asis-1x",
+    "e71-p3-book_brake0.075-rank_carry_buffered-u237-w2002-asis-2x",
+    "e71-p3-book_brake0.10-rank_carry_buffered-u237-w2002-asis-1x"
+   ],
+   "n_variants": 46,
+   "neighbours": [
+    "book_brake:0.05",
+    "book_brake:0.10"
+   ],
+   "overlay": "book_brake",
+   "primary": "book_brake:0.075",
+   "strategy": "rank_carry_buffered",
+   "variant": "default",
+   "variants_in_v": 37,
+   "verdict": "incomplete"
+  },
+  {
+   "kind": "book",
+   "missing_runs": [
+    "e71-p1-port-rank_momentum-u237-w2002-asis-1x",
+    "e71-p1-port-rank_momentum-u237-w2002-asis-1x",
+    "e71-p1-port-rank_momentum-u237-w2002-asis-1x",
+    "e71-p1-port-rank_momentum-u237-w2002-asis-2x",
+    "e71-p3-book_brake0.05-rank_momentum-u237-w2002-asis-1x",
+    "e71-p3-book_brake0.075-rank_momentum-u237-w2002-asis-1x",
+    "e71-p3-book_brake0.075-rank_momentum-u237-w2002-asis-2x",
+    "e71-p3-book_brake0.10-rank_momentum-u237-w2002-asis-1x"
+   ],
+   "n_variants": 46,
+   "neighbours": [
+    "book_brake:0.05",
+    "book_brake:0.10"
+   ],
+   "overlay": "book_brake",
+   "primary": "book_brake:0.075",
+   "strategy": "rank_momentum",
+   "variant": "default",
+   "variants_in_v": 37,
+   "verdict": "incomplete"
+  }
+ ],
+ "n_variants": 46,
+ "variance_of_variant_sharpes_period": 2.4612677735054893e-05,
+ "variant_sharpes": {
+  "loss_brake:0.15 on bos_choch/bos_entry_choch_exit": 0.24975886721599433,
+  "loss_brake:0.15 on bos_choch/leg_following": 0.15090234707781333,
+  "loss_brake:0.15 on buy_hold/default": 0.24430019963855365,
+  "loss_brake:0.15 on donchian_20_55/long_short": -0.2379839941879385,
+  "loss_brake:0.20 on bos_choch/bos_entry_choch_exit": 0.4403498959221101,
+  "loss_brake:0.20 on bos_choch/leg_following": 0.13086765737011677,
+  "loss_brake:0.20 on buy_hold/default": 0.2177067406947401,
+  "loss_brake:0.20 on donchian_20_55/long_short": -0.22288234396170123,
+  "loss_brake:0.25 on bos_choch/bos_entry_choch_exit": 0.366404662046135,
+  "loss_brake:0.25 on bos_choch/leg_following": -0.005533006950414097,
+  "loss_brake:0.25 on buy_hold/default": 0.0,
+  "loss_brake:0.25 on donchian_20_55/long_short": -0.16233987039268022,
+  "loss_limit:0.05 on bos_choch/bos_entry_choch_exit": 0.5780334774493341,
+  "loss_limit:0.05 on bos_choch/leg_following": 0.7046778249002956,
+  "loss_limit:0.05 on donchian_20_55/long_short": -0.21388868165316843,
+  "loss_limit:0.10 on bos_choch/bos_entry_choch_exit": -0.029357308138727313,
+  "loss_limit:0.10 on bos_choch/leg_following": -0.04951635342942573,
+  "loss_limit:0.10 on donchian_20_55/long_short": -0.2825555007357596,
+  "loss_limit:0.15 on bos_choch/bos_entry_choch_exit": 0.6613234672198222,
+  "loss_limit:0.15 on bos_choch/leg_following": -0.30519481222545897,
+  "loss_limit:0.15 on donchian_20_55/long_short": -0.3574706411429382,
+  "regime_gate on bos_choch/bos_entry_choch_exit": -0.5548660092050474,
+  "regime_gate on bos_choch/leg_following": -1.3328967785375645,
+  "regime_gate on buy_hold/default": 0.03366852392721488,
+  "regime_gate on donchian_20_55/long_short": 0.6489765943340237,
+  "vol_scaled:0.40 on bos_choch/bos_entry_choch_exit": 0.7128615181411572,
+  "vol_scaled:0.40 on bos_choch/leg_following": 0.5903250846206681,
+  "vol_scaled:0.40 on buy_hold/default": 0.12636622510225265,
+  "vol_scaled:0.40 on donchian_20_55/long_short": -0.14220830959645597,
+  "vol_scaled:0.60 on bos_choch/bos_entry_choch_exit": 0.8942571379833218,
+  "vol_scaled:0.60 on bos_choch/leg_following": 0.6886161533419246,
+  "vol_scaled:0.60 on buy_hold/default": 0.16237482646892795,
+  "vol_scaled:0.60 on donchian_20_55/long_short": -0.13076439230774223,
+  "vol_scaled:0.80 on bos_choch/bos_entry_choch_exit": 0.9265589474494615,
+  "vol_scaled:0.80 on bos_choch/leg_following": 0.773977406795978,
+  "vol_scaled:0.80 on buy_hold/default": 0.24883932486590607,
+  "vol_scaled:0.80 on donchian_20_55/long_short": -0.14184214281979135
+ },
+ "variants_in_v": 37
+}
