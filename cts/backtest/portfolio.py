@@ -1186,6 +1186,11 @@ class PortfolioBacktest:
                                     close, strategy_id, book.position(symbol), price, exposure - cap
                                 ):
                                     self._decide(engine, oms, book, market_for(symbol, close), it, "risk_reduce")
+                else:
+                    # E-71 PROBE S2 (scratch, never merged): the warm-up bars feed the volatility state, and nothing
+                    # else of the engine, so the abnormal-volatility limit is warm at the first in-window close
+                    for warm in sorted(bars_at.values(), key=lambda b: b.symbol):
+                        engine._update_volatility(warm)
                 # 4b. the causal delisting window (E-45, §7.6): entries and exits from what is known at this close,
                 #     the queued orders of an entering symbol cancelled, a position held inside the window closed
                 #     reduce-only at the next available open (re-asked while it stays open with nothing queued, e.g.
