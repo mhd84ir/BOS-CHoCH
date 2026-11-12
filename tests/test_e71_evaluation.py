@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from cts.analytics import evaluation as ev
-from cts.analytics.artifacts import RunArtifacts
+from cts.analytics.artifacts import FillRecord, RunArtifacts
 from cts.analytics.decomposition import DecompositionError
 from cts.analytics.metrics import annualized_sharpe, compute_run_metrics, hourly_returns
 from cts.analytics.regimes import market_regime_labels
@@ -347,6 +347,28 @@ def test_a_permanent_halt_lasts_to_the_end_and_a_quiet_run_has_no_events(tmp_pat
     quiet = ev.risk_timeline([], times)
     assert quiet.halted_share == 0.0 and quiet.halt_times_ms == () and quiet.daily_loss_blocked_closes == 0
     assert ev.risk_timeline([], []).halted_share == 0.0
+
+
+def test_the_excess_records_of_exits_are_told_from_those_of_entries() -> None:
+    """Defect S1 of ``docs/e71/defects/README.md``: an exit above the participation cap fills in full and is still
+    logged in ``rejected_excess.jsonl``; only the record of an entry says that capacity was missing."""
+
+    def fill(order: str, *, reduce_only: bool) -> FillRecord:
+        return FillRecord(order, 0, 0, "sell", 100.0, 5.0, 500.0, 0.2, 0.1, reduce_only, False, "s/default", "AAAUSDT")
+
+    fills = [fill("entry-1", reduce_only=False), fill("exit-1", reduce_only=True), fill("exit-2", reduce_only=True)]
+    excess = [
+        {"client_order_id": "entry-1", "rejected_notional_usd": "250"},
+        {"client_order_id": "exit-1", "rejected_notional_usd": "99.9"},
+        {"client_order_id": "exit-2", "rejected_notional_usd": "0.1"},
+    ]
+    assert ev.excess_breakdown(fills, excess) == {
+        "records": 3,
+        "exits_filled_in_full": 2,
+        "entries_cut": 1,
+        "notional_logged_as_rejected_on_exits_usd": pytest.approx(100.0),
+    }
+    assert ev.excess_breakdown(fills, [])["records"] == 0
 
 
 # --------------------------------------------------------------------------------------

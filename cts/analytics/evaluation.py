@@ -43,7 +43,7 @@ from typing import Final
 import numpy as np
 from numpy.typing import NDArray
 
-from cts.analytics.artifacts import FloatArray, RunArtifacts
+from cts.analytics.artifacts import FillRecord, FloatArray, RunArtifacts
 from cts.analytics.decomposition import decompose
 from cts.analytics.metrics import (
     PERIODS_PER_YEAR,
@@ -54,7 +54,7 @@ from cts.analytics.metrics import (
     pnl_series,
     sortino_ratio,
 )
-from cts.backtest.result import artifact_file_exists, open_artifact_text
+from cts.backtest.result import artifact_file_exists, open_artifact_text, read_jsonl
 from cts.core.time import day_of, ms_to_datetime
 from cts.validation.bootstrap import (
     DEFAULT_REPS,
@@ -715,6 +715,25 @@ def bootstrap_summary(
 # --------------------------------------------------------------------------------------
 
 
+def excess_breakdown(fills: Sequence[FillRecord], excess: Sequence[Mapping[str, object]]) -> dict[str, object]:
+    """The records of ``rejected_excess.jsonl`` split by what their order was. An **exit** above the participation
+    cap fills in full and is logged as if part of it had been rejected (``docs/e71/defects/README.md`` S1): those
+    records say nothing about capacity, and the notional they report as rejected was filled."""
+    reduce_only = {f.client_order_id: f.reduce_only for f in fills}
+    exits = [e for e in excess if reduce_only.get(str(e.get("client_order_id")), False)]
+    return {
+        "records": len(excess),
+        "exits_filled_in_full": len(exits),
+        "entries_cut": len(excess) - len(exits),
+        "notional_logged_as_rejected_on_exits_usd": math.fsum(float(str(e["rejected_notional_usd"])) for e in exits),
+    }
+
+
+def _excess_records(run_dir: Path) -> list[dict[str, object]]:
+    path = run_dir / "rejected_excess.jsonl"
+    return read_jsonl(path) if artifact_file_exists(path) else []
+
+
 def run_returns(run: RunArtifacts, *, unit_usd: float | None = None) -> FloatArray:
     """The run's hourly series of section 8.1: unit-notional returns when ``unit_usd`` is given, else equity returns."""
     if run.bars == 0:
@@ -772,6 +791,7 @@ def evaluate_run(
         "exposure": book_exposure(run, unit_usd=unit_usd).to_dict(),
         "by_year": [c.to_dict() for c in by_label(period_labels(times, "year"), returns, costs, additive=additive)],
         "risk": timeline.to_dict(),
+        "excess": excess_breakdown(run.fills, _excess_records(run.path)),
         "counts": {
             key: run.metrics.get(key)
             for key in (
@@ -782,6 +802,7 @@ def evaluate_run(
                 "rejection_reasons",
                 "risk_flatten_decisions",
                 "risk_reduce_decisions",
+                "approved_reductions",
                 "rejected_excess",
                 "slippage_clamped_fills",
                 "liquidations",
@@ -852,6 +873,7 @@ __all__ = [
     "cost_split",
     "drawdown_span",
     "evaluate_run",
+    "excess_breakdown",
     "json_ready",
     "labels_in_force",
     "period_label",
