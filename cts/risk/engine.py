@@ -480,6 +480,9 @@ class RiskEngine:
                 reasons.append("reduced:position_notional")
             if approved <= ZERO:
                 return _rejected(intent, ("reduce_only_zero_notional",))
+            if approved >= position_notional:
+                # E-71 PROBE S3 (scratch, never merged): the whole position of this symbol leaves at this close
+                self.__dict__.setdefault("_probe_exit_ms", {})[intent.symbol] = market.now_ms
             return self._mint(intent, approved, market, tuple(reasons))
 
         # ---- opening or increasing exposure: every limit applies ----
@@ -543,7 +546,13 @@ class RiskEngine:
 
         if equity <= ZERO:
             return _rejected(intent, ("non_positive_equity",))
-        leverage_headroom = p.max_leverage * equity - book.gross_notional_usd()
+        # E-71 PROBE S3 (scratch, never merged): the opening leg of a reversal is not charged for the position its own
+        # closing leg, approved at this close, is about to close
+        replaced = ZERO
+        probe_exits = self.__dict__.get("_probe_exit_ms", {})
+        if not same_direction and not position.is_flat and probe_exits.get(intent.symbol) == market.now_ms:
+            replaced = abs(position.quantity) * price
+        leverage_headroom = p.max_leverage * equity - (book.gross_notional_usd() - replaced)
         if leverage_headroom <= ZERO:
             return _rejected(intent, ("leverage_limit",))
         if approved > leverage_headroom:
