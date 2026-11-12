@@ -832,6 +832,34 @@ def probe_tables(evidence: Path) -> list[str]:
     return out[:-1]
 
 
+def rerun_table(evidence: Path) -> list[str]:
+    path = evidence / "rerun" / "rerun.json"
+    if not path.is_file():
+        return [f"Not available: `{path.relative_to(evidence)}` does not exist."]
+    document = read_json(path)
+    pairs = document["pairs"]
+    groups: dict[tuple[str, str, str, str], int] = {}
+    for p in pairs:
+        commits = (str(p.get("original_git_sha"))[:7], str(p.get("rerun_git_sha"))[:7])
+        key = (str(p["step"]), str(p["verdict"]), *commits)
+        groups[key] = groups.get(key, 0) + 1
+    out = [
+        f"Source: `rerun/rerun.json`: {len(pairs)} runs made again from a fresh checkout and compared with their",
+        "originals file by file (the result files byte for byte; the audit and the trial record without the fields",
+        "that name the run).",
+        "",
+    ]
+    out += table(
+        ("step", "verdict", "original made at", "rerun made at", "pairs"),
+        ((step, verdict, old, new, str(count)) for (step, verdict, old, new), count in sorted(groups.items())),
+    )
+    for p in pairs:
+        if p["verdict"] != "identical":
+            what = "; ".join(p.get("problems") or p.get("not_complete") or [])
+            out += ["", f"* `{p['rerun']}` against `{p['original']}`: {p['verdict']} ({what})"]
+    return out
+
+
 SECTIONS: Final[tuple[tuple[str, Callable[[Path], list[str]]], ...]] = (
     ("1. Per-coin strategies, signal level, pooled over the nine voting coins", pooled_tables),
     ("2. Per-coin strategies across the coins", cross_coin_table),
@@ -848,6 +876,7 @@ SECTIONS: Final[tuple[tuple[str, Callable[[Path], list[str]]], ...]] = (
     ("13. The holdout", holdout_table),
     ("14. Phase 2: what the baselines show of the open defects", defect_baseline_tables),
     ("15. Phase 2: the open defects patched in a probe", probe_tables),
+    ("16. The clean rerun", rerun_table),
 )
 
 

@@ -298,3 +298,7 @@ S4, a flatten that does not fill: 192 runs record 1402 flatten requests (a halt,
 ## 15. Phase 2: the open defects patched in a probe
 
 Not available: `phase2/` holds no probe comparison.
+
+## 16. The clean rerun
+
+Not available: `rerun/rerun.json` does not exist.
