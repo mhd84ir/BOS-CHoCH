@@ -16,6 +16,9 @@ and handed to the harness through its own ``decision_source`` seam.
   the harness builds its own per-symbol source.
 * The **book overlay** wraps the base portfolio strategy and goes through the weights allocator built as the harness
   builds it (the base's sizing, the universe file's minimum notionals, the risk file's limits).
+* The **replay control** of Phase 4 (``--overlay replay --overlay-param source=<trial id> --overlay-param
+  shift=<bars>``) wraps ``buy_hold`` on one coin and holds the position path of a completed run of that coin and
+  window, read from ``<artifacts-dir>/runs/<trial id>`` and moved ``shift`` bars later.
 * The trial is registered under the base strategy's name and variant with the overlay recorded in ``params``
   (``e71_overlay``), so its configuration hash differs from the base's. A book overlay's ``params`` also carry
   ``unit_notional_usd: 1``: with an injected source the harness asks for a unit for its flatten intents, which are
@@ -36,6 +39,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Final
 
+from cts.analytics.artifacts import ArtifactsError, RunArtifacts
 from cts.backtest.columns import ColumnError
 from cts.backtest.harness import DEFAULT_WARMUP_BARS, HarnessError
 from cts.backtest.portfolio import (
@@ -63,7 +67,8 @@ from cts.data.universe_screen import read_screen
 from cts.execution.sim import SimConfig
 from cts.portfolio.allocator import Allocator, unit_notional_from_config
 from cts.portfolio.weights import AllocatorLimits, SizingConfig, WeightsAllocator
-from cts.strategies.base import StrategyError
+from cts.research.e71_shift_null import ShiftNullError, replay_schedule, run_path, unit_of
+from cts.strategies.base import BaseStrategy, StrategyError
 from cts.strategies.catalog import (
     CONFIG_DIR,
     build_portfolio_strategy,
@@ -71,7 +76,7 @@ from cts.strategies.catalog import (
     is_portfolio_strategy,
     load_strategy,
 )
-from cts.strategies.overlays import build_book_overlay, build_overlay
+from cts.strategies.overlays import REPLAY, Replayed, build_book_overlay, build_overlay
 from cts.strategies.portfolio import is_hedged_book
 from cts.validation.families import governing_paths
 from cts.validation.registry import RegistryError, bootstrap_registry
@@ -93,6 +98,22 @@ def overlay_config(base: StrategyConfig, name: str, params: Mapping[str, str]) -
     )
 
 
+def replay_strategy(base: StrategyConfig, params: Mapping[str, str], symbol: str, artifacts_dir: Path) -> Replayed:
+    """The replay control of Phase 4 on ``symbol``: the position path of the completed run ``params["source"]`` (a
+    run of this coin and window under the same artifacts directory), moved ``params["shift"]`` bars later."""
+    if set(params) != {"source", "shift"} or not params["shift"].isdigit():
+        raise HarnessError(f"{REPLAY} takes source=<trial id> and shift=<bars>, got {sorted(params)}")
+    source_dir = artifacts_dir / "runs" / params["source"]
+    try:
+        source = RunArtifacts.load(source_dir, lazy=True)
+        _, exposure, _, _ = run_path(symbol, source, unit_of(source))
+    except (ArtifactsError, ShiftNullError) as exc:
+        raise HarnessError(f"{REPLAY}: the source run {params['source']!r} cannot be replayed: {exc}") from exc
+    schedule = replay_schedule(source.close_times, exposure, int(params["shift"]))
+    source.release()
+    return Replayed(build_strategy(base, symbol), schedule, f"{params['source']}.s{params['shift']}")
+
+
 def build_source(
     base: StrategyConfig,
     name: str,
@@ -102,8 +123,10 @@ def build_source(
     risk_limits: RiskLimits,
     sim_config: SimConfig,
     min_notional_usd: Mapping[str, Decimal],
+    artifacts_dir: Path | None = None,
 ) -> DecisionSource:
     """The decision source of an overlay run, built as the harness builds the base's own."""
+    strategies: dict[str, BaseStrategy]
     if is_portfolio_strategy(base.strategy):
         book = build_book_overlay(name, build_portfolio_strategy(base), params)
         weights = WeightsAllocator(
@@ -113,7 +136,12 @@ def build_source(
             hedged_book=is_hedged_book(book),
         )
         return PortfolioStrategySource(book, weights)
-    strategies = {symbol: build_overlay(name, build_strategy(base, symbol), params) for symbol in symbols}
+    if name == REPLAY:
+        if len(symbols) != 1 or artifacts_dir is None:
+            raise HarnessError(f"{REPLAY} runs one coin and reads its path under the artifacts directory")
+        strategies = {symbols[0]: replay_strategy(base, params, symbols[0], artifacts_dir)}
+    else:
+        strategies = {symbol: build_overlay(name, build_strategy(base, symbol), params) for symbol in symbols}
     allocator = Allocator(
         unit_notional_from_config(base),
         compounding=sim_config.compounding,
@@ -155,8 +183,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--strategy", required=True, help="the base strategy, by its catalog name")
     p.add_argument("--variant", default=None)
-    p.add_argument("--overlay", required=True, help="vol_scaled | loss_limit | regime_gate | loss_brake | book_brake")
-    p.add_argument("--overlay-param", action="append", default=[], help="KEY=VALUE, the overlay's one parameter")
+    p.add_argument(
+        "--overlay",
+        required=True,
+        help="vol_scaled | loss_limit | regime_gate | loss_brake | book_brake, or a control: lagged | replay",
+    )
+    p.add_argument("--overlay-param", action="append", default=[], help="KEY=VALUE, once per parameter")
     p.add_argument("--symbols-file", required=True, type=Path)
     p.add_argument("--start", required=True, type=_ts)
     p.add_argument("--end", required=True, type=_ts)
@@ -224,6 +256,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             risk_limits=risk_limits,
             sim_config=sim_config,
             min_notional_usd=min_notional,
+            artifacts_dir=args.artifacts_dir,
         )
         governing = governing_paths(args.hypothesis_id)
         store = SilverStore(

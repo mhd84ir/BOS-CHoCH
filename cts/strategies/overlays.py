@@ -49,6 +49,9 @@ OVERLAYS: Final[tuple[str, ...]] = (VOL_SCALED, LOSS_LIMIT, REGIME_GATE, LOSS_BR
 #: the controls of Phase 4: run like an overlay, never counted as a candidate
 LAGGED: Final[str] = "lagged"
 CONTROLS: Final[tuple[str, ...]] = (LAGGED,)
+#: the replay control of Phase 4: built from a recorded position path and not from a parameter (:class:`Replayed`)
+REPLAY: Final[str] = "replay"
+REPLAY_BASE: Final[str] = "buy_hold"
 #: the regimes in which the gate of docs/HYPOTHESIS.md §4 admits no new exposure
 GATED_REGIMES: Final[frozenset[Regime]] = frozenset({Regime.SIDEWAYS, Regime.UNKNOWN})
 #: the closes the loss brake looks back over (90 days at 1 h); fixed by the addendum, not a parameter
@@ -245,6 +248,35 @@ class Lagged(OverlayStrategy):
         return {"bars": self.bars, "pending": list(self._targets)}
 
 
+class Replayed(OverlayStrategy):
+    """A **control** of Phase 4 (``docs/E71_PROTOCOL.md`` section 12), not a candidate: a recorded position path held
+    on the bars of this run. ``schedule`` maps the close time of a decision to the side and the strength the path
+    holds during the next bar; at a close it does not name the answer is flat. The base is ``buy_hold``, which
+    answers at every close, and its answer is replaced whole: the control is the path and nothing of a rule. It
+    reads no bar beyond the close it answers at, because the schedule was fixed before the run began."""
+
+    variants: ClassVar[tuple[str, ...]] = (REPLAY,)
+
+    def __init__(self, base: BaseStrategy, schedule: Mapping[int, tuple[Direction, float]], label: str = "") -> None:
+        if base.strategy != REPLAY_BASE:
+            raise StrategyError(
+                f"replay: the base is {REPLAY_BASE}, whose answer the path replaces, not {base.strategy}"
+            )
+        for close_time_ms, (side, strength) in schedule.items():
+            if isinstance(close_time_ms, bool) or not isinstance(close_time_ms, int):
+                raise StrategyError("replay: the schedule is keyed by close times in ms")
+            if side not in (LONG, SHORT) or not 0.0 < strength <= 1.0:
+                raise StrategyError("replay: an entry of the schedule is a side and a strength in (0, 1]")
+        super().__init__(base, label)
+        self._schedule = dict(schedule)
+
+    def _adjust(self, bar: Bar, base_target: Direction, regime: Regime, position: Position) -> tuple[Direction, float]:
+        return self._schedule.get(bar.close_time_ms, (FLAT, 1.0))
+
+    def _extra_state(self) -> dict[str, object]:
+        return {"scheduled_closes": len(self._schedule)}
+
+
 def _number(params: Mapping[str, object], key: str, overlay: str) -> Decimal:
     raw = params.get(key)
     if isinstance(raw, bool) or not isinstance(raw, str | int | float | Decimal):
@@ -270,6 +302,8 @@ OVERLAY_PARAMETER: Final[Mapping[str, str | None]] = {
 
 def build_overlay(name: str, base: BaseStrategy, params: Mapping[str, object]) -> OverlayStrategy:
     """The overlay or control ``name`` on ``base`` with exactly its own parameter; an excluded cell is refused."""
+    if name == REPLAY:
+        raise StrategyError("replay is built from a recorded path (Replayed), not from a parameter")
     if name not in OVERLAYS and name not in CONTROLS:
         raise StrategyError(f"unknown overlay {name!r}; one of {(*OVERLAYS, *CONTROLS)}")
     excluded = EXCLUDED_CELLS.get((name, base.strategy))
@@ -409,12 +443,15 @@ __all__ = [
     "OVERLAYS",
     "OVERLAY_PARAMETER",
     "REGIME_GATE",
+    "REPLAY",
+    "REPLAY_BASE",
     "VOL_SCALED",
     "Lagged",
     "LossBrake",
     "LossLimit",
     "OverlayStrategy",
     "RegimeGate",
+    "Replayed",
     "VolScaled",
     "build_overlay",
 ]

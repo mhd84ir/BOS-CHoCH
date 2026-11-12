@@ -43,6 +43,7 @@ from numpy.typing import NDArray
 from cts.analytics import evaluation as ev
 from cts.analytics.artifacts import FloatArray, RunArtifacts
 from cts.analytics.metrics import annualized_sharpe
+from cts.core.types import Direction
 
 IntArray = ev.IntArray
 BoolArray = NDArray[np.bool_]
@@ -111,15 +112,20 @@ def funding_by_bar(close_times: IntArray, settlements: Sequence[tuple[int, float
     return out
 
 
-def coin_series(symbol: str, run: RunArtifacts, market: RunArtifacts, unit_usd: float) -> CoinSeries:
-    """The series of ``run`` for the control. ``market`` is a run of the same coin and window that was in a position
-    at every settlement (the signal-level buy-and-hold run): its funding events carry the rates, because a run logs
-    a settlement only when it holds a position."""
+def unit_of(run: RunArtifacts) -> float:
+    """``params.unit_notional_usd`` of the run's configuration: the unit its series are per."""
+    params = run.config.get("params")
+    unit = params.get("unit_notional_usd") if isinstance(params, dict) else None
+    if unit is None:
+        raise ShiftNullError(f"{run.trial_id}: no unit_notional_usd in its params")
+    return float(str(unit))
+
+
+def run_path(symbol: str, run: RunArtifacts, unit_usd: float) -> tuple[FloatArray, FloatArray, float, float]:
+    """The closes of ``symbol`` in ``run``, the exposure path the run held, and its slippage and fee rates."""
     rows = run.per_bar_by_symbol().get(symbol)
     if not rows or [r.close_time_ms for r in rows] != run.close_times.tolist():
         raise ShiftNullError(f"{run.trial_id}: the per-bar rows of {symbol} do not cover its closes")
-    if market.close_times.tolist() != run.close_times.tolist():
-        raise ShiftNullError(f"{run.trial_id} and {market.trial_id} differ in their closes")
     closes = np.array([r.close_usd for r in rows], dtype=np.float64)
     quantity = np.array([r.position_quantity for r in rows], dtype=np.float64)
     execution = run.config.get("execution")
@@ -127,15 +133,59 @@ def coin_series(symbol: str, run: RunArtifacts, market: RunArtifacts, unit_usd: 
         raise ShiftNullError(f"{run.trial_id}: config.json has no execution block")
     multiplier = run.cost_multiplier
     slippage = float(str(execution["slippage_rate"])) * multiplier
+    fee = float(str(execution["taker_fee_rate"])) * multiplier
+    return closes, exposure_path(quantity, closes, unit_usd, slippage), slippage, fee
+
+
+def coin_series(symbol: str, run: RunArtifacts, market: RunArtifacts, unit_usd: float) -> CoinSeries:
+    """The series of ``run`` for the control. ``market`` is a run of the same coin and window that was in a position
+    at every settlement (the signal-level buy-and-hold run): its funding events carry the rates, because a run logs
+    a settlement only when it holds a position."""
+    closes, exposure, slippage, fee = run_path(symbol, run, unit_usd)
+    if market.close_times.tolist() != run.close_times.tolist():
+        raise ShiftNullError(f"{run.trial_id} and {market.trial_id} differ in their closes")
     return CoinSeries(
         symbol=symbol,
         close_times=run.close_times,
         closes=closes,
-        exposure=exposure_path(quantity, closes, unit_usd, slippage),
+        exposure=exposure,
         funding_rate=funding_by_bar(run.close_times, [(f.settlement_ms, f.rate) for f in market.funding]),
-        fee_rate=float(str(execution["taker_fee_rate"])) * multiplier,
+        fee_rate=fee,
         slippage_rate=slippage,
         engine_returns=ev.run_returns(run, unit_usd=unit_usd),
+    )
+
+
+def replay_schedule(close_times: IntArray, exposure: FloatArray, shift: int) -> dict[int, tuple[Direction, float]]:
+    """The path moved ``shift`` bars later, as decisions for an engine run on the same bars: bar ``u`` holds what the
+    path held at bar ``u − shift`` (modulo the length), so the path meets the returns it meets in
+    :func:`shifted_returns` at the same shift, away from the two seams. The key is the close before the bar, where
+    the engine decides; bar 0 holds nothing because nothing is decided before it. Flat bars have no entry."""
+    n = int(close_times.shape[0])
+    rolled = np.roll(exposure, shift % n)
+    out: dict[int, tuple[Direction, float]] = {}
+    for u in range(1, n):
+        z = float(rolled[u])
+        if z != 0.0:
+            side: Direction = "long" if z > 0 else "short"
+            out[int(close_times[u - 1])] = (side, min(1.0, abs(z)))
+    return out
+
+
+def replayed_series(series: CoinSeries, shift: int, engine_returns: FloatArray | None = None) -> CoinSeries:
+    """``series`` with its path moved as :func:`replay_schedule` moves it (bar 0 flat): what an engine run of that
+    schedule holds, for the tie of a replay run against the calculation."""
+    rolled = np.roll(series.exposure, shift % int(series.closes.shape[0]))
+    rolled[0] = 0.0
+    return CoinSeries(
+        symbol=series.symbol,
+        close_times=series.close_times,
+        closes=series.closes,
+        exposure=rolled,
+        funding_rate=series.funding_rate,
+        fee_rate=series.fee_rate,
+        slippage_rate=series.slippage_rate,
+        engine_returns=series.engine_returns if engine_returns is None else engine_returns,
     )
 
 
@@ -342,7 +392,11 @@ __all__ = [
     "exposure_path",
     "funding_by_bar",
     "on_common_closes",
+    "replay_schedule",
+    "replayed_series",
+    "run_path",
     "shift_null",
     "shifted_returns",
     "tie",
+    "unit_of",
 ]
