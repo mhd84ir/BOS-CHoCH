@@ -382,7 +382,14 @@ Source: `phase4/controls.json`, table `book_attribution`: the symbols and months
 
 ## 13. The holdout
 
-Not available: `holdout/holdout.json` does not exist.
+Source: `holdout/holdout.json` (2023-02-01 to 2024-01-31, opened once). The paired difference is the only
+inferential statistic; `consistent` means not contradicted.
+
+| kind | cell | exploration difference | holdout Sharpe base → overlay | difference 1× [95 %] | 2× | exposure ratio | drawdown base → overlay (matched) | worst month base → overlay | reading |
+|---|---|---|---|---|---|---|---|---|---|
+| coin | vol_scaled:0.60 on bos_choch/bos_entry_choch_exit | +0.47 | -1.22 → -0.92 | +0.30 [+0.03, +0.55] | +0.31 | 0.90 | 0.49 → 0.36 (0.44) | -0.10 → -0.09 | consistent |
+| coin | vol_scaled:0.60 on bos_choch/leg_following | +0.31 | -1.64 → -1.33 | +0.30 [+0.01, +0.57] | +0.31 | 0.88 | 0.73 → 0.55 (0.65) | -0.11 → -0.07 | consistent |
+| coin | regime_gate on donchian_20_55/long_short | +0.04 | -0.45 → -0.67 | -0.22 [-0.65, +0.19] | -0.22 | 0.88 | 0.45 → 0.51 (0.40) | -0.25 → -0.25 | contradicted |
 
 ## 14. Phase 2: what the baselines show of the open defects
 
@@ -488,4 +495,58 @@ and drawdown are in units); an as-is row is on the equity of `config/risk/phase1
 
 ## 18. The holdout: the strategies without an overlay
 
-Not available: `holdout/pooled.json` and `holdout/runs.csv` do not exist.
+Description and not a test: the program had read these months before E-71 (protocol section 1). Every run
+starts fresh on 2023-02-01.
+
+Source: `holdout/pooled.json` (selection `all`, window `wh`: 2023-02-01 to 2024-01-31): each strategy without
+an overlay, at signal level, pooled over the nine voting coins, per unit of notional.
+
+| strategy | costs | coins | Sharpe | 95 % interval | return / yr | volatility / yr | max drawdown | worst month |
+|---|---|---|---|---|---|---|---|---|
+| bos_choch/bos_entry_choch_exit | 1× | 9 | -1.22 | [-3.13, +0.63] | -34.0 % | 27.8 % | 0.49 | -0.10 (2023-02) |
+| bos_choch/bos_entry_choch_exit | 2× | 9 | -1.43 | [-3.36, +0.44] | -39.8 % | 27.9 % | 0.54 | -0.11 (2023-02) |
+| bos_choch/bos_entry_choch_exit+vol_scaled:0.60 | 1× | 9 | -0.92 | [-2.87, +0.93] | -22.6 % | 24.6 % | 0.36 | -0.09 (2023-02) |
+| bos_choch/bos_entry_choch_exit+vol_scaled:0.60 | 2× | 9 | -1.12 | [-3.09, +0.74] | -27.5 % | 24.6 % | 0.40 | -0.09 (2023-02) |
+| bos_choch/leg_following | 1× | 9 | -1.64 | [-3.61, +0.30] | -53.8 % | 32.8 % | 0.73 | -0.11 (2023-11) |
+| bos_choch/leg_following | 2× | 9 | -1.86 | [-3.86, +0.09] | -61.2 % | 32.9 % | 0.79 | -0.12 (2023-11) |
+| bos_choch/leg_following+vol_scaled:0.60 | 1× | 9 | -1.33 | [-3.39, +0.59] | -38.0 % | 28.5 % | 0.55 | -0.07 (2023-11) |
+| bos_choch/leg_following+vol_scaled:0.60 | 2× | 9 | -1.56 | [-3.63, +0.39] | -44.3 % | 28.5 % | 0.60 | -0.08 (2023-11) |
+| buy_hold | 1× | 9 | +0.06 | [-1.68, +1.85] | +3.2 % | 50.6 % | 0.44 | -0.14 (2023-08) |
+| buy_hold | 2× | 9 | +0.06 | [-1.68, +1.84] | +3.1 % | 50.6 % | 0.44 | -0.14 (2023-08) |
+| donchian_20_55/long_short | 1× | 9 | -0.45 | [-2.28, +1.48] | -20.3 % | 44.7 % | 0.45 | -0.25 (2023-03) |
+| donchian_20_55/long_short | 2× | 9 | -0.47 | [-2.29, +1.47] | -21.0 % | 44.7 % | 0.45 | -0.25 (2023-03) |
+| donchian_20_55/long_short+regime_gate | 1× | 9 | -0.67 | [-2.50, +1.29] | -27.9 % | 41.6 % | 0.51 | -0.25 (2023-03) |
+| donchian_20_55/long_short+regime_gate | 2× | 9 | -0.69 | [-2.52, +1.28] | -28.5 % | 41.6 % | 0.51 | -0.25 (2023-03) |
+| tsm_12_1/long_flat | 1× | 9 | +0.42 | [-1.55, +2.32] | +8.0 % | 19.0 % | 0.17 | -0.04 (2024-01) |
+| tsm_12_1/long_flat | 2× | 9 | +0.42 | [-1.56, +2.32] | +7.9 % | 19.0 % | 0.17 | -0.04 (2024-01) |
+| tsm_12_1/long_short | 1× | 9 | +0.49 | [-1.39, +2.28] | +15.4 % | 31.4 % | 0.24 | -0.04 (2023-10) |
+| tsm_12_1/long_short | 2× | 9 | +0.48 | [-1.40, +2.27] | +15.1 % | 31.4 % | 0.24 | -0.04 (2023-10) |
+
+Source: `holdout/runs.csv` (step `coin`, envelope `asis`): the same strategies as the system stands
+(`config/risk/phase1.yaml`).
+
+| coins | strategy | costs | runs | halted | net return median | min | max | max drawdown median | share of closes halted, median |
+|---|---|---|---|---|---|---|---|---|---|
+| voting | bos_choch/bos_entry_choch_exit | 1× | 9 | 7 | -9.5 % | -14.5 % | +16.3 % | 15.1 % | 0.74 |
+| voting | bos_choch/bos_entry_choch_exit | 2× | 9 | 7 | -10.9 % | -14.6 % | +12.2 % | 15.1 % | 0.77 |
+| voting | bos_choch/leg_following | 1× | 9 | 8 | -3.1 % | -14.6 % | +24.4 % | 15.2 % | 0.86 |
+| voting | bos_choch/leg_following | 2× | 9 | 9 | -4.0 % | -13.2 % | +8.3 % | 15.2 % | 0.86 |
+| voting | buy_hold | 1× | 9 | 8 | -3.4 % | -11.2 % | +33.0 % | 15.2 % | 0.90 |
+| voting | buy_hold | 2× | 9 | 8 | -3.5 % | -11.3 % | +32.7 % | 15.3 % | 0.90 |
+| voting | donchian_20_55/long_short | 1× | 9 | 9 | -10.7 % | -12.4 % | -1.3 % | 15.3 % | 0.89 |
+| voting | donchian_20_55/long_short | 2× | 9 | 9 | -10.6 % | -12.6 % | -1.7 % | 15.3 % | 0.89 |
+| voting | tsm_12_1/long_flat | 1× | 9 | 2 | +0.0 % | -15.0 % | +43.3 % | 13.0 % | 0.00 |
+| voting | tsm_12_1/long_flat | 2× | 9 | 2 | +0.0 % | -15.1 % | +42.9 % | 13.1 % | 0.00 |
+| voting | tsm_12_1/long_short | 1× | 9 | 7 | -3.7 % | -9.1 % | +34.7 % | 15.1 % | 0.23 |
+| voting | tsm_12_1/long_short | 2× | 9 | 7 | -4.1 % | -9.2 % | +35.2 % | 15.2 % | 0.23 |
+
+Source: `holdout/runs.csv` (step `portfolio`): the books as the system stands (`config/risk/h3.yaml`).
+
+| envelope | strategy | costs | net return | return / yr | volatility / yr | Sharpe | 95 % interval | max drawdown | worst month | turnover / yr | gross mean | halts | stops | closes halted |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| as it stands | market_ew | 1× | -28.2 % | -28.2 % | 17.4 % | -1.82 | [-3.37, -0.07] | 28.4 % | -22.0 % (2023-02) | 22.8 | 0.06 | 2 | 1 | 0.93 |
+| as it stands | rank_carry_buffered | 1× | +8.6 % | +8.6 % | 5.2 % | +1.62 | [-0.37, +3.67] | 4.0 % | -1.4 % (2023-12) | 31.9 | 0.25 | 0 | 0 | 0.00 |
+| as it stands | rank_momentum | 1× | +1.7 % | +1.7 % | 5.7 % | +0.32 | [-1.61, +2.20] | 8.3 % | -2.8 % (2023-03) | 29.9 | 0.19 | 0 | 0 | 0.00 |
+| as it stands | market_ew | 2× | -25.1 % | -25.1 % | 15.5 % | -1.78 | [-3.16, -0.34] | 25.2 % | -25.1 % (2023-02) | 19.2 | 0.05 | 1 | 1 | 0.94 |
+| as it stands | rank_carry_buffered | 2× | +6.7 % | +6.7 % | 5.2 % | +1.28 | [-0.70, +3.34] | 4.4 % | -1.5 % (2023-12) | 31.6 | 0.25 | 0 | 0 | 0.00 |
+| as it stands | rank_momentum | 2× | -0.2 % | -0.2 % | 5.7 % | -0.01 | [-1.94, +1.86] | 9.4 % | -2.9 % (2023-03) | 29.7 | 0.19 | 0 | 0 | 0.00 |
