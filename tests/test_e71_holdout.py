@@ -9,6 +9,7 @@ holdout manifest** and never with a Phase-1 run.
 from __future__ import annotations
 
 import csv
+import importlib.util
 import json
 import shutil
 from pathlib import Path
@@ -382,3 +383,78 @@ def test_the_shortlist_is_the_eligible_candidates_with_the_fewest_failed_lines()
     }
     assert holdout.shortlist([c for c in candidates if not holdout.eligible(c)]) == []
     assert holdout.MAX_CELLS == 3
+
+
+def test_the_committed_holdout_manifest_is_the_rule_on_the_committed_evidence_and_nothing_else() -> None:
+    spec = importlib.util.spec_from_file_location("e71_build_holdout", ROOT / "docs/e71/build_run_manifest_holdout.py")
+    assert spec is not None and spec.loader is not None
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    assert holdout.HOLDOUT_MANIFEST.read_text(encoding="utf-8") == builder.render()
+    raw = json.loads(holdout.HOLDOUT_MANIFEST.read_text(encoding="utf-8"))
+    # the cells are addendum 5's rule on the complete Phase-3 table: nobody chose them
+    acceptance = json.loads((ROOT / "docs/e71/evidence/phase3/acceptance.json").read_text(encoding="utf-8"))
+    assert acceptance["variants_in_v"] == acceptance["n_variants"] == 46
+    assert all(c["verdict"] in ("pass", "fail") for c in acceptance["candidates"])
+    assert raw["cells"] == holdout.shortlist(acceptance["candidates"]) == holdout.load_cells(holdout.HOLDOUT_MANIFEST)
+    assert [(c["overlay"], c["strategy"], c["variant"]) for c in raw["cells"]] == [
+        ("vol_scaled:0.60", "bos_choch", "bos_entry_choch_exit"),
+        ("vol_scaled:0.60", "bos_choch", "leg_following"),
+        ("regime_gate", "donchian_20_55", "long_short"),
+    ]
+    assert raw["counts"] == {"total": 276, "coin": 216, "overlay": 54, "portfolio": 6}
+    # every run is on the holdout window and on nothing else: refused while the holdout is closed, admitted once
+    # the shortlist is committed; and an overlay run's base is a run of this manifest, never a Phase-1 run
+    entries = launcher.load_manifest(holdout.HOLDOUT_MANIFEST)
+    closed, opened = launcher.WindowPolicy.load(), launcher.WindowPolicy.load(holdout_open=True)
+    ids = {e.trial_id for e in entries}
+    earlier = {
+        run["trial_id"]
+        for name in ("run_manifest.json", "run_manifest_phase3.json", "run_manifest_phase4.json")
+        for run in json.loads((ROOT / "docs/e71" / name).read_text(encoding="utf-8"))["runs"]
+    }
+    assert len(ids) == len(entries) and not ids & earlier
+    for entry in entries:
+        assert entry.trial_id.startswith("e71-ho-") and entry.window == "wh"
+        assert (entry.start, entry.end) == ("2023-02-01", "2024-01-31T23:59:59.999Z")
+        launcher.check_entry(entry, opened)
+        with pytest.raises(launcher.LauncherError, match="holdout"):
+            launcher.check_entry(entry, closed)
+        if entry.overlay_name:
+            assert holdout.base_id(entry) in ids
+    overlays = [e for e in entries if e.step == "overlay"]
+    assert {(e.overlay_name, e.strategy, e.variant) for e in overlays} == {
+        ("vol_scaled", "bos_choch", "bos_entry_choch_exit"),
+        ("vol_scaled", "bos_choch", "leg_following"),
+        ("regime_gate", "donchian_20_55", "long_short"),
+    }
+    assert all(e.envelope == "sig" for e in overlays) and {e.costs for e in overlays} == {"1.0", "2.0"}
+    assert len({e.symbols_file for e in overlays}) == 9, "a per-coin cell is read on the nine voting coins"
+    books = [e for e in entries if e.step == "portfolio"]
+    assert entries[-6:] == books and {e.strategy for e in books} == set(raw["described_books"])
+    assert all(e.envelope == "asis" for e in books)
+    # the document that opens the holdout names every cell
+    text = launcher.HOLDOUT_SHORTLIST.read_text(encoding="utf-8")
+    for cell in raw["cells"]:
+        assert f"`{cell['overlay']}` on `{cell['strategy']}/{cell['variant']}`" in text
+
+
+def test_the_launcher_opens_the_holdout_only_with_its_flag_and_the_committed_shortlist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = launcher.load_manifest(holdout.HOLDOUT_MANIFEST)[0].trial_id
+    argv = ["--manifest", str(holdout.HOLDOUT_MANIFEST), "--only", first, "--dry-run"]
+    argv += ["--data-dir", str(tmp_path / "data"), "--registry", str(tmp_path / "trials.db")]
+    argv += ["--artifacts-dir", str(tmp_path / "artifacts"), "--min-free-gb", "0"]
+    monkeypatch.setattr(launcher.signal, "signal", lambda *args: None)  # main installs a handler: not in a test
+    # without the flag a holdout run is refused whatever is committed
+    assert launcher.main(argv) == launcher.EXIT_REFUSED_TO_START
+    assert "reads the holdout" in capsys.readouterr().err
+    # with the flag and the shortlist committed the run is planned (a dry run: nothing runs, nothing is written)
+    monkeypatch.setattr(launcher, "is_committed", lambda path, **kwargs: True)
+    assert launcher.main([*argv, "--holdout"]) == 0
+    assert first in capsys.readouterr().out and not (tmp_path / "artifacts").exists()
+    # with the flag and no committed shortlist nothing is planned
+    monkeypatch.setattr(launcher, "is_committed", lambda path, **kwargs: path != launcher.HOLDOUT_SHORTLIST)
+    assert launcher.main([*argv, "--holdout"]) == launcher.EXIT_REFUSED_TO_START
+    assert "--holdout needs docs/e71/holdout_shortlist.md committed first" in capsys.readouterr().err
