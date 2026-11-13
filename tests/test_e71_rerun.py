@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from cts.research import e71_launcher as launcher
+from cts.research import e71_report as report
 from cts.research import e71_rerun as rerun
 from tests.test_e71_phase3 import SIG, WINDOW, _run
 from tests.test_e71_runner import ROOT, _argv, _entry
@@ -33,7 +34,7 @@ def test_the_committed_rerun_manifest_is_what_its_builder_builds_and_every_entry
     spec.loader.exec_module(builder)
     assert rerun.RERUN_MANIFEST.read_text(encoding="utf-8") == builder.render()
     raw = json.loads(rerun.RERUN_MANIFEST.read_text(encoding="utf-8"))
-    assert raw["counts"] == {"total": 94, "rerun": 90, "rerun_book": 4}
+    assert raw["counts"] == {"total": 97, "rerun": 90, "rerun_book": 4, "rerun_reference": 3}
     originals: dict[str, dict[str, object]] = {}
     for path in builder.MANIFESTS.values():
         originals.update({r["trial_id"]: r for r in json.loads(path.read_text(encoding="utf-8"))["runs"]})
@@ -60,6 +61,15 @@ def test_the_committed_rerun_manifest_is_what_its_builder_builds_and_every_entry
     assert sum(1 for e in entries if e.overlay_name == "vol_scaled") == 18
     assert sum(1 for e in entries if e.overlay_name == "lagged") == 9
     assert sum(1 for e in entries if e.envelope == "asis" and e.step == "rerun") == 9
+    # the identity references of section 9.3 come first; two of them repeat a committed row, which is found
+    references = [e for e in entries if e.step == "rerun_reference"]
+    assert entries[:3] == references and {e.harness for e in references} == {"single", "set"}
+    repeated = [e.reproduces for e in references if e.reproduces is not None]
+    assert repeated == ["e46-calibration-rank_carry-burnin-2020H2-h3limits", "e51-rank_momentum-burnin"]
+    for trial_id in repeated:
+        assert rerun.recorded_row(trial_id)["status"] == "completed"
+    with pytest.raises(KeyError, match="not a row of"):
+        rerun.recorded_row("e71-no-such-row")
 
 
 @pytest.fixture(scope="module")
@@ -118,6 +128,62 @@ def test_the_checkout_a_run_was_made_from_is_not_a_difference(artifacts: Path, t
         (moved[name] / "config.json").write_text(json.dumps(config), encoding="utf-8")
     assert rerun.compare_runs(moved["a"], moved["b"]) == ["config.json: differs"]
     assert rerun.compare_runs(moved["a"], moved["b"], ["/checkouts/a", "/checkouts/b"]) == []
+
+
+def test_a_rerun_that_repeats_a_committed_row_is_held_against_that_row(artifacts: Path) -> None:
+    original, again, other = (_dir(artifacts, t) for t in (ORIGINAL, AGAIN, OTHER))
+    trial = json.loads((original / "trial.json").read_text(encoding="utf-8"))
+    metrics = json.loads((original / "metrics.json").read_text(encoding="utf-8"))
+    row = {**{key: trial[key] for key in rerun.RECORDED_HASHES}, "metrics": metrics}
+    assert rerun.compare_with_recorded(again, row) == []
+    assert "metrics.net_pnl_usd: differs" in rerun.compare_with_recorded(other, row)
+    # a metric the row holds and the run does not is a difference; a metric only the run has is not
+    more = {**row, "metrics": {**metrics, "gone": 1}}
+    assert rerun.compare_with_recorded(again, more) == ["metrics.gone: not in the run"]
+    fewer = {**row, "metrics": {k: v for k, v in metrics.items() if k != "net_pnl_usd"}}
+    assert rerun.compare_with_recorded(again, fewer) == []
+    other_data = {**row, "data_manifest_hash": "0" * 64}
+    assert rerun.compare_with_recorded(again, other_data) == ["data_manifest_hash: differs"]
+
+    attempts = launcher.attempts_by_entry(launcher.read_log(artifacts / launcher.LOG_NAME))
+
+    def run_dir(trial_id: str) -> Path | None:
+        return launcher.completed_run_dir(trial_id, attempts, artifacts)
+
+    reference = {"original": ORIGINAL, "step": "rerun_reference", "reproduces": "the-row"}
+    manifest = {
+        "runs": [
+            {"trial_id": AGAIN, **reference},
+            {"trial_id": OTHER, **reference},
+            {"trial_id": "e71-rr-never-ran", **reference},
+            {"trial_id": AGAIN, "original": ORIGINAL, "step": "rerun"},
+        ]
+    }
+    asked: list[str] = []
+
+    def recorded(trial_id: str) -> dict[str, object]:
+        asked.append(trial_id)
+        return row
+
+    document = rerun.compare_manifest(manifest, run_dir, recorded=recorded)
+    assert [p.get("recorded") for p in document["pairs"]] == ["identical", "differs", "missing", None]
+    assert document["recorded_counts"] == {"identical": 1, "differs": 1, "missing": 1}
+    assert asked == ["the-row", "the-row"] and document["pairs"][0]["recorded_problems"] == []
+    assert document["counts"] == {"identical": 2, "differs": 1, "missing": 1}
+
+
+def test_the_report_table_names_the_committed_row_and_what_differs(tmp_path: Path) -> None:
+    pair = {"original": "a", "rerun": "b", "step": "rerun_reference", "verdict": "identical", "problems": []}
+    pair.update({"original_git_sha": "1" * 40, "rerun_git_sha": "2" * 40, "reproduces": "row"})
+    held = {**pair, "recorded": "differs", "recorded_problems": ["metrics.fills: differs"]}
+    (tmp_path / "rerun").mkdir()
+    (tmp_path / "rerun" / "rerun.json").write_text(json.dumps({"pairs": [held]}), encoding="utf-8")
+    lines = report.rerun_table(tmp_path)
+    assert "| rerun_reference | identical | 1111111 | 2222222 | 1 |" in lines
+    assert "| `b` | `row` | differs; metrics.fills: differs |" in lines
+    plain = {k: v for k, v in pair.items() if k != "reproduces"}
+    (tmp_path / "rerun" / "rerun.json").write_text(json.dumps({"pairs": [plain]}), encoding="utf-8")
+    assert not any("committed row" in line for line in report.rerun_table(tmp_path))
 
 
 def test_every_pair_of_the_manifest_gets_a_verdict(artifacts: Path, tmp_path: Path) -> None:

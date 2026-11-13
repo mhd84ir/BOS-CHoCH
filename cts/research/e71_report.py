@@ -940,6 +940,25 @@ def rerun_table(evidence: Path) -> list[str]:
         if p["verdict"] != "identical":
             what = "; ".join(p.get("problems") or p.get("not_complete") or [])
             out += ["", f"* `{p['rerun']}` against `{p['original']}`: {p['verdict']} ({what})"]
+    recorded = [p for p in pairs if "recorded" in p]
+    if recorded:
+        out += [
+            "",
+            "A rerun that repeats a committed row of `config/registered_trials_*.json`, held against that row (the",
+            "four hashes of its inputs and every metric the row holds):",
+            "",
+        ]
+        out += table(
+            ("rerun", "committed row", "verdict"),
+            (
+                (
+                    f"`{p['rerun']}`",
+                    f"`{p['reproduces']}`",
+                    str(p["recorded"]) + "".join(f"; {problem}" for problem in p.get("recorded_problems") or ()),
+                )
+                for p in recorded
+            ),
+        )
     return out
 
 

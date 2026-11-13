@@ -17,8 +17,14 @@ gzipped through its plain content:
   the originals and the reruns were made from) is replaced by one placeholder on both sides first.
 
 A pair is ``identical`` or lists the files that differ; a pair with a run that is not complete is ``missing``.
-Written to ``--out``: ``rerun.json``, one row per pair with both commits. Exit code 0 when every pair is identical.
-It runs nothing itself.
+
+A rerun whose entry names a committed row it ``reproduces`` (the identity references of section 9.3) is also held
+against that row of ``config/registered_trials_*.json``: the four hashes of its inputs and every metric the row
+holds must be equal (``recorded``: ``identical`` or the keys that differ). That is the check that a recorded result
+still reproduces on the code of the final commit.
+
+Written to ``--out``: ``rerun.json``, one row per pair with both commits. Exit code 0 when every pair is identical
+and every recorded row is reproduced. It runs nothing itself.
 """
 
 from __future__ import annotations
@@ -69,8 +75,46 @@ ROOT_PLACEHOLDER: Final[str] = "<checkout>"
 IDENTICAL: Final[str] = "identical"
 DIFFERS: Final[str] = "differs"
 MISSING: Final[str] = "missing"
+#: the committed rows an identity reference repeats
+RECORDED_ROWS: Final[tuple[Path, ...]] = (
+    ROOT / "config" / "registered_trials_h3_dev.json",
+    ROOT / "config" / "registered_trials_h4_dev.json",
+)
+RECORDED_HASHES: Final[tuple[str, ...]] = (
+    "config_hash",
+    "risk_config_hash",
+    "execution_config_hash",
+    "data_manifest_hash",
+)
 
 RunDir = Callable[[str], Path | None]
+Recorded = Callable[[str], Mapping[str, Any]]
+
+
+def recorded_row(trial_id: str, files: Sequence[Path] = RECORDED_ROWS) -> Mapping[str, Any]:
+    """The committed row of a trial id."""
+    for path in files:
+        for row in json.loads(path.read_text(encoding="utf-8"))["trials"]:
+            if row.get("trial_id") == trial_id:
+                assert isinstance(row, dict)
+                return row
+    raise KeyError(f"{trial_id}: not a row of {', '.join(p.name for p in files)}")
+
+
+def compare_with_recorded(run_dir: Path, row: Mapping[str, Any]) -> list[str]:
+    """What differs between a finished run and the committed row it repeats (empty when the row is reproduced): the
+    hashes of its strategy, risk and execution configurations and of its data, and every metric the row holds."""
+    with open_artifact_text(run_dir / "trial.json") as fh:
+        trial = json.load(fh)
+    with open_artifact_text(run_dir / "metrics.json") as fh:
+        metrics = json.load(fh)
+    recorded = row["metrics"]
+    problems = [f"{key}: differs" for key in RECORDED_HASHES if trial.get(key) != row.get(key)]
+    problems += [f"metrics.{key}: not in the run" for key in sorted(set(recorded) - set(metrics))]
+    problems += [
+        f"metrics.{key}: differs" for key in sorted(set(recorded) & set(metrics)) if metrics[key] != recorded[key]
+    ]
+    return problems
 
 
 def _exists(path: Path) -> bool:
@@ -129,12 +173,22 @@ def _sha(run_dir: Path) -> str | None:
     return None if not isinstance(record, dict) else record.get("git_sha")
 
 
-def compare_manifest(manifest: Mapping[str, Any], run_dir: RunDir, roots: Sequence[str] = ()) -> dict[str, Any]:
+def compare_manifest(
+    manifest: Mapping[str, Any], run_dir: RunDir, roots: Sequence[str] = (), *, recorded: Recorded = recorded_row
+) -> dict[str, Any]:
     pairs: list[dict[str, object]] = []
     for entry in manifest["runs"]:
         rerun_id, original_id = str(entry["trial_id"]), str(entry["original"])
         rerun_dir, original_dir = run_dir(rerun_id), run_dir(original_id)
         row: dict[str, object] = {"original": original_id, "rerun": rerun_id, "step": entry["step"]}
+        if entry.get("reproduces"):
+            row["reproduces"] = entry["reproduces"]
+            if rerun_dir is None:
+                row["recorded"] = MISSING
+            else:
+                differing = compare_with_recorded(rerun_dir, recorded(str(entry["reproduces"])))
+                row["recorded"] = IDENTICAL if not differing else DIFFERS
+                row["recorded_problems"] = differing
         if rerun_dir is None or original_dir is None:
             row.update(
                 {
@@ -154,9 +208,12 @@ def compare_manifest(manifest: Mapping[str, Any], run_dir: RunDir, roots: Sequen
             )
         pairs.append(row)
     counts: dict[str, int] = {}
+    recorded_counts: dict[str, int] = {}
     for row in pairs:
         counts[str(row["verdict"])] = counts.get(str(row["verdict"]), 0) + 1
-    return {"pairs": pairs, "counts": counts}
+        if "recorded" in row:
+            recorded_counts[str(row["recorded"])] = recorded_counts.get(str(row["recorded"]), 0) + 1
+    return {"pairs": pairs, "counts": counts, "recorded_counts": recorded_counts}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -186,8 +243,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps(document["counts"], indent=1))
-    return 0 if set(document["counts"]) <= {IDENTICAL} else 1
+    print(json.dumps({"pairs": document["counts"], "recorded": document["recorded_counts"]}, indent=1))
+    return 0 if set(document["counts"]) | set(document["recorded_counts"]) <= {IDENTICAL} else 1
 
 
 if __name__ == "__main__":  # pragma: no cover

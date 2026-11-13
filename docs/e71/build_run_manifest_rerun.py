@@ -8,6 +8,9 @@ Run from the repository root::
 "Every key result" is fixed here as the runs the report's statements rest on, each copied from its manifest with
 nothing changed but its trial id (``e71-rr-…``), its order and its step, and with the trial id of its ``original``:
 
+* the three identity references of section 9.3 (step ``rerun_reference``), which the protocol runs "at the first
+  E-71 SHA and again at the SHA of the report": two of them repeat a committed row (``reproduces``), and the
+  comparison holds the rerun against that row too;
 * Phase 1, per coin: the six strategy-variants on the nine voting coins, signal level, 1× (54), and
   ``bos_choch/leg_following`` as the system stands, 1× (9);
 * Phase 3: ``vol_scaled`` at its primary value on both ``bos_choch`` variants, 1× (18);
@@ -56,6 +59,7 @@ def _bos(entry: Entry) -> bool:
 
 #: (manifest, the step of the rerun, what is selected): the docstring's list as data
 SELECTION: tuple[tuple[str, str, Callable[[Entry], bool]], ...] = (
+    ("p1", "rerun_reference", lambda e: e["step"] == "reference"),
     ("p1", "rerun", lambda e: e["step"] == "coin" and e["envelope"] == "sig" and _coin(e) and e["strategy"] != "flat"),
     (
         "p1",
