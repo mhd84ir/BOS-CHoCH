@@ -168,6 +168,12 @@ causal daily universe, 2020-02-01 to 2023-01-31, read on equity. `as it stands` 
 | as it stands | rank_momentum | 2× | +23.0 % | +7.1 % | 4.8 % | +1.47 | [+0.24, +2.74] | 5.5 % | -2.3 % (2022-05) | 23.9 | 0.13 | 0 | 0 | 0.00 |
 | as it stands | rank_momentum_buffered | 2× | +22.4 % | +7.0 % | 4.7 % | +1.47 | [+0.24, +2.73] | 5.4 % | -2.3 % (2022-05) | 15.8 | 0.16 | 0 | 0 | 0.00 |
 | as it stands | naive_momentum | 2× | +11.6 % | +3.7 % | 4.9 % | +0.77 | [-0.30, +1.89] | 4.9 % | -1.9 % (2022-02) | 7.2 | 0.07 | 0 | 0 | 0.00 |
+| signal level | market_ew | 1× | +632.6 % | +94.1 % | 57.5 % | +1.44 | [+0.43, +2.50] | 35.8 % | -16.8 % (2020-09) | 14.1 | 0.47 | 0 | 0 | 0.00 |
+| signal level | market_vol_targeted | 1× | +11.2 % | +3.6 % | 5.2 % | +0.70 | [-0.35, +1.79] | 10.3 % | -2.5 % (2022-04) | 0.8 | 0.05 | 0 | 0 | 0.00 |
+| signal level | btc_buy_hold | 1× | -4.5 % | -1.5 % | 23.3 % | +0.05 | [-1.08, +1.20] | 43.0 % | -17.5 % (2021-05) | 0.0 | 0.28 | 0 | 0 | 0.00 |
+| signal level | market_ew | 2× | +630.0 % | +93.9 % | 57.5 % | +1.44 | [+0.43, +2.49] | 36.0 % | -16.9 % (2020-09) | 14.1 | 0.47 | 0 | 0 | 0.00 |
+| signal level | market_vol_targeted | 2× | +11.1 % | +3.6 % | 5.2 % | +0.70 | [-0.36, +1.78] | 10.3 % | -2.6 % (2022-04) | 0.8 | 0.05 | 0 | 0 | 0.00 |
+| signal level | btc_buy_hold | 2× | -4.5 % | -1.5 % | 23.3 % | +0.05 | [-1.08, +1.20] | 43.0 % | -17.5 % (2021-05) | 0.0 | 0.28 | 0 | 0 | 0.00 |
 
 What the net result is made of, over the starting equity (a positive funding figure was paid):
 
@@ -192,6 +198,12 @@ What the net result is made of, over the starting equity (a positive funding fig
 | as it stands | rank_momentum | 2× | +23.0 % | +30.0 % | 2.8 % | 5.7 % | -1.6 % |
 | as it stands | rank_momentum_buffered | 2× | +22.4 % | +26.7 % | 1.8 % | 3.8 % | -1.3 % |
 | as it stands | naive_momentum | 2× | +11.6 % | +16.8 % | 0.8 % | 1.7 % | +2.6 % |
+| signal level | market_ew | 1× | +632.6 % | +839.5 % | 0.8 % | 1.7 % | +204.4 % |
+| signal level | market_vol_targeted | 1× | +11.2 % | +14.4 % | 0.0 % | 0.1 % | +3.1 % |
+| signal level | btc_buy_hold | 1× | -4.5 % | +16.9 % | 0.0 % | 0.0 % | +21.4 % |
+| signal level | market_ew | 2× | +630.0 % | +838.9 % | 1.7 % | 3.4 % | +203.9 % |
+| signal level | market_vol_targeted | 2× | +11.1 % | +14.5 % | 0.1 % | 0.2 % | +3.1 % |
+| signal level | btc_buy_hold | 2× | -4.5 % | +16.9 % | 0.0 % | 0.0 % | +21.4 % |
 
 Source: `phase1/by_year.csv`. By calendar year at 1× costs: the return of the year on equity and, in
 brackets, the Sharpe ratio of its hours.
@@ -208,6 +220,9 @@ brackets, the Sharpe ratio of its hours.
 | as it stands | rank_momentum_buffered | +11.2 % (+2.47) | +7.7 % (+1.60) | +2.6 % (+0.60) | +1.8 % (+3.44) |
 | as it stands | naive_momentum | +2.8 % (+0.67) | +6.7 % (+1.19) | +0.4 % (+0.11) | +2.4 % (+4.76) |
 | as it stands | flat | +0.0 % (+0.00) | +0.0 % (+0.00) | +0.0 % (+0.00) | +0.0 % (+0.00) |
+| signal level | market_ew | +198.9 % (+1.92) | +172.1 % (+1.88) | -14.2 % (-1.24) | +5.0 % (+6.21) |
+| signal level | market_vol_targeted | +7.7 % (+1.70) | +7.2 % (+1.17) | -7.9 % (-1.82) | +4.6 % (+8.95) |
+| signal level | btc_buy_hold | +21.8 % (+2.50) | +1.8 % (+0.22) | -29.0 % (-1.57) | +8.4 % (+7.97) |
 
 ## 6. Phase 3: the acceptance rule
 
@@ -318,11 +333,45 @@ Not available: `phase4/controls.json` holds no `book_lagged` table.
 
 ## 11. Phase 4: the books' weights moved against the returns
 
-Not available: `phase4/controls.json` holds no `book_shift_null` table.
+Source: `phase4/controls.json`, table `book_shift_null` (addendum 4): the book's weight matrix moved against
+the returns by whole days. `unmet` is the share of the gross held that lies on a bar its symbol does not
+have, as the book ran and on average over the shifts; the larger the second, the more the comparison
+favours the real book.
+
+| book | costs | realised Sharpe | null mean | null 5 % to 95 % | shifts | share at least | ties | unmet: realised | under a shift | reading |
+|---|---|---|---|---|---|---|---|---|---|---|
+| market_ew | 1× | +0.15 | +0.10 | -0.73 to +1.17 | 1037 | 0.442 | yes | 0.000 | 0.010 | not distinguishable |
+| market_ew | 2× | -0.10 | +0.02 | -0.81 to +0.86 | 1037 | 0.581 | yes | 0.000 | 0.003 | not distinguishable |
+| rank_carry_buffered | 1× | +2.39 | -0.04 | -1.01 to +1.07 | 1037 | 0.000 | no | 0.001 | 0.162 | not tied |
+| rank_carry_buffered | 2× | +2.09 | -0.29 | -1.23 to +0.79 | 1037 | 0.000 | no | 0.001 | 0.162 | not tied |
+| rank_momentum | 1× | +1.77 | -0.37 | -1.67 to +0.64 | 1037 | 0.001 | yes | 0.003 | 0.187 | timing |
+| rank_momentum | 2× | +1.48 | -0.63 | -1.93 to +0.37 | 1037 | 0.001 | yes | 0.003 | 0.187 | timing |
+
+The same control with the settlement rates the book's own run logged put before the reference book's.
+This form is not the addendum's: it was added after the first reading of the table above (the
+addendum's dated note says why) and is reported beside it, not in its place.
+
+| book | costs | engine Sharpe | realised Sharpe | null mean | null 5 % to 95 % | share at least | ties | reading |
+|---|---|---|---|---|---|---|---|---|
+| market_ew | 1× | +0.15 | +0.15 | +0.10 | -0.73 to +1.17 | 0.442 | yes | not distinguishable |
+| market_ew | 2× | -0.10 | -0.10 | +0.02 | -0.81 to +0.86 | 0.581 | yes | not distinguishable |
+| rank_carry_buffered | 1× | +2.77 | +2.77 | -0.00 | -0.96 to +1.11 | 0.000 | yes | timing |
+| rank_carry_buffered | 2× | +2.47 | +2.47 | -0.25 | -1.20 to +0.83 | 0.000 | yes | timing |
+| rank_momentum | 1× | +1.76 | +1.76 | -0.37 | -1.68 to +0.64 | 0.001 | yes | timing |
+| rank_momentum | 2× | +1.47 | +1.47 | -0.64 | -1.95 to +0.37 | 0.001 | yes | timing |
 
 ## 12. Phase 4: no single symbol or month of a book
 
-Not available: `phase4/controls.json` holds no `book_attribution` table.
+Source: `phase4/controls.json`, table `book_attribution`: the symbols and months that carry a book.
+
+| book | Sharpe | largest symbols: share of the result (Sharpe without) | best month | worst month | attribution gap, USD | reading |
+|---|---|---|---|---|---|---|
+| market_ew | +0.15 | LINKUSDT +0.46 (+0.09); ETHUSDT +0.36 (+0.10); VETUSDT +0.31 (+0.11); ADAUSDT +0.31 (+0.11); ALGOUSDT -0.30 (+0.19) | 2020-07 (without: -0.14) | 2020-09 (without: +0.51) | 0.0000 | computed |
+| market_ew | -0.10 | BTCUSDT -0.44 (-0.15); LINKUSDT -0.36 (-0.14); VETUSDT +0.27 (-0.07); ETHUSDT -0.26 (-0.14); EOSUSDT +0.25 (-0.08) | 2020-04 (without: -0.67) | 2020-05 (without: +0.36) | 0.0000 | computed |
+| rank_carry_buffered | +2.77 | BNBUSDT +0.12 (+2.39); LINKUSDT +0.11 (+2.42); SOLUSDT +0.11 (+2.46); VETUSDT +0.11 (+2.50); CRVUSDT +0.08 (+2.57) | 2021-02 (without: +2.51) | 2022-02 (without: +2.93) | 0.0000 | computed |
+| rank_carry_buffered | +2.47 | BNBUSDT +0.13 (+2.11); LINKUSDT +0.12 (+2.14); SOLUSDT +0.12 (+2.17); VETUSDT +0.12 (+2.20); CRVUSDT +0.09 (+2.28) | 2021-02 (without: +2.20) | 2022-02 (without: +2.63) | 0.0000 | computed |
+| rank_momentum | +1.76 | VETUSDT +0.21 (+1.45); ETCUSDT +0.12 (+1.55); WAVESUSDT +0.11 (+1.57); AXSUSDT +0.11 (+1.59); LUNAUSDT +0.11 (+1.58) | 2020-12 (without: +1.52) | 2022-05 (without: +1.96) | 0.0000 | computed |
+| rank_momentum | +1.47 | VETUSDT +0.25 (+1.16); WAVESUSDT +0.13 (+1.29); AXSUSDT +0.13 (+1.30); ETCUSDT +0.13 (+1.27); LUNAUSDT +0.12 (+1.29) | 2020-12 (without: +1.23) | 2022-05 (without: +1.68) | 0.0000 | computed |
 
 ## 13. The holdout
 

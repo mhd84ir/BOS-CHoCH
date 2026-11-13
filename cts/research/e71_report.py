@@ -736,7 +736,10 @@ def book_attribution_table(evidence: Path) -> list[str]:
             (
                 _name(r),
                 num(r.get("sharpe"), signed=True),
-                "; ".join(f"{s['symbol']} {num(s.get('share'), signed=True)}, {_without(s, 'symbol')}" for s in top),
+                "; ".join(
+                    f"{s['symbol']} {num(s.get('share'), signed=True)} ({num(s['sharpe_without'], signed=True)})"
+                    for s in top
+                ),
                 _without(r.get("best_month"), "month"),
                 _without(r.get("worst_month"), "month"),
                 num(r.get("attribution_gap_usd"), 4),
