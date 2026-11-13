@@ -96,15 +96,15 @@ def book_side(run: RunArtifacts, *, keep_attribution: bool = True) -> BookSide:
         fills.setdefault(fill.symbol, []).append((bar, fill.signed_quantity, fill.price, fill.fee_usd))
     funding: dict[str, list[tuple[int, float]]] = {}
     for event in run.funding:
-        funding.setdefault(event.symbol, []).append(
-            (bar_of(event.settlement_ms, "settlement", event.symbol), event.payment_usd)
-        )
+        bar_of(event.settlement_ms, "settlement", event.symbol)
+        funding.setdefault(event.symbol, []).append((event.settlement_ms, event.payment_usd))
     gross_usd = np.zeros(n, dtype=np.float64)
     total = np.zeros(n, dtype=np.float64)
     contribution = np.zeros((len(symbols) if keep_attribution else 0, n), dtype=np.float64)
     for i, symbol in enumerate(symbols):
         records = rows[symbol]
-        index = np.searchsorted(times, np.array([r.close_time_ms for r in records], dtype=np.int64))
+        own_closes = np.array([r.close_time_ms for r in records], dtype=np.int64)
+        index = np.searchsorted(times, own_closes)
         closes = np.array([r.close_usd for r in records], dtype=np.float64)
         quantity = np.array([r.position_quantity for r in records], dtype=np.float64)
         np.add.at(gross_usd, index, np.abs(quantity * closes))
@@ -120,8 +120,14 @@ def book_side(run: RunArtifacts, *, keep_attribution: bool = True) -> BookSide:
         for bar, signed, price, fee in fills.get(symbol, ()):
             bought[bar] += signed
             result[bar] += signed * (marks[bar] - price) - fee
-        for bar, payment in funding.get(symbol, ()):
-            result[bar] -= payment
+        for instant, payment in funding.get(symbol, ()):
+            # the engine charges a settlement at the symbol's own first bar at or after it: one that falls in a
+            # hole of the symbol's klines is taken from the equity at the first bar after the hole, not at the
+            # close of the book that holds its nominal instant
+            at = int(np.searchsorted(own_closes, instant, side="left"))
+            if at >= own_closes.shape[0]:
+                raise AcceptanceError(f"{run.trial_id}: a settlement of {symbol} at {instant} has no later bar of it")
+            result[index[at]] -= payment
         held = np.cumsum(bought)
         result[1:] += held[:-1] * move[1:]  # the position the fills had built before the bar, times the mark's move
         total += result

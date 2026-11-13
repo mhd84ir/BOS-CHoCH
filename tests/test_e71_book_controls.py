@@ -10,12 +10,16 @@ that knows its returns has no shift as good. Last, the per-symbol and per-month 
 from __future__ import annotations
 
 import dataclasses
+from decimal import Decimal
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from cts.analytics.artifacts import RunArtifacts
 from cts.analytics.metrics import annualized_sharpe
+from cts.backtest.dataset import MarketDataSet
+from cts.backtest.harness import MarketData
 from cts.core.time import parse_utc
 from cts.research import e71_book_controls as controls
 from cts.research import e71_book_rule as rule
@@ -23,8 +27,12 @@ from cts.research.e71_book_controls import BookPath
 from cts.research.e71_book_rule import BookSide
 from cts.research.e71_shift_null import ShiftNullError
 from tests.h3_helpers import h3_fixture_set, run_h3
+from tests.harness_helpers import RATE, ScriptedStrategy
+from tests.synthetic import random_walk_bars
+from tests.test_portfolio_harness import run_set
 
 HOUR = 3_600_000
+DEEP = Decimal("50000")  # volume per bar: the participation cap never binds
 START = parse_utc("2020-02-01")
 
 
@@ -87,6 +95,69 @@ def test_the_rates_come_from_a_run_on_the_same_closes(runs: dict[str, RunArtifac
         controls.funding_matrix(cut, runs["market_ew"])
     with pytest.raises(ShiftNullError, match="the rates are"):
         controls.shifted_book_returns(path, np.zeros((1, 3)), 0)
+
+
+def test_the_rates_of_several_runs_are_one_matrix_and_the_first_run_that_logs_a_settlement_gives_it(
+    runs: dict[str, RunArtifacts],
+) -> None:
+    """The reference book does not hold every name at every settlement; the book's own run logs the rest. Read
+    together, no settlement is counted twice."""
+    path = controls.book_path(runs["rank_carry"])
+    reference = controls.funding_matrix(path, runs["market_ew"])
+    own = controls.funding_matrix(path, runs["rank_carry"])
+    both = controls.funding_matrix(path, runs["rank_carry"], runs["market_ew"])
+    assert np.array_equal(controls.funding_matrix(path, runs["market_ew"], runs["market_ew"]), reference)
+    assert np.count_nonzero(both) >= max(np.count_nonzero(own), np.count_nonzero(reference))
+    # where both runs logged a settlement they logged the same rate, so the union is either of them there
+    assert np.allclose(both[own != 0.0], own[own != 0.0]) and np.allclose(both[own == 0.0], reference[own == 0.0])
+    assert controls.book_tie(path, both)["tied"] is True
+
+
+def test_a_settlement_in_a_hole_of_a_symbols_klines_is_booked_where_the_engine_charges_it(tmp_path: Path) -> None:
+    """Two coins held together; one has no bar for three hours, and a settlement falls inside the hole. The engine
+    takes it from the equity at that coin's first bar after the hole. The attribution and the rate matrix book it
+    there too: booked at the close of the book that holds its nominal instant, a real book's attribution left its
+    equity by up to a dollar on the days of the two holes of 2022 that ``docs/DATA_NOTES.md`` lists."""
+    full = {
+        "BTCUSDT": random_walk_bars(72, seed=5, volume=DEEP),
+        "ETHUSDT": random_walk_bars(72, seed=6, volume=DEEP, symbol="ETHUSDT", start_price=3_000.0),
+    }
+    kept = {"BTCUSDT": full["BTCUSDT"], "ETHUSDT": [b for i, b in enumerate(full["ETHUSDT"]) if not 15 <= i <= 17]}
+    datas = [
+        MarketData(
+            symbol=symbol,
+            interval="1h",
+            bars=tuple(bars),
+            mark_by_open={b.open_time_ms: b for b in bars},
+            funding=tuple((b.open_time_ms + 5, RATE) for i, b in enumerate(full[symbol]) if i % 8 == 0),
+            data_manifest_hash="synthetic-hole",
+            source="synthetic",
+        )
+        for symbol, bars in kept.items()
+    ]
+    first, last = full["BTCUSDT"][0].open_time_ms, full["BTCUSDT"][-1].close_time_ms
+    ds = MarketDataSet.from_market_data(
+        datas, start_ms=first, end_ms=last, warmup_bars=0, listed={s: (first, None) for s in kept}
+    )
+    bt, result = run_set(tmp_path, ds, strategies={s: ScriptedStrategy(s, {0: "long"}) for s in kept}, strategy="flat")
+    assert result.status == "completed"
+    run = RunArtifacts.load(bt.out_dir)
+    assert run.bars == 72, "the book has a close at every hour, the hole included"
+    before, after = kept["ETHUSDT"][14], kept["ETHUSDT"][15]
+    (in_hole,) = [
+        f for f in run.funding if f.symbol == "ETHUSDT" and before.close_time_ms < f.settlement_ms < after.open_time_ms
+    ]
+    assert in_hole.payment_usd != 0
+    assert rule.book_side(run).attribution_gap_usd < 1e-6
+    path = controls.book_path(run)
+    rates = controls.funding_matrix(path, run)
+    eth = path.symbols.index("ETHUSDT")
+    nominal = int(np.searchsorted(run.close_times, in_hole.settlement_ms))
+    charged = int(np.searchsorted(run.close_times, after.close_time_ms))
+    assert charged == nominal + 2 and path.live is not None and path.live[eth, nominal] == 0.0
+    assert rates[eth, nominal] == 0.0 and rates[eth, charged] == pytest.approx(float(RATE))
+    tie = controls.book_tie(path, rates)
+    assert tie["tied"] is True and tie["largest_bar_difference"] < 1e-6, tie
 
 
 # --------------------------------------------------------------------------------------

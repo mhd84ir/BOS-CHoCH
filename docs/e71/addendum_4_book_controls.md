@@ -81,3 +81,24 @@ gross the book held that lies on a bar its symbol does not have, as the book ran
 the shifts (`null_mean`). It describes the first limit of section 3 and changes no reading: a shifted book keeps the
 real book's costs whole while that share of its weights earns nothing, so the larger `null_mean` is, the weaker a
 small share of shifts is as evidence of timing.
+
+**Added 2026-11-13, after the first reading of the `book_shift_null` and `book_attribution` tables on the Phase-1
+books, and before any book overlay or book lag run was read** (the twelve overlay runs were in progress; none had
+been opened). Two things were found, and they are told apart here because one is a correction of the measuring code
+and the other is not.
+
+1. *A correction.* The per-symbol attribution left the equity of `rank_carry_buffered` and `rank_momentum` by up to
+   1.09 USD at a bar (the bound is one cent), on seven days only, summing to nothing: 2022-02-26 to 2022-03-01 and
+   2022-04-01 to 2022-04-03, the two holes in the klines of 45 symbols that `docs/DATA_NOTES.md` lists. The engine
+   takes a settlement that falls in a hole of a symbol's klines from the equity at that symbol's first bar after the
+   hole; `cts/research/e71_book_rule.py` booked it at the close of the book that holds its nominal instant. The
+   attribution now books it where the engine charges it and reproduces every bar of both books to 2e-12 USD. The
+   rate matrix of section 3 places such a settlement the same way. `tests/test_e71_book_controls.py` has the case
+   (two coins, a hole in one, a settlement inside it). The one-cent bound stays as it was.
+2. *Not a correction: the reference book does not cover the carry book.* Section 3 takes the settlement rates from
+   the signal-level `market_ew` run. For `rank_momentum` the calculation ties (1.77 against the engine's 1.76). For
+   `rank_carry_buffered` it does not (2.39 against 2.77): that run did not hold, at every settlement, every name the
+   carry book held, and funding is where a carry book earns. By section 3 the book is `not tied` and its share is
+   not read, and that stays the reading of the control as it was fixed. Beside it, and labelled as added afterwards,
+   the table carries the same control with the rates the book's own run logged put before the reference book's
+   (`with_own_rates`). It is a description, read with that label; no verdict of this addendum is replaced by it.

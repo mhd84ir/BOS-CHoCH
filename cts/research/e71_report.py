@@ -680,6 +680,43 @@ def book_shift_table(evidence: Path) -> list[str]:
             for r in rows
         ),
     )
+    if any(isinstance(r.get("with_own_rates"), Mapping) for r in rows):
+        out += [
+            "",
+            "The same control with the settlement rates the book's own run logged put before the reference book's.",
+            "This form is not the addendum's: it was added after the first reading of the table above (the",
+            "addendum's dated note says why) and is reported beside it, not in its place.",
+            "",
+        ]
+        out += table(
+            (
+                "book",
+                "costs",
+                "engine Sharpe",
+                "realised Sharpe",
+                "null mean",
+                "null 5 % to 95 %",
+                "share at least",
+                "ties",
+                "reading",
+            ),
+            (
+                (
+                    _name(r),
+                    MISSING if r.get("costs") is None else f"{float(str(r['costs'])):g}×",
+                    num(_get(own, "engine_sharpe"), signed=True),
+                    num(_get(own, "realised_sharpe"), signed=True),
+                    num(_get(own, "null_mean"), signed=True),
+                    _between(_get(own, "null_quantiles", "0.05"), _get(own, "null_quantiles", "0.95"), word=" to "),
+                    num(_get(own, "share_at_least"), 3),
+                    MISSING if _get(own, "tied") is None else ("yes" if _get(own, "tied") else "no"),
+                    str(_get(own, "verdict")),
+                )
+                for r in rows
+                for own in [r.get("with_own_rates")]
+                if isinstance(own, Mapping)
+            ),
+        )
     return out
 
 

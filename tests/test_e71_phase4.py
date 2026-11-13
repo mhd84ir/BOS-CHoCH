@@ -620,6 +620,11 @@ def test_the_controls_of_a_book_are_read_from_its_runs(book_runs: Path, tmp_path
     for row in nulls.values():
         assert row["tied"] is True and row["tie"]["largest_bar_difference"] < 1e-9, "the calculation is the book"
         assert row["verdict"] in ("timing", "not distinguishable", "no shift") and row["min_shift_days"] == 1
+        # the form with the book's own rates first: on the fixture the reference book holds every name, so the two
+        # forms agree
+        own = row["with_own_rates"]
+        assert own["tied"] is True and own["verdict"] == row["verdict"]
+        assert own["realised_sharpe"] == pytest.approx(row["realised_sharpe"], abs=1e-9)
     attribution = {row["strategy"]: row for row in document["book_attribution"]}
     assert all(row["verdict"] == "computed" and row["attribution_gap_usd"] < 1e-6 for row in attribution.values())
     assert len(attribution[PRIMARY_BOOK]["top_symbols"]) >= 3

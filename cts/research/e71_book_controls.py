@@ -124,20 +124,38 @@ def book_path(run: RunArtifacts) -> BookPath:
     )
 
 
-def funding_matrix(path: BookPath, market: RunArtifacts) -> FloatArray:
+def funding_matrix(path: BookPath, *sources: RunArtifacts) -> FloatArray:
     """The rate settled at the open of each bar for each symbol of ``path``, read from the funding events of
-    ``market``, a run on the same closes that held every name (the signal-level equal-weight book). A settlement
-    that run did not log has rate 0. Two settlements of a symbol in one bar add."""
-    if market.close_times.tolist() != path.close_times.tolist():
-        raise ShiftNullError(f"{path.trial_id} and {market.trial_id} differ in their closes")
+    ``sources``: runs on the same closes, the first of which that logs a settlement of a symbol gives its rate
+    (a run logs a settlement only for a symbol it holds; the signal-level equal-weight book holds the universe).
+    A settlement none of them logged has rate 0. Two settlements of a symbol in one bar add. A settlement that
+    falls where the symbol has no bar is placed at the symbol's first bar after it, which is where the engine
+    charges it."""
     row = {s: i for i, s in enumerate(path.symbols)}
     n = int(path.close_times.shape[0])
     rates = np.zeros((len(path.symbols), n), dtype=np.float64)
-    for event in market.funding:
-        i = row.get(event.symbol)
-        bar = int(np.searchsorted(path.close_times, event.settlement_ms, side="left"))
-        if i is not None and bar < n:
+    charged_at: IntArray | None = None
+    if path.live is not None:
+        # for every symbol and bar, the symbol's first bar at or after it (n where there is none)
+        bars = np.where(path.live > 0.0, np.arange(n, dtype=np.int64), n)
+        charged_at = np.minimum.accumulate(bars[:, ::-1], axis=1)[:, ::-1]
+    seen: set[tuple[int, int]] = set()
+    for market in sources:
+        if market.close_times.tolist() != path.close_times.tolist():
+            raise ShiftNullError(f"{path.trial_id} and {market.trial_id} differ in their closes")
+        logged: set[tuple[int, int]] = set()
+        for event in market.funding:
+            i = row.get(event.symbol)
+            bar = int(np.searchsorted(path.close_times, event.settlement_ms, side="left"))
+            if i is None or bar >= n or (i, event.settlement_ms) in seen:
+                continue
+            if charged_at is not None:
+                bar = int(charged_at[i, bar])
+                if bar >= n:
+                    continue
             rates[i, bar] += event.rate
+            logged.add((i, event.settlement_ms))
+        seen |= logged
     return rates
 
 

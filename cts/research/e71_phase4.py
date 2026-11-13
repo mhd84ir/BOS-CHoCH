@@ -264,17 +264,28 @@ def book_shift_null_row(entry: Entry, run_dir: RunDir, *, min_shift_days: int) -
         return {"verdict": "incomplete", "missing_runs": sorted(set(missing))}
     path = controls.book_path(run)
     rates = controls.funding_matrix(path, market)
+    # not in the addendum, added after the first reading of this table (its dated note): the same control with the
+    # rates the book's own run logged put before the reference book's, for a book the reference does not cover
+    own_rates = controls.funding_matrix(path, run, market)
     run.release()
     market.release()
+
+    def read(result: dict[str, object]) -> str:
+        share = result["share_at_least"]
+        if not result["tied"]:
+            return "not tied"
+        if share is None:
+            return "no shift"
+        return "timing" if float(str(share)) <= 0.05 else "not distinguishable"
+
     result = controls.book_shift_null(path, rates, min_shift_days=min_shift_days)
-    share = result["share_at_least"]
-    if not result["tied"]:
-        verdict = "not tied"
-    elif share is None:
-        verdict = "no shift"
-    else:
-        verdict = "timing" if float(str(share)) <= 0.05 else "not distinguishable"
-    return {"verdict": verdict, **result}
+    own = controls.book_shift_null(path, own_rates, min_shift_days=min_shift_days)
+    kept = ("realised_sharpe", "engine_sharpe", "tied", "share_at_least", "null_mean", "null_quantiles", "shifts")
+    return {
+        "verdict": read(result),
+        **result,
+        "with_own_rates": {"verdict": read(own), **{key: own.get(key) for key in kept}},
+    }
 
 
 def book_attribution_row(entry: Entry, run_dir: RunDir) -> dict[str, object]:
