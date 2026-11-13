@@ -1,0 +1,734 @@
+# E-71 report: full system evaluation and robustness work
+
+**Status: final, 2026-11-13.** This is the report `docs/E71_PROTOCOL.md` promises. Everything in it was measured on
+the train split (2020-02-01 → 2024-01-31). No validation or test bar was read, no validation-reading trial was
+spent, nothing was decided about H1 to H5, and nothing here is a promise of profit: a train-split result is a
+description and, at best, a candidate (section 9).
+
+| Item | Value |
+|---|---|
+| Task | E-71, on the owner's task prompt of 2026-11-11 |
+| Branch, base | `claude/e71-system-evaluation`, cut from main `c61f549`; commits titled `E-71 (k)`, the evidence complete at `E-71 (44)`; never pushed |
+| Rules fixed beforehand | `docs/E71_PROTOCOL.md` (committed before any run) and five addenda under `docs/e71/` |
+| Data read | train split only: exploration 2020-02-01 → 2023-01-31; holdout 2023-02-01 → 2024-01-31, opened once |
+| Runs | 1,584 runs on market data, every one completed, none refused by a guard; 19.5 machine hours |
+| Evidence | `docs/e71/evidence/`; every table of this report is in `docs/e71/evidence/tables.md` (cited as T1 to T18) |
+| Run index | `docs/e71/evidence/holdout/registry_rows.json` and `launcher_log.jsonl`: every run's id, command, commit, configuration hashes and `data_manifest_hash` |
+
+## 1. Summary
+
+**The system as it stands (Phase 1).**
+
+* *One coin at a time.* On nine coins chosen by a rule that reads no price, over 2020-09-01 → 2023-01-31, no
+  strategy has a pooled Sharpe ratio that can be told from zero. BOS/CHoCH, the system's own rule, has a negative
+  point estimate in both variants (−0.40 and −0.39, intervals about [−1.65, +0.80]); the best baseline is the
+  Donchian breakout at +0.29 [−0.91, +1.50] (T1).
+* *Under its own risk file* (`config/risk/phase1.yaml`: a 1,000 USD position on 2,000 USD and a permanent halt at a
+  15 % drawdown) the result of a run is mostly the time to its halt: 184 of 204 per-coin runs record the halt, all
+  108 on the nine voting coins, and the median run spends 74 % to 89 % of the window halted (T3). The halt does
+  bound the loss: no run lost more than 18.7 % of its equity, the collapse of LUNA included.
+* *The three hedged books* (`rank_carry`, `rank_carry_buffered`, `rank_momentum`, on 237 symbols under
+  `config/risk/h3.yaml`) show Sharpe ratios of 2.94, 2.77 and 1.76 with drawdowns under 5 % (T5). These are
+  in-sample numbers on a window the books' own development read, for families (H3, H4) that their pre-registered
+  gates decided FAIL. E-71's controls find no look-ahead in them and no dependence on one symbol or month, and they
+  find that most of the result was earned in 2020 and 2021 (sections 3.3 and 6). They do not change the families'
+  decision and cannot.
+
+**Defects (Phase 2).** Ten were proven by a test that failed on the code as it stood. Five could not move a
+recorded number and are fixed. Five would move one, or are a choice of rule, and wait for the owner with a
+reproducer and a measured effect each (section 4). On E-71's own baselines the open ones move a result by about one
+percentage point of equity at most, because the permanent halt ends those runs early. One of them (S3, the leverage
+cap resizing a reversal) is far larger where no halt ends the run: an earlier record of the program shows about
+1,000 USD on a 1,000 USD unit over four years of BTCUSDT (section 6.7).
+
+**Improvements (Phase 3).** Eighteen candidates (46 variants, every one counted) were read by the acceptance rule
+fixed before any of them ran. **None passes.** The nearest, volatility-scaled entry size on BOS-entry/CHoCH-exit,
+passes eight of nine lines and fails the ninth: its improvement (+0.47 of Sharpe, [+0.08, +0.88]) is not larger
+than the best of 46 unrelated tries is expected to be (p = 0.54). The drawdown brake for the books never acted on
+the two hedged books, so it is neither credited nor blamed (section 5).
+
+**Trying to break it (Phase 4).** Ninety-seven runs made again from a fresh checkout are identical to their
+originals, and the two committed development rows that E-71 repeated are reproduced on the final code. Acting late
+does not help either primary book and finds no look-ahead in them; it *helps* both BOS/CHoCH variants, which is a
+flag against the rule's entry timing and not a finding. No result hangs on one coin, symbol or month. The
+random-entry control did not validate on real bars and is reported, not read. Four independent reviews of the
+measurement and of the rule's code left no defect standing, and a fifth found no mismatch between this report and
+the evidence in the part it traced (section 6).
+
+**The holdout** (the last year of the train split, opened once for three cells fixed in writing). Volatility
+scaling on the two BOS/CHoCH variants is *consistent*: +0.30 of Sharpe on each, with intervals just above zero. The
+regime gate on the breakout is *contradicted*. Consistent means "not contradicted" and nothing more: all three cells
+had failed the acceptance rule and stay failed, and BOS/CHoCH lost on the holdout with and without the overlay
+(−1.22 → −0.92 and −1.64 → −1.33) (section 7).
+
+**What is better than before.** Not the returns: no change to a strategy or to a risk rule is proposed, because
+none survived. What changed is correctness and measurement: five defects fixed with their tests; an evaluation
+module, a launcher that enforces the data limits, the acceptance rule and the controls as tested code; a register
+of the risk envelope's open defects with their measured effect; and a measured description of what the system does
+on fifteen coins and nine books, with its uncertainty.
+
+## 2. What ran, and where each number comes from
+
+Every run was made by `scripts/experiments/e71_run.py` from a clean detached checkout of a committed SHA, one
+process at a time, reading the store with `--data-dir`, writing a scratch registry (`state/e71/trials.db` of the
+task's worktree) and scratch artifacts (`artifacts/e71/`). The launcher runs entries of a committed manifest and
+nothing else, and refuses a window outside the train split, a window past 2023-01-31 without `--holdout`, a dirty
+checkout, and a strategy of the closed family H5.
+
+| Step | Manifest | Runs | Checkout | What |
+|---|---|---:|---|---|
+| Smoke, identity references | `run_manifest.json` | 1 + 3 | `31c4350` | one month of BTCUSDT; three runs that repeat earlier ones (section 6.5) |
+| Per-coin baselines | `run_manifest.json` | 361 + 48 | `31c4350` | 6 strategy-variants × 15 coins × 2 envelopes × 2 costs and one `flat`; BTCUSDT and ETHUSDT again from 2020-02-01 |
+| Books | `run_manifest.json` | 19 + 6 | `31c4350` | 9 books × 2 costs and `flat` as they stand; the 3 passive books without the halts |
+| Defect probes | scratch manifests | 30 + 15 | `f6b70a7`, `3381399` | the S2 and S3 patches, never merged (section 4.2) |
+| Per-coin overlays | `run_manifest_phase3.json` | 468 | `c524c38` | 37 variants × 9 coins, the primary values also at 2× |
+| Book overlays | `run_manifest_phase3.json` | 12 | `c524c38` | the brake on 3 books at 3 values, the primary also at 2× |
+| Lag and replay controls | `run_manifest_phase4.json` | 225 + 15 + 8 | `c524c38` | 5 strategy-variants × 5 lags × 9 coins; 15 replays; 2 books × 4 lags |
+| Clean rerun | `run_manifest_rerun.json` | 97 | `80d663e` | 3 references, 90 per-coin runs, 4 book runs (section 6.5) |
+| Holdout | `run_manifest_holdout.json` | 276 | `80d663e` | 216 per-coin, 54 overlay, 6 book runs on 2023-02-01 → 2024-01-31 |
+| **Total** | | **1,584** | | |
+
+Between `31c4350` and `c524c38` the engine (`cts/backtest`, `cts/risk`, `cts/execution`) changed only by the five
+fixes of section 4.1. After `c524c38` nothing a run executes changed except the launcher: `git diff --name-only
+c524c38..HEAD -- cts scripts` lists the analysis modules under `cts/research/`, their scripts, and
+`cts/research/e71_launcher.py` (the holdout gate and the dry run's text).
+
+**Twelve entries of the first manifest did not run, by their own condition:** the signal-level run of a hedged book
+is made only if its as-is run records a halt, a stop or a daily-loss flatten, and none of the six did.
+
+**Never run, by the guards** (protocol section 3.3): `tsm_vol_scaled`, `tsm_vol_scaled_banded` and `naive_tsm`
+(family H5 is closed and refuses every trial), and volatility scaling or a band on `tsm_12_1` (H5 in substance).
+Nothing was relabelled.
+
+**How a number is computed.** Hourly returns annualised with 8,760 periods. A book and an as-is run are read on
+equity. A signal-level per-coin run is read per unit of notional, `(E_t − E_{t−1}) / 1,000 USD`, which is additive:
+a drawdown of 1.05 is 1.05 times the unit position, and a short can lose more than one unit. "Pooled" is the
+equal-weight mean of the nine voting coins' unit returns, hour by hour. Intervals are 95 % stationary-bootstrap
+percentile intervals (2,000 replications, seed 20261017, the block length of `docs/BACKTEST_PROTOCOL.md` §6).
+Costs are a 0.04 % taker fee and 2 bp of slippage per fill and funding at every settlement; "2×" doubles fee and
+slippage.
+
+**Two envelopes.** "As it stands" is the committed risk file. "Signal level" (`config/risk/e71_signal_level.yaml`,
+new) is the same file with the daily-loss limit, the drawdown halt and the volatility limit set so that they cannot
+bind, on 100,000 USD so that leverage cannot bind either. It measures the rule without the stops. It is a measuring
+scale and not a proposal: nobody should run it.
+
+**The coins.** Ranks 1 to 3, 15 to 17 and 29 to 31 of the first causal volume list with 30 names (2020-08-31):
+BTCUSDT, ETHUSDT, LINKUSDT; ATOMUSDT, ZECUSDT, ETCUSDT; ZILUSDT, DASHUSDT, IOTAUSDT. These nine vote. Six coins
+whose contract ended inside the window (BTTUSDT, BZRXUSDT, DODOUSDT, LENDUSDT, LUNAUSDT, YFIIUSDT) are a stress set:
+reported, never voting. The per-coin window starts on 2020-09-01, the day after the ranking day.
+
+## 3. Phase 1: the system as it stands
+
+### 3.1 One coin at a time, without the stops (T1, T2, T4)
+
+| Strategy | Pooled Sharpe, 1× | 95 % interval | 2× | Coins above 0 | Max drawdown (units) | Worst month |
+|---|---:|---|---:|---:|---:|---|
+| `bos_choch/bos_entry_choch_exit` | −0.40 | [−1.65, +0.79] | −0.53 | 4 of 9 | 1.05 | −0.30 (2021-01) |
+| `bos_choch/leg_following` | −0.39 | [−1.64, +0.80] | −0.53 | 5 of 9 | 1.13 | −0.30 (2021-03) |
+| `buy_hold` | −0.08 | [−1.23, +1.12] | −0.08 | 2 of 9 | 3.82 | −0.84 (2022-04) |
+| `donchian_20_55/long_short` | +0.29 | [−0.91, +1.50] | +0.28 | 6 of 9 | 2.19 | −0.19 (2022-04) |
+| `tsm_12_1/long_flat` | −0.08 | [−1.14, +1.16] | −0.08 | 3 of 9 | 2.52 | −0.41 (2022-01) |
+| `tsm_12_1/long_short` | −0.03 | [−1.09, +1.22] | −0.03 | 4 of 9 | 2.51 | −0.41 (2022-01) |
+
+* Every interval holds zero and is about 2.4 wide. Twenty-nine months of nine correlated coins cannot separate a
+  Sharpe ratio of −0.4 from one of +0.3. That is the main fact of this table, not the ordering of its rows.
+* BOS/CHoCH trades often (8,514 and 10,846 fills over 34 signal-level runs, T14), so costs matter to it: doubling
+  fee and slippage takes 0.13 off its Sharpe ratio and nothing off the slow baselines'.
+* By year (T1): BOS/CHoCH lost in 2021 (−67 % and −56 % a year per unit) and was mixed in 2022; the breakout
+  earned in 2021. By BTC regime: three quarters of the hours are `SIDEWAYS`, where both BOS/CHoCH variants lose
+  about 42 % a year per unit; they earn in the two `BULL` regimes, which hold 14 % of the hours.
+* No result hangs on one coin or one month for BOS/CHoCH (negative without any of them) or for the breakout
+  (positive without any of them); `buy_hold` and `tsm_12_1` change sign with one month left out (T8).
+* The stress set (T4) is a list of what a dying contract does to each rule and is not pooled. The extremes are
+  LUNAUSDT: `buy_hold` ends at −2.48 units after a drawdown of 75.6 units (its open profit had passed 70 units
+  before May 2022, and a long pays funding on the notional it has grown to), while BOS/CHoCH ends at +3.2 and +4.0
+  units on the same coin.
+* A position still open at the last bar pays no exit in the engine (register entry S11). The cost that would have
+  been paid is reported beside every run (`unpaid_exit_cost_of_capital` in `runs.csv`); the largest is 0.3 % of the
+  unit and it changes no reading.
+
+### 3.2 One coin at a time, as the system stands (T3, T17)
+
+`config/risk/phase1.yaml` puts 1,000 USD on 2,000 USD of equity and halts for the rest of the run at a 15 %
+drawdown.
+
+* **All 108 runs on the nine voting coins halted** (six strategy-variants, two cost levels), and 52 of 72 on the
+  stress set. With the 24 whole-window runs of BTCUSDT and ETHUSDT that is 184 of 204. The median maximum drawdown
+  is 15.2 % to 15.4 %, the halt itself; the median run is halted for 74 % to 89 % of its closes.
+* What a run earned is therefore what it had earned when the first 30 % adverse move of its position arrived. The
+  median net result over the nine coins lies between −8.9 % and +3.8 % of equity depending on the strategy, with
+  single runs from −15.4 % to +72 %.
+* On the whole window from 2020-02-01 (T17), every BTCUSDT strategy that held a position in March 2020 records its
+  permanent halt between 12 and 19 March 2020, six weeks into a three-year window.
+* The halt does what it is for. The worst of the 204 as-is runs lost 18.7 % of its equity (`buy_hold` on YFIIUSDT
+  at 2×); the overshoot beyond 15 % is the move between the close that trips the halt and the open that fills the
+  flatten. On LUNAUSDT the as-is `buy_hold` was halted on 2021-02-19 with +51 % and never met the collapse that
+  took the same rule without the stops through a drawdown of 75 units.
+
+**Reading.** Under this file the system is a rule plus a fuse that blows once. It bounds the loss per run and it
+makes the long-run result of any rule unreadable, because the run ends early. Whether the halt should resume (as
+`config/risk/h3.yaml` does for the books, with a cooldown and a final stop) is a design decision that E-71 did not
+take: a halt that resumes is a different, weaker protection, and it was not among the candidates fixed in
+addendum 1.
+
+### 3.3 The books as they stand (T5)
+
+237 symbols, the causal daily top-30 universe, `config/risk/h3.yaml`, 10,000 USD, 2020-02-01 → 2023-01-31.
+
+| Book | Net | Sharpe 1× | 95 % interval | Sharpe 2× | Max drawdown | Worst month | 2020 | 2021 | 2022 |
+|---|---:|---:|---|---:|---:|---|---:|---:|---:|
+| `rank_carry` | +53.7 % | +2.94 | [+1.73, +4.02] | +2.58 | 4.5 % | −1.3 % | +20.8 % | +22.5 % | +1.5 % |
+| `rank_carry_buffered` | +51.0 % | +2.77 | [+1.57, +3.83] | +2.47 | 3.9 % | −1.5 % | +21.6 % | +20.5 % | −0.5 % |
+| `rank_momentum` | +28.2 % | +1.76 | [+0.53, +3.03] | +1.47 | 4.6 % | −2.1 % | +12.4 % | +9.3 % | +2.8 % |
+| `rank_momentum_buffered` | +25.0 % | +1.62 | [+0.38, +2.89] | +1.47 | 5.1 % | −2.2 % | +11.2 % | +7.7 % | +2.6 % |
+| `naive_momentum` | +12.8 % | +0.84 | [−0.22, +1.96] | +0.77 | 4.6 % | −1.9 % | +2.8 % | +6.7 % | +0.4 % |
+| `naive_carry` | +0.1 % | +0.03 | [−1.04, +1.09] | −0.10 | 10.7 % | −2.9 % | −3.7 % | −4.9 % | +12.6 % |
+| `market_vol_targeted` | +11.1 % | +0.70 | [−0.36, +1.78] | +0.69 | 10.4 % | −2.6 % | +7.7 % | +7.2 % | −8.0 % |
+| `btc_buy_hold` | +6.5 % | +0.35 | [−0.77, +1.53] | +0.35 | 11.7 % | −5.6 % | +11.4 % | −0.4 % | −5.0 % |
+| `market_ew` | +1.6 % | +0.15 | [−0.89, +1.33] | −0.10 | 26.0 % | −22.8 % | +1.6 % | 0 | 0 |
+
+What must be said beside these numbers:
+
+1. **They are not new and not out of sample.** The exploration window is inside the windows that H3's and H4's
+   development and decision campaigns read. Both families are FAIL in `config/family_decisions.json`. A high
+   in-sample Sharpe ratio of a rule whose family failed its pre-registered gates is what selection on this window
+   looks like; it is not evidence against the gates.
+2. **The result is front-loaded.** The two carry books earned about 21 % in each of 2020 and 2021 and nothing in
+   2022 (+1.5 % and −0.5 %); the momentum book fell from +12.4 % to +2.8 %.
+3. **The carry book's result is mostly not carry.** Of `rank_carry`'s +53.7 %, price moves are +45.3 %, funding
+   received 15.7 %, and fees and slippage cost 7.3 % (T5, second table). Three quarters of what the book named for
+   funding earned came from the relative price moves of what it held.
+4. **The books are small.** Their mean gross exposure is 13 % to 20 % of equity. A 3.9 % drawdown on equity is a
+   drawdown of roughly a fifth of the capital actually deployed.
+5. **`market_ew` shows the fuse on a book, and the reference beside it is not a basket.** As it stands the
+   long-only book records four halts and its final stop in 2020, ends +1.6 % and is out of the market for 79 % of
+   the window. Without the halts (`config/risk/e71_h3_signal_level.yaml`) the same book ends +633 % (+199 % in
+   2020, +172 % in 2021, −14 % in 2022) with a 35.8 % drawdown. That second figure is not what an equal-weight
+   basket did. The file keeps `h3.yaml`'s caps of 1,500 USD per order and per position, which were sized for
+   10,000 USD, and an order above the order cap is refused, not reduced. As the equity grew the book could no
+   longer place its orders: in 2021 the engine approved 836 decisions in full and 333 reduced and refused 8,811 for
+   the two caps, and in the whole of 2022 it approved 12 in full and 205 reduced against 10,440 refused (7 USD of
+   fees in the year). The book held 15 names on average at 47 % gross, and its −14 % of 2022 is the loss of a book
+   that had all but stopped rebalancing, not of the market. The pair shows that the stop cost this book the
+   rise of 2020 and 2021 on this one path. It does not show what an unstopped basket would have lost in 2022, and
+   it says nothing about what the stop saves when the market does not rise.
+6. `btc_buy_hold` without the halts ends −4.5 %, on a position that averaged 28 % of the equity: its price result
+   (+16.9 % of capital) is smaller than the funding a long paid over the window (21.4 %).
+
+The controls of section 6.4 were run on `market_ew` and on the two primaries, `rank_carry_buffered` and
+`rank_momentum`.
+
+## 4. Phase 2: defects
+
+The audit covered look-ahead, fill prices, fees, funding sign and timing, slippage, minimum sizes, leverage,
+margin and liquidation, limits that do not bind, position accounting and data gaps. About twenty suspects were
+listed in the protocol before any run. Each was either proven by a test of the correct behaviour that failed on the
+code of `c61f549` (`tests/test_e71_defects.py`) or dismissed with its reason. The register is
+`docs/e71/defects/README.md`; this section is its summary.
+
+### 4.1 Fixed (a fix cannot move a recorded number)
+
+| # | Defect | Why no recorded number can move |
+|---|---|---|
+| S13 | The single-symbol command rejected every order of a coin outside the committed five-row registry and ended "completed" and flat | every recorded single-symbol row is BTCUSDT |
+| S8 | The single-symbol harness never charged a funding settlement that fell inside a gap of the klines | BTCUSDT's klines have no gap in the recorded windows |
+| S12 | An error while a run was set up, after its trial was registered, left the row `running` for ever | no recorded row is `running` |
+| — | A window past a symbol's delisting ended the single-symbol command with a traceback instead of exit 2 | an input that crashed |
+| S18 | A limit order was approved and filled at the market price beyond its limit | nothing in the repository emits one |
+
+They were made by the `changing-pinned-behaviour` method: a logging probe over the whole suite on the unfixed code
+predicted that no existing test would move, and none did. The table of what was and what is now is
+`docs/BACKTEST_PROTOCOL.md` §13. The fixes were made after the 409 per-coin baselines had run on the unfixed code,
+and the clean rerun of section 6.5 repeats 63 of those baselines on the fixed code.
+
+S13 is why every per-coin run of E-71 went through the symbol-set harness with a one-symbol file: before the fix,
+a run of ETHUSDT through the single-symbol command would have reported a flat, "successful" backtest.
+
+### 4.2 Open, for the owner's decision (a fix could move a recorded number, or is a choice of rule)
+
+| # | Defect | Measured on E-71's baselines |
+|---|---|---|
+| S2 | The abnormal-volatility limit cannot act in the first 744 in-window bars (31 days) of any run: the warm-up bars do not feed it | patched in a probe: 2 of 30 runs change (`buy_hold` on BTCUSDT +63.8 % → +62.7 %, on ETHUSDT −10.6 % → −10.2 %) (T15) |
+| S3 | The leverage cap looks at the filled book only: two symbols opening at one close can exceed it, and the opening leg of a reversal is cut by the position its own closing leg closes | 48 reduced orders, all in `leg_following` as it stands (14 of 34 runs) (T14); patched in a probe: 3 of 15 runs change, by under one point of equity (T15) |
+| S4 | A risk flatten is asked for once; if its order does not fill (a zero-volume open), the position stays open while the engine reports `halted` | 1,402 flatten requests in 192 runs, none left a position open (T14): it did not occur here and stays possible on thinner data |
+| S1 | An exit above the participation cap fills in full and is logged as a partial fill | no money; 755 of 2,023 signal-level excess records and 254 of 839 as-is ones are such exits (T14): the counters overstate how binding the cap was by about a third |
+| S14 | After an exception on one intent the risk engine rejects every later intent of that close, exits included: `docs/RISK_POLICY.md` §5 says so and §4 says an exit is never blocked | not measurable: no run shows an engine exception |
+
+Each has a failing test (kept as `xfail(strict=True)`, so the suite fails the day one of them starts to pass
+unnoticed) and, for S2 and S3, a patch file (`docs/e71/defects/s2_probe.patch`, `s3_probe.patch`). **What E-71
+measured is the effect on its own train baselines. What a fix would do to a recorded H1, H3 or H4 number is not
+known**: those rows are on validation data, which this task does not read. S3's patch is one possible rule, not the
+only one, and its two-symbol form is not measured because no per-coin run can show it.
+
+**S3's reversal form was on record before E-71, and its effect is not bounded by the figure above.**
+`docs/HYPOTHESIS_H2.md` §12.4, which the protocol left unread until the holdout had been reported, records it as an
+implementation fact of October 2026: on 2,000 USD the cap resized the opening leg of 153 of the 263 trades of
+`leg_following` on BTCUSDT. E-71 adds the failing test, the two-symbol form, the counts and a patch; it did not
+discover the reversal form. On E-71's as-is baselines the effect is under one point because the permanent halt ends
+a run before the resizing can add up. Where no halt ends the run it is large: section 6.7.
+
+### 4.3 Assumptions that are stated, not defects
+
+The participation cap is 0.1 % of the quote volume of the bar an order fills in, and limits a fill only (S5).
+Slippage is the same 2 bp for BTCUSDT and for the smallest coin and is clamped to the bar's range, so a buy at a
+bar that opened at its high pays none (S6). Liquidation is checked at the mark close only (S7). A position open at
+the last close pays no exit (S11; reported beside each run). These are kind to small coins and to fast rules. They
+were left as they are because every recorded result uses them; their size is one of the things this report does
+not know (section 9).
+
+## 5. Phase 3: improvements
+
+### 5.1 What was tried
+
+Fixed in `docs/e71/addendum_1_phase3_candidates.md` before any E-71 run existed: each idea with its economic
+reason, one round parameter value and its two neighbours, and the bases it is applied to. Order of work: stability
+and loss control first.
+
+| Candidate | Idea | Value (neighbours) | Bases |
+|---|---|---|---|
+| `vol_scaled` | size an entry by the coin's recent volatility, never above the unit | target 0.60 a year (0.40, 0.80) | 4 per-coin |
+| `loss_limit` | leave a position that has lost a fixed fraction and wait for a new signal | 0.10 (0.05, 0.15) | 3 per-coin |
+| `regime_gate` | no new exposure in a `SIDEWAYS` or `UNKNOWN` regime, the rule `docs/HYPOTHESIS.md` §4 pre-registered | none | 4 per-coin |
+| `loss_brake` | take less new risk while the rule itself is losing | 0.20 (0.15, 0.25) | 4 per-coin |
+| `book_brake` | halve a book's weights after a 7.5 % fall of its equity inside 30 days | 0.075 (0.05, 0.10) | 3 books |
+
+The per-coin bases are the two BOS/CHoCH variants, `donchian_20_55` and `buy_hold`; the books are `market_ew`,
+`rank_carry_buffered` and `rank_momentum`. That is 18 candidates and **46 variants; every variant that was
+evaluated is in the count**, and no other was prototyped. Each overlay is a wrapper in a new module
+(`cts/strategies/overlays.py`), outside the catalog, and passes the truncation and shuffled-future look-ahead tests.
+
+### 5.2 The rule
+
+Section 11.2 of the protocol, fixed before any run and not loosened: an overlay passes only if all nine lines
+hold — (1) better on at least 7 of 9 coins; (2) better in at least 2 of 3 years; (3) the 95 % interval of the pooled
+paired Sharpe difference above zero at 1×, the difference positive at 2×; (4) drawdown and worst month better than
+the base scaled to the overlay's exposure, so that cutting size alone passes nothing; (5) the overlay's scale path
+shifted against the base's returns beats the real one in at most 5 % of shifts; (6) the same sign at both
+neighbours; (7) positive without any one coin and any one month; (8) turnover at most 1.5 times the base's; (9) a
+deflated Sharpe ratio with p < 0.05 for N = 46. The rule is code (`cts/research/e71_acceptance.py`,
+`e71_book_rule.py`) with tests on built series.
+
+### 5.3 The result (T6)
+
+**None of the 18 passes.** All fail line 9; 17 fail line 3; 16 fail line 5.
+
+| Candidate | Lines failed | Better on | Sharpe base → overlay | Difference 1× [95 %] | Drawdown base → overlay (base at the overlay's exposure) | p (line 9) |
+|---|---|---|---|---|---|---:|
+| `vol_scaled` on `bos_entry_choch_exit` | 9 | 8/9 | −0.40 → +0.07 | +0.47 [+0.08, +0.88] | 1.05 → 0.41 (0.65) | 0.54 |
+| `vol_scaled` on `leg_following` | 3, 4, 9 | 7/9 | −0.39 → −0.07 | +0.31 [−0.07, +0.69] | 1.13 → 0.47 (0.69) | 0.66 |
+| `regime_gate` on `donchian_20_55` | 3, 4, 5, 9 | 7/9 | +0.29 → +0.33 | +0.04 [−0.04, +0.13] | 2.19 → 2.23 (2.14) | 0.69 |
+| `regime_gate` on `buy_hold` | 3, 4, 5, 7, 9 | 7/9 | −0.08 → −0.04 | +0.04 [−0.18, +0.29] | 3.82 → 6.29 (5.35) | 0.93 |
+| `vol_scaled` on `donchian_20_55` | 1, 3, 5, 9 | 5/9 | +0.29 → +0.39 | +0.10 [−0.16, +0.37] | 2.19 → 1.07 (1.43) | 0.96 |
+| the other ten per-coin candidates | six or seven lines each | | | none has an interval above zero | | ≥ 0.79 |
+| `book_brake` on `market_ew` | 2, 3, 4, 5, 6, 7, 9 | — | +0.15 → +0.19 | +0.04 [−0.56, +0.62] | 26 % → 26 % | 0.94 |
+| `book_brake` on the two hedged books | (inert) | — | unchanged to the cent | 0.00 | unchanged | 0.95 |
+
+* **The nearest candidate.** Sizing BOS-entry/CHoCH-exit by recent volatility is better on 8 of 9 coins and in all
+  three years, cuts the pooled drawdown from 1.05 to 0.41 units where cutting size alone would give 0.65, has a
+  timing share of 0.043 and trades 0.60 of the base's notional. It fails line 9: the Sharpe ratio of its difference
+  series is 0.89 a year, and the largest of 46 unrelated differences is expected to reach 0.96. By the rule fixed
+  beforehand it fails, and that is the right reading: it was the best of 46, and the best of 46 looks like this
+  about half the time when nothing is there. Note also what it improves: a rule with a pooled Sharpe ratio of
+  −0.40 becomes one of +0.07. It makes a losing rule lose less.
+* **The regime gate, the one overlay the first hypothesis document pre-registered, makes both BOS/CHoCH variants
+  worse** (−0.39 → −0.92 with an interval wholly below zero, and −0.40 → −0.62): the rule loses in `SIDEWAYS`
+  hours, but staying out of them also removes the entries that the later trend pays for.
+* **The loss limit improves no base** (differences −0.02, −0.05 and −0.12, every interval across zero) **and the
+  loss brake makes `leg_following` worse** (−0.39 → −0.78). Where a stop cuts the drawdown it does so by cutting
+  exposure, and the return goes with it.
+* **The book brake never acted on the two hedged books.** Over the 720 most recent closes their equity never fell
+  by 5 %, the lowest of the three thresholds (their largest drawdowns of the whole window are 3.9 % and 4.6 %), so
+  all six variants equal their base to the cent. On `market_ew`, the book that halts, it acts: the worst month goes
+  from −22.8 % to −10.5 % and the turnover to 0.68 of the base, but the difference is +0.04 [−0.56, +0.62] and the
+  two neighbours disagree in sign. A brake below the halt is untested for the hedged books, not rejected.
+* The six inert variants enter the variance V of line 9 as exact zeros. That lowers V and so the bar a candidate
+  must clear (0.96 with 46 variants; the per-coin table alone gave 1.04 over the same N): the choice favours the
+  candidates, and still none passes.
+
+**Reading.** No tested change makes the returns steadier or the losses smaller in a way that survives the rule.
+Nothing is proposed for adoption.
+
+## 6. Phase 4: trying to break it
+
+### 6.1 The signal acted on late (T7, T10)
+
+A wrapper delays a strategy's target by k bars. A rule with a real, fast edge gets worse when it is late; a rule
+that reads the future gets much worse at k = 1.
+
+* **Both BOS/CHoCH variants get better when they act late, at every lag** (T7): `leg_following` goes from −0.39 to
+  −0.27, −0.07, +0.10, −0.32 and +0.49 at 1, 2, 4, 8 and 24 bars, `bos_entry_choch_exit` from −0.40 to −0.30, −0.14,
+  −0.00, −0.12 and +0.41. The paired interval excludes zero at 2 and 4 bars for both, and at 24 bars for
+  `bos_entry_choch_exit`. Entering at the first open
+  after a break of structure is, on these coins, worse than entering a few hours later: the first bars after a
+  break tend to give some of it back. The pattern is not monotone and ten differences were read without a
+  correction, so this is a **flag**, not a finding, and nothing is carried forward from it: by addendum 3 a lag run
+  is a control. It is listed for the owner as a possible future hypothesis (section 10).
+* The breakout and `tsm_12_1` do not depend on their first bar (differences within ±0.1).
+* **The two primary books** (T10): neither is better late at any lag and neither needs its first bar
+  (`rank_carry_buffered` 2.77, then 2.68, 2.73, 2.65 and 2.42 at 1, 2, 4 and 8 bars; `rank_momentum` 1.76, then
+  1.67, 1.66, 1.67 and 1.38; every interval holds zero). That is what a daily decision on slow quantities should
+  show. It finds no look-ahead in the books' decision path.
+
+### 6.2 Random entries at the same exposure (T9)
+
+The run's own position path is moved in time against the coin's returns by every offset of at least 720 hours.
+Exposure, holding times and turnover stay exactly; only the timing is destroyed.
+
+* **The control was not validated on real bars, and by the rule fixed beforehand (addendum 3) its shares are
+  reported and not read.** The calculation had to agree with the engine on fifteen replayed paths within 0.10 of
+  Sharpe; 9 of 15 do. The cause was found in the artifacts: a moved path meets the engine's own entry filters and
+  the participation cap on other bars (on ZILUSDT up to 208 orders below the minimum notional and 126 capped), so
+  the engine does not hold the path the calculation assumes; and a fill at the first open after a hole in the
+  klines is priced by the calculation at the close before the hole.
+* The shares, for what an unvalidated control is worth: 0.51 to 0.55 for the two BOS/CHoCH variants (the realised
+  result sits in the middle of what random timing gives), 0.14 for the breakout, 0.73 for `buy_hold`. None would
+  have been read as timing had the control been valid.
+
+### 6.3 No single coin or month (T8, T12)
+
+Section 3.1 gives the per-coin reading. For the books (T12) the per-symbol attribution reproduces each book's
+equity exactly (largest gap of a bar 0.0000 USD), and no book changes sign without its largest symbol or its best
+month: `rank_carry_buffered` 2.77 becomes 2.39 without BNBUSDT (12 % of the result) and 2.51 without February 2021;
+`rank_momentum` 1.76 becomes 1.45 without VETUSDT (21 %) and 1.52 without December 2020.
+
+### 6.4 The books' weights moved against the returns (T11)
+
+The book's daily weight matrix is moved by whole days (30 or more) against the returns, as addendum 4 fixed it.
+
+* `market_ew`: not distinguishable from random timing (0.44 of 1,037 shifts reach the realised 0.15), as a book
+  with no selection should be.
+* `rank_momentum`: **timing** (0.001 of shifts reach it; the calculation gives 1.77 against the engine's 1.76).
+* `rank_carry_buffered`: **not tied** — the calculation gives 2.39 against the engine's 2.77, so by the addendum its
+  share is not read. A second form that uses the settlement rates the book's own run logged ties (2.77) and no
+  shift reaches it. That form was added after the first table had been read, the addendum's dated note says so,
+  and it is reported beside the first, not in its place.
+* A limit of the control, measured after a reviewer asked: 16 % to 19 % of a shifted hedged book's gross lies on
+  bars its symbols do not have and earns nothing there while its costs stay whole. That favours the real book, so
+  a small share is weaker evidence than it looks.
+
+**Reading of 6.1, 6.3 and 6.4 together.** On the exploration window the two primary books' results are not an
+artefact of a peek at the future, of one symbol, of one month, or (for momentum) of exposure alone. That removes
+some ways of being wrong. It does not make an in-sample result of a failed family an edge (section 3.3).
+
+### 6.5 The clean rerun (T16)
+
+97 runs of `docs/e71/run_manifest_rerun.json` were made again from a fresh detached checkout at `80d663e` and
+compared with their originals file by file: the result files byte for byte, the audit and the trial record without
+the fields that name the run.
+
+| What was made again | First made at | Pairs | Identical |
+|---|---|---:|---:|
+| The three identity references | `31c4350` | 3 | 3 |
+| Phase-1 per-coin runs (54 signal-level primaries, 9 `leg_following` as it stands) | `31c4350` | 63 | 63 |
+| Phase-3 `vol_scaled` at 0.60 on both BOS/CHoCH variants (18), Phase-4 `leg_following` four bars late (9) | `c524c38` | 27 | 27 |
+| `market_ew`, `rank_carry_buffered`, `rank_momentum` as they stand | `31c4350` | 3 | 3 |
+| `book_brake` at 0.075 on `rank_momentum` | `c524c38` | 1 | 1 |
+
+* **97 of 97 are identical.** The numbers of sections 3, 5 and 6 that these runs carry do not depend on the commit
+  they were made at, and the five fixes of section 4.1, made between the first and the last, moved none of them.
+* **Recorded results still reproduce.** Two of the references repeat a committed row
+  (`e46-calibration-rank_carry-burnin-2020H2-h3limits` of `config/registered_trials_h3_dev.json` and
+  `e51-rank_momentum-burnin` of `config/registered_trials_h4_dev.json`). Each rerun equals its row in the four
+  hashes of its inputs (strategy, risk and execution configuration, data) and in every metric the row holds. The
+  third reference, a BTCUSDT quarter of `leg_following` through the single-symbol command, has no committed row to
+  be held against and is identical to its own first run.
+* What the rerun does not cover: the other 1,114 exploration runs were made once. They share their code path with
+  the runs that were repeated, and the suite pins determinism on built data, but they were not made twice.
+
+### 6.6 Independent reviews
+
+Four reviews were made by subagents that were given code, artifacts and numbers and not the conclusions, and a
+fifth was given this report to hold against the evidence.
+
+| Review | Given | Outcome |
+|---|---|---|
+| A, measurement | the evaluation code and three runs' artifacts | recomputed the cost split to the cent; reported Sharpe differences of 3e-5 to 5e-2 "from rounding" and a "sign inconsistency" in the funding column |
+| B, recomputation | the same runs and two pooled series, asked to settle A's claim | all three Sharpe ratios reproduce to the last bit and both pooled series within 1e-15; A had used another variance convention. The funding column is "positive when paid" throughout, which the tables now state |
+| C, code against the protocol | the overlays, the acceptance rule, the book form, the deflation and the shift calculation | no defect: every overlay reads only the bar it decides at; lines 1 to 9 match section 11.2; the units of V match the deflated Sharpe ratio's. Two questions of wording (the direction of the shift in line 5, the order of the brake's state and the base's decision), neither of which changes a number: line 5 uses every offset, in a circle |
+| D, the book controls | the book controls, the book rule, the lag control and addendum 4 | no defect; its question about symbols without a bar under a shift became the measured `unmet` share of section 6.4 |
+| E, this report | this report, the evidence files and the rule documents | about fifty statements of sections 1, 2, 3.1, 3.3, 5.3 and 7 traced to the JSON and CSV files: no mismatch, no overreach, no inconsistency. It did not trace sections 4 and 6 beyond spot checks and did not read the addenda |
+
+Review C did not finish the book-control module; review D was made for that reason. Review E is thinner than it
+was asked to be. The figures of sections 4, 5.3 and 6 were then compared with `tables.md` line by line by the
+author; that is a second reading and not an independent one.
+
+### 6.7 A record read after the holdout: H2's calibration on BTCUSDT
+
+`docs/HYPOTHESIS_H2.md` §12 holds a calibration of four of the same rules on BTCUSDT over the whole train split,
+without stops, made in October 2026 at commit `a845ecd` at 1,000 USD on 2,000 USD. The protocol left it unread
+until the holdout had been reported. It was read then, as a check of E-71's measurement against a record E-71 had
+no part in. This comparison was not planned in the protocol, and nothing is decided from it. E-71 has no single
+four-year run: the figures below add its exploration run from 2020-02-01 and its holdout run, which starts fresh,
+both at signal level and 1×, per 1,000 USD unit.
+
+| Rule on BTCUSDT, 2020-02-01 → 2024-01-31 | H2 §12.1: net, closed trades | E-71: net (exploration + holdout), closed trades |
+|---|---|---|
+| `bos_choch/bos_entry_choch_exit` | +233 USD, 220 | +230 USD (−90 + 320), 220 |
+| `donchian_20_55/long_short` | +2,442 USD, 20 | +2,568 USD (+2,786 − 219), 21 |
+| `bos_choch/leg_following` | +69 USD, 263 | +1,086 USD (+671 + 415), 262 |
+| `buy_hold` | +1,225 USD | not comparable: H2 holds one quantity for four years, E-71's holdout run buys a new unit in 2023 |
+
+* **Two rules agree** within 2 % and 5 % and in their trades, across another commit, another ingestion of the data
+  and a run cut in two. That is support for the measurement from outside E-71.
+* **`leg_following` has the same trades and a result one sixteenth the size in H2's record.** H2 §12.4 gives the
+  reason, and it is defect S3: at 1,000 USD on 2,000 USD the leverage cap resized the opening leg of 153 of the 263
+  reversals (median 853 USD, minimum 179 USD). E-71's signal-level envelope has 100,000 USD of equity, so the cap
+  cannot bind and every leg is the unit. E-71 did not run the pair that would attribute the whole gap (one run on
+  2,000 USD without a halt, with and without the patch); the attribution rests on H2's own statement and on the
+  agreement of the two rules that E-71's baselines never show reversing into a reduced leg.
+* **What follows.** The effect of S3 is not small where no halt ends the run: here it is about 1,000 USD on a
+  1,000 USD unit over four years. Every `leg_following` figure made at 1,000 USD on 2,000 USD carries it, H1's
+  recorded ones included; H2's document says so itself ("H1's 'fixed unit' was therefore not fixed for reversals").
+  E-71's signal-level figures do not carry it; its as-is figures carry 48 reduced orders in 14 runs.
+* On BTCUSDT alone the uncut `leg_following` has a positive point estimate in both periods (+0.31 [−0.71, +1.47]
+  over the three exploration years, +0.91 [−1.07, +2.93] on the holdout). It is one coin of nine, both intervals
+  hold zero, and the nine-coin pool is negative in both periods. It is stated because BTCUSDT is the coin H1 was
+  written for, and it is not a finding.
+
+## 7. The holdout
+
+The holdout is 2023-02-01 → 2024-01-31, the last twelve months of the train split. It was opened once, after the
+rerun of section 6.5 had come back identical, for the three cells that `docs/e71/holdout_shortlist.md` fixed
+beforehand: 276 runs from the checkout at `80d663e`, every one completed, none refused, each starting fresh on
+2023-02-01 with its warm-up taken from the exploration window. Nobody chose the cells: they are the first three
+of the rule of addendum 5 on the complete Phase-3 table, and all three had failed section 11.2.
+
+### 7.1 The three cells (T13)
+
+Each cell is read pooled over the nine voting coins at signal level. The only inferential statistic is the paired
+Sharpe difference of overlay and base on the holdout; the readings were written before any run.
+
+| Cell | Exploration difference | Holdout Sharpe, base → overlay | Difference 1× [95 %] | 2× | Better on | Drawdown base → overlay (base at the overlay's exposure) | Reading |
+|---|---:|---|---|---:|---:|---|---|
+| `vol_scaled` 0.60 on `bos_entry_choch_exit` | +0.47 | −1.22 → −0.92 | +0.30 [+0.03, +0.55] | +0.31 | 6/9 | 0.49 → 0.36 (0.44) | consistent |
+| `vol_scaled` 0.60 on `leg_following` | +0.31 | −1.64 → −1.33 | +0.30 [+0.01, +0.57] | +0.31 | 6/9 | 0.73 → 0.55 (0.65) | consistent |
+| `regime_gate` on `donchian_20_55` | +0.04 | −0.45 → −0.67 | −0.22 [−0.65, +0.19] | −0.22 | 2/9 | 0.45 → 0.51 (0.40) | contradicted |
+
+* **Volatility scaling: consistent.** On twelve months that no E-71 run had read, the sign repeats on both
+  BOS/CHoCH variants (+0.30 on each, against +0.47 and +0.31 in exploration), the interval lies just above zero,
+  and drawdown and worst month are better than the base cut to the same exposure.
+* **What "consistent" is worth.** It means "not contradicted", as the shortlist said before the runs, and no
+  reading changes a verdict of section 11.2: the candidate failed the deflation line and stays failed. Four things
+  limit it further. (1) The two cells are one observation, not two: the same overlay on two variants of one rule,
+  on the same coins and bars. (2) **The overlay is still a losing rule**: −0.92 and −1.33 on the holdout. Both
+  bases lost more here than in exploration, and an overlay that makes a losing rule lose less is not something to
+  trade. (3) When the base loses, any variation of size that is unrelated to the returns also moves a Sharpe ratio
+  toward zero. In exploration line 5 separated the two (the real scale path beat all but 4.3 % of the shifted ones
+  for the first cell); line 5 was not part of the holdout reading fixed beforehand and was not computed on the
+  holdout. (4) Three cells were read and no correction is applied, because no reading is a test a cell can pass.
+* **The regime gate on the breakout: contradicted.** Worse on seven of nine coins, with a drawdown deeper than the
+  base's own. With section 5.3 (the gate made both BOS/CHoCH variants worse) the one overlay that the first
+  hypothesis document pre-registered has support on no base.
+
+### 7.2 The strategies without an overlay (T18): described, not tested
+
+A base's own result on these months is not new evidence. The program's decision campaigns read them, and the
+designer had seen the 2023 net result of the two carry books and of the momentum book before the protocol was
+written (protocol section 1).
+
+| Strategy, signal level, pooled | Exploration Sharpe | Holdout Sharpe | 95 % interval | Coins above 0 | Max drawdown (units) |
+|---|---:|---:|---|---:|---:|
+| `bos_choch/bos_entry_choch_exit` | −0.40 | −1.22 | [−3.13, +0.63] | 2 of 9 | 0.49 |
+| `bos_choch/leg_following` | −0.39 | −1.64 | [−3.61, +0.30] | 2 of 9 | 0.73 |
+| `buy_hold` | −0.08 | +0.06 | [−1.68, +1.85] | 5 of 9 | 0.44 |
+| `donchian_20_55/long_short` | +0.29 | −0.45 | [−2.28, +1.48] | 1 of 9 | 0.45 |
+| `tsm_12_1/long_flat` | −0.08 | +0.42 | [−1.55, +2.32] | 3 of 9 | 0.17 |
+| `tsm_12_1/long_short` | −0.03 | +0.49 | [−1.39, +2.28] | 6 of 9 | 0.24 |
+
+* Every interval holds zero and is nearly four wide: one year says little about a Sharpe ratio. The ordering of
+  the baselines turned over (the breakout led in exploration and is negative here; `tsm_12_1` was at zero and leads
+  here), which is what noise looks like.
+* **BOS/CHoCH is negative again, on seven of nine coins**, with a lower point estimate than in exploration. In
+  neither period is there a sign that the rule, traded at once at the modelled costs, makes money on these coins.
+* **As the system stands**, 83 of the 108 per-coin runs record the permanent halt inside the one year, and the
+  median run of four of the six strategy-variants is halted for 74 % to 90 % of it.
+* **The books as they stand** (237 symbols, `config/risk/h3.yaml`, 1×; 2× in T18):
+
+| Book | Net | Sharpe | 95 % interval | Max drawdown | Price | Funding received | Fees and slippage | Exploration Sharpe |
+|---|---:|---:|---|---:|---:|---:|---:|---:|
+| `rank_carry_buffered` | +8.6 % | +1.62 | [−0.37, +3.67] | 4.0 % | +3.3 % | 7.2 % | 1.9 % | +2.77 |
+| `rank_momentum` | +1.7 % | +0.32 | [−1.61, +2.20] | 8.3 % | −0.8 % | 4.3 % | 1.8 % | +1.76 |
+| `market_ew` | −28.2 % | −1.82 | [−3.37, −0.07] | 28.4 % | −26.6 % | −0.3 % | 1.4 % | +0.15 |
+
+  Both hedged books are lower than in exploration and neither interval excludes zero. The momentum book's whole
+  result is funding received: its price result is negative, and at 2× costs it ends at −0.2 %. The carry book's
+  result is funding here (7.2 % received against +3.3 % from price), where in exploration it was mostly price.
+  `market_ew`, started fresh on 2023-02-01, was halted on 14 February, resumed, was halted again and then stopped
+  for good: −28.2 %, out of the market for 93 % of the year. That is the resumable halt of `h3.yaml` on a long-only
+  book: two halts of 15 % with the peak reset, then the final stop at 25 % from the all-time peak. What the same
+  book without the stops would have done over the rest of the year was not run.
+
+**Reading of the holdout.** It contradicts nothing that sections 3 to 6 say and it adds no improvement. The system's
+own rule lost in both periods; the one overlay that kept its sign reduces that loss and does not remove it; and the
+hedged books' results, already known to the program, are lower than their in-sample figures.
+
+## 8. Departures from the protocol
+
+Each was recorded when it happened; none loosened a rule after a result was seen, except where it says so.
+
+1. **Free-space floor** (addendum 2). The protocol's 20 GB floor was lowered to 8 GB (10 GB for a 237-symbol run)
+   on the owner's word of 2026-11-12 ("با ۱۳ گیگ شروع کن", "start with 13 GB"), before any run.
+2. **Probe runs filed under `H1`, not `E71`** (section 4.2 of the register). The protocol says a probe runs "under
+   `E71`"; the launcher admits a catalog strategy only under its own family's id, so that nothing is relabelled.
+   The rows are in the scratch registry only and carry the probe commit.
+3. **More short runs than budgeted.** The protocol budgeted about 600 short runs after Phase 1; 1,114 were made
+   (468 per-coin overlays and 240 lag and replay runs, as addenda 1 and 3 counted them before they ran; 45 probe
+   runs; 91 reruns; 270 holdout runs). They cost 4.5 machine hours. The ceiling of 60 portfolio runs held: 55 book
+   runs on the full window or the holdout, and the two six-month burn-in references, each made twice.
+4. **The random-entry control is not validated** (section 6.2) and is reported as such, as addendum 3 required.
+5. **A second form of the book shift control was added after the first was read** (section 6.4), and is labelled.
+   An error in the first book attribution table (each symbol printed twice) was corrected in the renderer; the
+   evidence file did not change.
+6. **The holdout selection rule (addendum 5) was written with the per-coin results in view**, before any book
+   overlay had run. It could not choose cells freely (it is an ordering by failed lines), but it was not blind.
+7. **The rerun was made at the commit of the holdout shortlist (`80d663e`), not at the commit of this report.**
+   Protocol section 9.3 says "at the SHA of the report". No file that a run executes changed after `80d663e`
+   (`git diff --name-only 80d663e..HEAD -- cts simulator scripts config` lists `cts/research/e71_report.py`, the
+   renderer of the tables, and nothing else), so the two are the same code; the statement is checked in section 11.
+8. **No block was appended to `docs/decisions/program_closure.md`.** The owner's limits for this task close every
+   existing file under `docs/decisions/`. The record of the five fixes is `docs/BACKTEST_PROTOCOL.md` §13, the
+   defect register and this report.
+9. **The lag flag was read at ten points without a multiplicity correction** and is called a flag for that reason.
+10. **The comparison with H2's calibration record (section 6.7) was not planned.** The protocol only said when that
+    record might be read. It was read after the holdout was committed and decides nothing.
+
+## 9. What the evidence supports, and what is not known
+
+**Supported, on the train split:**
+
+* BOS/CHoCH as implemented, traded at once on each signal at the modelled costs, did not make money on these nine
+  coins: not in 2020-09 → 2023-01 and not in the holdout year. Both intervals are wide and include zero, so "it
+  loses" is not shown either; what is shown is that nothing here supports trading it.
+* The as-is risk file bounds the loss of a run near 15 % to 19 % of equity and ends almost every run early, in the
+  exploration window and again within the single holdout year.
+* Sizing a BOS/CHoCH entry by recent volatility made both variants lose less, with a smaller drawdown than cutting
+  size alone gives, in exploration and again on the holdout. It did not make either variant profitable, and it
+  failed the multiplicity line of the acceptance rule.
+* The engine's accounting ties: price, slippage, fees and funding sum to each run's net result, and a book's
+  per-symbol attribution reproduces its equity to the cent.
+* None of the tested overlays is an improvement by the rule fixed beforehand.
+* The results are reproducible: 97 runs made again from a fresh checkout are identical to their originals, and the
+  two committed development rows that E-71 repeated are reproduced on the final code.
+
+**Not known:**
+
+* **Anything out of sample.** No validation or test bar was read. The holdout is the last year of the train split
+  and was read by earlier campaigns for the books (protocol section 1).
+* **What the open defects did to the recorded H1, H3 and H4 results.** Measuring it needs those runs made again on
+  patched code, on validation data: the owner's decision. For S3 the size is not small: section 6.7.
+* **How kind the cost model is.** One slippage figure for every coin, clamped to the bar's range; a participation
+  cap that exits ignore; fills at the next open with no queue and no impact. For a 1,000 USD position on a large
+  coin this is likely harmless; for the small coins and for a larger account it is not measured.
+* **Whether random timing explains the per-coin results**: the control that would say so did not validate.
+* **Whether a drawdown brake helps the hedged books**: it never engaged.
+* **March 2020 on seven of the nine coins**: the per-coin window starts in September 2020 by design.
+* **Whether nine old coins stand for the market.** All nine were listed by mid-2020 and all survived the window;
+  the stress set shows what the others looked like and does not vote.
+* **The lag pattern of BOS/CHoCH** is one unplanned observation on training data.
+* **Capacity.** Every book ran on 10,000 USD at 13 % to 20 % gross. The one book that outgrew that scale, the
+  unhalted `market_ew`, was stopped from trading by the 1,500 USD order cap (section 3.3, point 5): the risk file
+  does not scale with equity, and what any book would do at a larger size was not measured.
+* **What an equal-weight basket without stops did.** The reference run that was meant to show it does not.
+
+**What a confirming test would need** is what `docs/decisions/program_closure.md` §7 describes: a new proposal for
+the owner's decision, a new frozen document with its own ceiling, the trial count resumed at 88, every record
+disclosed, and data nobody has read, which today means bars after 2026-10-15. E-71 proposes none of that.
+
+## 10. For the owner's decision
+
+1. **S2, S3, S4, S1, S14** (section 4.2): fix or keep each. A fix to S2, S3 or S4 could move recorded numbers; S3
+   and S14 also need a choice of rule. The reproducers are in `tests/test_e71_defects.py`, the patches for S2 and
+   S3 in `docs/e71/defects/`. S3 deserves the first look: it is the one whose effect on a run without a halt is
+   known to be large (section 6.7), and every `leg_following` figure at 1,000 USD on 2,000 USD carries it.
+2. **The permanent halt of `config/risk/phase1.yaml`** (section 3.2): keep it as the fuse it is, or replace it by a
+   resumable halt. E-71 measured what it does and tested no replacement. A related observation for the same
+   decision: the order cap of the risk files is a fixed USD figure and refuses a larger order outright, so a book
+   whose equity grows past its design scale stops trading (section 3.3, point 5). It is documented behaviour, not
+   a defect, and it bounds what these files can be used for.
+3. **The H5 strategies** (`tsm_vol_scaled`, `tsm_vol_scaled_banded`, `naive_tsm`): refused by the guard and left
+   out. Volatility scaling and a band on `tsm_12_1`: excluded as H5 in substance.
+4. **Kinship with H2.** The signal-level BOS/CHoCH runs resemble H2's withdrawn calibration. Nothing was
+   registered under `H2`, and no envelope was calibrated for a later validation read.
+5. **Rows under `H1` on coins other than BTCUSDT and under a risk file H1's document does not describe.** They are
+   in the scratch registry and in the evidence export only; nothing was added to `config/registered_trials_*.json`,
+   so a fresh registry still counts 88 / 275.
+6. **A dated E-71 block in `docs/decisions/program_closure.md`** recording the five fixes: not written (departure
+   8). The owner may want it appended.
+7. **The lag flag on BOS/CHoCH** (section 6.1) and **volatility-scaled sizing** (sections 5.3 and 7.1) are the two
+   observations that a future, pre-registered hypothesis could be built on. Both are train-split observations among
+   many. The sizing kept its sign on the holdout, on a rule that lost there with and without it. Neither is a
+   reason to trade.
+8. **Scratch data kept, nothing deleted:** `artifacts/e71/` (4.1 GB, compressed) and `state/e71/` in
+   the task's worktree, and the detached checkouts `e71-run` (`31c4350`), `e71-run-b` (`c524c38`), `e71-run-c`
+   (`80d663e`), `e71-probe-s2` (`f6b70a7`) and `e71-probe-s3` (`3381399`) in the session's scratch directory. The
+   committed evidence is enough to rebuild every table; the artifacts are needed only to recompute the evidence.
+
+## 11. Reproduction and verification
+
+**Rebuild the tables from the committed evidence** (reads no market data):
+
+```bash
+python scripts/experiments/e71_report_tables.py
+```
+
+**Recompute the evidence from the artifacts** (reads no market data; `A` is the artifacts directory):
+
+```bash
+python scripts/experiments/e71_evaluate.py --artifacts-dir A --registry R --out docs/e71/evidence/phase1
+python scripts/experiments/e71_defect_effects.py baselines --artifacts-dir A
+python scripts/experiments/e71_defect_effects.py probe --probe-manifest M --artifacts-dir A --out docs/e71/evidence/phase2/probe_s2.json
+python scripts/experiments/e71_phase3.py --artifacts-dir A --out docs/e71/evidence/phase3
+python scripts/experiments/e71_phase4.py --artifacts-dir A --out docs/e71/evidence/phase4
+python scripts/experiments/e71_rerun_compare.py --artifacts-dir A --root C1 --root C2 --root C3
+python scripts/experiments/e71_evaluate.py --manifest docs/e71/run_manifest_holdout.json --artifacts-dir A --registry R --out docs/e71/evidence/holdout
+python scripts/experiments/e71_holdout.py --artifacts-dir A --out docs/e71/evidence/holdout
+```
+
+`R` is the scratch registry, `M` a probe checkout's `docs/e71/defects/probe_manifest.json`, and `C1` to `C3` the
+three checkouts the runs were made from. `e71_evaluate.py` writes `registry_rows.json` and `launcher_log.jsonl` as
+they are when it runs: the copy under `phase1/` is of its date, the one under `holdout/` is complete (1,584 runs,
+every row on the train split with `reads_validation` 0).
+
+**Make a run again** (reads the store; train split only; from a clean detached checkout of the commit in the
+table of section 2, with a scratch registry and a scratch artifacts directory, by the `running-on-real-data` skill):
+
+```bash
+python scripts/experiments/e71_run.py --manifest docs/e71/run_manifest.json --only <trial id> --dry-run
+```
+
+Each script has `--help`. The launcher prints the exact command of every entry in a dry run.
+
+**Verification of the branch at the commit of this report.** Run on 2026-11-13 on the tree this commit records:
+the code of `02d2b0e` (`E-71 (44)`), this report and the note at the end of the defect register.
+
+| Check | Result |
+|---|---|
+| The whole suite, `pytest -q -p no:cacheprovider -n 3 --dist loadfile` | **1819 passed, 5 skipped, 6 xfailed** in 147 s. Nothing failed, so no serial second look was needed |
+| The same suite at the branch's base `c61f549` | 1534 passed, 5 skipped: no count dropped |
+| `ruff check .` | all checks passed |
+| `ruff format --check .` | 327 files already formatted |
+| `mypy` | no issues found in 117 source files |
+| `git status --short` after the suite | this report and the register's note, not yet committed, and nothing else |
+
+* The five skips are the real-data tests that need the data store, as before. The six expected failures are the
+  strict proofs of the five open defects of section 4.2 (S3 has two).
+* The text of this report was finished after the suite had run. No test reads it; the test files that read the
+  documents this commit changes or cites (`tests/test_e71_defects.py`, `test_e71_report.py`,
+  `test_e71_evidence.py`) were run again on the final text: 29 passed, 6 expected failures.
+* **Protected files.** Over `config/`, `docs/decisions/`, the hypothesis documents and their errata and calibration
+  directories, `bos_choch.pine`, `pyproject.toml`, `uv.lock` and `.github/`, `git diff --name-status main..HEAD`
+  lists three added files (`config/risk/e71_signal_level.yaml`, `config/risk/e71_h3_signal_level.yaml`,
+  `config/execution/e71_signal_level.yaml`) and nothing modified. No file is deleted anywhere on the branch.
+* **Existing files the branch changed:** four code files by the five fixes of section 4.1
+  (`cts/backtest/__main__.py`, `cts/backtest/harness.py`, `cts/backtest/portfolio.py`, `cts/risk/engine.py`: 56
+  lines added, 4 replaced) and two documents by added text only (`docs/BACKTEST_PROTOCOL.md` §13,
+  `docs/RISK_POLICY.md`). Everything else is new files.
+* **Data limits.** All 1,584 rows of the scratch registry have `split = train` and `reads_validation = 0`; no
+  window starts before 2020-02-01 or ends after 2024-01-31; `--unlock-test` and `CTS_DATA_DIR` were never used. No
+  file of the shared data store or of the main checkout's `state/` has a modification time after 2026-11-10, and
+  `config/test_split_opened.json` does not exist. No file listing of the store was taken before the task, so this
+  last check is by modification time and not by comparison.
+* **Code after the rerun and the holdout** (departure 7 of section 8): `git diff --name-only 80d663e..HEAD -- cts
+  simulator scripts config tests` lists `cts/research/e71_report.py`, the renderer of the tables, and nothing else.
+* **Not pushed, no PR, nothing merged.** The branch is local.

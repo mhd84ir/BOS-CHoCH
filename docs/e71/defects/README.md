@@ -216,3 +216,21 @@ measured, because no per-coin run can show it.
 catalog strategy under its own family's id and no other, so that nothing is relabelled; the probe runs are therefore
 filed under `H1`, the id of their twins, with the purpose `e71-probe-…`, in the scratch registry only, and each row
 carries the probe commit.
+
+**Note added on 2026-11-13, after the holdout was reported: S3 and H2's calibration record.**
+`docs/HYPOTHESIS_H2.md` §12 was left unread until the holdout had been reported (protocol section 1) and was read
+then. Two things in it bear on S3 as this register states it.
+
+* **The reversal form was on record before E-71.** §12.4 item 1 ("Reversal legs were resized by the leverage cap in
+  H1") found it in H2's calibration of October 2026: at 1,000 USD on 2,000 USD the cap reduced the opening leg of
+  153 of the 263 trades of `leg_following` on BTCUSDT (median 853 USD, minimum 179 USD). This register adds the
+  failing tests, the two-symbol form, the counts on E-71's baselines and the patch. It did not discover the
+  reversal form, and the S3 entry above should be read so.
+* **The "Reading" above holds for E-71's baselines and not beyond them.** "About a percentage point of equity at
+  most" is small because the permanent halt ends an as-is run before the resizing can add up. H2's calibration had
+  no halt, and its four years of `leg_following` on BTCUSDT ended at +69 USD on a 1,000 USD unit. E-71's
+  signal-level runs of the same rule, coin and years (100,000 USD of equity, so the cap cannot bind) sum to
+  +1,086 USD over the same trades (262 against 263), while `bos_entry_choch_exit`, which E-71's baselines never
+  show with a reduced leg, agrees with H2's record within 4 USD (+230 against +233). E-71 did not run the pair
+  that would attribute the whole gap to S3. The comparison is `docs/E71_REPORT.md` section 6.7; it was not planned
+  in the protocol and decides nothing.
