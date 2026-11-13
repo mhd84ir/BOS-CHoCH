@@ -144,7 +144,30 @@ ended by January 2023. They are reported and do not vote. Returns are per unit o
 
 ## 5. The books
 
-Not available: `phase1/runs.csv` holds no portfolio run.
+Source: `phase1/runs.csv` (steps `portfolio` and `portfolio_signal_level`): the 237-symbol set with the
+causal daily universe, 2020-02-01 to 2023-01-31, read on equity. `as it stands` is `config/risk/h3.yaml`.
+
+| envelope | strategy | costs | net return | return / yr | volatility / yr | Sharpe | 95 % interval | max drawdown | worst month | turnover / yr | gross mean | halts | stops | closes halted |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| as it stands | market_ew | 1× | +1.6 % | +0.5 % | 25.1 % | +0.15 | [-0.89, +1.33] | 26.0 % | -22.8 % (2020-09) | 36.1 | 0.13 | 4 | 1 | 0.79 |
+| as it stands | market_vol_targeted | 1× | +11.1 % | +3.6 % | 5.2 % | +0.70 | [-0.36, +1.78] | 10.4 % | -2.6 % (2022-04) | 0.8 | 0.05 | 0 | 0 | 0.00 |
+| as it stands | btc_buy_hold | 1× | +6.5 % | +2.1 % | 6.7 % | +0.35 | [-0.77, +1.53] | 11.7 % | -5.6 % (2021-05) | 0.2 | 0.07 | 0 | 0 | 0.00 |
+| as it stands | rank_carry | 1× | +53.7 % | +15.4 % | 4.9 % | +2.94 | [+1.73, +4.02] | 4.5 % | -1.3 % (2022-04) | 41.0 | 0.16 | 0 | 0 | 0.00 |
+| as it stands | rank_carry_buffered | 1× | +51.0 % | +14.7 % | 5.0 % | +2.77 | [+1.57, +3.83] | 3.9 % | -1.5 % (2022-02) | 30.8 | 0.20 | 0 | 0 | 0.00 |
+| as it stands | naive_carry | 1× | +0.1 % | +0.0 % | 4.8 % | +0.03 | [-1.04, +1.09] | 10.7 % | -2.9 % (2023-01) | 10.7 | 0.07 | 0 | 0 | 0.00 |
+| as it stands | rank_momentum | 1× | +28.2 % | +8.6 % | 4.8 % | +1.76 | [+0.53, +3.03] | 4.6 % | -2.1 % (2022-05) | 24.4 | 0.13 | 0 | 0 | 0.00 |
+| as it stands | rank_momentum_buffered | 1× | +25.0 % | +7.7 % | 4.7 % | +1.62 | [+0.38, +2.89] | 5.1 % | -2.2 % (2022-05) | 16.0 | 0.16 | 0 | 0 | 0.00 |
+| as it stands | naive_momentum | 1× | +12.8 % | +4.1 % | 4.9 % | +0.84 | [-0.22, +1.96] | 4.6 % | -1.9 % (2022-02) | 7.3 | 0.07 | 0 | 0 | 0.00 |
+| as it stands | flat | 1× | +0.0 % | +0.0 % | 0.0 % | +0.00 | [+0.00, +0.00] | 0.0 % | +0.0 % (2020-02) | 0.0 | 0.00 | 0 | 0 | 0.00 |
+| as it stands | market_ew | 2× | -8.0 % | -2.7 % | 15.8 % | -0.10 | [-1.19, +0.87] | 25.2 % | -18.7 % (2020-05) | 11.1 | 0.03 | 2 | 1 | 0.91 |
+| as it stands | market_vol_targeted | 2× | +11.0 % | +3.5 % | 5.2 % | +0.69 | [-0.36, +1.78] | 10.4 % | -2.6 % (2022-04) | 0.8 | 0.05 | 0 | 0 | 0.00 |
+| as it stands | btc_buy_hold | 2× | +6.5 % | +2.1 % | 6.7 % | +0.35 | [-0.77, +1.53] | 11.7 % | -5.6 % (2021-05) | 0.2 | 0.07 | 0 | 0 | 0.00 |
+| as it stands | rank_carry | 2× | +45.7 % | +13.4 % | 4.9 % | +2.58 | [+1.36, +3.65] | 5.0 % | -1.5 % (2022-04) | 39.9 | 0.16 | 0 | 0 | 0.00 |
+| as it stands | rank_carry_buffered | 2× | +44.4 % | +13.0 % | 5.0 % | +2.47 | [+1.29, +3.54] | 4.3 % | -1.6 % (2022-02) | 30.0 | 0.20 | 0 | 0 | 0.00 |
+| as it stands | naive_carry | 2× | -1.8 % | -0.6 % | 4.8 % | -0.10 | [-1.17, +0.97] | 11.0 % | -3.0 % (2023-01) | 10.6 | 0.07 | 0 | 0 | 0.00 |
+| as it stands | rank_momentum | 2× | +23.0 % | +7.1 % | 4.8 % | +1.47 | [+0.24, +2.74] | 5.5 % | -2.3 % (2022-05) | 23.9 | 0.13 | 0 | 0 | 0.00 |
+| as it stands | rank_momentum_buffered | 2× | +22.4 % | +7.0 % | 4.7 % | +1.47 | [+0.24, +2.73] | 5.4 % | -2.3 % (2022-05) | 15.8 | 0.16 | 0 | 0 | 0.00 |
+| as it stands | naive_momentum | 2× | +11.6 % | +3.7 % | 4.9 % | +0.77 | [-0.30, +1.89] | 4.9 % | -1.9 % (2022-02) | 7.2 | 0.07 | 0 | 0 | 0.00 |
 
 ## 6. Phase 3: the acceptance rule
 
@@ -297,7 +320,20 @@ S4, a flatten that does not fill: 192 runs record 1402 flatten requests (a halt,
 
 ## 15. Phase 2: the open defects patched in a probe
 
-Not available: `phase2/` holds no probe comparison.
+Source: `phase2/probe_s2.json` (probe `s2probe`): 30 pairs of a Phase-1 run and the same run on the probe commit, 2 of them changed.
+
+| coin | strategy | first difference (UTC) | net return | max drawdown | Sharpe | fills | first halt (UTC) |
+|---|---|---|---|---|---|---|---|
+| BTCUSDT | buy_hold | 2020-09-04T01:59:59.999Z | +63.8 % → +62.7 % | 15.1 % → 15.2 % | +1.33 → +1.31 | 26 → 26 | 2021-05-16T20:59:59.999Z → 2021-05-16T20:59:59.999Z |
+| ETHUSDT | buy_hold | 2020-09-06T01:59:59.999Z | -10.6 % → -10.2 % | 15.4 % → 15.0 % | -0.96 → -1.19 | 10 → 10 | 2020-09-08T09:59:59.999Z → 2020-09-08T01:59:59.999Z |
+
+Source: `phase2/probe_s3.json` (probe `s3probe`): 15 pairs of a Phase-1 run and the same run on the probe commit, 3 of them changed.
+
+| coin | strategy | first difference (UTC) | net return | max drawdown | Sharpe | fills | first halt (UTC) |
+|---|---|---|---|---|---|---|---|
+| BTCUSDT | bos_choch/leg_following | 2020-09-02T07:59:59.999Z | +18.2 % → +18.2 % | 15.1 % → 15.1 % | +0.45 → +0.45 | 142 → 142 | 2021-05-25T02:59:59.999Z → 2021-05-25T02:59:59.999Z |
+| ZECUSDT | bos_choch/leg_following | 2020-10-12T14:59:59.999Z | -10.1 % → -10.3 % | 15.2 % → 15.3 % | -0.54 → -0.55 | 10 → 10 | 2020-10-14T18:59:59.999Z → 2020-10-13T18:59:59.999Z |
+| DASHUSDT | bos_choch/leg_following | 2020-11-03T03:59:59.999Z | -3.9 % → -3.2 % | 15.1 % → 15.2 % | -0.07 → -0.02 | 56 → 62 | 2021-01-02T00:59:59.999Z → 2021-01-17T07:59:59.999Z |
 
 ## 16. The clean rerun
 

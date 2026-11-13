@@ -8,6 +8,10 @@ baselines of Phase 1, which ran on the unfixed code (`docs/E71_PROTOCOL.md` sect
 still decorated `xfail(strict=True)` (`pytest --runxfail tests/test_e71_defects.py` shows them fail): S1, S2, S3
 (two), S4 and S14.
 
+**State on 2026-11-13: the effect of the open entries is measured** on the per-coin baselines of Phase 1, and is the
+last section of this file ("The measured effect"). Nothing is changed in the code: S1, S2, S3, S4 and S14 wait for
+the owner's decision.
+
 **How the fixes were made** (`changing-pinned-behaviour`): a logging probe wrapped the five code paths and the whole
 suite ran once on the unfixed code (1770 passed, 5 skipped, 12 xfailed). Outside `tests/test_e71_defects.py` no test
 reached a gap settlement, a set-up failure after registration, a listing error in the command, or an intent that is
@@ -170,3 +174,45 @@ symbol), **S16** (no exchange lot size without `--exchange-step-sizes`: `docs/RI
 that earlier runs reproduce). Noted and not pursued: the analytics annualise with 8,760 periods and map a fill to
 its bar by one hour whatever `--interval` says, while the store holds 1 h data only; and the CLI's default risk and
 execution files are `phase1.yaml` for a portfolio strategy too.
+
+## The measured effect (added 2026-11-13)
+
+Measured by `scripts/experiments/e71_defect_effects.py` (`cts/research/e71_defect_effects.py`); the numbers are in
+`docs/e71/evidence/phase2/` and in sections 14 and 15 of `docs/e71/evidence/tables.md`. Everything is on the train
+split, on the per-coin runs of Phase 1 (2020-09-01 to 2023-01-31, and 2020-02-01 for BTCUSDT and ETHUSDT). It says
+what these defects did to E-71's own baselines. It does not say what a fix would do to a recorded H1, H3 or H4
+number: that needs the recorded run made again on patched code, which is the owner's to ask for.
+
+**From the baselines as they ran** (`baselines.json`, 409 runs, no code changed):
+
+* **S1.** Signal level: 2,023 excess records in 78 of 204 runs, of which 1,268 are entries the participation cap
+  really cut and **755 are exits that filled in full** and were logged as cut (191,843 USD of notional logged as
+  rejected that was in fact traded). As it stands: 839 records, 585 entries and 254 exits. No money is involved; a
+  reader of `rejected_excess` or `capacity_limited` overstates how binding the cap was by about a third.
+* **S3.** The engine reduced an opening order for the leverage limit 48 times, all in `bos_choch/leg_following` as
+  it stands (14 of its 34 runs), the one strategy that reverses directly. No other strategy and no signal-level run
+  has a reduction.
+* **S4.** 192 runs record 1,402 flatten requests (a halt, a stop or a daily-loss breach). After none of them was the
+  position still open at the next close. The defect did not occur on these coins in this window; it needs a
+  zero-volume open right after a breach, and stays a possibility on thinner data.
+
+**From two probes** (a patch each, committed only in a detached scratch checkout and never merged; the patch files
+are `s2_probe.patch` and `s3_probe.patch` beside this file; every probe run is paired with the Phase-1 run of the
+same entry on the unpatched code):
+
+| Probe | Patch | Runs | Changed | What changed |
+|---|---|---:|---:|---|
+| S2 (commit `f6b70a7`) | the warm-up bars feed the volatility state of the set harness | 30: `leg_following` and `buy_hold` as they stand, 1×, on the 15 coins | 2 | `buy_hold` on BTCUSDT (net +63.8 % → +62.7 %, drawdown 15.1 % → 15.2 %) and on ETHUSDT (−10.6 % → −10.2 %, first halt 8 hours earlier). In both the warm limit rejected a re-entry for 24 closes in the first week of September 2020. No `leg_following` run changed |
+| S3 (commit `3381399`) | the opening leg of a reversal is not charged for the position its own closing leg closes at that close | 15: `leg_following` as it stands, 1× | 3 | BTCUSDT (+18.17 % → +18.16 %), ZECUSDT (−10.2 % → −10.3 %, first halt a day earlier), DASHUSDT (−3.9 % → −3.2 %, 56 → 62 fills, first halt 15 days later). Two more runs lose their one reduction and keep their equity to the cent: the reduced order was cancelled by the halt of the same close |
+
+**Reading.** On these baselines the two defects move a result by about a percentage point of equity at most, in
+either direction, and they move when a run halts. They do not change what Phase 1 says about any strategy. They are
+still defects of the risk envelope: the volatility limit is absent for the first 31 days of every run, and the
+leverage cap shrinks a losing reversal. The S3 patch is one possible rule (an exit approved at the same close counts
+as done) and not the only one; the two-symbol form of S3 (two openings at one close) is not patched and not
+measured, because no per-coin run can show it.
+
+**One departure from the protocol's wording.** Section 10.2 says a probe runs "under `E71`". The launcher admits a
+catalog strategy under its own family's id and no other, so that nothing is relabelled; the probe runs are therefore
+filed under `H1`, the id of their twins, with the purpose `e71-probe-…`, in the scratch registry only, and each row
+carries the probe commit.
