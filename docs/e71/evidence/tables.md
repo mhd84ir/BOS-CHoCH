@@ -329,7 +329,14 @@ The replay runs (the engine on a moved path against the calculation at the same 
 
 ## 10. Phase 4: the books' decisions acted on late
 
-Not available: `phase4/controls.json` holds no `book_lagged` table.
+Source: `phase4/controls.json`, table `book_lagged`. Each cell is the Sharpe ratio with the decision acted on k
+bars late and, in brackets, the paired 95 % interval of its difference to k = 0. A lag run is a control and
+is carried nowhere.
+
+| strategy | needs the first bar | better when late at k = | k = 0 | k = 1 | k = 2 | k = 4 | k = 8 |
+|---|---|---|---|---|---|---|---|
+| rank_carry_buffered | no | none | +2.77 | +2.68 [-0.33, +0.16] | +2.73 [-0.29, +0.23] | +2.65 [-0.43, +0.23] | +2.42 [-0.77, +0.07] |
+| rank_momentum | no | none | +1.76 | +1.67 [-0.37, +0.20] | +1.66 [-0.38, +0.19] | +1.67 [-0.41, +0.25] | +1.38 [-0.77, +0.02] |
 
 ## 11. Phase 4: the books' weights moved against the returns
 
