@@ -14,6 +14,6 @@ coin,vol_scaled,bos_choch,bos_entry_choch_exit,vol_scaled:0.60,fail,9_deflation,
 coin,vol_scaled,bos_choch,leg_following,vol_scaled:0.60,fail,3_size 4_risk 9_deflation,-0.3896269513100074,-0.07466324558662024,0.31496370572338717,0.6886161533419246
 coin,vol_scaled,buy_hold,default,vol_scaled:0.60,fail,1_breadth 2_years 3_size 4_risk 5_timing 9_deflation,-0.07889646133815208,-0.05575332162667239,0.023143139711479688,0.16237482646892795
 coin,vol_scaled,donchian_20_55,long_short,vol_scaled:0.60,fail,1_breadth 3_size 5_timing 9_deflation,0.2854534940216959,0.3865467517222497,0.10109325770055383,-0.13076439230774223
-book,book_brake,market_ew,default,book_brake:0.075,incomplete,,,,,
-book,book_brake,rank_carry_buffered,default,book_brake:0.075,incomplete,,,,,
-book,book_brake,rank_momentum,default,book_brake:0.075,incomplete,,,,,
+book,book_brake,market_ew,default,book_brake:0.075,fail,2_years 3_size 4_risk 5_timing 6_neighbours 7_concentration 9_deflation,0.14795287664967263,0.19031450454239904,0.042361627892726406,0.05294269802172196
+book,book_brake,rank_carry_buffered,default,book_brake:0.075,fail,2_years 3_size 4_risk 5_timing 6_neighbours 7_concentration 9_deflation,2.7665301118363694,2.7665301118363694,0.0,0.0
+book,book_brake,rank_momentum,default,book_brake:0.075,fail,2_years 3_size 4_risk 5_timing 6_neighbours 7_concentration 9_deflation,1.7614959724714996,1.7614959724714996,0.0,0.0

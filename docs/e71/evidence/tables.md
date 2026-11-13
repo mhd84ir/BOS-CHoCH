@@ -226,30 +226,30 @@ brackets, the Sharpe ratio of its hours.
 
 ## 6. Phase 3: the acceptance rule
 
-Source: `phase3/acceptance.json`. N = 46 variants; V is computed from 37 of them. `better` is line 1, `years` line 2, the difference and its interval
+Source: `phase3/acceptance.json`. N = 46 variants; V is computed from 46 of them. `better` is line 1, `years` line 2, the difference and its interval
 line 3, the drawdown columns line 4 (the base, the overlay, and the base scaled to the overlay's exposure),
 `timing` line 5's share of shifts, `p` line 9's deflated p-value. For a book the series is the book's own.
 
 | kind | candidate | value | verdict | lines failed | better | years | Sharpe base → overlay | difference 1× [95 %] | 2× | drawdown base → overlay (matched) | timing | turnover ratio | p |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| coin | loss_brake on bos_choch/bos_entry_choch_exit | loss_brake:0.20 | fail | 1 3 4 5 6 9 | 4/9 | 2 | -0.40 → -0.26 | +0.14 [-0.48, +0.76] | +0.18 | 1.05 → 0.55 (0.46) | 0.569 | 0.35 | 0.82 |
-| coin | loss_brake on bos_choch/leg_following | loss_brake:0.20 | fail | 1 2 3 4 5 7 9 | 1/9 | 1 | -0.39 → -0.78 | -0.39 [-1.08, +0.34] | -0.36 | 1.13 → 0.63 (0.40) | 0.993 | 0.31 | 0.92 |
-| coin | loss_brake on buy_hold | loss_brake:0.20 | fail | 1 3 5 6 7 9 | 1/9 | 2 | -0.08 → -0.07 | +0.01 [-0.03, +0.04] | +0.01 | 3.82 → 3.68 (3.70) | 0.498 | 0.94 | 0.90 |
-| coin | loss_brake on donchian_20_55/long_short | loss_brake:0.20 | fail | 1 3 4 5 7 9 | 2/9 | 3 | +0.29 → +0.33 | +0.04 [-0.19, +0.28] | +0.04 | 2.19 → 1.18 (1.21) | 0.381 | 0.52 | 0.98 |
-| coin | loss_limit on bos_choch/bos_entry_choch_exit | loss_limit:0.10 | fail | 1 3 5 6 7 9 | 6/9 | 2 | -0.40 → -0.43 | -0.02 [-0.16, +0.12] | -0.03 | 1.05 → 0.98 (1.02) | 0.598 | 1.00 | 0.95 |
-| coin | loss_limit on bos_choch/leg_following | loss_limit:0.10 | fail | 1 3 4 5 6 7 9 | 2/9 | 2 | -0.39 → -0.44 | -0.05 [-0.34, +0.28] | -0.06 | 1.13 → 1.20 (1.05) | 0.791 | 1.00 | 0.96 |
-| coin | loss_limit on donchian_20_55/long_short | loss_limit:0.10 | fail | 1 3 4 5 6 7 9 | 2/9 | 2 | +0.29 → +0.16 | -0.12 [-1.11, +0.81] | -0.13 | 2.19 → 0.59 (1.07) | 0.636 | 0.97 | 0.98 |
+| coin | loss_brake on bos_choch/bos_entry_choch_exit | loss_brake:0.20 | fail | 1 3 4 5 6 9 | 4/9 | 2 | -0.40 → -0.26 | +0.14 [-0.48, +0.76] | +0.18 | 1.05 → 0.55 (0.46) | 0.569 | 0.35 | 0.79 |
+| coin | loss_brake on bos_choch/leg_following | loss_brake:0.20 | fail | 1 2 3 4 5 7 9 | 1/9 | 1 | -0.39 → -0.78 | -0.39 [-1.08, +0.34] | -0.36 | 1.13 → 0.63 (0.40) | 0.993 | 0.31 | 0.90 |
+| coin | loss_brake on buy_hold | loss_brake:0.20 | fail | 1 3 5 6 7 9 | 1/9 | 2 | -0.08 → -0.07 | +0.01 [-0.03, +0.04] | +0.01 | 3.82 → 3.68 (3.70) | 0.498 | 0.94 | 0.88 |
+| coin | loss_brake on donchian_20_55/long_short | loss_brake:0.20 | fail | 1 3 4 5 7 9 | 2/9 | 3 | +0.29 → +0.33 | +0.04 [-0.19, +0.28] | +0.04 | 2.19 → 1.18 (1.21) | 0.381 | 0.52 | 0.97 |
+| coin | loss_limit on bos_choch/bos_entry_choch_exit | loss_limit:0.10 | fail | 1 3 5 6 7 9 | 6/9 | 2 | -0.40 → -0.43 | -0.02 [-0.16, +0.12] | -0.03 | 1.05 → 0.98 (1.02) | 0.598 | 1.00 | 0.94 |
+| coin | loss_limit on bos_choch/leg_following | loss_limit:0.10 | fail | 1 3 4 5 6 7 9 | 2/9 | 2 | -0.39 → -0.44 | -0.05 [-0.34, +0.28] | -0.06 | 1.13 → 1.20 (1.05) | 0.791 | 1.00 | 0.94 |
+| coin | loss_limit on donchian_20_55/long_short | loss_limit:0.10 | fail | 1 3 4 5 6 7 9 | 2/9 | 2 | +0.29 → +0.16 | -0.12 [-1.11, +0.81] | -0.13 | 2.19 → 0.59 (1.07) | 0.636 | 0.97 | 0.97 |
 | coin | regime_gate on bos_choch/bos_entry_choch_exit | regime_gate | fail | 1 2 3 4 5 7 9 | 3/9 | 1 | -0.40 → -0.62 | -0.22 [-0.63, +0.17] | -0.18 | 1.05 → 1.07 (0.78) | 0.820 | 0.60 | 0.99 |
 | coin | regime_gate on bos_choch/leg_following | regime_gate | fail | 1 2 3 4 5 7 9 | 1/9 | 0 | -0.39 → -0.92 | -0.53 [-0.97, -0.15] | -0.49 | 1.13 → 1.66 (0.79) | 0.963 | 0.65 | 1.00 |
-| coin | regime_gate on buy_hold | regime_gate | fail | 3 4 5 7 9 | 7/9 | 2 | -0.08 → -0.04 | +0.04 [-0.18, +0.29] | +0.04 | 3.82 → 6.29 (5.35) | 0.197 | 1.20 | 0.94 |
-| coin | regime_gate on donchian_20_55/long_short | regime_gate | fail | 3 4 5 9 | 7/9 | 2 | +0.29 → +0.33 | +0.04 [-0.04, +0.13] | +0.04 | 2.19 → 2.23 (2.14) | 0.304 | 0.92 | 0.73 |
-| coin | vol_scaled on bos_choch/bos_entry_choch_exit | vol_scaled:0.60 | fail | 9 | 8/9 | 3 | -0.40 → +0.07 | +0.47 [+0.08, +0.88] | +0.46 | 1.05 → 0.41 (0.65) | 0.043 | 0.60 | 0.59 |
-| coin | vol_scaled on bos_choch/leg_following | vol_scaled:0.60 | fail | 3 4 9 | 7/9 | 3 | -0.39 → -0.07 | +0.31 [-0.07, +0.69] | +0.30 | 1.13 → 0.47 (0.69) | 0.041 | 0.60 | 0.71 |
-| coin | vol_scaled on buy_hold | vol_scaled:0.60 | fail | 1 2 3 4 5 9 | 3/9 | 1 | -0.08 → -0.06 | +0.02 [-0.07, +0.12] | +0.02 | 3.82 → 3.15 (3.08) | 0.498 | 0.73 | 0.91 |
-| coin | vol_scaled on donchian_20_55/long_short | vol_scaled:0.60 | fail | 1 3 5 9 | 5/9 | 2 | +0.29 → +0.39 | +0.10 [-0.16, +0.37] | +0.10 | 2.19 → 1.07 (1.43) | 0.302 | 0.68 | 0.97 |
-| book | book_brake on market_ew | book_brake:0.075 | incomplete | — | — | — | — | — | — | — | — | — | — |
-| book | book_brake on rank_carry_buffered | book_brake:0.075 | incomplete | — | — | — | — | — | — | — | — | — | — |
-| book | book_brake on rank_momentum | book_brake:0.075 | incomplete | — | — | — | — | — | — | — | — | — | — |
+| coin | regime_gate on buy_hold | regime_gate | fail | 3 4 5 7 9 | 7/9 | 2 | -0.08 → -0.04 | +0.04 [-0.18, +0.29] | +0.04 | 3.82 → 6.29 (5.35) | 0.197 | 1.20 | 0.93 |
+| coin | regime_gate on donchian_20_55/long_short | regime_gate | fail | 3 4 5 9 | 7/9 | 2 | +0.29 → +0.33 | +0.04 [-0.04, +0.13] | +0.04 | 2.19 → 2.23 (2.14) | 0.304 | 0.92 | 0.69 |
+| coin | vol_scaled on bos_choch/bos_entry_choch_exit | vol_scaled:0.60 | fail | 9 | 8/9 | 3 | -0.40 → +0.07 | +0.47 [+0.08, +0.88] | +0.46 | 1.05 → 0.41 (0.65) | 0.043 | 0.60 | 0.54 |
+| coin | vol_scaled on bos_choch/leg_following | vol_scaled:0.60 | fail | 3 4 9 | 7/9 | 3 | -0.39 → -0.07 | +0.31 [-0.07, +0.69] | +0.30 | 1.13 → 0.47 (0.69) | 0.041 | 0.60 | 0.66 |
+| coin | vol_scaled on buy_hold | vol_scaled:0.60 | fail | 1 2 3 4 5 9 | 3/9 | 1 | -0.08 → -0.06 | +0.02 [-0.07, +0.12] | +0.02 | 3.82 → 3.15 (3.08) | 0.498 | 0.73 | 0.89 |
+| coin | vol_scaled on donchian_20_55/long_short | vol_scaled:0.60 | fail | 1 3 5 9 | 5/9 | 2 | +0.29 → +0.39 | +0.10 [-0.16, +0.37] | +0.10 | 2.19 → 1.07 (1.43) | 0.302 | 0.68 | 0.96 |
+| book | book_brake on market_ew | book_brake:0.075 | fail | 2 3 4 5 6 7 9 | — | 1 | +0.15 → +0.19 | +0.04 [-0.56, +0.62] | +0.16 | 0.26 → 0.26 (0.24) | 0.101 | 0.68 | 0.94 |
+| book | book_brake on rank_carry_buffered | book_brake:0.075 | fail | 2 3 4 5 6 7 9 | — | 0 | +2.77 → +2.77 | +0.00 [+0.00, +0.00] | +0.00 | 0.04 → 0.04 (0.04) | 0.349 | 1.00 | 0.95 |
+| book | book_brake on rank_momentum | book_brake:0.075 | fail | 2 3 4 5 6 7 9 | — | 0 | +1.76 → +1.76 | +0.00 [+0.00, +0.00] | +0.00 | 0.05 → 0.05 (0.05) | 0.360 | 1.00 | 0.95 |
 
 ## 7. Phase 4: the signal acted on late
 
