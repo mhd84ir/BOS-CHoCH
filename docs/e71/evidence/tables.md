@@ -433,7 +433,25 @@ Source: `phase2/probe_s3.json` (probe `s3probe`): 15 pairs of a Phase-1 run and 
 
 ## 16. The clean rerun
 
-Not available: `rerun/rerun.json` does not exist.
+Source: `rerun/rerun.json`: 97 runs made again from a fresh checkout and compared with their
+originals file by file (the result files byte for byte; the audit and the trial record without the fields
+that name the run).
+
+| step | verdict | original made at | rerun made at | pairs |
+|---|---|---|---|---|
+| rerun | identical | 31c4350 | 80d663e | 63 |
+| rerun | identical | c524c38 | 80d663e | 27 |
+| rerun_book | identical | 31c4350 | 80d663e | 3 |
+| rerun_book | identical | c524c38 | 80d663e | 1 |
+| rerun_reference | identical | 31c4350 | 80d663e | 3 |
+
+A rerun that repeats a committed row of `config/registered_trials_*.json`, held against that row (the
+four hashes of its inputs and every metric the row holds):
+
+| rerun | committed row | verdict |
+|---|---|---|
+| `e71-rr-p1-ref-rank_carry-burnin2020H2-h3limits` | `e46-calibration-rank_carry-burnin-2020H2-h3limits` | identical |
+| `e71-rr-p1-ref-rank_momentum-burnin2020H2` | `e51-rank_momentum-burnin` | identical |
 
 ## 17. BTCUSDT and ETHUSDT on the whole window
 
