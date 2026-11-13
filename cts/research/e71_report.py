@@ -32,6 +32,7 @@ EVIDENCE: Final[Path] = ROOT / "docs" / "e71" / "evidence"
 OUT: Final[Path] = EVIDENCE / "tables.md"
 PRIMARY_WINDOW: Final[str] = "w2009"
 BOOK_WINDOW: Final[str] = "w2002"
+HOLDOUT_WINDOW: Final[str] = "wh"
 VOTING_TIERS: Final[tuple[str, ...]] = ("large", "mid", "small")
 STRESS_TIER: Final[str] = "stress"
 MISSING: Final[str] = "—"
@@ -113,19 +114,9 @@ def _floats(rows: Sequence[Row], key: str) -> list[float]:
 # --------------------------------------------------------------------------------------
 
 
-def pooled_tables(evidence: Path) -> list[str]:
-    path = evidence / "phase1" / "pooled.json"
-    if not path.is_file():
-        return [f"Not available: `{path.relative_to(evidence)}` does not exist."]
-    rows = [r for r in read_json(path) if isinstance(r, Mapping)]
-    primary = [r for r in rows if r["window"] == PRIMARY_WINDOW and r["selection"] == "all"]
-    primary.sort(key=lambda r: (_name(r), str(r["costs"])))
-    out = [
-        "Source: `phase1/pooled.json` (selection `all`, window `w2009`: 2020-09-01 to 2023-01-31). The pooled series",
-        "is the equal-weight mean of the nine voting coins' unit-notional returns.",
-        "",
-    ]
-    out += table(
+def _pooled_rows(rows: Sequence[Row]) -> list[str]:
+    """The pooled series of each strategy, one row per cost multiplier."""
+    return table(
         (
             "strategy",
             "costs",
@@ -149,9 +140,24 @@ def pooled_tables(evidence: Path) -> list[str]:
                 num(_get(r, "series", "drawdown", "depth")),
                 _period(_get(r, "series", "worst_month")),
             )
-            for r in primary
+            for r in rows
         ),
     )
+
+
+def pooled_tables(evidence: Path) -> list[str]:
+    path = evidence / "phase1" / "pooled.json"
+    if not path.is_file():
+        return [f"Not available: `{path.relative_to(evidence)}` does not exist."]
+    rows = [r for r in read_json(path) if isinstance(r, Mapping)]
+    primary = [r for r in rows if r["window"] == PRIMARY_WINDOW and r["selection"] == "all"]
+    primary.sort(key=lambda r: (_name(r), str(r["costs"])))
+    out = [
+        "Source: `phase1/pooled.json` (selection `all`, window `w2009`: 2020-09-01 to 2023-01-31). The pooled series",
+        "is the equal-weight mean of the nine voting coins' unit-notional returns.",
+        "",
+    ]
+    out += _pooled_rows(primary)
     for block, title in (("by_year", "By calendar year"), ("by_regime", "By BTC regime")):
         once = [r for r in primary if str(r["costs"]) == "1.0"]
         labels: list[str] = []
@@ -240,12 +246,17 @@ def as_is_table(evidence: Path) -> list[str]:
         "1,000 USD unit, window `w2009`). A run is counted as halted when it records a drawdown halt or a stop.",
         "",
     ]
-    groups: dict[tuple[str, str, str], list[dict[str, str]]] = {}
+    return out + _as_is_rows(runs)
+
+
+def _as_is_rows(runs: Sequence[Mapping[str, str]]) -> list[str]:
+    """The per-coin runs as the system stands, one row per coin set, strategy and cost multiplier."""
+    groups: dict[tuple[str, str, str], list[Mapping[str, str]]] = {}
     for r in runs:
         if r["step"] == "coin" and r["envelope"] == "asis" and r["tier"] in (*VOTING_TIERS, STRESS_TIER):
             set_name = "stress" if r["tier"] == STRESS_TIER else "voting"
             groups.setdefault((set_name, _name(r), r["costs"]), []).append(r)
-    out += table(
+    return table(
         (
             "coins",
             "strategy",
@@ -276,7 +287,6 @@ def as_is_table(evidence: Path) -> list[str]:
             )
         ),
     )
-    return out
 
 
 def stress_table(evidence: Path) -> list[str]:
@@ -309,20 +319,51 @@ def stress_table(evidence: Path) -> list[str]:
     return out
 
 
-def portfolio_table(evidence: Path) -> list[str]:
+def full_window_table(evidence: Path) -> list[str]:
     runs = _runs(evidence)
     if runs is None:
         return ["Not available: `phase1/runs.csv` does not exist."]
-    rows = [r for r in runs if r["step"] in ("portfolio", "portfolio_signal_level")]
-    if not rows:
-        return ["Not available: `phase1/runs.csv` holds no portfolio run."]
-    rows.sort(key=lambda r: (r["envelope"] != "asis", r["costs"], int(r["order"])))
+    rows = [r for r in runs if r["step"] == "coin_full_window" and r["costs"] == "1.0"]
+    rows.sort(key=lambda r: (r["symbol"], _name(r), r["envelope"] != "sig"))
     out = [
-        "Source: `phase1/runs.csv` (steps `portfolio` and `portfolio_signal_level`): the 237-symbol set with the",
-        "causal daily universe, 2020-02-01 to 2023-01-31, read on equity. `as it stands` is `config/risk/h3.yaml`.",
+        "Source: `phase1/runs.csv` (step `coin_full_window`, 1× costs): BTCUSDT and ETHUSDT from 2020-02-01 to",
+        "2023-01-31, so that March 2020 is inside the window. A signal-level row is per unit of notional (its return",
+        "and drawdown are in units); an as-is row is on the equity of `config/risk/phase1.yaml`.",
         "",
     ]
     out += table(
+        (
+            "coin",
+            "strategy",
+            "envelope",
+            "net return",
+            "Sharpe",
+            "95 % interval",
+            "max drawdown",
+            "worst month",
+            "first halt (UTC)",
+        ),
+        (
+            (
+                r["symbol"],
+                _name(r),
+                "as it stands" if r["envelope"] == "asis" else "signal level",
+                num(r["net_return"], signed=True),
+                num(r["sharpe"], signed=True),
+                f"[{num(r['sharpe_ci_lower'], signed=True)}, {num(r['sharpe_ci_upper'], signed=True)}]",
+                num(r["max_drawdown"]),
+                f"{num(r['worst_month_return'], signed=True)} ({r['worst_month']})",
+                r["first_halt_utc"] or MISSING,
+            )
+            for r in rows
+        ),
+    )
+    return out
+
+
+def _book_rows(rows: Sequence[Row]) -> list[str]:
+    """A book run per row, read on its equity."""
+    return table(
         (
             "envelope",
             "strategy",
@@ -361,6 +402,22 @@ def portfolio_table(evidence: Path) -> list[str]:
             for r in rows
         ),
     )
+
+
+def portfolio_table(evidence: Path) -> list[str]:
+    runs = _runs(evidence)
+    if runs is None:
+        return ["Not available: `phase1/runs.csv` does not exist."]
+    rows = [r for r in runs if r["step"] in ("portfolio", "portfolio_signal_level")]
+    if not rows:
+        return ["Not available: `phase1/runs.csv` holds no portfolio run."]
+    rows.sort(key=lambda r: (r["envelope"] != "asis", r["costs"], int(r["order"])))
+    out = [
+        "Source: `phase1/runs.csv` (steps `portfolio` and `portfolio_signal_level`): the 237-symbol set with the",
+        "causal daily universe, 2020-02-01 to 2023-01-31, read on equity. `as it stands` is `config/risk/h3.yaml`.",
+        "",
+    ]
+    out += _book_rows(rows)
     out += ["", "What the net result is made of, over the starting equity (a positive funding figure was paid):", ""]
     out += table(
         ("envelope", "strategy", "costs", "net", "price moves", "slippage", "fees", "funding"),
@@ -378,7 +435,12 @@ def portfolio_table(evidence: Path) -> list[str]:
             for r in rows
         ),
     )
+    return out + _book_years(evidence, rows)
+
+
+def _book_years(evidence: Path, rows: Sequence[Row]) -> list[str]:
     by_year_path = evidence / "phase1" / "by_year.csv"
+    out: list[str] = []
     if by_year_path.is_file():
         ids = {r["trial_id"] for r in rows if r["costs"] == "1.0"}
         yearly = [r for r in read_csv(by_year_path) if r["trial_id"] in ids]
@@ -812,6 +874,40 @@ def holdout_table(evidence: Path) -> list[str]:
     return out
 
 
+def holdout_description_tables(evidence: Path) -> list[str]:
+    pooled_path, runs_path = evidence / "holdout" / "pooled.json", evidence / "holdout" / "runs.csv"
+    if not pooled_path.is_file() or not runs_path.is_file():
+        return ["Not available: `holdout/pooled.json` and `holdout/runs.csv` do not exist."]
+    pooled = [r for r in read_json(pooled_path) if isinstance(r, Mapping)]
+    pooled = [r for r in pooled if r["window"] == HOLDOUT_WINDOW and r["selection"] == "all"]
+    pooled.sort(key=lambda r: (_name(r), str(r["costs"])))
+    runs = read_csv(runs_path)
+    out = [
+        "Description and not a test: the program had read these months before E-71 (protocol section 1). Every run",
+        "starts fresh on 2023-02-01.",
+        "",
+        "Source: `holdout/pooled.json` (selection `all`, window `wh`: 2023-02-01 to 2024-01-31): each strategy without",
+        "an overlay, at signal level, pooled over the nine voting coins, per unit of notional.",
+        "",
+    ]
+    out += _pooled_rows(pooled)
+    out += [
+        "",
+        "Source: `holdout/runs.csv` (step `coin`, envelope `asis`): the same strategies as the system stands",
+        "(`config/risk/phase1.yaml`).",
+        "",
+    ]
+    out += _as_is_rows(runs)
+    out += [
+        "",
+        "Source: `holdout/runs.csv` (step `portfolio`): the books as the system stands (`config/risk/h3.yaml`).",
+        "",
+    ]
+    books = [r for r in runs if r["step"] == "portfolio"]
+    books.sort(key=lambda r: (r["costs"], int(r["order"])))
+    return out + _book_rows(books)
+
+
 def defect_baseline_tables(evidence: Path) -> list[str]:
     path = evidence / "phase2" / "baselines.json"
     if not path.is_file():
@@ -979,6 +1075,8 @@ SECTIONS: Final[tuple[tuple[str, Callable[[Path], list[str]]], ...]] = (
     ("14. Phase 2: what the baselines show of the open defects", defect_baseline_tables),
     ("15. Phase 2: the open defects patched in a probe", probe_tables),
     ("16. The clean rerun", rerun_table),
+    ("17. BTCUSDT and ETHUSDT on the whole window", full_window_table),
+    ("18. The holdout: the strategies without an overlay", holdout_description_tables),
 )
 
 

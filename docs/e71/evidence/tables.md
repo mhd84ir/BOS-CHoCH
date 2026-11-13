@@ -427,3 +427,40 @@ Source: `phase2/probe_s3.json` (probe `s3probe`): 15 pairs of a Phase-1 run and 
 ## 16. The clean rerun
 
 Not available: `rerun/rerun.json` does not exist.
+
+## 17. BTCUSDT and ETHUSDT on the whole window
+
+Source: `phase1/runs.csv` (step `coin_full_window`, 1× costs): BTCUSDT and ETHUSDT from 2020-02-01 to
+2023-01-31, so that March 2020 is inside the window. A signal-level row is per unit of notional (its return
+and drawdown are in units); an as-is row is on the equity of `config/risk/phase1.yaml`.
+
+| coin | strategy | envelope | net return | Sharpe | 95 % interval | max drawdown | worst month | first halt (UTC) |
+|---|---|---|---|---|---|---|---|---|
+| BTCUSDT | bos_choch/bos_entry_choch_exit | signal level | -0.09 | -0.05 | [-1.18, +1.14] | 1.30 | -0.37 (2021-01) | — |
+| BTCUSDT | bos_choch/bos_entry_choch_exit | as it stands | -0.00 | +0.04 | [-1.42, +1.05] | 0.16 | -0.03 (2020-02) | 2020-03-19 |
+| BTCUSDT | bos_choch/leg_following | signal level | +0.67 | +0.31 | [-0.71, +1.47] | 0.83 | -0.34 (2020-05) | — |
+| BTCUSDT | bos_choch/leg_following | as it stands | -0.02 | -0.03 | [-1.26, +1.04] | 0.16 | -0.04 (2020-02) | 2020-03-19 |
+| BTCUSDT | buy_hold | signal level | -0.55 | -0.07 | [-1.21, +1.06] | 6.02 | -2.31 (2021-05) | — |
+| BTCUSDT | buy_hold | as it stands | -0.11 | -0.77 | [-1.79, +0.36] | 0.15 | -0.07 (2020-02) | 2020-03-12 |
+| BTCUSDT | donchian_20_55/long_short | signal level | +2.79 | +0.74 | [-0.30, +1.80] | 1.28 | -0.53 (2021-04) | — |
+| BTCUSDT | donchian_20_55/long_short | as it stands | +0.05 | +0.25 | [-1.08, +1.21] | 0.16 | +0.00 (2020-02) | 2020-03-19 |
+| BTCUSDT | tsm_12_1/long_flat | signal level | -0.48 | -0.24 | [-1.35, +0.91] | 1.29 | -0.65 (2021-05) | — |
+| BTCUSDT | tsm_12_1/long_flat | as it stands | +0.13 | +0.42 | [-0.88, +1.65] | 0.15 | -0.08 (2021-05) | 2021-05-13 |
+| BTCUSDT | tsm_12_1/long_short | signal level | -0.34 | -0.16 | [-1.28, +0.95] | 1.20 | -0.65 (2021-05) | — |
+| BTCUSDT | tsm_12_1/long_short | as it stands | +0.13 | +0.42 | [-0.88, +1.65] | 0.15 | -0.08 (2021-05) | 2021-05-13 |
+| ETHUSDT | bos_choch/bos_entry_choch_exit | signal level | +1.62 | +0.68 | [-0.43, +1.78] | 1.17 | -0.31 (2021-09) | — |
+| ETHUSDT | bos_choch/bos_entry_choch_exit | as it stands | +0.73 | +1.17 | [-0.01, +2.27] | 0.15 | -0.05 (2020-10) | 2021-02-02 |
+| ETHUSDT | bos_choch/leg_following | signal level | +1.51 | +0.55 | [-0.57, +1.67] | 1.09 | -0.38 (2022-09) | — |
+| ETHUSDT | bos_choch/leg_following | as it stands | +0.31 | +0.74 | [-0.52, +1.88] | 0.15 | -0.05 (2020-07) | 2020-07-10 |
+| ETHUSDT | buy_hold | signal level | +2.31 | +0.07 | [-1.00, +1.19] | 22.38 | -5.52 (2022-01) | — |
+| ETHUSDT | buy_hold | as it stands | +0.06 | +0.30 | [-1.05, +1.56] | 0.16 | -0.04 (2020-03) | 2020-03-11 |
+| ETHUSDT | donchian_20_55/long_short | signal level | +1.87 | +0.51 | [-0.58, +1.64] | 1.48 | -0.38 (2020-09) | — |
+| ETHUSDT | donchian_20_55/long_short | as it stands | -0.08 | -0.43 | [-1.37, +0.51] | 0.15 | -0.08 (2020-03) | 2020-03-22 |
+| ETHUSDT | tsm_12_1/long_flat | signal level | -0.79 | -0.19 | [-1.26, +0.94] | 3.09 | -0.76 (2022-01) | — |
+| ETHUSDT | tsm_12_1/long_flat | as it stands | +0.02 | +0.11 | [-1.17, +1.36] | 0.15 | -0.00 (2021-03) | 2021-03-01 |
+| ETHUSDT | tsm_12_1/long_short | signal level | -1.26 | -0.29 | [-1.38, +0.80] | 3.84 | -0.76 (2022-01) | — |
+| ETHUSDT | tsm_12_1/long_short | as it stands | +0.02 | +0.11 | [-1.17, +1.36] | 0.15 | -0.00 (2021-03) | 2021-03-01 |
+
+## 18. The holdout: the strategies without an overlay
+
+Not available: `holdout/pooled.json` and `holdout/runs.csv` do not exist.
