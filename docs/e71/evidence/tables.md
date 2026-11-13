@@ -169,6 +169,46 @@ causal daily universe, 2020-02-01 to 2023-01-31, read on equity. `as it stands` 
 | as it stands | rank_momentum_buffered | 2× | +22.4 % | +7.0 % | 4.7 % | +1.47 | [+0.24, +2.73] | 5.4 % | -2.3 % (2022-05) | 15.8 | 0.16 | 0 | 0 | 0.00 |
 | as it stands | naive_momentum | 2× | +11.6 % | +3.7 % | 4.9 % | +0.77 | [-0.30, +1.89] | 4.9 % | -1.9 % (2022-02) | 7.2 | 0.07 | 0 | 0 | 0.00 |
 
+What the net result is made of, over the starting equity (a positive funding figure was paid):
+
+| envelope | strategy | costs | net | price moves | slippage | fees | funding |
+|---|---|---|---|---|---|---|---|
+| as it stands | market_ew | 1× | +1.6 % | +18.1 % | 2.1 % | 4.3 % | +10.0 % |
+| as it stands | market_vol_targeted | 1× | +11.1 % | +14.4 % | 0.0 % | 0.1 % | +3.1 % |
+| as it stands | btc_buy_hold | 1× | +6.5 % | +12.6 % | 0.0 % | 0.0 % | +6.0 % |
+| as it stands | rank_carry | 1× | +53.7 % | +45.3 % | 2.4 % | 4.9 % | -15.7 % |
+| as it stands | rank_carry_buffered | 1× | +51.0 % | +41.1 % | 1.8 % | 3.7 % | -15.4 % |
+| as it stands | naive_carry | 1× | +0.1 % | -3.0 % | 0.6 % | 1.3 % | -5.1 % |
+| as it stands | rank_momentum | 1× | +28.2 % | +31.0 % | 1.4 % | 2.9 % | -1.6 % |
+| as it stands | rank_momentum_buffered | 1× | +25.0 % | +26.6 % | 0.9 % | 1.9 % | -1.3 % |
+| as it stands | naive_momentum | 1× | +12.8 % | +16.7 % | 0.4 % | 0.9 % | +2.6 % |
+| as it stands | flat | 1× | +0.0 % | +0.0 % | 0.0 % | 0.0 % | -0.0 % |
+| as it stands | market_ew | 2× | -8.0 % | -3.4 % | 1.3 % | 2.7 % | +0.7 % |
+| as it stands | market_vol_targeted | 2× | +11.0 % | +14.4 % | 0.1 % | 0.2 % | +3.1 % |
+| as it stands | btc_buy_hold | 2× | +6.5 % | +12.6 % | 0.0 % | 0.1 % | +6.0 % |
+| as it stands | rank_carry | 2× | +45.7 % | +44.7 % | 4.6 % | 9.6 % | -15.3 % |
+| as it stands | rank_carry_buffered | 2× | +44.4 % | +40.0 % | 3.5 % | 7.2 % | -15.0 % |
+| as it stands | naive_carry | 2× | -1.8 % | -3.0 % | 1.2 % | 2.5 % | -5.1 % |
+| as it stands | rank_momentum | 2× | +23.0 % | +30.0 % | 2.8 % | 5.7 % | -1.6 % |
+| as it stands | rank_momentum_buffered | 2× | +22.4 % | +26.7 % | 1.8 % | 3.8 % | -1.3 % |
+| as it stands | naive_momentum | 2× | +11.6 % | +16.8 % | 0.8 % | 1.7 % | +2.6 % |
+
+Source: `phase1/by_year.csv`. By calendar year at 1× costs: the return of the year on equity and, in
+brackets, the Sharpe ratio of its hours.
+
+| envelope | strategy | 2020 | 2021 | 2022 | 2023 |
+|---|---|---|---|---|---|
+| as it stands | market_ew | +1.6 % (+0.27) | +0.0 % (+0.00) | +0.0 % (+0.00) | +0.0 % (+0.00) |
+| as it stands | market_vol_targeted | +7.7 % (+1.70) | +7.2 % (+1.17) | -8.0 % (-1.84) | +4.6 % (+8.95) |
+| as it stands | btc_buy_hold | +11.4 % (+1.98) | -0.4 % (+0.01) | -5.0 % (-1.62) | +1.1 % (+7.79) |
+| as it stands | rank_carry | +20.8 % (+3.97) | +22.5 % (+4.35) | +1.5 % (+0.35) | +2.3 % (+3.72) |
+| as it stands | rank_carry_buffered | +21.6 % (+4.06) | +20.5 % (+3.78) | -0.5 % (-0.09) | +3.6 % (+5.98) |
+| as it stands | naive_carry | -3.7 % (-0.83) | -4.9 % (-0.91) | +12.6 % (+2.90) | -2.9 % (-5.56) |
+| as it stands | rank_momentum | +12.4 % (+2.58) | +9.3 % (+1.94) | +2.8 % (+0.64) | +1.5 % (+2.79) |
+| as it stands | rank_momentum_buffered | +11.2 % (+2.47) | +7.7 % (+1.60) | +2.6 % (+0.60) | +1.8 % (+3.44) |
+| as it stands | naive_momentum | +2.8 % (+0.67) | +6.7 % (+1.19) | +0.4 % (+0.11) | +2.4 % (+4.76) |
+| as it stands | flat | +0.0 % (+0.00) | +0.0 % (+0.00) | +0.0 % (+0.00) | +0.0 % (+0.00) |
+
 ## 6. Phase 3: the acceptance rule
 
 Source: `phase3/acceptance.json`. N = 46 variants; V is computed from 37 of them. `better` is line 1, `years` line 2, the difference and its interval

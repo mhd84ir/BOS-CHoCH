@@ -361,6 +361,49 @@ def portfolio_table(evidence: Path) -> list[str]:
             for r in rows
         ),
     )
+    out += ["", "What the net result is made of, over the starting equity (a positive funding figure was paid):", ""]
+    out += table(
+        ("envelope", "strategy", "costs", "net", "price moves", "slippage", "fees", "funding"),
+        (
+            (
+                "as it stands" if r["envelope"] == "asis" else "signal level",
+                _name(r),
+                f"{float(r['costs']):g}×",
+                pct(r["net_return"]),
+                pct(r["price_of_capital"]),
+                pct(r["slippage_of_capital"]).lstrip("+"),
+                pct(r["fees_of_capital"]).lstrip("+"),
+                pct(r["funding_of_capital"]),
+            )
+            for r in rows
+        ),
+    )
+    by_year_path = evidence / "phase1" / "by_year.csv"
+    if by_year_path.is_file():
+        ids = {r["trial_id"] for r in rows if r["costs"] == "1.0"}
+        yearly = [r for r in read_csv(by_year_path) if r["trial_id"] in ids]
+        years = sorted({r["label"] for r in yearly})
+        cell = {
+            (r["trial_id"], r["label"]): f"{pct(r['total_return'])} ({num(r['sharpe'], signed=True)})" for r in yearly
+        }
+        out += [
+            "",
+            "Source: `phase1/by_year.csv`. By calendar year at 1× costs: the return of the year on equity and, in",
+            "brackets, the Sharpe ratio of its hours.",
+            "",
+        ]
+        out += table(
+            ("envelope", "strategy", *years),
+            (
+                (
+                    "as it stands" if r["envelope"] == "asis" else "signal level",
+                    _name(r),
+                    *(cell.get((r["trial_id"], year), MISSING) for year in years),
+                )
+                for r in rows
+                if r["costs"] == "1.0"
+            ),
+        )
     return out
 
 
