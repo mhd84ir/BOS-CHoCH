@@ -222,6 +222,23 @@ def test_the_three_runs_of_a_coin_are_paired_and_the_subject_gets_the_interval(f
     assert difference["on_minus_off"] == 0.0 and difference["lower"] == difference["upper"] == 0.0
     control = effect.measure(manifest, _run_dir(finished), reps=200)["cells"][0]  # type: ignore[index]
     assert control["subject"] is False and control["difference"] == {"on_minus_off": 0.0}, "no interval for a control"
+    # the window is the runs' own and is printed with the strategy; a planned measurement is not marked post hoc
+    assert cell["window"] == {"start": "2024-01-01", "end": "2024-01-02T23:59:59.999Z"} and document["post_hoc"] is None
+    table = effect.render(document)
+    assert "## buy_hold/default, 2024-01-01 to 2024-01-02" in table and "(95 %, the one interval read)" in table
+    assert "post hoc" not in table.lower()
+
+
+def test_a_post_hoc_manifest_is_rendered_as_one(finished: Path) -> None:
+    """Runs added after a first reading carry the manifest's note into the evidence, and the interval the same code
+    prints for them is marked as not read (addendum 6, section 6)."""
+    _, manifest = _fixture()
+    document = effect.measure({**manifest, "post_hoc": "added later"}, _run_dir(finished), subject=SUBJECT, reps=200)
+    assert document["post_hoc"] == "added later"
+    table = effect.render(document)
+    assert table.startswith("# E-71: the effect of the opt-in S3 rule (post hoc)\n")
+    assert "**Post hoc** (added later). Read as description; the interval below is printed and not read." in table
+    assert "(95 %, not read: post hoc)" in table and "the one interval read" not in table
 
 
 def test_a_missing_run_is_named_and_nothing_is_estimated(finished: Path) -> None:
@@ -247,6 +264,10 @@ def test_a_manifest_that_does_not_pair_its_runs_is_refused(finished: Path) -> No
         effect.measure({"runs": runs}, _run_dir(finished))
     with pytest.raises(effect.S3EffectError, match="no runs"):
         effect.measure({"runs": []}, _run_dir(finished))
+    runs = [dict(r) for r in manifest["runs"]]  # type: ignore[attr-defined]
+    runs[1]["start"] = "2024-01-01T01:00:00Z"
+    with pytest.raises(effect.S3EffectError, match="not on one window"):
+        effect.measure({"runs": runs}, _run_dir(finished))
 
 
 def test_the_command_writes_the_three_files(finished: Path, tmp_path: Path) -> None:
@@ -267,3 +288,49 @@ def test_the_command_writes_the_three_files(finished: Path, tmp_path: Path) -> N
         effect.main(["--manifest", str(tmp_path / "none.json"), "--artifacts-dir", str(finished), "--out", str(out)])
         == 2
     )
+
+
+# --------------------------------------------------------------------------------------
+# the committed evidence and its record
+# --------------------------------------------------------------------------------------
+
+EVIDENCE = ROOT / "docs" / "e71" / "evidence" / "s3_effect"
+
+
+def test_the_committed_evidence_is_what_the_report_says_it_is() -> None:
+    """The tables are the renderer's output on the committed JSON, in both folders; the planned measurement is
+    complete, its control identical on every coin and its one interval across zero; the post-hoc folder is marked;
+    and the report and the register state the result, with the post-hoc part named as such."""
+    planned = json.loads((EVIDENCE / "s3_effect.json").read_text(encoding="utf-8"))
+    post_hoc = json.loads((EVIDENCE / "full_window" / "s3_effect.json").read_text(encoding="utf-8"))
+    for folder, document in ((EVIDENCE, planned), (EVIDENCE / "full_window", post_hoc)):
+        assert (folder / "s3_effect.md").read_text(encoding="utf-8") == effect.render(document), folder.name
+        assert all(cell["status"] == effect.COMPLETE for cell in document["cells"]), folder.name
+    subject, control = planned["cells"]
+    assert planned["post_hoc"] is None and (subject["variant"], control["variant"]) == (
+        "leg_following",
+        "bos_entry_choch_exit",
+    )
+    assert len(subject["coins"]) == len(control["coins"]) == 9
+    assert control["identical_coins"] == 9 and control["difference"] == {"on_minus_off": 0.0}, "as fixed beforehand"
+    assert subject["identical_coins"] == 0 and subject["difference"]["lower"] < 0.0 < subject["difference"]["upper"]
+    assert subject["window"] == control["window"] == {"start": "2020-09-01", "end": "2023-01-31T23:59:59.999Z"}
+    (late,) = post_hoc["cells"]
+    assert "after the planned runs had been read" in post_hoc["post_hoc"] and late["coins"] == ["BTCUSDT", "ETHUSDT"]
+    assert late["window"] == {"start": "2020-02-01", "end": "2023-01-31T23:59:59.999Z"}
+    for cell in (subject, control, late):
+        for row in cell["per_coin"]:  # with the rule no order is refused outright for the cap, and none is liquidated
+            assert (
+                row["on"]["leverage_rejections"] == 0 and row["on"]["liquidations"] == row["off"]["liquidations"] == 0
+            )
+
+    def flat(*parts: str) -> str:
+        return " ".join((ROOT / "docs").joinpath(*parts).read_text(encoding="utf-8").split())
+
+    report = flat("E71_REPORT.md").split("## 13. Addendum, 2026-11-16: the effect of the S3 rule, measured")[1]
+    assert '("بله، اندازه بگیر", "yes, measure it")' in report and "post hoc" in report
+    assert "+0.04 [−0.19, +0.30]" in report and "identical off and on, on all nine coins" in report
+    register = flat("e71", "defects", "README.md").split(
+        "**Note added on 2026-11-16: the effect of the rule, measured.**"
+    )[1]
+    assert "+0.04 [−0.19, +0.30]" in register and "Post hoc, 4 runs" in register

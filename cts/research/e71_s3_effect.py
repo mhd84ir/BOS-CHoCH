@@ -139,7 +139,16 @@ def measure(
         off = [e for e in entries if (e.strategy, e.variant) == (strategy, variant) and e.envelope == OFF]
         if not on or sorted(_required(raw, e.trial_id, "off") for e in on) != sorted(e.trial_id for e in off):
             raise S3EffectError(f"{strategy}/{variant}: the on runs do not name the off runs of the manifest, one each")
-        cell: dict[str, object] = {"strategy": strategy, "variant": variant, "subject": (strategy, variant) == subject}
+        windows = {(e.start, e.end) for e in (*on, *off)}
+        if len(windows) != 1:
+            raise S3EffectError(f"{strategy}/{variant}: its runs are not on one window: {sorted(windows)}")
+        ((start, end),) = windows
+        cell: dict[str, object] = {
+            "strategy": strategy,
+            "variant": variant,
+            "subject": (strategy, variant) == subject,
+            "window": {"start": start, "end": end},
+        }
         pairs, missing = build_pairs(on, run_dir, base_of=lambda e: _required(raw, e.trial_id, "off"))
         references, lacking = build_pairs(on, run_dir, base_of=lambda e: _required(raw, e.trial_id, "uncapped"))
         if missing or lacking:
@@ -196,7 +205,8 @@ def measure(
         else:
             cell["difference"] = {"on_minus_off": acc.sharpe_difference(pooled.overlay_series, pooled.base_series)}
         cells.append(cell)
-    return {"cells": cells}
+    post_hoc = manifest.get("post_hoc")
+    return {"post_hoc": post_hoc if isinstance(post_hoc, str) and post_hoc else None, "cells": cells}
 
 
 # --------------------------------------------------------------------------------------
@@ -210,16 +220,20 @@ def _usd(value: object) -> str:
 
 def render(document: Mapping[str, Any]) -> str:
     """The tables of the measurement as Markdown (``s3_effect.md``)."""
+    post_hoc = document.get("post_hoc")
     lines = [
-        "# E-71: the effect of the opt-in S3 rule",
+        "# E-71: the effect of the opt-in S3 rule" + (" (post hoc)" if post_hoc else ""),
         "",
         "Source: `s3_effect.json` (`docs/e71/addendum_6_s3_effect.md`). Every run is at 1,000 USD on 2,000 USD under a",
-        "risk file without a halt, 2020-09-01 to 2023-01-31, 1× costs. `off` is the leverage cap as it stands, `on`",
-        "the same file with `leverage_counts_same_close_orders: true`, `uncapped` the Phase-1 signal-level run",
-        "(100,000 USD: the cap cannot bind). USD figures are net results on the 1,000 USD unit.",
+        "risk file without a halt, at 1× costs, on the window given with its strategy. `off` is the leverage cap as it",
+        "stands, `on` the same file with `leverage_counts_same_close_orders: true`, `uncapped` the Phase-1",
+        "signal-level run (100,000 USD: the cap cannot bind). USD figures are net results on the 1,000 USD unit.",
     ]
+    if post_hoc:
+        lines += ["", f"**Post hoc** ({post_hoc}). Read as description; the interval below is printed and not read."]
     for cell in document["cells"]:
-        lines += ["", f"## {cell['strategy']}/{cell['variant']}", ""]
+        window = cell["window"]
+        lines += ["", f"## {cell['strategy']}/{cell['variant']}, {window['start'][:10]} to {window['end'][:10]}", ""]
         if cell["status"] != COMPLETE:
             lines.append(f"Incomplete: {', '.join(cell['missing_runs'])} did not complete.")
             continue
@@ -256,9 +270,10 @@ def render(document: Mapping[str, Any]) -> str:
             "",
         ]
         if "lower" in difference:
+            note = "not read: post hoc" if post_hoc else "the one interval read"
             lines.append(
                 f"Paired Sharpe difference on − off: {difference['on_minus_off']:+.2f} "
-                f"[{difference['lower']:+.2f}, {difference['upper']:+.2f}] (95 %, the one interval read)."
+                f"[{difference['lower']:+.2f}, {difference['upper']:+.2f}] (95 %, {note})."
             )
         else:
             lines.append(f"Sharpe difference on − off: {difference['on_minus_off']:+.2f} (the control; no interval).")

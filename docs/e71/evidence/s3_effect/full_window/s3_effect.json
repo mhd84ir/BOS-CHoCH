@@ -1,0 +1,122 @@
+{
+ "cells": [
+  {
+   "bars": 26304,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT"
+   ],
+   "difference": {
+    "block_length": 16,
+    "lower": 0.004154022212398437,
+    "on_minus_off": 0.1834373023654377,
+    "upper": 0.37292263695349714
+   },
+   "identical_coins": 0,
+   "per_coin": [
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 429,
+      "final_equity_usd": 1841.988637010761,
+      "leverage_reductions": 169,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1085.0739177467754,
+      "net_pnl_usd": -158.01136298923902,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 342469.80139285425,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-BTCUSDT-w2002-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 429,
+      "final_equity_usd": 2671.278814484299,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 833.8377019244904,
+      "net_pnl_usd": 671.2788144842987,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 430448.0514789891,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-BTCUSDT-w2002-on-1x"
+     },
+     "on_minus_off_usd": 829.2901774735377,
+     "sharpe_off": -0.09217887225850976,
+     "sharpe_on": 0.31482613244959784,
+     "symbol": "BTCUSDT",
+     "uncapped": {
+      "net_per_unit": 0.6712788144842926,
+      "sharpe": 0.3148261324495945,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-BTCUSDT-w2002-sig-1x"
+     }
+    },
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 445,
+      "final_equity_usd": 3513.6797537223474,
+      "leverage_reductions": 1,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1090.3530223722648,
+      "net_pnl_usd": 1513.6797537223476,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 448225.0593811216,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ETHUSDT-w2002-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 445,
+      "final_equity_usd": 3513.244995595394,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1090.3530223722648,
+      "net_pnl_usd": 1513.2449955953941,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 448255.74368796335,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ETHUSDT-w2002-on-1x"
+     },
+     "on_minus_off_usd": -0.43475812695351124,
+     "sharpe_off": 0.5459841300750351,
+     "sharpe_on": 0.5458200574883127,
+     "symbol": "ETHUSDT",
+     "uncapped": {
+      "net_per_unit": 1.5132449955953926,
+      "sharpe": 0.5458200574883133,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-ETHUSDT-w2002-sig-1x"
+     }
+    }
+   ],
+   "pooled": {
+    "off": {
+     "max_drawdown_per_unit": 0.6015218944112952,
+     "net_per_unit": 0.6778341953665543,
+     "sharpe": 0.3717368012878443
+    },
+    "on": {
+     "max_drawdown_per_unit": 0.6318895164231747,
+     "net_per_unit": 1.0922619050398463,
+     "sharpe": 0.555174103653282
+    },
+    "uncapped": {
+     "max_drawdown_per_unit": 0.6318895164231818,
+     "net_per_unit": 1.0922619050398426,
+     "sharpe": 0.5551741036532816
+    }
+   },
+   "status": "complete",
+   "strategy": "bos_choch",
+   "subject": true,
+   "variant": "leg_following",
+   "window": {
+    "end": "2023-01-31T23:59:59.999Z",
+    "start": "2020-02-01"
+   }
+  }
+ ],
+ "post_hoc": "addendum 6, section 6: added after the planned runs had been read"
+}

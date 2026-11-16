@@ -257,3 +257,23 @@ fix"). Nothing above this note changes: S3 is still what every committed risk fi
   bars: the size of the rule's effect on a run without a halt is still the unplanned comparison of the note above,
   not a measurement. Measuring it needs a new risk file and runs that are in no committed manifest, which is the
   owner's to ask for.
+
+**Note added on 2026-11-16: the effect of the rule, measured.** The owner asked for it ("بله، اندازه بگیر", "yes,
+measure it"). The note above was true when written; since then one risk file sets the key, the measuring twin
+`config/risk/e71_signal_level_same_close.yaml`, and 40 runs were made with and without it at 1,000 USD on 2,000 USD
+under a risk file without a halt (`docs/e71/addendum_6_s3_effect.md`; `docs/e71/evidence/s3_effect/`; the report's
+section 13).
+
+* **Planned, 36 runs, 2020-09-01 → 2023-01-31, the nine voting coins.** The control, `bos_entry_choch_exit`, is
+  identical off and on, on all nine coins, as fixed beforehand. For `leg_following` the pooled paired Sharpe
+  difference on − off is +0.04 [−0.19, +0.30]: it cannot be told from zero. Per coin the rule is worth between
+  −238 USD and +575 USD on the 1,000 USD unit. Where the account stays near or above its start the rule removes
+  every reduction and the run equals the 100,000 USD run to the dollar; where the account loses, reductions remain,
+  because that is the cap itself.
+* **Post hoc, 4 runs, from 2020-02-01, BTCUSDT and ETHUSDT** (added after the first reading and marked so). On
+  BTCUSDT S3 is the difference between −158 USD and +671 USD over three years, with 169 opening legs reduced; on
+  ETHUSDT it is nothing. So the comparison with H2's calibration record in the note of 2026-11-13 pointed the right
+  way for the three years these runs cover.
+* **What it means for S3.** Its effect depends on the path: nothing while an account is at or above its start, large
+  when a winning stretch follows an early loss, and negative when the losses go on. It is not small in general and
+  it is not one-sided. What it did to a recorded number is still unknown: that needs the recorded run made again.

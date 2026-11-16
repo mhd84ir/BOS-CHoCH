@@ -1,11 +1,11 @@
 # E-71: the effect of the opt-in S3 rule
 
 Source: `s3_effect.json` (`docs/e71/addendum_6_s3_effect.md`). Every run is at 1,000 USD on 2,000 USD under a
-risk file without a halt, 2020-09-01 to 2023-01-31, 1× costs. `off` is the leverage cap as it stands, `on`
-the same file with `leverage_counts_same_close_orders: true`, `uncapped` the Phase-1 signal-level run
-(100,000 USD: the cap cannot bind). USD figures are net results on the 1,000 USD unit.
+risk file without a halt, at 1× costs, on the window given with its strategy. `off` is the leverage cap as it
+stands, `on` the same file with `leverage_counts_same_close_orders: true`, `uncapped` the Phase-1
+signal-level run (100,000 USD: the cap cannot bind). USD figures are net results on the 1,000 USD unit.
 
-## bos_choch/leg_following
+## bos_choch/leg_following, 2020-09-01 to 2023-01-31
 
 | coin | net off | net on | on − off | uncapped | reduced by the leverage limit, off → on | fills, off → on | max drawdown, off → on | final equity, off → on | identical |
 |---|---:|---:|---:|---:|---|---|---|---|---|
@@ -29,7 +29,7 @@ Pooled over 9 coins, per unit of notional (0 of them identical off and on):
 
 Paired Sharpe difference on − off: +0.04 [-0.19, +0.30] (95 %, the one interval read).
 
-## bos_choch/bos_entry_choch_exit
+## bos_choch/bos_entry_choch_exit, 2020-09-01 to 2023-01-31
 
 | coin | net off | net on | on − off | uncapped | reduced by the leverage limit, off → on | fills, off → on | max drawdown, off → on | final equity, off → on | identical |
 |---|---:|---:|---:|---:|---|---|---|---|---|

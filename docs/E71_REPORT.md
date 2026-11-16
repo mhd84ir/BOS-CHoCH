@@ -5,8 +5,10 @@ the train split (2020-02-01 → 2024-01-31). No validation or test bar was read,
 spent, nothing was decided about H1 to H5, and nothing here is a promise of profit: a train-split result is a
 description and, at best, a candidate (section 9).
 
-**Addendum of 2026-11-16 (section 12).** The owner decided on defect S3: an opt-in rule. One statement of section 10
-is corrected there. Sections 1 to 11 are as they were written on 2026-11-13.
+**Addenda of 2026-11-16 (sections 12 and 13).** The owner decided on defect S3: an opt-in rule (section 12, which
+also corrects one statement of section 10). The rule's effect was then measured (section 13), which turns the
+unplanned comparison of section 6.7 into a measurement for three of its four years. Sections 1 to 11 are as they
+were written on 2026-11-13.
 
 | Item | Value |
 |---|---|
@@ -808,3 +810,130 @@ owner may want two local tags to keep the original ids. The identity runs above 
   is no longer true of the branch: the engine now holds the rule. What stands in its place is the identity check
   above, and the 97 reruns and the 276 holdout runs were made before the change, at `80d663e`.
 * **Not pushed, no PR, nothing merged.**
+
+## 13. Addendum, 2026-11-16: the effect of the S3 rule, measured
+
+Section 12 said that the rule's effect on a run without a halt was not measured. This section is that measurement,
+made on the owner's word ("بله، اندازه بگیر", "yes, measure it") and fixed in writing before its runs
+(`docs/e71/addendum_6_s3_effect.md`). Evidence: `docs/e71/evidence/s3_effect/`.
+
+**The design.** Each run is at the system's own sizing, 1,000 USD on 2,000 USD under `max_leverage` 1.0, with a risk
+file whose halts cannot fire, so that nothing ends the run before the resizing can add up.
+
+| | Risk file | Equity | What binds |
+|---|---|---:|---|
+| **off** | `config/risk/e71_signal_level.yaml` | 2,000 USD | the leverage cap as it stands: with S3 |
+| **on** | `config/risk/e71_signal_level_same_close.yaml` (new: the same file plus the key) | 2,000 USD | the cap with the rule |
+| **uncapped** (no new run) | `config/risk/e71_signal_level.yaml` | 100,000 USD | nothing: the Phase-1 signal-level run |
+
+Off → on is what the rule does. On → uncapped is what the cap itself still does to an account that has lost, which
+is the cap working. The twin is a measuring file, like the signal-level envelope: nobody should run either.
+
+### 13.1 The planned measurement: 36 runs, 2020-09-01 → 2023-01-31
+
+Two strategies on the nine voting coins, off and on, at 1×. `bos_choch/leg_following` reverses directly and is the
+rule's subject; `bos_choch/bos_entry_choch_exit` is the control.
+
+* **The control came out as fixed beforehand: identical off and on, on all nine coins.** The rule acts on a direct
+  reversal and on nothing else.
+* **`leg_following`, per coin** (net result in USD on the 1,000 USD unit):
+
+| Coin | Off | On | On − off | Uncapped | Orders the cap reduced, off → on | Final equity, off → on |
+|---|---:|---:|---:|---:|---|---|
+| BTCUSDT | +1,047 | +1,060 | +13 | +1,060 | 9 → 0 | 3,047 → 3,060 |
+| ETHUSDT | +408 | +417 | +8 | +417 | 4 → 0 | 2,408 → 2,417 |
+| ETCUSDT | +1,229 | +1,804 | +575 | +1,804 | 13 → 0 | 3,229 → 3,804 |
+| DASHUSDT | +589 | +673 | +84 | +673 | 5 → 0 | 2,589 → 2,673 |
+| LINKUSDT | −1,047 | −1,242 | −195 | −1,186 | 158 → 28 | 953 → 758 |
+| ATOMUSDT | −1,903 | −1,900 | +3 | −2,986 | 89 → 36 | 97 → 100 |
+| ZECUSDT | −1,743 | −1,910 | −167 | −3,590 | 196 → 122 | 257 → 90 |
+| ZILUSDT | −1,226 | −999 | +227 | +257 | 174 → 162 | 774 → 1,001 |
+| IOTAUSDT | −1,665 | −1,903 | −238 | −2,213 | 206 → 161 | 335 → 97 |
+
+* **Pooled over the nine coins, per unit of notional:**
+
+| | Off | On | Uncapped |
+|---|---:|---:|---:|
+| Sharpe | −0.38 | −0.33 | −0.39 |
+| Net result, units | −0.48 | −0.44 | −0.64 |
+| Maximum drawdown, units | 0.95 | 0.94 | 1.13 |
+
+  **The one interval the addendum reads, the paired Sharpe difference on − off, is +0.04 [−0.19, +0.30].** On the
+  pool the rule's effect cannot be told from zero. In USD it is +310 on nine units: six coins up, three down.
+* **Two regimes.** On the four coins whose account stays near or above its start (the first four rows) the rule
+  removes every reduction and the 2,000 USD run becomes the 100,000 USD run to the dollar. There the whole gap
+  between off and uncapped was S3: 8 USD to 575 USD. On the five coins that lose, reductions remain with the rule:
+  that is `max_leverage` on an account that no longer has 1,000 USD, and the rule only lets the account hold the
+  full unit for longer, which helps where the next trades win (ZILUSDT) and hurts where they lose (LINKUSDT,
+  ZECUSDT, IOTAUSDT).
+* **A second thing the rule changes.** Without it, an account far enough under water has no headroom at all for a
+  reversal's opening leg and the order is refused outright: 42 to 77 times on four coins. With the rule no order is
+  refused for the cap.
+* **What the unhalted pair shows about the halt.** On those five coins the account ends between 97 and 953 USD of
+  its 2,000 USD without the rule, and between 90 and 1,001 USD with it. Without a halt `leg_following` loses half to
+  nearly all of an account on five of nine coins. Section 3.2 called the halt of `config/risk/phase1.yaml` a fuse
+  that blows once; this is what it is a fuse against.
+
+### 13.2 Added after that reading: BTCUSDT and ETHUSDT from 2020-02-01 (post hoc)
+
+The planned runs put the rule at 13 USD on BTCUSDT, where section 6.7 had pointed at a difference of the order of
+1,000 USD over four years from 2020-02-01. The planned window leaves out the seven months that hold March 2020. Four
+runs were therefore added **after the first reading** (addendum 6, section 6, written and committed before they
+ran): `leg_following` on the two coins E-71 ran from 2020-02-01, off and on, to 2023-01-31. They are post hoc, read
+as description, and reported beside the planned measurement, not in its place.
+
+| Coin, 2020-02-01 → 2023-01-31 | Off | On | On − off | Uncapped | Orders the cap reduced, off → on |
+|---|---:|---:|---:|---:|---|
+| BTCUSDT | −158 | +671 | +829 | +671 | 169 → 0 |
+| ETHUSDT | +1,514 | +1,513 | −0 | +1,513 | 1 → 0 |
+
+* **On BTCUSDT from 2020-02-01, S3 is the difference between −158 USD and +671 USD**: 829 USD on a 1,000 USD unit
+  over three years, with 169 opening legs reduced. For those three years the comparison of section 6.7 is now a
+  measurement and it pointed the right way. Its fourth year is the holdout and was not run again.
+* **Why the planned window shows 13 USD on the same coin.** From 2020-09-01 the BTCUSDT account is never far below
+  its start. From 2020-02-01 it loses first (the seven months before September net about −390 USD uncapped), and
+  every reversal after that opens less than the unit while the strategy's best stretch on this coin follows. On
+  ETHUSDT the account does not fall early, and the rule changes nothing.
+* The analysis prints an interval for the two pooled coins (+0.18 [+0.00, +0.37]) because it is the same code. It is
+  **not read**: two coins, chosen after a result.
+
+### 13.3 What the measurement supports, and what it does not
+
+* **S3 is path-dependent.** It costs nothing while an account is at or above its start, a great deal when a winning
+  stretch follows an early loss (BTCUSDT from 2020-02-01: 829 USD; ETCUSDT: 575 USD), and it *saves* money when the
+  losses go on (up to 238 USD). Over the nine coins of the planned window it nets to an effect that cannot be told
+  from zero. Section 12 and the defect register said its effect "is not bounded" by the one point of the as-is
+  probe; that stands, and this is its measured range on the train split.
+* **With the rule and an account above water, a run at 2,000 USD equals the run at 100,000 USD to the dollar**
+  (six coin-windows of six). That is what "a fixed unit" was meant to be, and it checks the rule's implementation on
+  real bars from a second side.
+* **It does not make `leg_following` a better strategy.** Uncapped, the pooled Sharpe ratio is −0.39; with the rule
+  at 2,000 USD it is −0.33; neither can be told from zero or from the other. A wrong position size was removed, not
+  a loss.
+* **It says nothing certain about a recorded number.** Every `leg_following` figure made at 1,000 USD on 2,000 USD
+  carries S3 in an amount that depends on its own path. H1's validation rows would have to be made again to know,
+  and H1 is decided: the guards refuse it. The possible order of magnitude is what these runs show: hundreds of USD
+  on a 1,000 USD unit over two to three years, in either direction.
+* Train split only, nine coins, one window and two coins on a second; no validation or test bar, and the holdout
+  was not read again. No verdict about a strategy or a family changes.
+
+### 13.4 Runs and verification
+
+* **40 runs** (36 from a checkout at `dd69ad5`, 4 at `8eaa24d`), all completed, none refused, no window past
+  2023-01-31. The task has now made 1,636 runs.
+* **One correction after the first reading, to the tables and to no number.** The renderer printed the planned
+  window as fixed text in its header, which was wrong for the post-hoc runs. It now takes the window from the runs
+  and marks a post-hoc manifest; the evidence JSON of the planned measurement gained those two fields, and its
+  figures and its CSV are what commit `E-71 (50)` holds.
+* The twin risk file is the one file that sets the key. The sentences of section 12 and of the register that said
+  "no committed risk file sets the key" were true when written; `docs/RISK_POLICY.md` now says "no risk file a
+  recorded run reads" and names the twin.
+
+| Check | Result |
+|---|---|
+| The whole suite at `E-71 (49)`, the plan and the analysis before any run | 1842 passed, 5 skipped, 6 xfailed |
+| The whole suite on the tree of this section's commit | **1845 passed, 5 skipped, 6 xfailed** in 176 s; nothing failed |
+| `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 336 files already formatted / no issues found in 119 source files |
+| Protected files | four added files under `config/` (the three of section 11 and the twin risk file) and nothing modified; nothing deleted |
+
+Not pushed, no PR, nothing merged.

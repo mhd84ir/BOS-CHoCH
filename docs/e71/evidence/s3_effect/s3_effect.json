@@ -384,7 +384,11 @@
    "status": "complete",
    "strategy": "bos_choch",
    "subject": true,
-   "variant": "leg_following"
+   "variant": "leg_following",
+   "window": {
+    "end": "2023-01-31T23:59:59.999Z",
+    "start": "2020-09-01"
+   }
   },
   {
    "bars": 21192,
@@ -767,7 +771,12 @@
    "status": "complete",
    "strategy": "bos_choch",
    "subject": false,
-   "variant": "bos_entry_choch_exit"
+   "variant": "bos_entry_choch_exit",
+   "window": {
+    "end": "2023-01-31T23:59:59.999Z",
+    "start": "2020-09-01"
+   }
   }
- ]
+ ],
+ "post_hoc": null
 }

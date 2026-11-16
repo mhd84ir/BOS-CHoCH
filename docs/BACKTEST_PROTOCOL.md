@@ -1413,4 +1413,9 @@ above was true when it was written. Since then one risk file sets the key: `conf
 the measuring twin of `config/risk/e71_signal_level.yaml`, value for value the same file plus the key. No recorded run
 reads either. The two `bos_choch` variants run on the nine voting coins under each, at 1,000 USD on 2,000 USD without a
 halt (`docs/e71/run_manifest_s3_effect.json`, 36 runs on 2020-09-01 → 2023-01-31), and `cts/research/e71_s3_effect.py`
-reads them beside the Phase-1 signal-level run of the same strategy and coin.
+reads them beside the Phase-1 signal-level run of the same strategy and coin. Result
+(`docs/e71/evidence/s3_effect/`; `docs/E71_REPORT.md` section 13): the control is identical with and without the key
+on all nine coins; for `leg_following` the pooled Sharpe difference is +0.04 [−0.19, +0.30] and the per-coin effect
+runs from −238 USD to +575 USD on the 1,000 USD unit; in four runs added after that reading (post hoc), BTCUSDT from
+2020-02-01 ends at −158 USD without the key and +671 USD with it. The effect of (S3) depends on the path of the
+account: it is not small in general and not one-sided.
