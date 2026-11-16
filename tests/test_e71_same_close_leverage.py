@@ -420,3 +420,34 @@ def test_the_identity_manifest_is_its_builders_output_and_every_entry_is_its_ori
     assert len(others) == 9 and {(e.strategy, e.variant, e.envelope, e.costs) for e in others} == {
         ("bos_choch", "leg_following", "asis", "1.0")
     }
+
+
+def test_the_decision_the_rule_and_the_identity_check_are_recorded() -> None:
+    """The owner's decision of 2026-11-16 is in the policy, the protocol, the defect register and the report, each
+    saying that the default is as it was; and the committed comparison of the identity runs says what they say:
+    every pair identical, both committed rows reproduced, the reruns made at one commit after the rule."""
+
+    def flat(*parts: str) -> str:
+        return " ".join((ROOT / "docs").joinpath(*parts).read_text(encoding="utf-8").split())
+
+    policy = flat("RISK_POLICY.md")
+    assert f"`{KEY}` (optional boolean; unset in every committed risk file)" in policy
+    assert f"`{KEY}: true` evaluates the cap on the filled book" in policy
+    assert "A full exit is credited to its own symbol only" in policy and "A partial exit is not credited" in policy
+    assert "The key is unset in every committed file" in policy
+    section = flat("BACKTEST_PROTOCOL.md").split("## 13. Defects fixed at E-71")[1]
+    opt_in = section.split("**S3 since 2026-11-16: an opt-in rule")[1]
+    assert KEY in opt_in and "(S3) is still open for every committed risk file" in opt_in
+    assert "No committed risk file sets the key" in opt_in
+    register = flat("e71", "defects", "README.md").split("**Note added on 2026-11-16: the owner's decision on S3.**")[1]
+    assert KEY in register and '"رفع انتخابی" ("the opt-in fix")' in register
+    assert "stay `xfail(strict=True)`" in register
+    report = flat("E71_REPORT.md").split("## 12. Addendum, 2026-11-16")[1]
+    assert KEY in report and '"رفع انتخابی" ("the opt-in fix")' in report and "12 of 12 identical" in report
+    comparison = json.loads((ROOT / "docs/e71/evidence/rerun/s3_identity.json").read_text(encoding="utf-8"))
+    assert comparison["counts"] == {"identical": 12} and comparison["recorded_counts"] == {"identical": 2}
+    manifest = json.loads(IDENTITY_MANIFEST.read_text(encoding="utf-8"))
+    assert [p["rerun"] for p in comparison["pairs"]] == [r["trial_id"] for r in manifest["runs"]]
+    assert [p["original"] for p in comparison["pairs"]] == [r["original"] for r in manifest["runs"]]
+    made_at = {p["rerun_git_sha"] for p in comparison["pairs"]}
+    assert len(made_at) == 1 and made_at.isdisjoint({p["original_git_sha"] for p in comparison["pairs"]})

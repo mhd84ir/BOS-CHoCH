@@ -5,6 +5,9 @@ the train split (2020-02-01 → 2024-01-31). No validation or test bar was read,
 spent, nothing was decided about H1 to H5, and nothing here is a promise of profit: a train-split result is a
 description and, at best, a candidate (section 9).
 
+**Addendum of 2026-11-16 (section 12).** The owner decided on defect S3: an opt-in rule. One statement of section 10
+is corrected there. Sections 1 to 11 are as they were written on 2026-11-13.
+
 | Item | Value |
 |---|---|
 | Task | E-71, on the owner's task prompt of 2026-11-11 |
@@ -732,3 +735,76 @@ the code of `02d2b0e` (`E-71 (44)`), this report and the note at the end of the 
 * **Code after the rerun and the holdout** (departure 7 of section 8): `git diff --name-only 80d663e..HEAD -- cts
   simulator scripts config tests` lists `cts/research/e71_report.py`, the renderer of the tables, and nothing else.
 * **Not pushed, no PR, nothing merged.** The branch is local.
+
+## 12. Addendum, 2026-11-16: the owner's decision on S3, and a correction to section 10
+
+**The decision.** Asked which item of section 10 to take first, the owner chose S3 ("نقص S3"), and of the three ways
+laid out (an opt-in rule, leaving it as it is, a fix by default) the first: "رفع انتخابی" ("the opt-in fix"). A fix
+by default was not on offer in earnest: it would move every `leg_following` figure made at 1,000 USD on 2,000 USD,
+H2's calibration rows and four committed `market_ew` rows, none of which could then be reproduced.
+
+**What was done** (commits `E-71 (46)` to `E-71 (48)`).
+
+* **The rule.** A risk file may set `leverage_counts_same_close_orders: true` (`docs/RISK_POLICY.md` §2).
+  `max_leverage` is then evaluated on the filled book plus every opening order already approved at that close, less
+  a position of the intent's own symbol that a reduce-only order approved at that close closes in full. It closes
+  both forms of S3: a reversal opens the full unit, and two openings at one close no longer pass the cap together.
+* **Its limits, which are deliberate.** A full exit is credited to its own symbol only and a partial exit is not
+  credited, so the rule never approves more for one symbol because another is being sold. The price is that a
+  symbol being reversed counts twice for the other symbols at that close. Both err toward refusing.
+* **No committed risk file sets the key, and unset nothing moved.** The engine takes the lines it took; the key is
+  in no policy snapshot, so every audit line and policy hash is what it was; it is in no `config.json` and no saved
+  state. Section 4.2 therefore still describes every committed configuration: S3 is open by default, and its two
+  proofs in `tests/test_e71_defects.py` still fail as expected.
+* **Checked on built data** (`tests/test_e71_same_close_leverage.py`, 18 tests): unset, the policy snapshot,
+  `config.json`, the saved state and the audit line do not name the key; set, the two scenarios of the proofs come
+  out right through both
+  harnesses (1,000 USD where the reversal was cut to 800 USD; 1,000 USD and 200 USD where two openings got
+  1,000 USD each); a reversal whose exit cannot fill at an open without volume does not open either, and the book
+  never passes the cap; a run resumed between two intents of one close decides the second as it would have.
+* **Checked on real bars: 12 of 12 identical.** Twelve runs of the Phase-1 manifest were made again from a fresh
+  checkout at `96a2544`, which holds the rule (`docs/e71/run_manifest_s3_identity.json`, committed before they ran),
+  and compared file by file with their originals of `31c4350` (`docs/e71/evidence/rerun/s3_identity.json`): the
+  three identity references, of which the two that repeat a committed row equal that row in its four input hashes
+  and in every metric it holds, and `bos_choch/leg_following` as the system stands on the nine voting coins. Those
+  nine runs hold 14 orders that the leverage limit reduced, in five of them, so the lines the rule touches were
+  executed and decided as before. Every window ends on 2023-01-31 or earlier: the holdout was not read again. With
+  these twelve the task has made 1,596 runs, all on the train split, all completed, none refused.
+
+**What it changes in this report.** Item 1 of section 10 is decided for S3; S2, S4, S1 and S14 still wait. No number
+of sections 3 to 7 changes, because no run of E-71 used the key.
+
+**What is still not measured.** No risk file that sets the key is committed and no run was made with it on real
+bars. The size of S3 on a run without a halt is still the unplanned comparison of section 6.7, not a measurement.
+Measuring it needs a new risk file and runs that are in no committed manifest: the owner's to ask for.
+
+**Correction to section 10, item 8 (scratch data).** That item says the five detached checkouts are kept in the
+session's scratch directory. The directory is under `/private/tmp`, which the operating system clears on its own.
+On 2026-11-16 four of the five (`e71-run`, `e71-run-b`, `e71-probe-s2`, `e71-probe-s3`) were no longer usable
+checkouts. Nobody deleted them, and nothing the evidence needs was only there: `31c4350`, `c524c38` and `80d663e`
+are commits of the branch, and `artifacts/e71/` and `state/e71/` are in the task's worktree and intact (1,596 run
+directories). The two probe commits, `f6b70a7` and `3381399`, are on no branch. They still exist as objects on
+2026-11-16 and git will collect them in time; their patches are committed
+(`docs/e71/defects/s2_probe.patch`, `s3_probe.patch`), so each probe can be rebuilt, under another commit id. The
+owner may want two local tags to keep the original ids. The identity runs above were made from a new checkout,
+`e71-run-d`, in the same kind of directory.
+
+**Verification at the commit of this addendum.**
+
+| Check | Result |
+|---|---|
+| Predicted before the change | no existing test moves: the new lines are unreachable unless a risk file sets the key, and none does |
+| The whole suite at `E-71 (46)`, the code change with its first 16 tests | **1835 passed, 5 skipped, 6 xfailed**: the 1819 of section 11 and the 16 |
+| The whole suite on the tree of this addendum's commit | **1837 passed, 5 skipped, 6 xfailed** in 176 s; nothing failed |
+| `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 329 files already formatted / no issues found in 117 source files |
+| Protected files, as in section 11 | still three added files under `config/` and nothing modified; nothing deleted |
+
+* Files changed after the report's commit `02a7589`: the five code files of the rule (`cts/risk/engine.py`,
+  `cts/risk/policy.py`, `cts/config/loader.py` and the configuration record of `cts/backtest/harness.py` and
+  `cts/backtest/portfolio.py`), the new test file, the identity manifest with its builder and its comparison, and
+  the four documents that record the decision (`docs/RISK_POLICY.md`, `docs/BACKTEST_PROTOCOL.md` §13, the defect
+  register and this report), each by added text.
+* Departure 7 of section 8 said that no file a run executes changed after `80d663e`. That was true at `02a7589` and
+  is no longer true of the branch: the engine now holds the rule. What stands in its place is the identity check
+  above, and the 97 reruns and the 276 holdout runs were made before the change, at `80d663e`.
+* **Not pushed, no PR, nothing merged.**

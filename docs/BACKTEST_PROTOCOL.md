@@ -1395,3 +1395,15 @@ cannot act in a run's first 744 in-window bars (S2); `max_leverage` does not cou
 (S3); a risk flatten whose order does not fill is not asked for again (S4); an exception inside `evaluate` also rejects
 the exits of that close, where `docs/RISK_POLICY.md` §4 and §5 say different things (S14); and the reduce-only order
 above the participation cap that §12 already lists (S1).
+
+**S3 since 2026-11-16: an opt-in rule, by the user's decision ("رفع انتخابی", "the opt-in fix").** The default is as
+the paragraph above says and stays so: (S3) is still open for every committed risk file, and its two proofs in
+`tests/test_e71_defects.py` still fail as expected. A risk file may now set `leverage_counts_same_close_orders: true`
+(`docs/RISK_POLICY.md` §2): `max_leverage` is then evaluated on the filled book plus the opening orders already
+approved at that close, and the opening leg of a reversal is not charged for the position its own closing leg closes
+in full. No committed risk file sets the key, so no hash, no `config.json`, no audit line and no recorded result
+moved. That was checked twice: on built data by `tests/test_e71_same_close_leverage.py`, and on real bars by twelve
+runs of the Phase-1 manifest made again from a checkout that holds the rule
+(`docs/e71/run_manifest_s3_identity.json`, compared in `docs/e71/evidence/rerun/s3_identity.json`): the three
+identity references of §9.3 of the E-71 protocol, two of which repeat a committed row, and `bos_choch/leg_following`
+as the system stands on the nine voting coins, the runs in which the leverage limit reduced orders.

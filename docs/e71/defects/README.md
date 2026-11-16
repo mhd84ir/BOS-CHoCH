@@ -234,3 +234,26 @@ then. Two things in it bear on S3 as this register states it.
   show with a reduced leg, agrees with H2's record within 4 USD (+230 against +233). E-71 did not run the pair
   that would attribute the whole gap to S3. The comparison is `docs/E71_REPORT.md` section 6.7; it was not planned
   in the protocol and decides nothing.
+
+**Note added on 2026-11-16: the owner's decision on S3.** Asked which open entry to take first, the owner chose S3
+and, of the three ways laid out (an opt-in rule, leaving it, a fix by default), the first: "رفع انتخابی" ("the opt-in
+fix"). Nothing above this note changes: S3 is still what every committed risk file does, and its two proofs in
+`tests/test_e71_defects.py` stay `xfail(strict=True)` for that reason.
+
+* **The rule.** A risk file may set `leverage_counts_same_close_orders: true` (`docs/RISK_POLICY.md` §2).
+  `max_leverage` is then evaluated on the filled book plus every opening order already approved at that close, less
+  a position of the intent's own symbol that a reduce-only order approved at that close closes in full. This is the
+  S3 probe's rule for the reversal (an exit approved at the same close counts as done) and, for the two-symbol form
+  that the probe left out, the count of what was approved.
+* **What it does not do.** It credits a full exit to its own symbol only and credits no partial exit. A book that
+  sells one symbol to buy another at one close is therefore decided as before; a symbol being reversed counts twice
+  for the other symbols at that close. Both err toward refusing. It does not touch S2, S4, S1 or S14.
+* **What was checked.** On built data, `tests/test_e71_same_close_leverage.py`: unset, the engine, the policy
+  snapshot, `config.json`, the saved state and the audit line are what they were; set, the two scenarios of the
+  proofs come out right through both harnesses, and a reversal whose exit cannot fill does not open either. On real
+  bars, the twelve runs of `docs/e71/run_manifest_s3_identity.json` made from a checkout that holds the rule,
+  against their originals (`docs/e71/evidence/rerun/s3_identity.json`).
+* **What was not done.** No risk file that sets the key is committed and no run was made with the key set on real
+  bars: the size of the rule's effect on a run without a halt is still the unplanned comparison of the note above,
+  not a measurement. Measuring it needs a new risk file and runs that are in no committed manifest, which is the
+  owner's to ask for.
