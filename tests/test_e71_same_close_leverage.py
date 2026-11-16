@@ -15,6 +15,7 @@ sets. This file pins both halves:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -37,6 +38,8 @@ from cts.core.time import interval_to_ms
 from cts.core.types import Bar
 from cts.data.symbol_registry import DEFAULT_REGISTRY_PATH, SymbolRegistry
 from cts.execution.sim import SimConfig
+from cts.research import e71_launcher as launcher
+from cts.research import e71_rerun as rerun
 from cts.risk.audit import AuditLog
 from cts.risk.engine import RiskEngine
 from cts.risk.ledger import ApprovalLedger
@@ -45,12 +48,15 @@ from tests.harness_helpers import ScriptedStrategy, make_spec, run_synthetic
 from tests.portfolio_helpers import market_of, walk
 from tests.risk_helpers import SYMBOL, FakeBook, intent, market
 from tests.synthetic import make_bar, random_walk_bars
+from tests.test_e71_runner import _argv
 from tests.test_portfolio_harness import run_set
 
 KEY = "leverage_counts_same_close_orders"
 OTHER = "ETHUSDT"
 ROOT = Path(__file__).resolve().parent.parent
 DEEP = Decimal("50000")  # volume per bar: the participation cap never binds on a 1,000 USD order
+IDENTITY_MANIFEST = ROOT / "docs" / "e71" / "run_manifest_s3_identity.json"
+NOT_COPIED = ("trial_id", "order", "step", "original")
 
 
 def _limits(value: object = True) -> RiskLimits:
@@ -364,3 +370,53 @@ def test_two_symbols_of_the_defect_proof_through_the_harness(tmp_path: Path) -> 
     assert opened[1].reasons == ("reduced:leverage_limit",)
     gross = Decimal(str(metrics["gross_exposure_fraction_max"]))
     assert gross <= Decimal("1.05"), f"gross notional reached {gross:.3f} of equity under a leverage cap of 1.0"
+
+
+# --------------------------------------------------------------------------------------
+# the identity check on real bars: its manifest
+# --------------------------------------------------------------------------------------
+
+
+def test_the_identity_manifest_is_its_builders_output_and_every_entry_is_its_original() -> None:
+    """``docs/e71/run_manifest_s3_identity.json``: twelve runs of the Phase-1 manifest made again from a checkout
+    that holds the rule, each the same run in every field the launcher passes on. No committed risk file sets the
+    key, so the comparison with the originals is the check that nothing moved. No window reaches the holdout."""
+    spec = importlib.util.spec_from_file_location(
+        "e71_build_s3_identity", ROOT / "docs/e71/build_run_manifest_s3_identity.py"
+    )
+    assert spec is not None and spec.loader is not None
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    assert IDENTITY_MANIFEST.read_text(encoding="utf-8") == builder.render()
+    raw = json.loads(IDENTITY_MANIFEST.read_text(encoding="utf-8"))
+    assert raw["counts"] == {"total": 12, "identity": 9, "identity_reference": 3}
+    originals = {r["trial_id"]: r for r in json.loads(builder.SOURCE.read_text(encoding="utf-8"))["runs"]}
+    used: set[str] = set()
+    for path in sorted((ROOT / "docs" / "e71").glob("run_manifest*.json")):
+        if path != IDENTITY_MANIFEST:
+            used |= {r["trial_id"] for r in json.loads(path.read_text(encoding="utf-8"))["runs"]}
+    for run in raw["runs"]:
+        original = originals[run["original"]]
+        assert run["trial_id"] == "e71-s3id-" + run["original"][len("e71-") :] and run["trial_id"] not in used
+        assert {k: v for k, v in run.items() if k not in NOT_COPIED} == {
+            k: v for k, v in original.items() if k not in NOT_COPIED
+        }
+    closed = launcher.WindowPolicy.load()
+    assert closed.holdout_open is False
+    entries = launcher.load_manifest(IDENTITY_MANIFEST)
+    for entry, run in zip(entries, raw["runs"], strict=True):
+        launcher.check_entry(entry, closed)  # admitted with the holdout closed: no window reaches past 2023-01-31
+        assert entry.end[:10] <= "2023-01-31"
+        assert _argv(entry, "x") == _argv(launcher.Entry.from_mapping(originals[run["original"]]), "x")
+        risk = load_yaml(ROOT / entry.risk_config)["limits"]
+        assert isinstance(risk, dict) and KEY not in risk, "an identity run is a run without the key"
+    references = [e for e in entries if e.step == "identity_reference"]
+    assert entries[:3] == references and {e.harness for e in references} == {"single", "set"}
+    repeated = [e.reproduces for e in references if e.reproduces is not None]
+    assert repeated == ["e46-calibration-rank_carry-burnin-2020H2-h3limits", "e51-rank_momentum-burnin"]
+    for trial_id in repeated:
+        assert rerun.recorded_row(trial_id)["status"] == "completed"
+    others = [e for e in entries if e.step == "identity"]
+    assert len(others) == 9 and {(e.strategy, e.variant, e.envelope, e.costs) for e in others} == {
+        ("bos_choch", "leg_following", "asis", "1.0")
+    }
