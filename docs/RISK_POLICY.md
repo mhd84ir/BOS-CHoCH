@@ -26,7 +26,7 @@ or `ccxt` (`tests/test_import_boundaries.py`).
 | `max_order_notional_usd` | 1,000 | opening / increasing | reject |
 | `min_order_notional_usd` | 100 | opening / increasing | reject |
 | `max_leverage` (gross notional / equity) | 1.0 | opening / increasing | reduce to the headroom; reject if zero or below the minimum |
-| `leverage_counts_same_close_orders` (optional boolean; unset in every committed risk file) | — | opening / increasing | when `true`, `max_leverage` is evaluated on the book as the orders already approved at the same close will leave it (below) |
+| `leverage_counts_same_close_orders` (optional boolean; unset in every risk file a recorded run reads) | — | opening / increasing | when `true`, `max_leverage` is evaluated on the book as the orders already approved at the same close will leave it (below) |
 | `max_daily_loss_pct` of start-of-day equity | 3.0 % | every bar | flatten; no new exposure until the next UTC day |
 | `drawdown_halt_pct` from the reference peak (§3) | 15.0 % | every bar | flatten; `HALTED` for the rest of the run when no cooldown is set (phase1.yaml; no operator in a backtest), otherwise until the cooldown ends (§3) |
 | `drawdown_halt_cooldown_hours` (optional; unset in phase1.yaml) | — | a halt | resume at the first bar close ≥ halt close + cooldown, reference peak reset to the equity at that close (§3) |
@@ -58,9 +58,12 @@ credited to its own symbol only, so the rule never approves more for one symbol 
 being sold; a symbol that is being reversed then counts twice for the other symbols at that close,
 which errs toward refusing. A partial exit is not credited. And if the exit cannot fill (a bar
 without volume) the opening order queued for the same open is rejected with it, so the credit never
-leaves the book above the cap. The key is unset in every committed file: their hashes, their
-`config.json`, their audit lines and every recorded result are unchanged, and a file that sets it is
-a new file with its own hash (`tests/test_e71_same_close_leverage.py`).
+leaves the book above the cap. The key is unset in every risk file a recorded run reads: their
+hashes, their `config.json`, their audit lines and every recorded result are unchanged, and a file
+that sets it is a new file with its own hash (`tests/test_e71_same_close_leverage.py`). One file
+sets it: `config/risk/e71_signal_level_same_close.yaml`, the measuring twin of
+`config/risk/e71_signal_level.yaml`, which exists to measure what the rule does
+(`docs/e71/addendum_6_s3_effect.md`) and is not an envelope for any decision.
 
 ## 3. Drawdown halt with resume and the permanent stop (optional keys, task E-33)
 

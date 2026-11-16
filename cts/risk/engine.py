@@ -55,7 +55,8 @@ cap is evaluated on the filled book **plus every opening order already approved 
 and the opening leg of a reversal is **not charged for the position that its own closing leg,
 approved in full at this close, closes**. A full exit is credited to its own symbol only: for
 every other symbol a position that is leaving still counts, which errs toward refusing. Unset
-(every committed risk file) the engine keeps no such state and decides exactly as before.
+(every risk file a recorded run reads) the engine never writes that account and decides exactly
+as before.
 """
 
 from __future__ import annotations

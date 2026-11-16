@@ -1407,3 +1407,10 @@ runs of the Phase-1 manifest made again from a checkout that holds the rule
 (`docs/e71/run_manifest_s3_identity.json`, compared in `docs/e71/evidence/rerun/s3_identity.json`): the three
 identity references of §9.3 of the E-71 protocol, two of which repeat a committed row, and `bos_choch/leg_following`
 as the system stands on the nine voting coins, the runs in which the leverage limit reduced orders.
+
+**The rule's effect, measured (`docs/e71/addendum_6_s3_effect.md`, on the user's word of the same day).** The paragraph
+above was true when it was written. Since then one risk file sets the key: `config/risk/e71_signal_level_same_close.yaml`,
+the measuring twin of `config/risk/e71_signal_level.yaml`, value for value the same file plus the key. No recorded run
+reads either. The two `bos_choch` variants run on the nine voting coins under each, at 1,000 USD on 2,000 USD without a
+halt (`docs/e71/run_manifest_s3_effect.json`, 36 runs on 2020-09-01 → 2023-01-31), and `cts/research/e71_s3_effect.py`
+reads them beside the Phase-1 signal-level run of the same strategy and coin.

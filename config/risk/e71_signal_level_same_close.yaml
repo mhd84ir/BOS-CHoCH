@@ -1,0 +1,16 @@
+# E-71 measuring twin of config/risk/e71_signal_level.yaml (docs/e71/addendum_6_s3_effect.md). NOT a calibrated
+# envelope and not for any decision: that file, value for value, plus the one key of the opt-in S3 rule
+# (docs/RISK_POLICY.md section 2). The pair differs in nothing else, so a run under each, on the same bars and the same
+# execution file, measures what the rule does. Used with config/execution/phase1.yaml (2,000 USD against the 1,000 USD
+# unit, where the leverage cap binds). Selected only by --risk-config: no recorded run reads this file.
+limits:
+  max_position_notional_usd: 5000     # phase1
+  max_order_notional_usd: 1000        # phase1
+  min_order_notional_usd: 100         # phase1
+  max_leverage: 1.0                   # phase1
+  max_daily_loss_pct: 100.0           # phase1: 3.0. A 100 % daily loss is bankruptcy: the flatten never fires
+  drawdown_halt_pct: 100.0            # phase1: 15.0. A 100 % drawdown is bankruptcy: the halt never fires
+  max_funding_rate_abs: 0.003         # phase1
+  max_realized_vol_multiple: 1000000  # phase1: 3.0. Never halves a cap and never blocks an entry
+  stale_bar_intervals: 2              # phase1
+  leverage_counts_same_close_orders: true  # the twin's only difference: max_leverage counts the orders of one close

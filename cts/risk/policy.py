@@ -30,9 +30,10 @@ skip it entirely, so H1 behaviour is byte-identical).
 
 Same-close accounting of the leverage cap (docs/RISK_POLICY.md §2, task E-71): the optional
 boolean ``leverage_counts_same_close_orders`` is exposed as
-:attr:`RiskPolicy.same_close_leverage`. No committed risk file sets it; unset, the
-engine checks the cap against the filled book only, as before, and the key appears
-in no snapshot, so every audit line and policy hash is what it was.
+:attr:`RiskPolicy.same_close_leverage`. No risk file that a recorded run reads sets
+it (only E-71's measuring twin does); unset, the engine checks the cap against the
+filled book only, as before, and the key appears in no snapshot, so every audit line
+and policy hash is what it was.
 """
 
 from __future__ import annotations

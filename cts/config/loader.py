@@ -192,8 +192,9 @@ DELISTING_WINDOW_KEYS: Sequence[str] = ("delisting_missing_settlement_intervals"
 
 #: Optional key of the same-close accounting of ``max_leverage`` (docs/RISK_POLICY.md §2; task E-71, defect S3 of
 #: docs/e71/defects/README.md; the owner's decision of 2026-11-16). A boolean. Absent ⇒ exactly the behaviour as it
-#: was: the cap is checked against the filled book only. No committed risk file sets it, so every file's hash, every
-#: ``config.json`` and every recorded result are untouched by its existence.
+#: was: the cap is checked against the filled book only. No risk file that a recorded run reads sets it, so every such
+#: file's hash, every ``config.json`` and every recorded result are untouched by its existence. The one file that
+#: sets it is E-71's measuring twin, ``config/risk/e71_signal_level_same_close.yaml``.
 SAME_CLOSE_RISK_LIMIT_KEYS: Sequence[str] = ("leverage_counts_same_close_orders",)
 
 

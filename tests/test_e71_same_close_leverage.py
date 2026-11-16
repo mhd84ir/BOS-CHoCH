@@ -56,6 +56,7 @@ OTHER = "ETHUSDT"
 ROOT = Path(__file__).resolve().parent.parent
 DEEP = Decimal("50000")  # volume per bar: the participation cap never binds on a 1,000 USD order
 IDENTITY_MANIFEST = ROOT / "docs" / "e71" / "run_manifest_s3_identity.json"
+MEASURING_TWIN = "e71_signal_level_same_close.yaml"  # docs/e71/addendum_6_s3_effect.md: the one file with the key
 NOT_COPIED = ("trial_id", "order", "step", "original")
 
 
@@ -98,15 +99,27 @@ def _both(tmp_path: Path) -> tuple[RiskEngine, RiskEngine]:
 
 
 def test_no_committed_risk_file_sets_the_key() -> None:
-    """Every risk file of ``config/risk`` parses to ``None``: the rule exists for none of them, so their hashes,
-    their runs' ``config.json`` and their recorded results cannot have moved."""
+    """Every risk file of ``config/risk`` that a run on record reads parses to ``None``: the rule exists for none of
+    them, so their hashes, their runs' ``config.json`` and their recorded results cannot have moved.
+
+    Moved at E-71 (addendum 6): this pinned "no file of ``config/risk`` sets the key". The owner then asked for the
+    rule's effect to be measured, which needs one file that sets it. It now pins that the only such file is the
+    measuring twin, and that the twin is ``e71_signal_level.yaml`` value for value but for the key. (The name
+    stays: the record of 2026-11-16 cites it.)"""
     files = sorted((ROOT / "config" / "risk").glob("*.yaml"))
-    assert len(files) >= 3
+    assert len(files) >= 4
     for path in files:
+        if path.name == MEASURING_TWIN:
+            continue
         limits = load_risk_limits(path)
         assert limits.leverage_counts_same_close_orders is None and limits.same_close_leverage is False, path.name
         raw = load_yaml(path)["limits"]
         assert isinstance(raw, dict) and KEY not in raw, path.name
+    twin = load_yaml(ROOT / "config" / "risk" / MEASURING_TWIN)["limits"]
+    plain = load_yaml(ROOT / "config" / "risk" / "e71_signal_level.yaml")["limits"]
+    assert isinstance(twin, dict) and isinstance(plain, dict)
+    assert twin[KEY] is True and {k: v for k, v in twin.items() if k != KEY} == dict(plain)
+    assert load_risk_limits(ROOT / "config" / "risk" / MEASURING_TWIN).same_close_leverage is True
 
 
 def test_the_key_is_a_group_of_its_own() -> None:
@@ -425,16 +438,21 @@ def test_the_identity_manifest_is_its_builders_output_and_every_entry_is_its_ori
 def test_the_decision_the_rule_and_the_identity_check_are_recorded() -> None:
     """The owner's decision of 2026-11-16 is in the policy, the protocol, the defect register and the report, each
     saying that the default is as it was; and the committed comparison of the identity runs says what they say:
-    every pair identical, both committed rows reproduced, the reruns made at one commit after the rule."""
+    every pair identical, both committed rows reproduced, the reruns made at one commit after the rule.
+
+    Moved at E-71 (addendum 6): the two policy sentences said "unset in every committed risk file". With the
+    measuring twin committed they say "in every risk file a recorded run reads" and name the twin. The dated
+    paragraph of the protocol is left as it was written; a later paragraph of it names the twin."""
 
     def flat(*parts: str) -> str:
         return " ".join((ROOT / "docs").joinpath(*parts).read_text(encoding="utf-8").split())
 
     policy = flat("RISK_POLICY.md")
-    assert f"`{KEY}` (optional boolean; unset in every committed risk file)" in policy
+    assert f"`{KEY}` (optional boolean; unset in every risk file a recorded run reads)" in policy
     assert f"`{KEY}: true` evaluates the cap on the filled book" in policy
     assert "A full exit is credited to its own symbol only" in policy and "A partial exit is not credited" in policy
-    assert "The key is unset in every committed file" in policy
+    assert "The key is unset in every risk file a recorded run reads" in policy
+    assert f"One file sets it: `config/risk/{MEASURING_TWIN}`" in policy
     section = flat("BACKTEST_PROTOCOL.md").split("## 13. Defects fixed at E-71")[1]
     opt_in = section.split("**S3 since 2026-11-16: an opt-in rule")[1]
     assert KEY in opt_in and "(S3) is still open for every committed risk file" in opt_in
