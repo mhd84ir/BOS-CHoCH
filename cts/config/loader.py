@@ -98,6 +98,12 @@ def _as_int(value: object, key: str, source: str) -> int:
     return value
 
 
+def _as_bool(value: object, key: str, source: str) -> bool:
+    if not isinstance(value, bool):
+        raise ConfigError(f"{source}: {key!r} must be true or false, got {value!r}")
+    return value
+
+
 def _as_decimal(value: object, key: str, source: str) -> Decimal:
     """ints, floats and numeric strings become Decimal (floats via their shortest repr)."""
     if isinstance(value, bool) or value is None:
@@ -184,6 +190,12 @@ PHASE2_RISK_LIMIT_KEYS: Sequence[str] = (
 BETA_LIMIT_KEYS: Sequence[str] = ("btc_equivalent_exposure_fraction_max", "beta_lookback_decisions", "beta_min_pairs")
 DELISTING_WINDOW_KEYS: Sequence[str] = ("delisting_missing_settlement_intervals", "delisting_zero_volume_bars")
 
+#: Optional key of the same-close accounting of ``max_leverage`` (docs/RISK_POLICY.md §2; task E-71, defect S3 of
+#: docs/e71/defects/README.md; the owner's decision of 2026-11-16). A boolean. Absent ⇒ exactly the behaviour as it
+#: was: the cap is checked against the filled book only. No committed risk file sets it, so every file's hash, every
+#: ``config.json`` and every recorded result are untouched by its existence.
+SAME_CLOSE_RISK_LIMIT_KEYS: Sequence[str] = ("leverage_counts_same_close_orders",)
+
 
 @dataclass(frozen=True, slots=True)
 class RiskLimits:
@@ -200,6 +212,10 @@ class RiskLimits:
     (§7.3), ``btc_equivalent_exposure_fraction_max`` with ``beta_lookback_decisions`` and ``beta_min_pairs``
     (§7.4), ``liquidity_cap_fraction_of_median_daily_volume`` (§7.5), and the delisting window's
     ``delisting_missing_settlement_intervals`` / ``delisting_zero_volume_bars`` (§7.6).
+
+    ``leverage_counts_same_close_orders`` (:data:`SAME_CLOSE_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a
+    boolean and ``None`` when unset. When true the leverage cap counts the opening orders already approved at the
+    same close, and the opening leg of a reversal is not charged for the position its own closing leg closes.
     """
 
     max_position_notional_usd: Decimal
@@ -223,6 +239,12 @@ class RiskLimits:
     liquidity_cap_fraction_of_median_daily_volume: Decimal | None = None
     delisting_missing_settlement_intervals: int | None = None
     delisting_zero_volume_bars: int | None = None
+    leverage_counts_same_close_orders: bool | None = None
+
+    @property
+    def same_close_leverage(self) -> bool:
+        """True only when the YAML sets ``leverage_counts_same_close_orders: true`` (unset and false: as it was)."""
+        return self.leverage_counts_same_close_orders is True
 
     @property
     def halt_is_resumable(self) -> bool:
@@ -252,7 +274,12 @@ class RiskLimits:
         missing = [k for k in RISK_LIMIT_KEYS if k not in limits_raw]
         if missing:
             raise ConfigError(f"{source}: undefined risk limits {missing}; every limit must be set explicitly")
-        known = set(RISK_LIMIT_KEYS) | set(OPTIONAL_RISK_LIMIT_KEYS) | set(PHASE2_RISK_LIMIT_KEYS)
+        known = (
+            set(RISK_LIMIT_KEYS)
+            | set(OPTIONAL_RISK_LIMIT_KEYS)
+            | set(PHASE2_RISK_LIMIT_KEYS)
+            | set(SAME_CLOSE_RISK_LIMIT_KEYS)
+        )
         unknown = sorted(set(map(str, limits_raw)) - known)
         if unknown:
             raise ConfigError(f"{source}: unknown risk limits {unknown}")
@@ -280,6 +307,11 @@ class RiskLimits:
                     f"{source}: 'drawdown_stop_pct' ({stop}) must exceed drawdown_halt_pct ({dec['drawdown_halt_pct']})"
                 )
         phase2 = _Phase2Limits.parse(limits_raw, source)
+        same_close: bool | None = None
+        if "leverage_counts_same_close_orders" in limits_raw:
+            same_close = _as_bool(
+                limits_raw["leverage_counts_same_close_orders"], "leverage_counts_same_close_orders", source
+            )
         return cls(
             max_position_notional_usd=dec["max_position_notional_usd"],
             max_order_notional_usd=dec["max_order_notional_usd"],
@@ -302,6 +334,7 @@ class RiskLimits:
             liquidity_cap_fraction_of_median_daily_volume=phase2.liquidity_cap_fraction_of_median_daily_volume,
             delisting_missing_settlement_intervals=phase2.delisting_missing_settlement_intervals,
             delisting_zero_volume_bars=phase2.delisting_zero_volume_bars,
+            leverage_counts_same_close_orders=same_close,
         )
 
 
@@ -370,6 +403,7 @@ __all__ = [
     "OPTIONAL_RISK_LIMIT_KEYS",
     "PHASE2_RISK_LIMIT_KEYS",
     "RISK_LIMIT_KEYS",
+    "SAME_CLOSE_RISK_LIMIT_KEYS",
     "ConfigError",
     "RiskLimits",
     "StrategyConfig",

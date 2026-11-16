@@ -27,6 +27,12 @@ optional keys of :data:`~cts.config.loader.PHASE2_RISK_LIMIT_KEYS` are exposed a
 fractions and counts below; every one is ``None`` for ``phase1.yaml``, and a limit
 whose key is ``None`` does not exist (the engine, the allocator and the harness
 skip it entirely, so H1 behaviour is byte-identical).
+
+Same-close accounting of the leverage cap (docs/RISK_POLICY.md §2, task E-71): the optional
+boolean ``leverage_counts_same_close_orders`` is exposed as
+:attr:`RiskPolicy.same_close_leverage`. No committed risk file sets it; unset, the
+engine checks the cap against the filled book only, as before, and the key appears
+in no snapshot, so every audit line and policy hash is what it was.
 """
 
 from __future__ import annotations
@@ -39,6 +45,7 @@ from typing import Final
 from cts.config.loader import (
     OPTIONAL_RISK_LIMIT_KEYS,
     PHASE2_RISK_LIMIT_KEYS,
+    SAME_CLOSE_RISK_LIMIT_KEYS,
     RiskLimits,
     config_hash,
     load_risk_limits,
@@ -70,8 +77,9 @@ class RiskPolicy:
     policy_hash: str = field(init=False)
 
     def __post_init__(self) -> None:
+        optional = (*OPTIONAL_RISK_LIMIT_KEYS, *PHASE2_RISK_LIMIT_KEYS, *SAME_CLOSE_RISK_LIMIT_KEYS)
         for name in RiskLimits.__slots__:
-            if name in ("config_hash", "source") or name in OPTIONAL_RISK_LIMIT_KEYS or name in PHASE2_RISK_LIMIT_KEYS:
+            if name in ("config_hash", "source") or name in optional:
                 continue
             if getattr(self.limits, name) is None:
                 raise PolicyError(f"risk limit {name!r} is undefined; the engine refuses to operate")
@@ -204,6 +212,11 @@ class RiskPolicy:
     def delisting_window_enabled(self) -> bool:
         return self.limits.delisting_window_enabled
 
+    @property
+    def same_close_leverage(self) -> bool:
+        """``max_leverage`` counts the orders approved at the same close (docs/RISK_POLICY.md §2); false when unset."""
+        return self.limits.same_close_leverage
+
     def position_cap_usd(self, equity_usd: Decimal | None) -> Decimal:
         """The per-asset cap in force: the fixed USD cap, lowered to ``fraction × equity`` when §7.2's key is set.
 
@@ -235,6 +248,8 @@ class RiskPolicy:
                 k: (None if getattr(self.limits, k) is None else _plain_limit(getattr(self.limits, k)))
                 for k in PHASE2_RISK_LIMIT_KEYS
             },
+            # present only when the YAML sets it: the snapshot of every file without the key is what it was
+            **{k: getattr(self.limits, k) for k in SAME_CLOSE_RISK_LIMIT_KEYS if getattr(self.limits, k) is not None},
             "interval_ms": self.interval_ms,
             "realized_vol_baseline": None if self.realized_vol_baseline is None else str(self.realized_vol_baseline),
             "vol_window_bars": self.vol_window_bars,

@@ -64,6 +64,7 @@ from cts.backtest.splits import (
 from cts.config.loader import (
     OPTIONAL_RISK_LIMIT_KEYS,
     PHASE2_RISK_LIMIT_KEYS,
+    SAME_CLOSE_RISK_LIMIT_KEYS,
     RiskLimits,
     StrategyConfig,
     load_risk_limits,
@@ -362,7 +363,12 @@ class RunSpec:
                 # the optional halt-with-resume keys appear only when the YAML sets them (Phase 1 config.json unchanged)
                 "limits": {
                     k: _plain(getattr(self.risk_limits, k))
-                    for k in (*_RISK_KEYS, *OPTIONAL_RISK_LIMIT_KEYS, *PHASE2_RISK_LIMIT_KEYS)
+                    for k in (
+                        *_RISK_KEYS,
+                        *OPTIONAL_RISK_LIMIT_KEYS,
+                        *PHASE2_RISK_LIMIT_KEYS,
+                        *SAME_CLOSE_RISK_LIMIT_KEYS,
+                    )
                     if k in _RISK_KEYS or getattr(self.risk_limits, k) is not None
                 },
                 "config_hash": self.risk_limits.config_hash,
