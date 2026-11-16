@@ -89,6 +89,45 @@ def test_the_manifest_is_its_builders_output_and_a_pair_differs_in_the_key_only(
     assert isinstance(on_limits, dict) and isinstance(off_limits, dict)
     assert {k: v for k, v in on_limits.items() if k != KEY} == dict(off_limits) and on_limits[KEY] is True
     assert effect.SUBJECT == ("bos_choch", "leg_following")
+    assert "post_hoc" not in raw, "the planned manifest"
+
+
+def test_the_post_hoc_manifest_is_the_subject_on_two_coins_from_2020_02() -> None:
+    """Addendum 6, section 6: four runs added after the planned 36 had been read, and marked so in the file. They
+    are the Phase-1 full-window entries of the subject, off and on, built by the same builder in the same way; the
+    window still ends before the holdout."""
+    spec = importlib.util.spec_from_file_location(
+        "e71_build_s3_effect", ROOT / "docs/e71/build_run_manifest_s3_effect.py"
+    )
+    assert spec is not None and spec.loader is not None
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    path = ROOT / "docs" / "e71" / "run_manifest_s3_effect_full_window.json"
+    assert path == builder.OUT_FULL_WINDOW and path.read_text(encoding="utf-8") == builder.render_full_window()
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    assert raw["counts"] == {"total": 4, "s3_effect": 4} and "after the planned runs had been read" in raw["post_hoc"]
+    phase1 = {r["trial_id"]: r for r in json.loads(builder.SOURCE.read_text(encoding="utf-8"))["runs"]}
+    used: set[str] = set()
+    for other in sorted((ROOT / "docs" / "e71").glob("run_manifest*.json")):
+        if other != path:
+            used |= {r["trial_id"] for r in json.loads(other.read_text(encoding="utf-8"))["runs"]}
+    by_id = {r["trial_id"]: r for r in raw["runs"]}
+    assert len(by_id) == 4 and not set(by_id) & used
+    closed = launcher.WindowPolicy.load()
+    for run, entry in zip(raw["runs"], launcher.load_manifest(path), strict=True):
+        launcher.check_entry(entry, closed)  # admitted with the holdout closed
+        uncapped = phase1[run["uncapped"]]
+        assert uncapped["step"] == "coin_full_window" and uncapped["envelope"] == "sig"
+        assert {k: v for k, v in run.items() if k not in CHANGED} == {
+            k: v for k, v in uncapped.items() if k not in CHANGED
+        }
+        assert (entry.start, entry.end) == ("2020-02-01", "2023-01-31T23:59:59.999Z") and entry.costs == "1.0"
+        assert (entry.strategy, entry.variant) == effect.SUBJECT and entry.execution_config == SMALL
+        if entry.envelope == effect.ON:
+            assert entry.risk_config == ON_RISK and by_id[run["off"]]["risk_config"] == OFF_RISK
+        else:
+            assert entry.envelope == effect.OFF and entry.risk_config == OFF_RISK and "off" not in run
+    assert [Path(r["symbols_file"]).stem for r in raw["runs"]] == ["BTCUSDT", "BTCUSDT", "ETHUSDT", "ETHUSDT"]
 
 
 # --------------------------------------------------------------------------------------

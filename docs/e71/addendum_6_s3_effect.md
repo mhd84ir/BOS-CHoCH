@@ -68,3 +68,28 @@ Fixed before the runs; the analysis is code (`cts/research/e71_s3_effect.py`) wi
 This addendum, the twin risk file, the manifest and its builder, the analysis and their tests are committed first.
 Then a dry run, then the runs from a fresh detached checkout at that commit, then the analysis into
 `docs/e71/evidence/s3_effect/`, then the report (a section 13).
+
+## 6. Added on 2026-11-16, after the 36 runs had been read: four runs from 2020-02-01 (post hoc)
+
+Everything above this line is as it was committed before the runs. The 36 runs were read and committed as they came
+out (`docs/e71/evidence/s3_effect/`, commit `E-71 (50)`). This section is written **after** that reading and what
+it adds is post hoc: it was not planned, its window was chosen with the first result in view, and it is labelled so
+wherever it is reported.
+
+**Why.** On BTCUSDT from 2020-09-01 the rule is worth 13 USD. The comparison that prompted this measurement
+(`docs/E71_REPORT.md` section 6.7) set +69 USD of H2's calibration against +1,086 USD of E-71's uncapped runs on
+BTCUSDT over 2020-02-01 → 2024-01-31 and named S3 as the likely cause. The planned window cannot speak to that
+figure: it leaves out the seven months before 2020-09-01, which hold March 2020, and S3 bites when an account is
+below its start. Whether those months carry the difference is a question about a statement this report made, and
+it is cheap to answer.
+
+**What.** Four runs (`docs/e71/run_manifest_s3_effect_full_window.json`, the same builder): `bos_choch/leg_following`
+on BTCUSDT and ETHUSDT from 2020-02-01 to 2023-01-31, off and on, exactly as the 36 were made. They are the Phase-1
+full-window entries, the only coins E-71 ran from 2020-02-01; their uncapped references are those Phase-1 runs. The
+window still ends on 2023-01-31: the fourth year of H2's record is the holdout, which is not read again, so these
+runs can account for three of its four years and no more.
+
+**How it is read.** As description: the three net results per coin (off, on, uncapped), the orders reduced, and the
+difference on − off. The analysis prints an interval for two pooled coins because it is the same code; that
+interval is **not read**. Nothing is decided from these runs, and they are reported beside the planned measurement,
+not in its place. Results: `docs/e71/evidence/s3_effect/full_window/`.
