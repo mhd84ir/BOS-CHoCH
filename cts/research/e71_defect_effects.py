@@ -6,6 +6,7 @@ the task branch::
 
     .venv/bin/python scripts/experiments/e71_defect_effects.py baselines --artifacts-dir A
     .venv/bin/python scripts/experiments/e71_defect_effects.py probe --probe-manifest M --artifacts-dir A --out O
+    .venv/bin/python scripts/experiments/e71_defect_effects.py books --artifacts-dir A
 
 * ``baselines`` — what the Phase-1 per-coin runs already show, read from ``docs/e71/evidence/phase1/evaluation.jsonl``
   and, for S4, from the runs themselves. **S1**: the excess records that are exits which filled in full, beside the
@@ -16,6 +17,11 @@ the task branch::
   trial id of its **twin**, the same run of Phase 1 on the unpatched code. For every pair: whether the two equity
   series are the same, the first close at which they differ, and the result, drawdown, Sharpe ratio, fills, halts,
   first halt and the engine's reductions and volatility rejections of both.
+* ``books`` — **S4** over the symbol-set runs on the whole universe, which ``baselines`` does not cover: every run of
+  the given manifests whose symbols file is the universe's. For each run that records a risk flatten, every flatten
+  decision the engine approved is followed to the symbol's next close: a position still open there was not flattened
+  and, as the engine stands, is not asked for again. The files are streamed, because a 237-symbol run's per-bar file
+  does not fit a table on this machine.
 
 It runs no backtest and reads no market data.
 """
@@ -23,6 +29,7 @@ It runs no backtest and reads no market data.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -33,11 +40,24 @@ import numpy as np
 
 from cts.analytics import evaluation as ev
 from cts.analytics.artifacts import RunArtifacts
+from cts.backtest.result import open_artifact_text
 from cts.core.time import format_utc
 from cts.research.e71_launcher import LOG_NAME, ROOT, attempts_by_entry, completed_run_dir, read_log
 
 EVALUATION: Final[Path] = ROOT / "docs" / "e71" / "evidence" / "phase1" / "evaluation.jsonl"
 OUT_DIR: Final[Path] = ROOT / "docs" / "e71" / "evidence" / "phase2"
+#: the manifests whose symbol-set runs ``books`` reads: every book run of E-71 once (the clean rerun repeats four)
+BOOK_MANIFESTS: Final[tuple[Path, ...]] = tuple(
+    ROOT / "docs" / "e71" / name
+    for name in (
+        "run_manifest.json",
+        "run_manifest_phase3.json",
+        "run_manifest_phase4.json",
+        "run_manifest_holdout.json",
+    )
+)
+UNIVERSE_FILE: Final[str] = "config/universe_screen.json"
+RISK_FLATTEN: Final[str] = "risk_flatten"
 COIN_STEPS: Final[tuple[str, ...]] = ("coin", "coin_full_window")
 LEVERAGE: Final[str] = "leverage_limit"
 ABNORMAL_VOLATILITY: Final[str] = "abnormal_volatility"
@@ -164,6 +184,81 @@ def baselines(evaluations: Sequence[Mapping[str, Any]], run_dir: RunDir) -> dict
 
 
 # --------------------------------------------------------------------------------------
+# S4 over the symbol-set runs
+# --------------------------------------------------------------------------------------
+
+
+def flattens_of_a_set_run(run_dir: Path) -> dict[str, object]:
+    """S4 in one symbol-set run: the approved risk-flatten decisions and those whose position was still open at the
+    symbol's next close. Two passes over the run's files, a line at a time."""
+    requests: set[tuple[str, int]] = set()
+    with open_artifact_text(run_dir / "decisions.jsonl") as fh:
+        for line in fh:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if row.get("source") == RISK_FLATTEN and row.get("approved"):
+                requests.add((str(row["symbol"]), int(row["decision_time_ms"])))
+    previous: dict[str, tuple[int, bool]] = {}
+    stuck: list[dict[str, object]] = []
+    with open_artifact_text(run_dir / "per_bar.csv", newline="") as fh:
+        for row in csv.DictReader(fh):
+            symbol, close, held = row["symbol"], int(row["close_time_ms"]), float(row["position_quantity"]) != 0.0
+            before = previous.get(symbol)
+            if before is not None and before[1] and held and (symbol, before[0]) in requests:
+                stuck.append(
+                    {"symbol": symbol, "asked_utc": format_utc(before[0]), "still_open_utc": format_utc(close)}
+                )
+            previous[symbol] = (close, held)
+    return {"flatten_requests": len(requests), "not_filled": stuck}
+
+
+def flattens_of_the_books(manifests: Sequence[Mapping[str, Any]], run_dir: RunDir) -> dict[str, object]:
+    """S4 over every run of the manifests on the whole universe. A run that is not complete is named and not read."""
+    rows: list[dict[str, object]] = []
+    missing: list[str] = []
+    book_runs = requests = runs_not_filled = not_filled = 0
+    for manifest in manifests:
+        for entry in manifest["runs"]:
+            if entry.get("symbols_file") != UNIVERSE_FILE:
+                continue
+            trial_id = str(entry["trial_id"])
+            path = run_dir(trial_id)
+            if path is None:
+                if entry.get("condition") is None:  # a conditional entry that did not run is not a missing run
+                    missing.append(trial_id)
+                continue
+            book_runs += 1
+            metrics = _metrics(path)
+            if not int(metrics.get("risk_flatten_decisions") or 0):
+                continue
+            found = flattens_of_a_set_run(path)
+            stuck = found["not_filled"]
+            assert isinstance(stuck, list)
+            requests += int(str(found["flatten_requests"]))
+            not_filled += len(stuck)
+            runs_not_filled += bool(stuck)
+            rows.append(
+                {
+                    "trial_id": trial_id,
+                    "strategy": _strategy(entry),
+                    "halts": int(metrics.get("halts") or 0),
+                    "stopped": bool(metrics.get("stopped")),
+                    **found,
+                }
+            )
+    return {
+        "book_runs": book_runs,
+        "runs_with_a_risk_flatten": len(rows),
+        "flatten_requests": requests,
+        "runs_with_a_flatten_not_filled": runs_not_filled,
+        "flattens_not_filled": not_filled,
+        "runs": rows,
+        "missing_runs": sorted(missing),
+    }
+
+
+# --------------------------------------------------------------------------------------
 # a probe against its twins
 # --------------------------------------------------------------------------------------
 
@@ -269,6 +364,10 @@ def build_parser() -> argparse.ArgumentParser:
     probe.add_argument("--probe-manifest", type=Path, required=True)
     probe.add_argument("--artifacts-dir", type=Path, required=True)
     probe.add_argument("--out", type=Path, required=True)
+    books = sub.add_parser("books", help="S4 over the symbol-set runs on the whole universe")
+    books.add_argument("--manifest", type=Path, action="append", help="a manifest to read (default: the four of E-71)")
+    books.add_argument("--artifacts-dir", type=Path, required=True)
+    books.add_argument("--out", type=Path, default=OUT_DIR / "s4_books.json")
     return p
 
 
@@ -280,6 +379,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             lines = args.evaluation.read_text(encoding="utf-8").splitlines()
             document = baselines([json.loads(line) for line in lines if line.strip()], run_dir)
             summary: dict[str, object] = {"runs": document["runs"], "s4": document["s4_flattens"]}
+        elif args.command == "books":
+            paths = args.manifest or list(BOOK_MANIFESTS)
+            document = flattens_of_the_books([json.loads(p.read_text(encoding="utf-8")) for p in paths], run_dir)
+            summary = {k: v for k, v in document.items() if k != "runs"}
         else:
             manifest = json.loads(args.probe_manifest.read_text(encoding="utf-8"))
             document = compare_probe(manifest, run_dir)

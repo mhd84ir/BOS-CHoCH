@@ -15,6 +15,8 @@ cannot be shown, so the rule is a key of the risk file that no recorded run's fi
 
 from __future__ import annotations
 
+import importlib.util
+import json
 from decimal import Decimal
 from pathlib import Path
 
@@ -37,6 +39,8 @@ from cts.config.loader import (
 from cts.core.time import interval_to_ms
 from cts.core.types import Bar
 from cts.data.symbol_registry import DEFAULT_REGISTRY_PATH, SymbolRegistry
+from cts.research import e71_defect_effects as effects
+from cts.research import e71_launcher as launcher
 from cts.risk.engine import RiskActions, RiskEngine
 from cts.risk.ledger import ApprovalLedger
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH, RiskPolicy
@@ -286,3 +290,88 @@ def test_an_exit_still_queued_behind_a_gap_is_not_doubled(tmp_path: Path) -> Non
         (d.symbol, d.side, d.approved_notional_usd, d.reasons)
         for d in unset.decisions  # type: ignore[attr-defined]
     ]
+
+
+# --------------------------------------------------------------------------------------
+# the measurement: did it happen in a symbol-set run? (cts/research/e71_defect_effects.py, ``books``)
+# --------------------------------------------------------------------------------------
+
+
+def _run_folder(scratch: Path) -> Path:
+    (found,) = [p.parent for p in (scratch / "artifacts").rglob("metrics.json")]
+    return found
+
+
+def test_the_book_check_follows_each_flatten_to_the_symbols_next_close(tmp_path: Path) -> None:
+    """The check behind "S4 did not happen in a book run of E-71". It reads what a run wrote: an approved risk
+    flatten whose position is still open at that symbol's next close was not filled. An exit that waits behind a gap
+    and fills at the symbol's next bar is not one; with the key the first ask of an empty bar still is, and the
+    second is not."""
+    _two_coins(tmp_path / "empty", None, "s4-check-empty", after_breach="empty")
+    found = effects.flattens_of_a_set_run(_run_folder(tmp_path / "empty"))
+    assert found["flatten_requests"] == 2
+    (stuck,) = found["not_filled"]  # type: ignore[misc]
+    assert stuck["symbol"] == "BBBUSDT" and stuck["asked_utc"] < stuck["still_open_utc"]
+    _two_coins(tmp_path / "gap", None, "s4-check-gap", after_breach="gap")
+    assert effects.flattens_of_a_set_run(_run_folder(tmp_path / "gap")) == {"flatten_requests": 2, "not_filled": []}
+    _two_coins(tmp_path / "key", _limits(), "s4-check-key", after_breach="empty")
+    with_key = effects.flattens_of_a_set_run(_run_folder(tmp_path / "key"))
+    assert with_key["flatten_requests"] == 3 and with_key["not_filled"] == [stuck], "asked again, and that one filled"
+
+
+def test_the_book_check_reads_the_universe_runs_of_a_manifest_once(tmp_path: Path) -> None:
+    _two_coins(tmp_path / "empty", None, "s4-book-a", after_breach="empty")
+    _two_coins(tmp_path / "gap", None, "s4-book-b", after_breach="gap")
+    folders = {"s4-book-a": _run_folder(tmp_path / "empty"), "s4-book-b": _run_folder(tmp_path / "gap")}
+    book = {"symbols_file": effects.UNIVERSE_FILE, "strategy": "buy_hold", "variant": "default", "condition": None}
+    manifest = {
+        "runs": [
+            {**book, "trial_id": "s4-book-a"},
+            {**book, "trial_id": "s4-book-b"},
+            {**book, "trial_id": "s4-book-never-ran"},
+            {**book, "trial_id": "s4-book-conditional", "condition": {"if_halted": "x"}},
+            {**book, "trial_id": "s4-coin", "symbols_file": "docs/e71/coins/BTCUSDT.txt"},
+        ]
+    }
+    document = effects.flattens_of_the_books([manifest], folders.get)
+    assert document["book_runs"] == 2 and document["runs_with_a_risk_flatten"] == 2
+    assert document["flatten_requests"] == 4 and document["flattens_not_filled"] == 1
+    assert document["runs_with_a_flatten_not_filled"] == 1 and document["missing_runs"] == ["s4-book-never-ran"]
+    first, second = document["runs"]  # type: ignore[misc]
+    assert first["trial_id"] == "s4-book-a" and first["strategy"] == "buy_hold" and len(first["not_filled"]) == 1
+    assert second["not_filled"] == [] and second["halts"] == 0 and second["stopped"] is False
+
+
+# --------------------------------------------------------------------------------------
+# the identity check on real bars: its manifest
+# --------------------------------------------------------------------------------------
+
+
+def test_the_identity_manifest_is_the_twelve_runs_of_the_s3_check_under_other_ids() -> None:
+    """``docs/e71/run_manifest_s4_identity.json``: the three identity references and ``bos_choch/leg_following`` as
+    the system stands on the nine voting coins, made again from a checkout that holds this rule. Those nine runs
+    all halt, so they pass through the closes at which the new flag could be set; no entry's risk file sets a key."""
+    spec = importlib.util.spec_from_file_location(
+        "e71_build_identity", ROOT / "docs/e71/build_run_manifest_s3_identity.py"
+    )
+    assert spec is not None and spec.loader is not None
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    assert builder.OUT_S4.read_text(encoding="utf-8") == builder.render(builder.PREFIX_S4)
+    raw = json.loads(builder.OUT_S4.read_text(encoding="utf-8"))
+    earlier = json.loads(builder.OUT.read_text(encoding="utf-8"))
+    assert raw["counts"] == earlier["counts"] == {"total": 12, "identity": 9, "identity_reference": 3}
+    for run, twin in zip(raw["runs"], earlier["runs"], strict=True):
+        assert run["trial_id"] == "e71-s4id-" + run["original"][len("e71-") :] and run["original"] == twin["original"]
+        assert {k: v for k, v in run.items() if k != "trial_id"} == {k: v for k, v in twin.items() if k != "trial_id"}
+    used: set[str] = set()
+    for path in sorted((ROOT / "docs" / "e71").glob("run_manifest*.json")):
+        if path != builder.OUT_S4:
+            used |= {r["trial_id"] for r in json.loads(path.read_text(encoding="utf-8"))["runs"]}
+    assert not {r["trial_id"] for r in raw["runs"]} & used
+    closed = launcher.WindowPolicy.load()
+    for entry in launcher.load_manifest(builder.OUT_S4):
+        launcher.check_entry(entry, closed)  # admitted with the holdout closed
+        assert entry.end[:10] <= "2023-01-31"
+        limits = load_yaml(ROOT / entry.risk_config)["limits"]
+        assert isinstance(limits, dict) and not set(OPT_IN_RISK_LIMIT_KEYS) & set(limits)

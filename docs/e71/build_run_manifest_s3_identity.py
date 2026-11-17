@@ -20,6 +20,11 @@ trial id of its ``original``:
 
 Every window ends on 2023-01-31 or earlier: the holdout is not read again. The selection reads no result. Compared
 with ``scripts/experiments/e71_rerun_compare.py --manifest docs/e71/run_manifest_s3_identity.json``.
+
+The same twelve runs are the identity check of the opt-in S4 rule, ``flatten_until_flat``, which changed the engine
+and both harnesses a second time: ``docs/e71/run_manifest_s4_identity.json``, the same entries under ``e71-s4id-…``.
+The nine per-coin runs all record a halt and daily-loss flattens, so they pass through the closes at which the new
+flag could be set; no risk file a recorded run reads sets either key.
 """
 
 from __future__ import annotations
@@ -32,9 +37,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "e71" / "run_manifest_s3_identity.json"
+OUT_S4 = ROOT / "docs" / "e71" / "run_manifest_s4_identity.json"
 SOURCE = ROOT / "docs" / "e71" / "run_manifest.json"
 VOTING_TIERS = ("large", "mid", "small")
 PREFIX = "e71-s3id-"
+PREFIX_S4 = "e71-s4id-"
 Entry = dict[str, object]
 
 #: (the step of the rerun, what is selected of the Phase-1 manifest): the docstring's list as data
@@ -54,7 +61,7 @@ SELECTION: tuple[tuple[str, Callable[[Entry], bool]], ...] = (
 )
 
 
-def build() -> dict[str, object]:
+def build(prefix: str = PREFIX) -> dict[str, object]:
     source = json.loads(SOURCE.read_text(encoding="utf-8"))["runs"]
     runs: list[Entry] = []
     for step, wanted in SELECTION:
@@ -63,7 +70,7 @@ def build() -> dict[str, object]:
                 old = str(entry["trial_id"])
                 if not old.startswith("e71-"):
                     raise SystemExit(f"{old}: not a trial id of E-71")
-                runs.append({**entry, "trial_id": PREFIX + old[len("e71-") :], "original": old, "step": step})
+                runs.append({**entry, "trial_id": prefix + old[len("e71-") :], "original": old, "step": step})
     for order, run in enumerate(runs, start=1):
         run["order"] = order
     ids = [str(r["trial_id"]) for r in runs]
@@ -81,24 +88,26 @@ def build() -> dict[str, object]:
     }
 
 
-def render() -> str:
-    return json.dumps(build(), indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+def render(prefix: str = PREFIX) -> str:
+    return json.dumps(build(prefix), indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true", help="compare with the committed file instead of writing it")
+    parser.add_argument("--check", action="store_true", help="compare with the committed files instead of writing them")
     args = parser.parse_args(argv)
-    text = render()
-    if args.check:
-        if not OUT.is_file() or OUT.read_text(encoding="utf-8") != text:
-            print(f"{OUT} differs from what this script builds", file=sys.stderr)
-            return 1
-        print(f"{OUT} is what this script builds")
-        return 0
-    OUT.write_text(text, encoding="utf-8")
-    print(f"wrote {OUT}: {json.loads(text)['counts']}")
-    return 0
+    status = 0
+    for path, text in ((OUT, render()), (OUT_S4, render(PREFIX_S4))):
+        if args.check:
+            if not path.is_file() or path.read_text(encoding="utf-8") != text:
+                print(f"{path} differs from what this script builds", file=sys.stderr)
+                status = 1
+            else:
+                print(f"{path} is what this script builds")
+        else:
+            path.write_text(text, encoding="utf-8")
+            print(f"wrote {path}: {json.loads(text)['counts']}")
+    return status
 
 
 if __name__ == "__main__":
