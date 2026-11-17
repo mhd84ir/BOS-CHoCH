@@ -1208,6 +1208,10 @@ class PortfolioBacktest:
                                     close, strategy_id, book.position(symbol), price, exposure - cap
                                 ):
                                     self._decide(engine, oms, book, market_for(symbol, close), it, "risk_reduce")
+                elif engine.policy.warms_volatility:
+                    # only with volatility_state_from_warmup (docs/RISK_POLICY.md §2): the limit is warm at the
+                    # first in-window close; nothing else of the engine sees a warm-up close
+                    engine.observe_warmup(tuple(bars_at.values()))
                 # 4b. the causal delisting window (E-45, §7.6): entries and exits from what is known at this close,
                 #     the queued orders of an entering symbol cancelled, a position held inside the window closed
                 #     reduce-only at the next available open (re-asked while it stays open with nothing queued, e.g.

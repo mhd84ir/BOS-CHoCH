@@ -100,8 +100,12 @@ def _long_book() -> FakeBook:
 
 
 def test_the_key_is_a_group_of_its_own_and_no_risk_file_sets_it() -> None:
+    """Moved at E-71 (S2): this pinned the list of opt-in keys as exactly the S3 key and this one. The S2 key was
+    then added after them, so it now pins that the list begins with these two, in this order: a snapshot or a
+    ``config.json`` that names both still names them so. The whole list is pinned where the last key is,
+    ``tests/test_e71_volatility_warmup.py``."""
     assert tuple(FLATTEN_RISK_LIMIT_KEYS) == (KEY,)
-    assert tuple(OPT_IN_RISK_LIMIT_KEYS) == (*SAME_CLOSE_RISK_LIMIT_KEYS, KEY), "a set key is listed in this order"
+    assert tuple(OPT_IN_RISK_LIMIT_KEYS)[:2] == (*SAME_CLOSE_RISK_LIMIT_KEYS, KEY), "a set key is listed in this order"
     assert not set(FLATTEN_RISK_LIMIT_KEYS) & (
         set(RISK_LIMIT_KEYS) | set(OPTIONAL_RISK_LIMIT_KEYS) | set(PHASE2_RISK_LIMIT_KEYS)
     )

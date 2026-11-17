@@ -67,6 +67,14 @@ is set at every later close at which the breach still holds and the book is not 
 harness sends a reduce-only exit for each open position that has no order waiting (an exit
 that is still queued behind a gap in a symbol's bars is not doubled). It only ever adds exits.
 Unset, the flag is never set.
+
+The volatility state fed by the warm-up (docs/RISK_POLICY.md §2; task E-71, defect S2). The
+abnormal-volatility limit needs 24 bars of returns and 720 values of their volatility. The
+harnesses call the engine for in-window bars only, so a run begins with that state empty and the
+limit cannot act in its first 744 in-window bars. With ``volatility_state_from_warmup: true`` in
+the policy the harnesses hand each warm-up close to :meth:`RiskEngine.observe_warmup`, which
+updates the volatility state and nothing else, so the limit is warm at the first in-window close
+when the warm-up is at least 744 bars long. Unset, the method is never called and refuses a call.
 """
 
 from __future__ import annotations
@@ -302,6 +310,20 @@ class RiskEngine:
         if now_ms < ordered[0].close_time_ms:
             raise ValueError("now_ms cannot precede the close of the decision bars")
         return self._on_close(book, now_ms, ordered)
+
+    def observe_warmup(self, bars: Sequence[Bar]) -> None:
+        """Feed the bars of a close *before* the run's window to the abnormal-volatility state, and to nothing else
+        (only with ``volatility_state_from_warmup``; module docstring). No day rolls, no peak moves, no breach is
+        checked, nothing is audited and no action is returned: a warm-up bar is history, and the run begins at its
+        first in-window close with the limit already warm."""
+        if not self.policy.warms_volatility:
+            raise ValueError("this policy does not feed the volatility state from the warm-up")
+        for bar in sorted(bars, key=lambda b: b.symbol):
+            last = self._last_bar_close_ms.get(bar.symbol)
+            if last is not None and bar.close_time_ms <= last:
+                raise ValueError(f"bars of {bar.symbol} must arrive in order ({bar.close_time_ms} after {last})")
+            self._last_bar_close_ms[bar.symbol] = bar.close_time_ms
+            self._update_volatility(bar)
 
     def _on_close(self, book: PortfolioView, now_ms: int, bars: tuple[Bar, ...]) -> RiskActions:
         for bar in bars:

@@ -724,6 +724,10 @@ class Backtest:
                                     bar.close_time_ms, strategy.strategy_id, book.position(sym), price, exposure - cap
                                 ):
                                     self._decide(engine, oms, book, market, it, "risk_reduce")
+                elif engine.policy.warms_volatility:
+                    # only with volatility_state_from_warmup (docs/RISK_POLICY.md §2): the limit is warm at the
+                    # first in-window close; nothing else of the engine sees a warm-up bar
+                    engine.observe_warmup((bar,))
 
                 signal = strategy.on_bar(bar, structure, label, position)
                 if in_window:

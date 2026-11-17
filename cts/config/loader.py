@@ -202,8 +202,18 @@ SAME_CLOSE_RISK_LIMIT_KEYS: Sequence[str] = ("leverage_counts_same_close_orders"
 #: it was: the flatten is asked for once, at the close of the breach. No risk file a recorded run reads sets it.
 FLATTEN_RISK_LIMIT_KEYS: Sequence[str] = ("flatten_until_flat",)
 
+#: Optional key that feeds the warm-up bars to the abnormal-volatility state (docs/RISK_POLICY.md §2; task E-71,
+#: defect S2 of docs/e71/defects/README.md; the owner's decision of 2026-11-17). A boolean. Absent ⇒ exactly the
+#: behaviour as it was: the state sees in-window bars only, so the limit cannot act in a run's first 744 in-window
+#: bars. No risk file a recorded run reads sets it.
+WARMUP_RISK_LIMIT_KEYS: Sequence[str] = ("volatility_state_from_warmup",)
+
 #: Every opt-in boolean of the risk file, in the order a snapshot or a ``config.json`` lists the ones that are set.
-OPT_IN_RISK_LIMIT_KEYS: Sequence[str] = (*SAME_CLOSE_RISK_LIMIT_KEYS, *FLATTEN_RISK_LIMIT_KEYS)
+OPT_IN_RISK_LIMIT_KEYS: Sequence[str] = (
+    *SAME_CLOSE_RISK_LIMIT_KEYS,
+    *FLATTEN_RISK_LIMIT_KEYS,
+    *WARMUP_RISK_LIMIT_KEYS,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,6 +239,10 @@ class RiskLimits:
     ``flatten_until_flat`` (:data:`FLATTEN_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a boolean and ``None`` when
     unset. When true a flatten that a halt, a stop or a daily-loss breach asked for is asked for again at every later
     close at which the breach still holds and a position is still open with no order waiting.
+
+    ``volatility_state_from_warmup`` (:data:`WARMUP_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a boolean and
+    ``None`` when unset. When true the harnesses feed the warm-up bars to the engine's abnormal-volatility state, and
+    to nothing else of the engine, so the limit is warm at the first in-window close.
     """
 
     max_position_notional_usd: Decimal
@@ -254,6 +268,12 @@ class RiskLimits:
     delisting_zero_volume_bars: int | None = None
     leverage_counts_same_close_orders: bool | None = None
     flatten_until_flat: bool | None = None
+    volatility_state_from_warmup: bool | None = None
+
+    @property
+    def warms_volatility(self) -> bool:
+        """True only when the YAML sets ``volatility_state_from_warmup: true`` (unset and false: as it was)."""
+        return self.volatility_state_from_warmup is True
 
     @property
     def same_close_leverage(self) -> bool:
@@ -351,6 +371,7 @@ class RiskLimits:
             delisting_zero_volume_bars=phase2.delisting_zero_volume_bars,
             leverage_counts_same_close_orders=opt_in.get("leverage_counts_same_close_orders"),
             flatten_until_flat=opt_in.get("flatten_until_flat"),
+            volatility_state_from_warmup=opt_in.get("volatility_state_from_warmup"),
         )
 
 
@@ -422,6 +443,7 @@ __all__ = [
     "PHASE2_RISK_LIMIT_KEYS",
     "RISK_LIMIT_KEYS",
     "SAME_CLOSE_RISK_LIMIT_KEYS",
+    "WARMUP_RISK_LIMIT_KEYS",
     "ConfigError",
     "RiskLimits",
     "StrategyConfig",

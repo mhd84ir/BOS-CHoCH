@@ -38,6 +38,10 @@ and policy hash is what it was.
 A flatten that lasts until the book is flat (docs/RISK_POLICY.md §2, task E-71): the
 optional boolean ``flatten_until_flat`` is exposed as :attr:`RiskPolicy.reasks_flatten`
 and handled the same way. No risk file a recorded run reads sets it.
+
+The volatility state fed by the warm-up (docs/RISK_POLICY.md §2, task E-71): the optional
+boolean ``volatility_state_from_warmup`` is exposed as :attr:`RiskPolicy.warms_volatility`
+and handled the same way. No risk file a recorded run reads sets it.
 """
 
 from __future__ import annotations
@@ -226,6 +230,11 @@ class RiskPolicy:
     def reasks_flatten(self) -> bool:
         """A risk flatten is asked for again until the book is flat (docs/RISK_POLICY.md §2); false when unset."""
         return self.limits.reasks_flatten
+
+    @property
+    def warms_volatility(self) -> bool:
+        """The warm-up bars feed the abnormal-volatility state (docs/RISK_POLICY.md §2); false when unset."""
+        return self.limits.warms_volatility
 
     def position_cap_usd(self, equity_usd: Decimal | None) -> Decimal:
         """The per-asset cap in force: the fixed USD cap, lowered to ``fraction × equity`` when §7.2's key is set.
