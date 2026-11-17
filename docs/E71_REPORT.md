@@ -10,6 +10,9 @@ also corrects one statement of section 10). The rule's effect was then measured 
 unplanned comparison of section 6.7 into a measurement for three of its four years. Sections 1 to 11 are as they
 were written on 2026-11-13.
 
+**Addendum of 2026-11-17 (section 14).** The owner decided on the permanent halt of `config/risk/phase1.yaml`: it
+is kept.
+
 | Item | Value |
 |---|---|
 | Task | E-71, on the owner's task prompt of 2026-11-11 |
@@ -937,3 +940,64 @@ as description, and reported beside the planned measurement, not in its place.
 | Protected files | four added files under `config/` (the three of section 11 and the twin risk file) and nothing modified; nothing deleted |
 
 Not pushed, no PR, nothing merged.
+
+## 14. Addendum, 2026-11-17: the owner's decision on the permanent halt
+
+**The decision.** Item 2 of section 10 asked whether to keep the permanent halt of `config/risk/phase1.yaml` or to
+replace it by a resumable one. Shown the evidence below and two ways to go (keep it; measure a resumable halt first,
+18 runs, as a description), the owner chose: "نگه دار" ("keep it"). Nothing changes: no risk file is written, no
+resumable envelope was measured, and no run was made for this decision. `phase1.yaml` could not have been edited in
+any case: it is a protected file and the envelope of H1's record. "Replace" could only have meant a new file for
+later work.
+
+**The evidence it was taken on.** No new run: per coin, the Phase-1 run as the system stands (`phase1.yaml` with its
+three stops) beside the off run of section 13 (the same limits with the stops out of reach), both at 1,000 USD on
+2,000 USD, 2020-09-01 → 2023-01-31, 1× costs (`docs/e71/evidence/phase1/runs.csv`,
+`docs/e71/evidence/s3_effect/s3_effect.json`). Net results in USD; `tests/test_e71_halt_decision.py` rebuilds the
+table from those two files.
+
+`bos_choch/leg_following`:
+
+| Coin | With the stops | First halt | Without them | Final equity without them |
+|---|---:|---|---:|---:|
+| BTCUSDT | +363 | 2021-05-25 | +1,047 | 3,047 |
+| ETHUSDT | +681 | 2021-02-07 | +408 | 2,408 |
+| LINKUSDT | +24 | 2020-09-13 | −1,047 | 953 |
+| ATOMUSDT | +92 | 2021-01-09 | −1,903 | 97 |
+| ZECUSDT | −203 | 2020-10-14 | −1,743 | 257 |
+| ETCUSDT | +144 | 2021-01-25 | +1,229 | 3,229 |
+| ZILUSDT | −159 | 2020-11-24 | −1,226 | 774 |
+| DASHUSDT | −79 | 2021-01-02 | +589 | 2,589 |
+| IOTAUSDT | −226 | 2020-12-02 | −1,665 | 335 |
+| **Nine accounts** | **+638** | | **−4,312** | |
+
+* **With the stops the nine accounts end at +638 USD together; without them at −4,312 USD.** The stops are better on
+  six coins of nine. On five of the nine the account without them loses 52 % to 95 % of its 2,000 USD.
+* **What the stops cost** is on the three coins where the rule went on to win (BTCUSDT, ETCUSDT, DASHUSDT): 2,436
+  USD that the unhalted accounts made and the halted ones did not. Which coins those would be is not known in
+  advance.
+* **Every run halts early**: the first halt falls between 2020-09-13 and 2021-05-25 in a window that ends in January
+  2023. That is section 3.2's fuse, seen from its other side.
+* **`bos_choch/bos_entry_choch_exit` shows the same**: −91 USD with the stops and −5,257 USD without them over the
+  nine accounts; the stops are better on five coins of nine.
+* The pair differs in all three stops of the file (the daily-loss limit, the drawdown halt, the volatility limit),
+  so this is their effect together, not the halt's alone.
+
+**Why "keep" is the reading of this evidence.** The halt is not what is wrong. The rule loses on most of these
+coins, and no design of a halt gives a rule an edge: it only moves the result between the coins that go on to win
+and those that go on to lose. For a rule whose edge is not shown, the permanent halt is the envelope that spends the
+least time in the market. A different envelope belongs in the pre-registered document of a rule that is worth
+protecting, with the position size decided first, as `docs/HYPOTHESIS_H2.md` §7 did (a 200 USD unit, then a halt
+that resumes). The program is closed and E-71 found no such rule.
+
+**What this does not say.** Train split, nine coins, one window, in sample. A resumable halt was not measured and is
+neither better nor worse on this evidence: it is untested. The related observation of section 10, item 2 (the order
+cap is a fixed USD figure and refuses a larger order) stands as documented behaviour and was not part of this
+decision.
+
+**Still open in section 10:** S1, S2, S4 and S14 of item 1, and items 3 to 8.
+
+**Verification on the tree of this section's commit:** the whole suite, 1846 passed, 5 skipped, 6 xfailed in 160 s
+(the 1845 of section 13 and the test of this table); `ruff check .` clean; `ruff format --check .`, 337 files
+already formatted; `mypy`, no issues found in 119 source files. Only this report and the new test changed. Not
+pushed, no PR, nothing merged.
