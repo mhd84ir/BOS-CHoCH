@@ -57,6 +57,16 @@ approved in full at this close, closes**. A full exit is credited to its own sym
 every other symbol a position that is leaving still counts, which errs toward refusing. Unset
 (every risk file a recorded run reads) the engine never writes that account and decides exactly
 as before.
+
+A flatten that lasts until the book is flat (docs/RISK_POLICY.md §2; task E-71, defect S4).
+``on_bar`` asks for a flatten at the close at which a halt, a stop or a daily-loss breach
+begins, and only then. The exit fills at the next open; if that bar has no volume the venue
+rejects it, and nothing asks again, so the position stays open while the engine reports the
+halt. With ``flatten_until_flat: true`` in the policy, :attr:`RiskActions.flatten_outstanding`
+is set at every later close at which the breach still holds and the book is not flat, and the
+harness sends a reduce-only exit for each open position that has no order waiting (an exit
+that is still queued behind a gap in a symbol's bars is not doubled). It only ever adds exits.
+Unset, the flag is never set.
 """
 
 from __future__ import annotations
@@ -130,6 +140,9 @@ class RiskActions:
     new_exposure_blocked: bool = False
     stopped: bool = False
     resumed: bool = False
+    #: only with ``flatten_until_flat``: a flatten asked at an earlier close has left a position open. The owner of
+    #: the positions asks again for each one that has no order waiting (module docstring)
+    flatten_outstanding: bool = False
 
 
 def _rejected(intent: OrderIntent, reasons: tuple[str, ...]) -> RiskDecision:
@@ -374,6 +387,14 @@ class RiskEngine:
                 reasons.append(f"abnormal_volatility:{self._vol_multiple.get(bar.symbol) or 0:.3f}")
 
         self._last_equity = equity
+        # a flatten of an earlier close that did not fill (a bar without volume): the breach still holds, so the
+        # position has no business being open. Never set unless the policy sets flatten_until_flat
+        outstanding = (
+            self.policy.reasks_flatten
+            and not flatten
+            and (self._halted or self._stopped or self._daily_loss_breached)
+            and any(not position.is_flat for position in book.positions.values())
+        )
         actions = RiskActions(
             flatten_all=flatten,
             position_cap_usd=caps,
@@ -382,6 +403,7 @@ class RiskEngine:
             new_exposure_blocked=self._halted or self._stopped or self._daily_loss_breached or bool(caps),
             stopped=self._stopped,
             resumed=resume is not None,
+            flatten_outstanding=outstanding,
         )
         if self.audit is not None and reasons:
             record: dict[str, object] = {

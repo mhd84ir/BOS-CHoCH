@@ -62,9 +62,9 @@ from cts.backtest.splits import (
     guard_family_may_register,
 )
 from cts.config.loader import (
+    OPT_IN_RISK_LIMIT_KEYS,
     OPTIONAL_RISK_LIMIT_KEYS,
     PHASE2_RISK_LIMIT_KEYS,
-    SAME_CLOSE_RISK_LIMIT_KEYS,
     RiskLimits,
     StrategyConfig,
     load_risk_limits,
@@ -367,7 +367,7 @@ class RunSpec:
                         *_RISK_KEYS,
                         *OPTIONAL_RISK_LIMIT_KEYS,
                         *PHASE2_RISK_LIMIT_KEYS,
-                        *SAME_CLOSE_RISK_LIMIT_KEYS,
+                        *OPT_IN_RISK_LIMIT_KEYS,
                     )
                     if k in _RISK_KEYS or getattr(self.risk_limits, k) is not None
                 },
@@ -705,6 +705,15 @@ class Backtest:
                         for sym, pos in book.positions.items():
                             price = book.mark_price(sym) or bar.close
                             for it in allocator.flatten(bar.close_time_ms, strategy.strategy_id, pos, price):
+                                self._decide(engine, oms, book, market, it, "risk_flatten")
+                    elif actions.flatten_outstanding:
+                        # only with flatten_until_flat (docs/RISK_POLICY.md §2): an earlier flatten did not fill
+                        for sym, pos in book.positions.items():
+                            if pos.is_flat or sim.has_queued(sym):
+                                continue
+                            price = book.mark_price(sym) or bar.close
+                            for it in allocator.flatten(bar.close_time_ms, strategy.strategy_id, pos, price):
+                                flattened = True
                                 self._decide(engine, oms, book, market, it, "risk_flatten")
                     elif actions.position_cap_usd:
                         for sym, cap in actions.position_cap_usd.items():

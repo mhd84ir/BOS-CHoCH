@@ -197,6 +197,14 @@ DELISTING_WINDOW_KEYS: Sequence[str] = ("delisting_missing_settlement_intervals"
 #: sets it is E-71's measuring twin, ``config/risk/e71_signal_level_same_close.yaml``.
 SAME_CLOSE_RISK_LIMIT_KEYS: Sequence[str] = ("leverage_counts_same_close_orders",)
 
+#: Optional key that makes a risk flatten last until the book is flat (docs/RISK_POLICY.md §2; task E-71, defect S4
+#: of docs/e71/defects/README.md; the owner's decision of 2026-11-17). A boolean. Absent ⇒ exactly the behaviour as
+#: it was: the flatten is asked for once, at the close of the breach. No risk file a recorded run reads sets it.
+FLATTEN_RISK_LIMIT_KEYS: Sequence[str] = ("flatten_until_flat",)
+
+#: Every opt-in boolean of the risk file, in the order a snapshot or a ``config.json`` lists the ones that are set.
+OPT_IN_RISK_LIMIT_KEYS: Sequence[str] = (*SAME_CLOSE_RISK_LIMIT_KEYS, *FLATTEN_RISK_LIMIT_KEYS)
+
 
 @dataclass(frozen=True, slots=True)
 class RiskLimits:
@@ -217,6 +225,10 @@ class RiskLimits:
     ``leverage_counts_same_close_orders`` (:data:`SAME_CLOSE_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a
     boolean and ``None`` when unset. When true the leverage cap counts the opening orders already approved at the
     same close, and the opening leg of a reversal is not charged for the position its own closing leg closes.
+
+    ``flatten_until_flat`` (:data:`FLATTEN_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a boolean and ``None`` when
+    unset. When true a flatten that a halt, a stop or a daily-loss breach asked for is asked for again at every later
+    close at which the breach still holds and a position is still open with no order waiting.
     """
 
     max_position_notional_usd: Decimal
@@ -241,11 +253,17 @@ class RiskLimits:
     delisting_missing_settlement_intervals: int | None = None
     delisting_zero_volume_bars: int | None = None
     leverage_counts_same_close_orders: bool | None = None
+    flatten_until_flat: bool | None = None
 
     @property
     def same_close_leverage(self) -> bool:
         """True only when the YAML sets ``leverage_counts_same_close_orders: true`` (unset and false: as it was)."""
         return self.leverage_counts_same_close_orders is True
+
+    @property
+    def reasks_flatten(self) -> bool:
+        """True only when the YAML sets ``flatten_until_flat: true`` (unset and false: as it was)."""
+        return self.flatten_until_flat is True
 
     @property
     def halt_is_resumable(self) -> bool:
@@ -279,7 +297,7 @@ class RiskLimits:
             set(RISK_LIMIT_KEYS)
             | set(OPTIONAL_RISK_LIMIT_KEYS)
             | set(PHASE2_RISK_LIMIT_KEYS)
-            | set(SAME_CLOSE_RISK_LIMIT_KEYS)
+            | set(OPT_IN_RISK_LIMIT_KEYS)
         )
         unknown = sorted(set(map(str, limits_raw)) - known)
         if unknown:
@@ -308,11 +326,7 @@ class RiskLimits:
                     f"{source}: 'drawdown_stop_pct' ({stop}) must exceed drawdown_halt_pct ({dec['drawdown_halt_pct']})"
                 )
         phase2 = _Phase2Limits.parse(limits_raw, source)
-        same_close: bool | None = None
-        if "leverage_counts_same_close_orders" in limits_raw:
-            same_close = _as_bool(
-                limits_raw["leverage_counts_same_close_orders"], "leverage_counts_same_close_orders", source
-            )
+        opt_in = {k: _as_bool(limits_raw[k], k, source) for k in OPT_IN_RISK_LIMIT_KEYS if k in limits_raw}
         return cls(
             max_position_notional_usd=dec["max_position_notional_usd"],
             max_order_notional_usd=dec["max_order_notional_usd"],
@@ -335,7 +349,8 @@ class RiskLimits:
             liquidity_cap_fraction_of_median_daily_volume=phase2.liquidity_cap_fraction_of_median_daily_volume,
             delisting_missing_settlement_intervals=phase2.delisting_missing_settlement_intervals,
             delisting_zero_volume_bars=phase2.delisting_zero_volume_bars,
-            leverage_counts_same_close_orders=same_close,
+            leverage_counts_same_close_orders=opt_in.get("leverage_counts_same_close_orders"),
+            flatten_until_flat=opt_in.get("flatten_until_flat"),
         )
 
 
@@ -401,7 +416,9 @@ def load_risk_limits(path: str | Path) -> RiskLimits:
 __all__ = [
     "BETA_LIMIT_KEYS",
     "DELISTING_WINDOW_KEYS",
+    "FLATTEN_RISK_LIMIT_KEYS",
     "OPTIONAL_RISK_LIMIT_KEYS",
+    "OPT_IN_RISK_LIMIT_KEYS",
     "PHASE2_RISK_LIMIT_KEYS",
     "RISK_LIMIT_KEYS",
     "SAME_CLOSE_RISK_LIMIT_KEYS",
