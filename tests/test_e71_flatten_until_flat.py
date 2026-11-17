@@ -375,3 +375,45 @@ def test_the_identity_manifest_is_the_twelve_runs_of_the_s3_check_under_other_id
         assert entry.end[:10] <= "2023-01-31"
         limits = load_yaml(ROOT / entry.risk_config)["limits"]
         assert isinstance(limits, dict) and not set(OPT_IN_RISK_LIMIT_KEYS) & set(limits)
+
+
+# --------------------------------------------------------------------------------------
+# the committed evidence and the record
+# --------------------------------------------------------------------------------------
+
+
+def test_the_decision_the_rule_and_both_checks_are_recorded() -> None:
+    """The owner's decision of 2026-11-17 is in the policy, the protocol, the defect register and the report, each
+    saying that the default is as it was. The committed evidence says what they say: every identity pair identical
+    and both committed rows reproduced, and no flatten left unfilled in a run of E-71, per coin or on the universe."""
+
+    def flat(*parts: str) -> str:
+        return " ".join((ROOT / "docs").joinpath(*parts).read_text(encoding="utf-8").split())
+
+    evidence = ROOT / "docs" / "e71" / "evidence"
+    identity = json.loads((evidence / "rerun" / "s4_identity.json").read_text(encoding="utf-8"))
+    assert identity["counts"] == {"identical": 12} and identity["recorded_counts"] == {"identical": 2}
+    made_at = {p["rerun_git_sha"] for p in identity["pairs"]}
+    assert len(made_at) == 1 and made_at.isdisjoint({p["original_git_sha"] for p in identity["pairs"]})
+    books = json.loads((evidence / "phase2" / "s4_books.json").read_text(encoding="utf-8"))
+    assert books["book_runs"] == 53 and books["runs_with_a_risk_flatten"] == len(books["runs"]) == 10
+    assert books["flatten_requests"] == sum(r["flatten_requests"] for r in books["runs"]) == 6994
+    assert books["flattens_not_filled"] == books["runs_with_a_flatten_not_filled"] == 0 and books["missing_runs"] == []
+    coins = json.loads((evidence / "phase2" / "baselines.json").read_text(encoding="utf-8"))["s4_flattens"]
+    assert (coins["runs_with_a_flatten_request"], coins["flatten_requests"]) == (192, 1402)
+    assert coins["runs_with_a_flatten_not_filled"] == 0
+
+    policy = flat("RISK_POLICY.md")
+    assert f"`{KEY}` (optional boolean; unset in every risk file a recorded run reads)" in policy
+    assert f"`{KEY}: true` makes the claim last" in policy and "The rule only ever adds exits" in policy
+    assert "is not doubled" in policy and "never for a permanent halt or a stop" in policy
+    section = flat("BACKTEST_PROTOCOL.md").split("## 13. Defects fixed at E-71")[1]
+    opt_in = section.split("**S4 since 2026-11-17: an opt-in rule")[1]
+    assert KEY in opt_in and "(S4) is still open for every risk file a recorded run reads" in opt_in
+    assert "6,994 flatten decisions" in opt_in and "has no measured effect on these runs" in opt_in
+    register = flat("e71", "defects", "README.md").split("**Note added on 2026-11-17: the owner's decision on S4.**")[1]
+    assert KEY in register and '"رفع انتخابی" ("the opt-in fix")' in register
+    assert "stays `xfail(strict=True)`" in register and "6,994 flatten decisions" in register
+    report = flat("E71_REPORT.md").split("## 15. Addendum, 2026-11-17: the owner's decision on S4")[1]
+    assert KEY in report and '"رفع انتخابی" ("the opt-in fix")' in report and "12 of 12 identical" in report
+    assert "| 192 | 1,402 | 0 |" in report and "| 10 | 6,994 | 0 |" in report

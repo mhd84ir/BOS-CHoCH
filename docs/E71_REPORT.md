@@ -10,8 +10,8 @@ also corrects one statement of section 10). The rule's effect was then measured 
 unplanned comparison of section 6.7 into a measurement for three of its four years. Sections 1 to 11 are as they
 were written on 2026-11-13.
 
-**Addendum of 2026-11-17 (section 14).** The owner decided on the permanent halt of `config/risk/phase1.yaml`: it
-is kept.
+**Addenda of 2026-11-17 (sections 14 and 15).** The owner decided on the permanent halt of
+`config/risk/phase1.yaml`: it is kept (section 14). And on defect S4: an opt-in rule (section 15).
 
 | Item | Value |
 |---|---|
@@ -1001,3 +1001,65 @@ decision.
 (the 1845 of section 13 and the test of this table); `ruff check .` clean; `ruff format --check .`, 337 files
 already formatted; `mypy`, no issues found in 119 source files. Only this report and the new test changed. Not
 pushed, no PR, nothing merged.
+
+## 15. Addendum, 2026-11-17: the owner's decision on S4
+
+**The decision.** S4 of item 1 of section 10: a risk flatten is asked for once, and if its exit meets a bar without
+volume the position stays open while the engine reports the halt. Shown three ways (an opt-in rule, leaving it, a
+fix by default), the owner chose the first: "رفع انتخابی" ("the opt-in fix").
+
+**What was done** (commits `E-71 (54)` to `E-71 (56)`).
+
+* **The rule.** A risk file may set `flatten_until_flat: true` (`docs/RISK_POLICY.md` §2). While a halt, a stop or
+  the day's daily-loss breach holds and a position is open, the engine reports the flatten as outstanding at every
+  close, and the harness sends one more reduce-only exit for each open position that has no order waiting. An exit
+  still queued behind a gap in a symbol's bars is not doubled. The claim ends with the breach, and never for a
+  permanent halt or a stop. It only ever adds exits.
+* **Unset, nothing moved.** No risk file sets the key. The engine's new flag is never set, the key is in no policy
+  snapshot and no `config.json`, and section 4.2 still describes every configuration on record: S4 is open by
+  default and its proof in `tests/test_e71_defects.py` still fails as expected.
+* **Why not a fix by default.** It would change a run only if a flatten had been left unfilled in it. That is known
+  not to have happened in E-71's runs. For the recorded runs on validation data it cannot be shown from here, and a
+  number that might move is not moved.
+
+**Whether S4 ever happened in E-71: no.** Section 4.2 gave the per-coin figure. The runs on the whole universe had
+not been checked; they are now, by a command added for it (`e71_defect_effects.py books`).
+
+| Runs | Runs that record a risk flatten | Flatten requests | Left a position open at the next close |
+|---|---:|---:|---:|
+| Per coin, as the system stands (`phase2/baselines.json`) | 192 | 1,402 | 0 |
+| On the whole universe, 53 runs (`phase2/s4_books.json`) | 10 | 6,994 | 0 |
+
+The first row counts the closes at which a flatten was asked, the second the flatten decisions, one per symbol
+held. The ten universe runs are `market_ew` as it stands, its book-brake variants, its holdout runs and
+`btc_buy_hold`: the books the envelope halts or flattens. The case needs a bar without volume right after a
+breach, which is rare on a liquid coin and less rare near a delisting; `docs/BACKTEST_PROTOCOL.md` §3 records one
+such bar on BTCUSDT in the whole validation split.
+
+**Checked on built data** (`tests/test_e71_flatten_until_flat.py`, 13 tests): unset, the engine never reports an
+outstanding flatten and both harnesses leave the position open, as the proof records; set, the proof's scenario is
+asked again at the next close and is flat one bar later, through both harnesses; a daily-loss claim ends with the
+UTC day, a halt's with its cooldown, a permanent halt's and a stop's never; an exit still queued behind a gap is not
+doubled, and that run's decisions are the same with the key and without it.
+
+**Checked on real bars: 12 of 12 identical.** The twelve runs of `docs/e71/run_manifest_s4_identity.json` (the three
+identity references and `bos_choch/leg_following` as the system stands on the nine voting coins, every one of which
+halts) were made from a checkout at `37a3f77`, which holds the rule, and compared with their originals of `31c4350`
+(`docs/e71/evidence/rerun/s4_identity.json`). Every pair is identical and the two committed rows the references
+repeat are reproduced. Every window ends on 2023-01-31 or earlier. The task has now made 1,648 runs, all on the
+train split.
+
+**What this does not say.** The rule's effect was not measured on real bars and cannot be on these runs: there is no
+case for it to act on. What it changes is shown on built bars only. It says nothing about S1, S2 or S14.
+
+**Still open in section 10:** S1, S2 and S14 of item 1, and items 3 to 8.
+
+| Check | Result |
+|---|---|
+| Predicted before the change | no existing test moves: the new flag is never set unless a risk file sets the key |
+| The whole suite at `E-71 (54)`, the code change with its first 9 tests | 1855 passed, 5 skipped, 6 xfailed: the 1846 of section 14 and the 9 |
+| The whole suite on the tree of this section's commit | **1859 passed, 5 skipped, 6 xfailed** in 164 s; nothing failed |
+| `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 338 files already formatted / no issues found in 119 source files |
+| Protected files | four added files under `config/` and nothing modified, as in section 13; nothing deleted |
+
+Not pushed, no PR, nothing merged.

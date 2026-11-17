@@ -1,0 +1,90 @@
+{
+ "book_runs": 53,
+ "flatten_requests": 6994,
+ "flattens_not_filled": 0,
+ "missing_runs": [],
+ "runs": [
+  {
+   "flatten_requests": 1166,
+   "halts": 4,
+   "not_filled": [],
+   "stopped": true,
+   "strategy": "market_ew",
+   "trial_id": "e71-p1-port-market_ew-u237-w2002-asis-1x"
+  },
+  {
+   "flatten_requests": 2,
+   "halts": 0,
+   "not_filled": [],
+   "stopped": false,
+   "strategy": "btc_buy_hold",
+   "trial_id": "e71-p1-port-btc_buy_hold-u237-w2002-asis-1x"
+  },
+  {
+   "flatten_requests": 301,
+   "halts": 2,
+   "not_filled": [],
+   "stopped": true,
+   "strategy": "market_ew",
+   "trial_id": "e71-p1-port-market_ew-u237-w2002-asis-2x"
+  },
+  {
+   "flatten_requests": 2,
+   "halts": 0,
+   "not_filled": [],
+   "stopped": false,
+   "strategy": "btc_buy_hold",
+   "trial_id": "e71-p1-port-btc_buy_hold-u237-w2002-asis-2x"
+  },
+  {
+   "flatten_requests": 954,
+   "halts": 4,
+   "not_filled": [],
+   "stopped": true,
+   "strategy": "market_ew",
+   "trial_id": "e71-p3-book_brake0.075-market_ew-u237-w2002-asis-1x"
+  },
+  {
+   "flatten_requests": 984,
+   "halts": 4,
+   "not_filled": [],
+   "stopped": true,
+   "strategy": "market_ew",
+   "trial_id": "e71-p3-book_brake0.075-market_ew-u237-w2002-asis-2x"
+  },
+  {
+   "flatten_requests": 1665,
+   "halts": 5,
+   "not_filled": [],
+   "stopped": true,
+   "strategy": "market_ew",
+   "trial_id": "e71-p3-book_brake0.05-market_ew-u237-w2002-asis-1x"
+  },
+  {
+   "flatten_requests": 1202,
+   "halts": 5,
+   "not_filled": [],
+   "stopped": true,
+   "strategy": "market_ew",
+   "trial_id": "e71-p3-book_brake0.10-market_ew-u237-w2002-asis-1x"
+  },
+  {
+   "flatten_requests": 390,
+   "halts": 2,
+   "not_filled": [],
+   "stopped": true,
+   "strategy": "market_ew",
+   "trial_id": "e71-ho-port-market_ew-u237-wh-asis-1x"
+  },
+  {
+   "flatten_requests": 328,
+   "halts": 1,
+   "not_filled": [],
+   "stopped": true,
+   "strategy": "market_ew",
+   "trial_id": "e71-ho-port-market_ew-u237-wh-asis-2x"
+  }
+ ],
+ "runs_with_a_flatten_not_filled": 0,
+ "runs_with_a_risk_flatten": 10
+}

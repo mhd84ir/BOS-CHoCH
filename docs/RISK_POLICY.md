@@ -27,6 +27,7 @@ or `ccxt` (`tests/test_import_boundaries.py`).
 | `min_order_notional_usd` | 100 | opening / increasing | reject |
 | `max_leverage` (gross notional / equity) | 1.0 | opening / increasing | reduce to the headroom; reject if zero or below the minimum |
 | `leverage_counts_same_close_orders` (optional boolean; unset in every risk file a recorded run reads) | — | opening / increasing | when `true`, `max_leverage` is evaluated on the book as the orders already approved at the same close will leave it (below) |
+| `flatten_until_flat` (optional boolean; unset in every risk file a recorded run reads) | — | a flatten | when `true`, a flatten that did not fill is asked for again at every close at which its breach still holds (below) |
 | `max_daily_loss_pct` of start-of-day equity | 3.0 % | every bar | flatten; no new exposure until the next UTC day |
 | `drawdown_halt_pct` from the reference peak (§3) | 15.0 % | every bar | flatten; `HALTED` for the rest of the run when no cooldown is set (phase1.yaml; no operator in a backtest), otherwise until the cooldown ends (§3) |
 | `drawdown_halt_cooldown_hours` (optional; unset in phase1.yaml) | — | a halt | resume at the first bar close ≥ halt close + cooldown, reference peak reset to the equity at that close (§3) |
@@ -64,6 +65,21 @@ that sets it is a new file with its own hash (`tests/test_e71_same_close_leverag
 sets it: `config/risk/e71_signal_level_same_close.yaml`, the measuring twin of
 `config/risk/e71_signal_level.yaml`, which exists to measure what the rule does
 (`docs/e71/addendum_6_s3_effect.md`) and is not an envelope for any decision.
+
+**A flatten that lasts until the book is flat (optional key, E-71; the owner's decision of 2026-11-17).**
+The daily-loss limit, the drawdown halt and the stop ask for a flatten once, at the close at which
+the breach begins. The exit fills at the next open; when that bar has no volume the venue rejects
+every order queued for it (`docs/BACKTEST_PROTOCOL.md` §3), and as every risk file a recorded run
+reads stands, nothing asks again: the position stays open while the engine reports the halt (defect
+S4 of `docs/e71/defects/README.md`). `flatten_until_flat: true` makes the claim last: **at every
+later close at which the breach still holds and a position is open, the engine reports the flatten
+as outstanding, and the harness sends a reduce-only exit for each open position that has no order
+waiting.** An exit that is still queued behind a gap in a symbol's bars is not doubled. The claim
+ends when the breach does (the next UTC day for the daily-loss limit, the end of the cooldown for a
+halt that resumes) and never for a permanent halt or a stop. The rule only ever adds exits. The key
+is unset in every risk file a recorded run reads, so nothing recorded moved
+(`tests/test_e71_flatten_until_flat.py`). No file sets it yet: the case did not occur in a run of
+E-71, so there was nothing to measure with it.
 
 ## 3. Drawdown halt with resume and the permanent stop (optional keys, task E-33)
 

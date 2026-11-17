@@ -277,3 +277,28 @@ section 13).
 * **What it means for S3.** Its effect depends on the path: nothing while an account is at or above its start, large
   when a winning stretch follows an early loss, and negative when the losses go on. It is not small in general and
   it is not one-sided. What it did to a recorded number is still unknown: that needs the recorded run made again.
+
+**Note added on 2026-11-17: the owner's decision on S4.** Shown three ways (an opt-in rule, leaving it, a fix by
+default), the owner chose the first: "رفع انتخابی" ("the opt-in fix"). Nothing in the S4 entry above changes: it is
+still what every risk file a recorded run reads does, and its proof in `tests/test_e71_defects.py` stays
+`xfail(strict=True)` for that reason.
+
+* **The rule.** A risk file may set `flatten_until_flat: true` (`docs/RISK_POLICY.md` §2). While a halt, a stop or
+  the day's daily-loss breach holds and a position is open, the engine reports the flatten as outstanding at every
+  close, and the harness sends one more reduce-only exit for each open position that has no order waiting. It only
+  ever adds exits.
+* **Why not by default.** A fix by default changes a run only if a flatten was left unfilled in it. For E-71's runs
+  that is known not to have happened (below). For the recorded runs on validation data it cannot be shown from
+  here, and a number that might move is not moved.
+* **Whether it happened.** Not in any run of E-71. Per coin: 1,402 flatten requests in 192 runs, none left a
+  position open (`docs/e71/evidence/phase2/baselines.json`). On the whole universe, which that file does not cover:
+  53 runs, 10 of which record a risk flatten, 6,994 flatten decisions, none left a position open
+  (`docs/e71/evidence/phase2/s4_books.json`, by the `books` command of `cts/research/e71_defect_effects.py`).
+* **What was checked.** On built data, `tests/test_e71_flatten_until_flat.py`: unset, the engine never reports an
+  outstanding flatten and both harnesses leave the position open as the proof records; set, the proof's scenario
+  ends flat one bar after the second ask, through both harnesses; an exit still queued behind a gap in a symbol's
+  bars is not doubled, and that run is the same with the key and without it. On real bars, the twelve runs of
+  `docs/e71/run_manifest_s4_identity.json` made from a checkout that holds the rule are identical to their
+  originals, and the two committed rows they repeat are reproduced (`docs/e71/evidence/rerun/s4_identity.json`).
+* **What was not done.** No risk file sets the key and no run on real bars used it: there is no case in E-71's runs
+  for it to act on, so its effect is shown on built bars only. S1, S2 and S14 are untouched.
