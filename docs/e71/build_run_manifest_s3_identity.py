@@ -25,6 +25,10 @@ The same twelve runs are the identity check of the opt-in S4 rule, ``flatten_unt
 and both harnesses a second time: ``docs/e71/run_manifest_s4_identity.json``, the same entries under ``e71-s4id-…``.
 The nine per-coin runs all record a halt and daily-loss flattens, so they pass through the closes at which the new
 flag could be set; no risk file a recorded run reads sets either key.
+
+And of the opt-in S2 rule, ``volatility_state_from_warmup``, which changed both harnesses a third time:
+``docs/e71/run_manifest_s2_identity.json``, the same entries under ``e71-s2id-…``. Every one of the twelve has a
+warm-up, so each passes through the branch the rule added at every warm-up close.
 """
 
 from __future__ import annotations
@@ -38,10 +42,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "e71" / "run_manifest_s3_identity.json"
 OUT_S4 = ROOT / "docs" / "e71" / "run_manifest_s4_identity.json"
+OUT_S2 = ROOT / "docs" / "e71" / "run_manifest_s2_identity.json"
 SOURCE = ROOT / "docs" / "e71" / "run_manifest.json"
 VOTING_TIERS = ("large", "mid", "small")
 PREFIX = "e71-s3id-"
 PREFIX_S4 = "e71-s4id-"
+PREFIX_S2 = "e71-s2id-"
 Entry = dict[str, object]
 
 #: (the step of the rerun, what is selected of the Phase-1 manifest): the docstring's list as data
@@ -97,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="compare with the committed files instead of writing them")
     args = parser.parse_args(argv)
     status = 0
-    for path, text in ((OUT, render()), (OUT_S4, render(PREFIX_S4))):
+    for path, text in ((OUT, render()), (OUT_S4, render(PREFIX_S4)), (OUT_S2, render(PREFIX_S2))):
         if args.check:
             if not path.is_file() or path.read_text(encoding="utf-8") != text:
                 print(f"{path} differs from what this script builds", file=sys.stderr)

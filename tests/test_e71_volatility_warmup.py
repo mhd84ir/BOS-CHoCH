@@ -16,6 +16,8 @@ halves:
 
 from __future__ import annotations
 
+import importlib.util
+import json
 from decimal import Decimal
 from pathlib import Path
 
@@ -39,6 +41,7 @@ from cts.config.loader import (
 from cts.core.time import MS_PER_DAY, MS_PER_HOUR, interval_to_ms
 from cts.core.types import Bar
 from cts.data.symbol_registry import DEFAULT_REGISTRY_PATH, SymbolRegistry
+from cts.research import e71_launcher as launcher
 from cts.risk.engine import RiskEngine
 from cts.risk.ledger import ApprovalLedger
 from cts.risk.policy import DEFAULT_RISK_CONFIG_PATH, VOL_BASELINE_WINDOW_BARS, VOL_WINDOW_BARS, RiskPolicy
@@ -250,3 +253,38 @@ def test_a_set_run_is_warm_at_its_first_close_only_with_the_key(tmp_path: Path) 
     first = with_key.decisions[0]  # type: ignore[attr-defined]
     assert first.decision_time_ms == unset.decisions[0].decision_time_ms  # type: ignore[attr-defined]
     assert not first.approved and first.reasons == ("abnormal_volatility",)
+
+
+# --------------------------------------------------------------------------------------
+# the identity check on real bars: its manifest
+# --------------------------------------------------------------------------------------
+
+
+def test_the_identity_manifest_is_the_twelve_runs_of_the_s3_check_under_other_ids() -> None:
+    """``docs/e71/run_manifest_s2_identity.json``: the three identity references and ``bos_choch/leg_following`` as
+    the system stands on the nine voting coins, made again from a checkout that holds this rule. Every one has a
+    warm-up, so each passes through the branch the rule added; no entry's risk file sets an opt-in key."""
+    spec = importlib.util.spec_from_file_location(
+        "e71_build_identity", ROOT / "docs/e71/build_run_manifest_s3_identity.py"
+    )
+    assert spec is not None and spec.loader is not None
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    assert builder.OUT_S2.read_text(encoding="utf-8") == builder.render(builder.PREFIX_S2)
+    raw = json.loads(builder.OUT_S2.read_text(encoding="utf-8"))
+    earlier = json.loads(builder.OUT.read_text(encoding="utf-8"))
+    assert raw["counts"] == earlier["counts"] == {"total": 12, "identity": 9, "identity_reference": 3}
+    for run, twin in zip(raw["runs"], earlier["runs"], strict=True):
+        assert run["trial_id"] == "e71-s2id-" + run["original"][len("e71-") :] and run["original"] == twin["original"]
+        assert {k: v for k, v in run.items() if k != "trial_id"} == {k: v for k, v in twin.items() if k != "trial_id"}
+    used: set[str] = set()
+    for path in sorted((ROOT / "docs" / "e71").glob("run_manifest*.json")):
+        if path != builder.OUT_S2:
+            used |= {r["trial_id"] for r in json.loads(path.read_text(encoding="utf-8"))["runs"]}
+    assert not {r["trial_id"] for r in raw["runs"]} & used
+    closed = launcher.WindowPolicy.load()
+    for entry in launcher.load_manifest(builder.OUT_S2):
+        launcher.check_entry(entry, closed)  # admitted with the holdout closed
+        assert entry.end[:10] <= "2023-01-31" and entry.warmup_bars >= NEEDED
+        limits = load_yaml(ROOT / entry.risk_config)["limits"]
+        assert isinstance(limits, dict) and not set(OPT_IN_RISK_LIMIT_KEYS) & set(limits)
