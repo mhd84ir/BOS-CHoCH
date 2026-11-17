@@ -1432,3 +1432,16 @@ in a run of E-71: no flatten was left unfilled in the 192 per-coin runs that rec
 (`docs/e71/evidence/phase2/baselines.json`) or in the 10 of 53 runs on the whole universe that record one
 (`docs/e71/evidence/phase2/s4_books.json`, 6,994 flatten decisions). So the rule has no measured effect on these
 runs; what it changes is shown on built bars only.
+
+**S2 since 2026-11-17: an opt-in rule, by the user's decision ("رفع انتخابی", "the opt-in fix").** The default is as
+the "found and not changed" paragraph says and stays so: (S2) is still open for every risk file a recorded run reads,
+and its proof in `tests/test_e71_defects.py` still fails as expected. A risk file may now set
+`volatility_state_from_warmup: true` (`docs/RISK_POLICY.md` §2): both harnesses then hand every warm-up close to the
+engine's volatility state, and to nothing else of the engine, so the abnormal-volatility limit is warm at the first
+in-window close when the warm-up is at least 744 bars long. That is what the module text of `cts/backtest/harness.py`
+says the warm-up does. No risk file sets the key, so no hash, no `config.json`, no audit line and no
+recorded result moved; that was checked on built data by `tests/test_e71_volatility_warmup.py` and on real bars by
+the twelve runs of `docs/e71/run_manifest_s2_identity.json` made from a checkout that holds the rule
+(`docs/e71/evidence/rerun/s2_identity.json`). A fix by default was not made because it would move real runs: the
+probe of the defect register (`docs/e71/evidence/phase2/probe_s2.json`), which warmed the limit in the symbol-set
+harness, changed 2 of 30 runs as the system stands and refused 48 more entries. No run was made with the key itself.

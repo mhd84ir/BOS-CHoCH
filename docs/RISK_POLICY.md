@@ -28,6 +28,7 @@ or `ccxt` (`tests/test_import_boundaries.py`).
 | `max_leverage` (gross notional / equity) | 1.0 | opening / increasing | reduce to the headroom; reject if zero or below the minimum |
 | `leverage_counts_same_close_orders` (optional boolean; unset in every risk file a recorded run reads) | — | opening / increasing | when `true`, `max_leverage` is evaluated on the book as the orders already approved at the same close will leave it (below) |
 | `flatten_until_flat` (optional boolean; unset in every risk file a recorded run reads) | — | a flatten | when `true`, a flatten that did not fill is asked for again at every close at which its breach still holds (below) |
+| `volatility_state_from_warmup` (optional boolean; unset in every risk file a recorded run reads) | — | the abnormal-volatility limit | when `true`, the warm-up bars feed the limit's state, so it is warm at the first in-window close (below) |
 | `max_daily_loss_pct` of start-of-day equity | 3.0 % | every bar | flatten; no new exposure until the next UTC day |
 | `drawdown_halt_pct` from the reference peak (§3) | 15.0 % | every bar | flatten; `HALTED` for the rest of the run when no cooldown is set (phase1.yaml; no operator in a backtest), otherwise until the cooldown ends (§3) |
 | `drawdown_halt_cooldown_hours` (optional; unset in phase1.yaml) | — | a halt | resume at the first bar close ≥ halt close + cooldown, reference peak reset to the equity at that close (§3) |
@@ -80,6 +81,19 @@ halt that resumes) and never for a permanent halt or a stop. The rule only ever 
 is unset in every risk file a recorded run reads, so nothing recorded moved
 (`tests/test_e71_flatten_until_flat.py`). No file sets it yet: the case did not occur in a run of
 E-71, so there was nothing to measure with it.
+
+**The abnormal-volatility limit and the warm-up (optional key, E-71; the owner's decision of
+2026-11-17).** The limit needs 24 bars of returns and 720 values of their volatility: 744 bars. As
+every risk file a recorded run reads stands, the harnesses give the engine in-window bars only, so
+in the first 744 in-window bars of a run (31 days at 1h) the limit cannot act, whatever the warm-up
+held (defect S2 of `docs/e71/defects/README.md`). `volatility_state_from_warmup: true` hands every
+warm-up close to the engine's volatility state, **and to nothing else of the engine**: before the
+window begins no UTC day rolls, no equity peak moves, no breach is checked and no audit line is
+written. The limit is then warm at the first in-window close when the warm-up is at least 744 bars
+long; a shorter warm-up leaves it cold for the remainder. The key is unset in every risk file a
+recorded run reads, so nothing recorded moved (`tests/test_e71_volatility_warmup.py`). Unlike the
+flatten rule above, this one does move real runs: the probe of the defect register changed 2 of 30.
+No file sets it yet.
 
 ## 3. Drawdown halt with resume and the permanent stop (optional keys, task E-33)
 

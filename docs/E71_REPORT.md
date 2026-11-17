@@ -10,8 +10,9 @@ also corrects one statement of section 10). The rule's effect was then measured 
 unplanned comparison of section 6.7 into a measurement for three of its four years. Sections 1 to 11 are as they
 were written on 2026-11-13.
 
-**Addenda of 2026-11-17 (sections 14 and 15).** The owner decided on the permanent halt of
-`config/risk/phase1.yaml`: it is kept (section 14). And on defect S4: an opt-in rule (section 15).
+**Addenda of 2026-11-17 (sections 14 to 16).** The owner decided on the permanent halt of
+`config/risk/phase1.yaml`: it is kept (section 14). And on defects S4 and S2: an opt-in rule each (sections 15 and
+16).
 
 | Item | Value |
 |---|---|
@@ -1060,6 +1061,66 @@ case for it to act on. What it changes is shown on built bars only. It says noth
 | The whole suite at `E-71 (54)`, the code change with its first 9 tests | 1855 passed, 5 skipped, 6 xfailed: the 1846 of section 14 and the 9 |
 | The whole suite on the tree of this section's commit | **1859 passed, 5 skipped, 6 xfailed** in 164 s; nothing failed |
 | `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 338 files already formatted / no issues found in 119 source files |
+| Protected files | four added files under `config/` and nothing modified, as in section 13; nothing deleted |
+
+Not pushed, no PR, nothing merged.
+
+## 16. Addendum, 2026-11-17: the owner's decision on S2
+
+**The decision.** S2 of item 1 of section 10: the abnormal-volatility limit cannot act in the first 744 in-window
+bars (31 days) of a run, because the harnesses feed it in-window bars only. Shown three ways (an opt-in rule,
+leaving it, a fix by default), the owner chose the first: "رفع انتخابی" ("the opt-in fix").
+
+**What was done** (commits `E-71 (57)` to `E-71 (59)`).
+
+* **The rule.** A risk file may set `volatility_state_from_warmup: true` (`docs/RISK_POLICY.md` §2). Both harnesses
+  then hand every warm-up close to the engine's volatility state, and to nothing else of the engine: before the
+  window begins no day rolls, no peak moves, no breach is checked and no audit line is written. With a warm-up of at
+  least 744 bars the limit is warm at the first in-window close; a shorter one leaves it cold for the remainder. It
+  is the probe's patch of section 4.2 as a rule, in both harnesses instead of one.
+* **Unset, nothing moved.** No risk file sets the key. Neither harness hands the engine a warm-up bar, the engine
+  refuses one, the key is in no policy snapshot and no `config.json`, and section 4.2 still describes every
+  configuration on record: S2 is open by default and its proof in `tests/test_e71_defects.py` still fails as
+  expected.
+* **Why not a fix by default.** Unlike S4, S2 happens on real bars, so a fix by default is known to move runs:
+
+| The S2 probe, 30 runs as the system stands (T15, `phase2/probe_s2.json`) | Limit cold, as it stands | Limit warm |
+|---|---:|---:|
+| Entries refused for abnormal volatility, all 30 runs | 100 | 148 |
+| Runs whose result changed | | 2 of 30 |
+| `buy_hold` on BTCUSDT, net | +63.8 % | +62.7 % |
+| `buy_hold` on ETHUSDT, net (first halt 8 hours earlier when warm) | −10.6 % | −10.2 % |
+
+  All 48 additional refusals fall in the first week of September 2020, on those two runs; no `leg_following` run
+  changed. The effect on these runs is small, and it is real. A recorded run changes wherever the limit would have
+  acted in its first 744 in-window bars, which cannot be ruled out for the runs on validation data.
+
+**Checked on built data** (`tests/test_e71_volatility_warmup.py`, 11 tests): unset and with the key set to false,
+the entry of the defect proof is approved, as the proof records; set, it is refused `abnormal_volatility` through
+the single-symbol harness, and the first entry of a one-coin set whose warm-up ends wild is refused through the
+other; 743 warm-up bars leave the limit cold and the 744th warms it; the day, the peaks, the halts and the engine's
+counters are untouched by a warm-up bar; on calm bars a run decides the same with the key and without it.
+
+**Checked on real bars: 12 of 12 identical.** The twelve runs of `docs/e71/run_manifest_s2_identity.json` (the three
+identity references and `bos_choch/leg_following` as the system stands on the nine voting coins, every one with a
+warm-up of at least 744 bars) were made from a checkout at `f0cea45`, which holds the rule, and compared with their
+originals of `31c4350` (`docs/e71/evidence/rerun/s2_identity.json`). Every pair is identical and the two committed
+rows the references repeat are reproduced. Every window ends on 2023-01-31 or earlier. The task has now made 1,660
+runs, all on the train split.
+
+**What this does not say.** No run was made with the key on real bars. The table above is the probe's, made with a
+patch of the symbol-set harness and not with the key; that the key gives the same runs is true by construction of
+the code and is not shown by a run. Showing it needs a risk file that sets the key and the same 30 runs made again;
+that was offered to the owner and not asked for. It says nothing about S1 or S14.
+
+**Still open in section 10:** S1 and S14 of item 1, and items 3 to 8.
+
+| Check | Result |
+|---|---|
+| Predicted before the change | one pin moves (the list of opt-in keys, which gains a third) and no other test |
+| The whole suite at `E-71 (57)`, the code change with its first 9 tests | 1868 passed, 5 skipped, 6 xfailed: the 1859 of section 15 and the 9 |
+| The whole suite on the tree of this section's commit | **1870 passed, 5 skipped, 6 xfailed** in 156 s; nothing failed |
+| `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 339 files already formatted / no issues found in 119 source files |
 | Protected files | four added files under `config/` and nothing modified, as in section 13; nothing deleted |
 
 Not pushed, no PR, nothing merged.

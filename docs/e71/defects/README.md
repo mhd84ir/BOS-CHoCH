@@ -302,3 +302,29 @@ still what every risk file a recorded run reads does, and its proof in `tests/te
   originals, and the two committed rows they repeat are reproduced (`docs/e71/evidence/rerun/s4_identity.json`).
 * **What was not done.** No risk file sets the key and no run on real bars used it: there is no case in E-71's runs
   for it to act on, so its effect is shown on built bars only. S1, S2 and S14 are untouched.
+
+**Note added on 2026-11-17: the owner's decision on S2.** Shown three ways (an opt-in rule, leaving it, a fix by
+default), the owner chose the first: "رفع انتخابی" ("the opt-in fix"). Nothing in the S2 entry above changes: it is
+still what every risk file a recorded run reads does, and its proof in `tests/test_e71_defects.py` stays
+`xfail(strict=True)` for that reason.
+
+* **The rule.** A risk file may set `volatility_state_from_warmup: true` (`docs/RISK_POLICY.md` §2). Both harnesses
+  then hand every warm-up close to `RiskEngine.observe_warmup`, which updates the volatility state and nothing
+  else: no day, no peak, no breach, no audit line. With a warm-up of at least 744 bars the limit is warm at the
+  first in-window close. It is the probe's patch (`s2_probe.patch`) as a rule, in both harnesses instead of one.
+* **Why not by default.** Unlike S4, this one is known to move real runs. The probe, which warmed the limit in the
+  symbol-set harness, changed 2 of 30 runs as the system stands (`buy_hold` on BTCUSDT, +63.8 % → +62.7 %, and on
+  ETHUSDT, −10.6 % → −10.2 %, with its first halt 8 hours earlier) and refused 48 more entries (148 against 100),
+  all in the first week of September 2020 (`docs/e71/evidence/phase2/probe_s2.json`). A recorded run changes
+  wherever the limit would have acted in its first 744 in-window bars, and that cannot be ruled out for the runs on
+  validation data.
+* **What was checked.** On built data, `tests/test_e71_volatility_warmup.py`: unset, neither harness hands the
+  engine a warm-up bar, the engine refuses one, and the proof's entry is approved as the proof records; set, 743
+  bars leave the limit cold and the 744th warms it, nothing but the volatility state moves, the proof's entry is
+  refused `abnormal_volatility` through the single-symbol harness and a one-coin set's first entry likewise through
+  the other; on calm bars the run decides the same with the key and without it. On real bars, the twelve runs of
+  `docs/e71/run_manifest_s2_identity.json` made from a checkout that holds the rule are identical to their
+  originals, and the two committed rows they repeat are reproduced (`docs/e71/evidence/rerun/s2_identity.json`).
+* **What was not done.** No risk file sets the key and no run on real bars used it. The measured effect is the
+  probe's, made with the patch and not with the key; that the two agree on real bars (the same 30 runs with the
+  key, held against the probe's) was offered to the owner and not asked for. S1 and S14 are untouched.

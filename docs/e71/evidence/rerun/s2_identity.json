@@ -1,0 +1,124 @@
+{
+ "counts": {
+  "identical": 12
+ },
+ "pairs": [
+  {
+   "original": "e71-p1-ref-bos_choch.leg_following-BTCUSDT-2021Q1",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-ref-bos_choch.leg_following-BTCUSDT-2021Q1",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity_reference",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-ref-rank_carry-burnin2020H2-h3limits",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "recorded": "identical",
+   "recorded_problems": [],
+   "reproduces": "e46-calibration-rank_carry-burnin-2020H2-h3limits",
+   "rerun": "e71-s2id-p1-ref-rank_carry-burnin2020H2-h3limits",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity_reference",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-ref-rank_momentum-burnin2020H2",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "recorded": "identical",
+   "recorded_problems": [],
+   "reproduces": "e51-rank_momentum-burnin",
+   "rerun": "e71-s2id-p1-ref-rank_momentum-burnin2020H2",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity_reference",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-coin-bos_choch.leg_following-BTCUSDT-w2009-asis-1x",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-coin-bos_choch.leg_following-BTCUSDT-w2009-asis-1x",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-coin-bos_choch.leg_following-ETHUSDT-w2009-asis-1x",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-coin-bos_choch.leg_following-ETHUSDT-w2009-asis-1x",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-coin-bos_choch.leg_following-LINKUSDT-w2009-asis-1x",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-coin-bos_choch.leg_following-LINKUSDT-w2009-asis-1x",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-coin-bos_choch.leg_following-ATOMUSDT-w2009-asis-1x",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-coin-bos_choch.leg_following-ATOMUSDT-w2009-asis-1x",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-coin-bos_choch.leg_following-ZECUSDT-w2009-asis-1x",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-coin-bos_choch.leg_following-ZECUSDT-w2009-asis-1x",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-coin-bos_choch.leg_following-ETCUSDT-w2009-asis-1x",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-coin-bos_choch.leg_following-ETCUSDT-w2009-asis-1x",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-coin-bos_choch.leg_following-ZILUSDT-w2009-asis-1x",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-coin-bos_choch.leg_following-ZILUSDT-w2009-asis-1x",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-coin-bos_choch.leg_following-DASHUSDT-w2009-asis-1x",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-coin-bos_choch.leg_following-DASHUSDT-w2009-asis-1x",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity",
+   "verdict": "identical"
+  },
+  {
+   "original": "e71-p1-coin-bos_choch.leg_following-IOTAUSDT-w2009-asis-1x",
+   "original_git_sha": "31c4350874ba2cbf5165e810c25c7f73329718b5",
+   "problems": [],
+   "rerun": "e71-s2id-p1-coin-bos_choch.leg_following-IOTAUSDT-w2009-asis-1x",
+   "rerun_git_sha": "f0cea45db63b0ce44d1ae3608194bc9158a427a4",
+   "step": "identity",
+   "verdict": "identical"
+  }
+ ],
+ "recorded_counts": {
+  "identical": 2
+ }
+}

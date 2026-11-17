@@ -288,3 +288,47 @@ def test_the_identity_manifest_is_the_twelve_runs_of_the_s3_check_under_other_id
         assert entry.end[:10] <= "2023-01-31" and entry.warmup_bars >= NEEDED
         limits = load_yaml(ROOT / entry.risk_config)["limits"]
         assert isinstance(limits, dict) and not set(OPT_IN_RISK_LIMIT_KEYS) & set(limits)
+
+
+# --------------------------------------------------------------------------------------
+# the committed evidence and the record
+# --------------------------------------------------------------------------------------
+
+
+def test_the_decision_the_rule_and_the_evidence_are_recorded() -> None:
+    """The owner's decision of 2026-11-17 is in the policy, the protocol, the defect register and the report, each
+    saying that the default is as it was. The committed evidence says what they say: every identity pair identical
+    and both committed rows reproduced; and the probe's figures, which are why the rule is not the default, are the
+    ones the report's table gives."""
+
+    def flat(*parts: str) -> str:
+        return " ".join((ROOT / "docs").joinpath(*parts).read_text(encoding="utf-8").split())
+
+    evidence = ROOT / "docs" / "e71" / "evidence"
+    identity = json.loads((evidence / "rerun" / "s2_identity.json").read_text(encoding="utf-8"))
+    assert identity["counts"] == {"identical": 12} and identity["recorded_counts"] == {"identical": 2}
+    made_at = {p["rerun_git_sha"] for p in identity["pairs"]}
+    assert len(made_at) == 1 and made_at.isdisjoint({p["original_git_sha"] for p in identity["pairs"]})
+    probe = json.loads((evidence / "phase2" / "probe_s2.json").read_text(encoding="utf-8"))
+    cold = sum(p["abnormal_volatility_rejections"][0] for p in probe["pairs"])
+    warm = sum(p["abnormal_volatility_rejections"][1] for p in probe["pairs"])
+    changed = [p for p in probe["pairs"] if not p["identical"]]
+    assert (len(probe["pairs"]), probe["changed"], cold, warm) == (30, 2, 100, 148)
+    assert [(p["symbol"], p["strategy"]) for p in changed] == [("BTCUSDT", "buy_hold"), ("ETHUSDT", "buy_hold")]
+    assert [f"{100 * r:+.1f}" for r in changed[0]["net_return"]] == ["+63.8", "+62.7"]
+    assert [f"{100 * r:+.1f}" for r in changed[1]["net_return"]] == ["-10.6", "-10.2"]
+
+    policy = flat("RISK_POLICY.md")
+    assert f"`{KEY}` (optional boolean; unset in every risk file a recorded run reads)" in policy
+    assert f"`{KEY}: true` hands every warm-up close to the engine's volatility state" in policy
+    assert "and to nothing else of the engine" in policy and "at least 744 bars long" in policy
+    section = flat("BACKTEST_PROTOCOL.md").split("## 13. Defects fixed at E-71")[1]
+    opt_in = section.split("**S2 since 2026-11-17: an opt-in rule")[1]
+    assert KEY in opt_in and "(S2) is still open for every risk file a recorded run reads" in opt_in
+    assert "changed 2 of 30 runs" in opt_in and "No run was made with the key itself" in opt_in
+    register = flat("e71", "defects", "README.md").split("**Note added on 2026-11-17: the owner's decision on S2.**")[1]
+    assert KEY in register and '"رفع انتخابی" ("the opt-in fix")' in register
+    assert "stays `xfail(strict=True)`" in register and "148 against 100" in register
+    report = flat("E71_REPORT.md").split("## 16. Addendum, 2026-11-17: the owner's decision on S2")[1]
+    assert KEY in report and '"رفع انتخابی" ("the opt-in fix")' in report and "12 of 12 identical" in report
+    assert "| 100 | 148 |" in report and "| +63.8 % | +62.7 % |" in report and "| −10.6 % | −10.2 % |" in report
