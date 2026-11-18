@@ -58,6 +58,25 @@ Append the dated block to `docs/decisions/program_closure.md` §9, and add the s
 of the record above the new block. Follow the `preregistration-rules` skill for the block's content, and
 `task-commits-and-records` for the commit titles.
 
+## When the fix could move a recorded number
+
+Then the fix is not yours to make by default (`CLAUDE.md` rules 3 and 8). E-71 proved five such defects in the risk
+envelope and fixed none of them by default:
+
+1. Prove the defect with a test that fails on the code as it stands. Keep the test as `xfail(strict=True)`, with the
+   observed value in its reason (`tests/test_e71_defects.py`).
+2. Measure the effect on train-split runs with a probe commit that is on no branch, and commit the patch and the
+   evidence (`docs/e71/defects/`). Bring the owner the reproducer and the measured effect, and wait.
+3. If the owner chooses the opt-in fix, it is an optional boolean of the risk file: its own key group in
+   `cts/config/loader.py` (`OPT_IN_RISK_LIMIT_KEYS`), `None` by default, read through a property of `RiskPolicy`, and
+   written to a policy snapshot, `config.json` or an audit line only when it is set. Unset must be byte-identical. Show
+   that with the suite and with an identity check on real train bars (the `running-on-real-data` skill).
+4. Set the key only in a new risk file, never in an existing one. The `xfail(strict=True)` proof stays as it is,
+   because the default has not changed.
+5. Every figure you give the owner as a reason comes from a committed command, not from a scratch script. E-71 gave
+   one wrong count (57 rows for 10: it read a row's `metrics` and not its `metrics_json`) and had to go back to the
+   owner with the right one (`docs/E71_REPORT.md`, sections 17 and 18).
+
 ## Pitfalls
 
 - `splits.py` imports nothing from above it. The parser installs its check at import

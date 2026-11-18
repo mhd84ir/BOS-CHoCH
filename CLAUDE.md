@@ -28,6 +28,12 @@ The project uses uv and Python 3.13 (`.python-version`, `requires-python ==3.13.
 `uv run pytest -q -n auto --dist loadfile` (`.github/workflows/ci.yml`). A second workflow, `audit.yml`, runs an
 informational `pip-audit` of the lock: weekly, and on PRs that change the lock; it never blocks a PR.
 
+**GitHub's CI does not run at present.** Since 2026-11-16 at the latest every Actions job of this repository ends
+`failure` in two seconds with no step ("The job was not started because recent account payments have failed or your
+spending limit needs to be increased"), and the owner cannot fix that for now. A red mark on a PR or on main is
+therefore not a failed check. Do not wait for CI: run the four checks below on a clean detached checkout of the commit
+(`verifying-a-change` skill, section 6). Main `67f2132`, the merge of E-71 (PR #53), was verified that way.
+
 The owner's Mac has **no `uv`**. Use the main checkout's environment from any worktree, and never install into it,
 because every worktree shares it:
 
