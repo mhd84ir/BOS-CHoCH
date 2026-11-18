@@ -19,7 +19,7 @@ a count the owner was given before deciding, which was wrong in the direction of
 Section 18, later the same day: shown the corrected count, the owner let the choice stand. Section 19, the same day:
 the owner decided on defect S1, which is kept as it is and stated in the protocol. With it every defect of item 1 of
 section 10 is decided. Section 20, the same day: on the owner's word the dated E-71 block was appended to the
-closing record of the program.
+closing record of the program. Section 21, the same day: two local tags keep the two probe commits.
 
 | Item | Value |
 |---|---|
@@ -1354,5 +1354,40 @@ the owner's.
 | The whole suite on the tree of this section's commit | **1897 passed, 5 skipped, 6 xfailed**; nothing failed: the 1893 of section 19 and the 4 |
 | `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 342 files already formatted / no issues found in 119 source files |
 | Protected files | four added files under `config/`; `docs/decisions/program_closure.md` appended to, on the owner's word, and not otherwise changed; nothing deleted |
+
+Not pushed, no PR, nothing merged.
+
+## 21. Addendum, 2026-11-18: two local tags for the probe commits
+
+**The decision.** Section 12 said that the two probe commits are on no branch, that git will collect them in time,
+and that the owner may want two local tags to keep the original ids. Asked on 2026-11-18, the owner answered:
+«بساز» ("make them").
+
+**What was done.** Two annotated tags in the local repository, each with a message that names its patch and its
+evidence:
+
+| Tag | Commit | The probe | Patch | Evidence |
+|---|---|---|---|---|
+| `e71-probe-s2` | `f6b70a7` | S2: the warm-up bars feed the volatility state of the set harness; 30 runs | `docs/e71/defects/s2_probe.patch` | `docs/e71/evidence/phase2/probe_s2.json` |
+| `e71-probe-s3` | `3381399` | S3: a reversal's opening leg is not charged for the position its closing leg closes; 15 runs | `docs/e71/defects/s3_probe.patch` | `docs/e71/evidence/phase2/probe_s3.json` |
+
+Both commits have `7edd809` (`E-71 (25)`) as their parent and were never merged. Checked after tagging: each tag
+resolves to its commit, and the remote lists the tags `h3-frozen` and `h4-frozen` and no other.
+
+**What this does and does not do.** The tags keep the two commits from being collected in this repository on this
+machine, which every worktree of the checkout shares. They are not pushed: a clone from GitHub has neither the tags
+nor the commits, and publishing them is the owner's call. A test cannot pin a local tag, so
+`tests/test_e71_defect_effects.py` pins what is committed: both patches, both evidence files, and that the defect
+register and this section name each commit with its tag. No file that a run executes changed for this section, and
+no run was made.
+
+**Still open in section 10:** the scratch data of item 8 (`artifacts/e71/`, 4.1 GB, and `state/e71/`, in the task's
+worktree), which is kept. A push, a PR and a merge are the owner's.
+
+| Check | Result |
+|---|---|
+| The whole suite on the tree of this section's commit | **1898 passed, 5 skipped, 6 xfailed**; nothing failed: the 1897 of section 20 and the 1 |
+| `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 342 files already formatted / no issues found in 119 source files |
+| Protected files | as in section 20; nothing deleted |
 
 Not pushed, no PR, nothing merged.

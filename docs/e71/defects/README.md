@@ -420,3 +420,8 @@ and kept.
 were fixed on 2026-11-12. S3, S4, S2 and S14 are opt-in keys of the risk file, unset in every risk file a recorded
 run reads, so each is still open by default and its proof still fails as expected. S1 is kept. The six proofs
 decorated `xfail(strict=True)` are the same six.
+
+**Added on 2026-11-18: the probe commits are tagged.** The two probe commits of "The measured effect", `f6b70a7`
+(S2) and `3381399` (S3), are on no branch. On the owner's word («بساز», "make them") they carry the local tags
+`e71-probe-s2` and `e71-probe-s3`. The tags are in the local repository only and are not pushed; the patches beside
+this file remain the committed record of both probes.

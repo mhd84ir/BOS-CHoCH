@@ -200,3 +200,25 @@ def test_the_baselines_read_a_flatten_from_the_run_itself(artifacts: Path, tmp_p
         effects.main(["baselines", "--evaluation", str(tmp_path / "none.jsonl"), "--artifacts-dir", str(artifacts)])
         == 2
     )
+
+
+def test_the_probe_commits_are_named_with_their_tags_and_their_patches_are_committed() -> None:
+    """The two probes were made by commits that are on no branch. Since 2026-11-18 two local tags keep them, on the
+    owner's word («بساز», "make them"). A local tag cannot be pinned by a test (a clone does not have it), so this
+    pins what is committed: each probe's patch and evidence, and that the defect register and section 21 of the
+    report name each commit with its tag and say that the tags are not pushed."""
+
+    def flat(*parts: str) -> str:
+        return " ".join((ROOT / "docs").joinpath(*parts).read_text(encoding="utf-8").split())
+
+    section = flat("E71_REPORT.md").split("## 21. Addendum, 2026-11-18: two local tags for the probe commits")[1]
+    note = flat("e71", "defects", "README.md").split("**Added on 2026-11-18: the probe commits are tagged.**")[1]
+    for name, sha in (("s2", "f6b70a7"), ("s3", "3381399")):
+        patch = f"docs/e71/defects/{name}_probe.patch"
+        evidence = f"docs/e71/evidence/phase2/probe_{name}.json"
+        assert (ROOT / patch).is_file() and (ROOT / evidence).is_file()
+        assert f"| `e71-probe-{name}` | `{sha}` |" in section and f"| `{patch}` | `{evidence}` |" in section
+        assert f"`{sha}` ({name.upper()})" in note and f"`e71-probe-{name}`" in note
+    assert '«بساز» ("make them")' in section and '«بساز», "make them"' in note
+    assert "They are not pushed" in section and "are not pushed" in note
+    assert "Section 21, the same day: two local tags keep the two probe commits." in flat("E71_REPORT.md")
