@@ -1445,3 +1445,18 @@ the twelve runs of `docs/e71/run_manifest_s2_identity.json` made from a checkout
 (`docs/e71/evidence/rerun/s2_identity.json`). A fix by default was not made because it would move real runs: the
 probe of the defect register (`docs/e71/evidence/phase2/probe_s2.json`), which warmed the limit in the symbol-set
 harness, changed 2 of 30 runs as the system stands and refused 48 more entries. No run was made with the key itself.
+
+**S14 since 2026-11-18: an opt-in rule, by the user's decision ("رفع انتخابی", "the opt-in fix").** The default is as
+the "found and not changed" paragraph says and stays so: (S14) is still open for every risk file a recorded run reads,
+and its proof in `tests/test_e71_defects.py` still fails as expected. A risk file may now set
+`exits_decided_after_exception: true` (`docs/RISK_POLICY.md` §2): a reduce-only intent that arrives after an exception
+of its close is then decided by §4 of that document instead of being rejected with every other intent of the close,
+and an intent that opens or increases exposure is rejected as before. It only ever adds exits. No risk file sets the
+key, so no hash, no `config.json`, no audit line and no recorded result moved; that was checked on built data by
+`tests/test_e71_exits_after_exception.py` and on real bars by the twelve runs of
+`docs/e71/run_manifest_s14_identity.json` made from a checkout that holds the rule
+(`docs/e71/evidence/rerun/s14_identity.json`). The case itself did not occur wherever it can be read
+(`docs/e71/evidence/phase2/s14_exceptions.json`): none of the 1,672 runs of E-71 records an engine exception among
+its 4,607,455 rejected decisions, and none of the 265 committed trial rows that carry their rejection counts does.
+The other 10 of the 275 committed rows carry no such counts and say nothing either way. So the rule has no measured
+effect; what it changes is shown on built bars only.

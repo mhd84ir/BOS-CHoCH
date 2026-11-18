@@ -29,6 +29,7 @@ or `ccxt` (`tests/test_import_boundaries.py`).
 | `leverage_counts_same_close_orders` (optional boolean; unset in every risk file a recorded run reads) | — | opening / increasing | when `true`, `max_leverage` is evaluated on the book as the orders already approved at the same close will leave it (below) |
 | `flatten_until_flat` (optional boolean; unset in every risk file a recorded run reads) | — | a flatten | when `true`, a flatten that did not fill is asked for again at every close at which its breach still holds (below) |
 | `volatility_state_from_warmup` (optional boolean; unset in every risk file a recorded run reads) | — | the abnormal-volatility limit | when `true`, the warm-up bars feed the limit's state, so it is warm at the first in-window close (below) |
+| `exits_decided_after_exception` (optional boolean; unset in every risk file a recorded run reads) | — | a reduce-only exit after an engine exception | when `true`, an exit that arrives after an exception of the same close is decided by §4 instead of being rejected with every other intent of that close (below) |
 | `max_daily_loss_pct` of start-of-day equity | 3.0 % | every bar | flatten; no new exposure until the next UTC day |
 | `drawdown_halt_pct` from the reference peak (§3) | 15.0 % | every bar | flatten; `HALTED` for the rest of the run when no cooldown is set (phase1.yaml; no operator in a backtest), otherwise until the cooldown ends (§3) |
 | `drawdown_halt_cooldown_hours` (optional; unset in phase1.yaml) | — | a halt | resume at the first bar close ≥ halt close + cooldown, reference peak reset to the equity at that close (§3) |
@@ -95,6 +96,22 @@ recorded run reads, so nothing recorded moved (`tests/test_e71_volatility_warmup
 flatten rule above, this one does move real runs: the probe of the defect register changed 2 of 30.
 No file sets it yet.
 
+**An exit after an engine exception (optional key, E-71; the owner's decision of 2026-11-18).** §5
+says an exception inside `evaluate` rejects the intent and every further intent of that bar, and §4
+says a reduce-only exit is never blocked. As every risk file a recorded run reads stands, §5 wins:
+after an exception on one intent, every later intent of that close is answered
+`risk_engine_exception_this_bar`, for every symbol of the close, an exit included, although an exit
+returns before any exposure limit is read (defect S14 of `docs/e71/defects/README.md`).
+`exits_decided_after_exception: true` lets §4 decide the exits of such a close: **a reduce-only
+intent that arrives after the exception is evaluated as any exit is**, approved when it reduces a
+position on the right side, cut to that position, and rejected with its own exception when its own
+evaluation raises. An intent that opens or increases exposure is rejected as before, so the rule
+only ever adds exits. It keeps no state and changes neither harness. The key is unset in every risk
+file a recorded run reads, so nothing recorded moved (`tests/test_e71_exits_after_exception.py`).
+No run of E-71 records an engine exception, and no committed trial row that carries its rejection
+counts does (`docs/e71/evidence/phase2/s14_exceptions.json`), so the rule has no measured effect:
+what it changes is shown on built bars only. No file sets it yet.
+
 ## 3. Drawdown halt with resume and the permanent stop (optional keys, task E-33)
 
 Two optional keys of the risk YAML change what a drawdown halt means. Neither is set in
@@ -142,10 +159,18 @@ notional for a closing order is a venue constraint that the ccxt adapter enforce
 (it queries `exchangeInfo`); the simulator rounds quantities down to `quantity_step` and rejects
 a fill whose quantity rounds to zero.
 
+One case stands against this section's title, and E-71 left it as it is by default: an exit that
+arrives after an exception of the same close is rejected with every other intent of that close
+(§5). A risk file that sets `exits_decided_after_exception: true` has such an exit decided by this
+section instead (§2).
+
 ## 5. Fail-closed behaviour in a backtest
 
 * Any exception inside `evaluate` rejects the intent and every further intent of that bar
-  (plan D.4); the exception text goes into the decision's reasons and the audit line.
+  (plan D.4); the exception text goes into the decision's reasons and the audit line. "Every
+  further intent" includes a reduce-only exit, whatever §4 says, unless the risk file sets
+  `exits_decided_after_exception: true` (§2, task E-71): then an exit of that close is decided by
+  §4, and an intent that opens or increases exposure is still rejected.
 * An opening or increasing intent whose order type is not `market` is rejected `order_type_not_executed`
   (task E-71): nothing after the engine executes another type, and a limit order would otherwise fill at the
   market price beyond its limit. A reduce-only intent is decided by §4 whatever its type, and is executed as

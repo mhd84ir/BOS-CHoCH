@@ -1,0 +1,207 @@
+{
+ "engine_exception_heads": [
+  "exception",
+  "risk_engine_exception_this_bar"
+ ],
+ "recorded_rows": {
+  "files": {
+   "registered_trials_h1.json": {
+    "rows": 37,
+    "with_an_engine_exception": 0,
+    "with_rejection_counts": 29
+   },
+   "registered_trials_h1_audit.json": {
+    "rows": 1,
+    "with_an_engine_exception": 0,
+    "with_rejection_counts": 1
+   },
+   "registered_trials_h3_decision_2026-10-30.json": {
+    "rows": 1,
+    "with_an_engine_exception": 0,
+    "with_rejection_counts": 0
+   },
+   "registered_trials_h3_decision_2026-11-03.json": {
+    "rows": 47,
+    "with_an_engine_exception": 0,
+    "with_rejection_counts": 46
+   },
+   "registered_trials_h3_dev.json": {
+    "rows": 34,
+    "with_an_engine_exception": 0,
+    "with_rejection_counts": 34
+   },
+   "registered_trials_h4_decision_2026-11-04.json": {
+    "rows": 1,
+    "with_an_engine_exception": 0,
+    "with_rejection_counts": 1
+   },
+   "registered_trials_h4_dev.json": {
+    "rows": 83,
+    "with_an_engine_exception": 0,
+    "with_rejection_counts": 83
+   },
+   "registered_trials_h5_dev.json": {
+    "rows": 69,
+    "with_an_engine_exception": 0,
+    "with_rejection_counts": 69
+   },
+   "registered_trials_orchestrator_probes_2026-10-24.json": {
+    "rows": 2,
+    "with_an_engine_exception": 0,
+    "with_rejection_counts": 2
+   }
+  },
+  "rows": 275,
+  "rows_with_an_engine_exception": [],
+  "rows_without_rejection_counts": [
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe-buy-hold"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe-leg_following"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe-bos_entry_choch_exit"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe_h1b"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe_bh"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe_h1b_full"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-art2-bh"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-art2-h1b"
+   },
+   {
+    "file": "registered_trials_h3_decision_2026-10-30.json",
+    "status": "failed",
+    "trial_id": "h3-h3a-1x"
+   },
+   {
+    "file": "registered_trials_h3_decision_2026-11-03.json",
+    "status": "failed",
+    "trial_id": "h3r2-grid-h3b-l3n30q30"
+   }
+  ],
+  "with_rejection_counts": 265
+ },
+ "runs_of_e71": {
+  "completed_outside_the_manifests": {
+   "e71-p2-s2probe": 30,
+   "e71-p2-s3probe": 15
+  },
+  "decisions": 5211119,
+  "manifests": {
+   "run_manifest.json": {
+    "completed": 438,
+    "conditional_not_run": 12,
+    "entries": 450,
+    "missing": []
+   },
+   "run_manifest_holdout.json": {
+    "completed": 276,
+    "conditional_not_run": 0,
+    "entries": 276,
+    "missing": []
+   },
+   "run_manifest_phase3.json": {
+    "completed": 480,
+    "conditional_not_run": 0,
+    "entries": 480,
+    "missing": []
+   },
+   "run_manifest_phase4.json": {
+    "completed": 248,
+    "conditional_not_run": 0,
+    "entries": 248,
+    "missing": []
+   },
+   "run_manifest_rerun.json": {
+    "completed": 97,
+    "conditional_not_run": 0,
+    "entries": 97,
+    "missing": []
+   },
+   "run_manifest_s14_identity.json": {
+    "completed": 12,
+    "conditional_not_run": 0,
+    "entries": 12,
+    "missing": []
+   },
+   "run_manifest_s2_identity.json": {
+    "completed": 12,
+    "conditional_not_run": 0,
+    "entries": 12,
+    "missing": []
+   },
+   "run_manifest_s3_effect.json": {
+    "completed": 36,
+    "conditional_not_run": 0,
+    "entries": 36,
+    "missing": []
+   },
+   "run_manifest_s3_effect_full_window.json": {
+    "completed": 4,
+    "conditional_not_run": 0,
+    "entries": 4,
+    "missing": []
+   },
+   "run_manifest_s3_identity.json": {
+    "completed": 12,
+    "conditional_not_run": 0,
+    "entries": 12,
+    "missing": []
+   },
+   "run_manifest_s4_identity.json": {
+    "completed": 12,
+    "conditional_not_run": 0,
+    "entries": 12,
+    "missing": []
+   }
+  },
+  "not_completed": [],
+  "rejected_decisions": 4607455,
+  "rejections_by_head": {
+   "abnormal_volatility": 8032,
+   "above_max_order_notional": 27229,
+   "bar_flagged": 15087,
+   "below_min_order_notional": 67055,
+   "daily_loss_limit": 22953,
+   "funding_rate_too_high_for_long": 2565,
+   "funding_rate_too_negative_for_short": 387,
+   "funding_rate_unknown": 1985,
+   "halted": 4210548,
+   "leverage_limit": 846,
+   "liquidity_measure_unknown": 2776,
+   "mark_price_unknown": 11998,
+   "position_limit": 13525,
+   "reduced": 26339,
+   "stopped": 196130
+  },
+  "runs": 1672,
+  "runs_with_an_engine_exception": [],
+  "runs_without_rejection_counts": []
+ }
+}

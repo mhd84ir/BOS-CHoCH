@@ -14,6 +14,9 @@ were written on 2026-11-13.
 `config/risk/phase1.yaml`: it is kept (section 14). And on defects S4 and S2: an opt-in rule each (sections 15 and
 16).
 
+**Addendum of 2026-11-18 (section 17).** The owner decided on defect S14: an opt-in rule. The section also corrects
+a count the owner was given before deciding, which was wrong in the direction of the session's own recommendation.
+
 | Item | Value |
 |---|---|
 | Task | E-71, on the owner's task prompt of 2026-11-11 |
@@ -1121,6 +1124,107 @@ that was offered to the owner and not asked for. It says nothing about S1 or S14
 | The whole suite at `E-71 (57)`, the code change with its first 9 tests | 1868 passed, 5 skipped, 6 xfailed: the 1859 of section 15 and the 9 |
 | The whole suite on the tree of this section's commit | **1870 passed, 5 skipped, 6 xfailed** in 156 s; nothing failed |
 | `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 339 files already formatted / no issues found in 119 source files |
+| Protected files | four added files under `config/` and nothing modified, as in section 13; nothing deleted |
+
+Not pushed, no PR, nothing merged.
+
+## 17. Addendum, 2026-11-18: the owner's decision on S14, and a correction to what the owner was shown
+
+**The decision.** S14 of item 1 of section 10: after an exception on one intent the risk engine rejects every later
+intent of that close, for every symbol, a reduce-only exit included. `docs/RISK_POLICY.md` §5 says so and §4 says an
+exit is never blocked; the code follows §5. Shown three ways (an opt-in rule, leaving it, a fix by default), the
+owner chose the first: "رفع انتخابی" ("the opt-in fix").
+
+**What was done** (commits `E-71 (60)` to `E-71 (62)`).
+
+* **The rule.** A risk file may set `exits_decided_after_exception: true` (`docs/RISK_POLICY.md` §2). A reduce-only
+  intent that arrives after an exception of its close is then evaluated as any exit is: approved when it reduces a
+  position on the right side, cut to that position, and rejected with its own exception when its own evaluation
+  raises. An intent that opens or increases exposure is rejected as before. It only ever adds exits. The engine
+  keeps no new state and neither harness changes.
+* **Unset, nothing moved.** No risk file sets the key. The engine reads it only after an exception of the same
+  close, the key is in no policy snapshot and no `config.json`, and section 4.2 still describes every configuration
+  on record: S14 is open by default and its proof in `tests/test_e71_defects.py` still fails as expected.
+* **Why not a fix by default.** Which of the two sentences wins is a rule of the policy, and a change by default
+  makes the engine approve what it rejects today. It would change a run only if an exit followed an exception at one
+  close. That is known not to have happened wherever it can be read (below); for ten committed rows it cannot be
+  read.
+
+**Whether S14 ever happened: no, wherever it can be read.** Section 4.2 called it "not measurable: no run shows an
+engine exception", and nothing committed stood behind the second half. It is counted now, by a command added for
+it (`e71_defect_effects.py exceptions`, `docs/e71/evidence/phase2/s14_exceptions.json`). An exception inside
+`evaluate` is a rejected decision whose first reason begins `exception:`, and every intent the engine then answers
+unevaluated has the reason `risk_engine_exception_this_bar`; a run's metrics count its rejected decisions by that
+first reason.
+
+| Where | Read | Rejected decisions | With an engine exception |
+|---|---:|---:|---:|
+| The runs of E-71, every one the launcher made | 1,672 runs, 5,211,119 risk decisions | 4,607,455 | 0 |
+| Committed trial rows that carry their rejection counts | 265 of 275 | | 0 |
+| Committed trial rows that carry none | 10 of 275 | | not known |
+
+The 4,607,455 rejections fall under 15 reasons that sum to that figure. Every trial the launcher started has a
+completed run and every entry of the eleven manifests is accounted for (1,627 completed, 12 conditional entries that
+did not run, and the 45 runs of the two probes). The ten silent rows are the eight historical probes of H1, whose
+rows hold a short summary without the counts, and two H3 rows of runs that were killed and have no result.
+
+**Where it can bite.** At a close the harnesses decide the engine's flatten or volatility cut first, then the
+delisting-window closes, then the strategy's intents, and a portfolio source sends every exit before every opening.
+So an exit stands behind an exception only when an earlier exit of that close raised or, for per-symbol rules on a
+set of coins, when an earlier coin's intent did. The worst case is a flatten, because as the default stands nothing
+asks for it again (S4). On built bars, `buy_hold` on two coins with a daily-loss breach at one close, where the exit
+of the first coin cannot be evaluated:
+
+| Risk file | First coin (its own exit raises) | Second coin |
+|---|---|---|
+| as every recorded run's file stands | open through the breach | open through the breach |
+| `exits_decided_after_exception` | open through the breach | flat at the next open |
+| `flatten_until_flat` (S4, section 15) | flat one bar later | flat one bar later |
+| both keys | flat one bar later | flat at the next open |
+
+This key does not repair an exit whose own evaluation raises; the S4 key asks for it again. The two together close
+everything that can be closed as early as it can be.
+
+**Checked on built data** (`tests/test_e71_exits_after_exception.py`, 18 tests): unset and with the key set to
+false, the exit of the defect proof is rejected, as the proof records; set, it is approved, an opening on either
+side is still refused and one order is minted; the next close is an ordinary close; an exit that raises is rejected
+with its own exception and the exit after it is decided; a reduce-only intent with no position or on the wrong side
+is rejected for that, and one above the position is cut to it; the saved state has the keys it had; the table
+above, and a strategy's exit behind another coin's failed entry (decided at that close with the key, one close later
+without); a run in which nothing raises decides the same with the key and without it, through both harnesses.
+
+**Checked on real bars: 12 of 12 identical.** The twelve runs of `docs/e71/run_manifest_s14_identity.json` (the
+three identity references and `bos_choch/leg_following` as the system stands on the nine voting coins) were made
+from a checkout at `b5694d3`, which holds the rule, and compared with their originals of `31c4350`
+(`docs/e71/evidence/rerun/s14_identity.json`). Every pair is identical and the two committed rows the references
+repeat are reproduced. Every window ends on 2023-01-31 or earlier. The task has now made 1,672 runs, all on the
+train split.
+
+**A correction to what the owner was shown.** Before the owner chose, the session laid out the three ways and said
+that 57 of the 275 committed rows carry no rejection reasons (8 of H1, 48 decision rows of H3 and 1 of H4), so that
+a fix by default could not be shown harmless for the decision runs on validation data. That count was wrong. It read
+a row's `metrics` field only, and the decision rows carry their metrics as `metrics_json`. Read both ways, 265 rows
+carry the counts and 10 do not, and all 46 completed H3 decision rows and the H4 decision row are among the 265. The
+error ran in the direction of the session's own recommendation, and the owner's choice was made on the wrong figure.
+What the corrected figure changes: a fix by default is known not to move 265 of the 275 rows, not 218. What it does
+not change: the ten silent rows, that a default change is a change of what the engine approves, and that the opt-in
+rule moves nothing. The corrected figure was put to the owner the same day; whether it changes the choice is the
+owner's to say, and the rule stands as chosen until then.
+
+**What this does not say.** The rule's effect was not measured on real bars and cannot be on these runs: no run has
+a case for it to act on. About the ten silent rows nothing is shown. The eight probes are single-symbol BTCUSDT
+runs, where an exit can follow an exception at one close only if an earlier reduce-only intent of that close raised;
+that is a reading of the code, not evidence about those runs, and their artifacts, which are of runs on validation
+data, were not read. It says nothing about S1.
+
+**Still open in section 10:** S1 of item 1, and items 3 to 8.
+
+| Check | Result |
+|---|---|
+| Predicted before the change | one pin moves (the list of opt-in keys, which gains a fourth) and no other test |
+| The whole suite at `E-71 (60)`, the code change with its first 14 tests | 1884 passed, 5 skipped, 6 xfailed: the 1870 of section 16 and the 14 |
+| The whole suite on the tree of this section's commit | **1888 passed, 5 skipped, 6 xfailed**; nothing failed |
+| `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 340 files already formatted / no issues found in 119 source files |
 | Protected files | four added files under `config/` and nothing modified, as in section 13; nothing deleted |
 
 Not pushed, no PR, nothing merged.

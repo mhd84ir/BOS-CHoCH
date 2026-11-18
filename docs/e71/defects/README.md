@@ -328,3 +328,54 @@ still what every risk file a recorded run reads does, and its proof in `tests/te
 * **What was not done.** No risk file sets the key and no run on real bars used it. The measured effect is the
   probe's, made with the patch and not with the key; that the two agree on real bars (the same 30 runs with the
   key, held against the probe's) was offered to the owner and not asked for. S1 and S14 are untouched.
+
+**Note added on 2026-11-18: the owner's decision on S14.** Shown three ways (an opt-in rule, leaving it, a fix by
+default), the owner chose the first: "رفع انتخابی" ("the opt-in fix"). Nothing in the S14 entry above changes: it is
+still what every risk file a recorded run reads does, and its proof in `tests/test_e71_defects.py` stays
+`xfail(strict=True)` for that reason.
+
+* **The rule.** A risk file may set `exits_decided_after_exception: true` (`docs/RISK_POLICY.md` §2). A reduce-only
+  intent that arrives after an exception of its close is then evaluated as any exit is (§4 of that document):
+  approved when it reduces a position on the right side, cut to that position, rejected with its own exception when
+  its own evaluation raises. An intent that opens or increases exposure is answered
+  `risk_engine_exception_this_bar` as before. It only ever adds exits, keeps no state and changes neither harness.
+* **Why not by default.** Which of §4 and §5 wins is a rule of the policy, and a change by default makes the engine
+  approve what it rejects today. It would change a run only if an exit followed an exception at one close. For
+  E-71's runs and for 265 of the 275 committed rows that is known not to have happened (below). For the other 10 it
+  cannot be shown from the committed files, and a number that might move is not moved.
+* **Whether it happened.** Nowhere it can be read (`docs/e71/evidence/phase2/s14_exceptions.json`, by the
+  `exceptions` command of `cts/research/e71_defect_effects.py`). An exception is a rejected decision whose first
+  reason begins `exception:`, and every intent then answered unevaluated has the reason
+  `risk_engine_exception_this_bar`; a run's metrics count its rejected decisions by that first reason. In the 1,672
+  runs of E-71: 5,211,119 risk decisions, 4,607,455 rejected, under 15 reasons that sum to that figure, none of them
+  either of the two. Every trial the launcher started has a completed run, and every entry of the eleven manifests
+  is accounted for (1,627 completed, 12 conditional entries that did not run; 45 more runs are the two probes'). Of the
+  275 committed trial rows, 265 carry their run's rejection counts and none shows an exception. Ten carry none and
+  are silent: the eight historical probes of H1, whose rows hold a short summary, and two H3 rows of runs that were
+  killed and have no result.
+* **Where it can bite.** At a close both harnesses decide the engine's flatten or volatility cut first, then (the
+  symbol-set harness) the delisting-window closes, then the strategy's intents, and a portfolio source sends every
+  exit before every opening. So an exit stands behind an exception only when an earlier exit of that close raised
+  or, for per-symbol rules on a set of coins, when an earlier coin's intent did. The worst case is a flatten: as the
+  default stands the exits of the coins after the one that raised are rejected with it, and nothing asks again (S4).
+  On built bars (a two-coin daily-loss flatten whose first exit cannot be evaluated): as it stands both coins stay
+  open through the breach; with this key the second coin is flat at the next open; with `flatten_until_flat` alone
+  both are flat one bar later; with both keys each is flat as early as it can be.
+* **What was checked.** On built data, `tests/test_e71_exits_after_exception.py`: unset and with the key set to
+  false the exit of the proof is rejected, as the proof records; set, it is approved, an opening on either side is
+  still refused and one order is minted; an exit that raises is rejected with its own exception; a reduce-only
+  intent with no position or on the wrong side is rejected for that; the saved state has the keys it had; a run in
+  which nothing raises decides the same with the key and without it, through both harnesses. On real bars, the
+  twelve runs of `docs/e71/run_manifest_s14_identity.json` made from a checkout that holds the rule are identical to
+  their originals, and the two committed rows they repeat are reproduced
+  (`docs/e71/evidence/rerun/s14_identity.json`).
+* **A correction.** When S14 was laid out for the owner on 2026-11-18, the session said that 57 of the 275
+  committed rows carry no rejection reasons (8 of H1, 48 decision rows of H3 and 1 of H4), and gave that as a reason
+  against a fix by default. The count read a row's `metrics` field only; the decision rows carry their metrics as
+  `metrics_json`. The count is 10, as above, so the figure was wrong by 47 rows in the direction of the session's
+  own recommendation. The owner's choice was made on the wrong figure. The corrected one was put to the owner the
+  same day, in the session's messages and in section 17 of the report; whether it changes the choice is the owner's
+  to say, and until then the rule stands as chosen.
+* **What was not done.** No risk file sets the key and no run on real bars used it: no run has a case for it to act
+  on, so its effect is shown on built bars only. The ten silent rows were not looked into further: the artifacts of
+  runs on validation data are not read here. S1 is untouched.

@@ -551,3 +551,76 @@ def test_the_identity_manifest_is_the_twelve_runs_of_the_s3_check_under_other_id
         assert entry.end[:10] <= "2023-01-31"
         limits = load_yaml(ROOT / entry.risk_config)["limits"]
         assert isinstance(limits, dict) and not set(OPT_IN_RISK_LIMIT_KEYS) & set(limits)
+
+
+# --------------------------------------------------------------------------------------
+# the committed evidence and the record
+# --------------------------------------------------------------------------------------
+
+
+def test_the_decision_the_rule_and_the_evidence_are_recorded() -> None:
+    """The owner's decision of 2026-11-18 is in the policy, the protocol, the defect register and the report, each
+    saying that the default is as it was. The committed evidence says what they say: every identity pair identical
+    and both committed rows reproduced; no engine exception in a run of E-71 or in a committed row that carries its
+    rejection counts; and ten committed rows that carry none, which is the count the record corrects (the owner was
+    first told 57)."""
+
+    def flat(*parts: str) -> str:
+        return " ".join((ROOT / "docs").joinpath(*parts).read_text(encoding="utf-8").split())
+
+    evidence = ROOT / "docs" / "e71" / "evidence"
+    identity = json.loads((evidence / "rerun" / "s14_identity.json").read_text(encoding="utf-8"))
+    assert identity["counts"] == {"identical": 12} and identity["recorded_counts"] == {"identical": 2}
+    made_at = {p["rerun_git_sha"] for p in identity["pairs"]}
+    assert len(made_at) == 1 and made_at.isdisjoint({p["original_git_sha"] for p in identity["pairs"]})
+
+    found = json.loads((evidence / "phase2" / "s14_exceptions.json").read_text(encoding="utf-8"))
+    assert found["engine_exception_heads"] == list(effects.ENGINE_EXCEPTION_HEADS)
+    runs = found["runs_of_e71"]
+    assert (runs["runs"], runs["decisions"], runs["rejected_decisions"]) == (1672, 5211119, 4607455)
+    heads = runs["rejections_by_head"]
+    assert len(heads) == 15 and sum(heads.values()) == runs["rejected_decisions"]
+    assert not set(heads) & set(effects.ENGINE_EXCEPTION_HEADS)
+    assert runs["runs_with_an_engine_exception"] == runs["runs_without_rejection_counts"] == []
+    assert runs["not_completed"] == []
+    manifests = runs["manifests"]
+    assert len(manifests) == 11 and all(m["missing"] == [] for m in manifests.values())
+    assert sum(m["completed"] for m in manifests.values()) == 1627
+    assert sum(m["conditional_not_run"] for m in manifests.values()) == 12
+    assert runs["completed_outside_the_manifests"] == {"e71-p2-s2probe": 30, "e71-p2-s3probe": 15}
+    rows = found["recorded_rows"]
+    assert (rows["rows"], rows["with_rejection_counts"]) == (275, 265) and rows["rows_with_an_engine_exception"] == []
+    silent = [(r["file"], r["status"]) for r in rows["rows_without_rejection_counts"]]
+    assert silent == [("registered_trials_h1.json", "completed")] * 8 + [
+        ("registered_trials_h3_decision_2026-10-30.json", "failed"),
+        ("registered_trials_h3_decision_2026-11-03.json", "failed"),
+    ]
+    # the committed rows, which are never edited, are what the evidence says of them
+    assert effects.exceptions_of_the_recorded_rows([ROOT / "config" / name for name in rows["files"]]) == rows
+
+    policy = flat("RISK_POLICY.md")
+    assert f"`{KEY}` (optional boolean; unset in every risk file a recorded run reads)" in policy
+    assert f"`{KEY}: true` lets §4 decide the exits of such a close" in policy
+    assert "so the rule only ever adds exits" in policy and "has such an exit decided by this section instead" in policy
+    assert '"Every further intent" includes a reduce-only exit' in policy
+    assert "rejects the intent and every further intent of that bar" in policy, "§5's sentence is as it was"
+    section = flat("BACKTEST_PROTOCOL.md").split("## 13. Defects fixed at E-71")[1]
+    opt_in = section.split("**S14 since 2026-11-18: an opt-in rule")[1]
+    assert KEY in opt_in and "(S14) is still open for every risk file a recorded run reads" in opt_in
+    assert "none of the 1,672 runs of E-71 records an engine exception" in opt_in
+    assert "The other 10 of the 275 committed rows" in opt_in and "has no measured effect" in opt_in
+    note = "**Note added on 2026-11-18: the owner's decision on S14.**"
+    register = flat("e71", "defects", "README.md").split(note)[1]
+    assert KEY in register and '"رفع انتخابی" ("the opt-in fix")' in register
+    assert "stays `xfail(strict=True)`" in register and "4,607,455 rejected" in register
+    assert "57 of the 275 committed rows" in register and "The count is 10" in register
+    assert "whether it changes the choice is the owner's to say" in register
+    whole = flat("E71_REPORT.md")
+    assert "**Addendum of 2026-11-18 (section 17).**" in whole
+    report = whole.split("## 17. Addendum, 2026-11-18: the owner's decision on S14")[1]
+    assert KEY in report and '"رفع انتخابی" ("the opt-in fix")' in report and "12 of 12 identical" in report
+    assert "| 1,672 runs, 5,211,119 risk decisions | 4,607,455 | 0 |" in report
+    assert "| 265 of 275 | | 0 |" in report and "| 10 of 275 | | not known |" in report
+    assert f"| `{KEY}` | open through the breach | flat at the next open |" in report
+    assert "| both keys | flat one bar later | flat at the next open |" in report
+    assert "**A correction to what the owner was shown.**" in report and "265 of the 275 rows, not 218" in report
