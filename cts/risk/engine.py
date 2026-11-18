@@ -75,6 +75,14 @@ limit cannot act in its first 744 in-window bars. With ``volatility_state_from_w
 the policy the harnesses hand each warm-up close to :meth:`RiskEngine.observe_warmup`, which
 updates the volatility state and nothing else, so the limit is warm at the first in-window close
 when the warm-up is at least 744 bars long. Unset, the method is never called and refuses a call.
+
+Exits decided after an exception (docs/RISK_POLICY.md §2, §4 and §5; task E-71, defect S14). An
+exception inside ``evaluate`` rejects that intent and every further intent of the same close, a
+reduce-only exit included, although an exit returns before any exposure limit is read. With
+``exits_decided_after_exception: true`` in the policy a reduce-only intent that arrives after the
+exception is evaluated as any exit is: approved when it reduces a position on the right side,
+rejected with its own exception when it raises. An intent that opens or increases exposure is
+rejected as before. It only ever adds exits. Unset, the engine decides exactly as before.
 """
 
 from __future__ import annotations
@@ -493,7 +501,11 @@ class RiskEngine:
         if not isinstance(intent, OrderIntent):
             raise TypeError("evaluate() takes an OrderIntent (plan H.2 type layer)")
         try:
-            if self._exception_bar_ms == market.now_ms:
+            # after an exception of this close nothing more is approved at it; only with
+            # exits_decided_after_exception (module docstring) a reduce-only exit is still evaluated
+            if self._exception_bar_ms == market.now_ms and not (
+                intent.reduce_only and self.policy.decides_exits_after_exception
+            ):
                 decision = _rejected(intent, ("risk_engine_exception_this_bar",))
             else:
                 decision = self._evaluate(intent, book, market)

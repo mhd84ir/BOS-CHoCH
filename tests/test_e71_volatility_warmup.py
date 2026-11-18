@@ -97,8 +97,12 @@ def _calm_then_wild(calm: int, wild: int, *, symbol: str = SYMBOL) -> list[Bar]:
 
 
 def test_the_key_is_a_group_of_its_own_and_no_risk_file_sets_it() -> None:
+    """Moved at E-71 (S14): this pinned the list of opt-in keys as exactly the S3 key, the S4 key and this one. The
+    S14 key was then added after them, so it now pins that the list begins with these three, in this order: a
+    snapshot or a ``config.json`` that names them still names them so. The whole list is pinned where the last key
+    is, ``tests/test_e71_exits_after_exception.py``."""
     assert tuple(WARMUP_RISK_LIMIT_KEYS) == (KEY,)
-    assert tuple(OPT_IN_RISK_LIMIT_KEYS) == (*SAME_CLOSE_RISK_LIMIT_KEYS, *FLATTEN_RISK_LIMIT_KEYS, KEY)
+    assert tuple(OPT_IN_RISK_LIMIT_KEYS)[:3] == (*SAME_CLOSE_RISK_LIMIT_KEYS, *FLATTEN_RISK_LIMIT_KEYS, KEY)
     assert not set(WARMUP_RISK_LIMIT_KEYS) & (
         set(RISK_LIMIT_KEYS) | set(OPTIONAL_RISK_LIMIT_KEYS) | set(PHASE2_RISK_LIMIT_KEYS)
     )

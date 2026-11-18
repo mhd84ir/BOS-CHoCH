@@ -42,6 +42,11 @@ and handled the same way. No risk file a recorded run reads sets it.
 The volatility state fed by the warm-up (docs/RISK_POLICY.md §2, task E-71): the optional
 boolean ``volatility_state_from_warmup`` is exposed as :attr:`RiskPolicy.warms_volatility`
 and handled the same way. No risk file a recorded run reads sets it.
+
+Exits decided after an exception (docs/RISK_POLICY.md §2, task E-71): the optional boolean
+``exits_decided_after_exception`` is exposed as
+:attr:`RiskPolicy.decides_exits_after_exception` and handled the same way. No risk file a
+recorded run reads sets it.
 """
 
 from __future__ import annotations
@@ -235,6 +240,11 @@ class RiskPolicy:
     def warms_volatility(self) -> bool:
         """The warm-up bars feed the abnormal-volatility state (docs/RISK_POLICY.md §2); false when unset."""
         return self.limits.warms_volatility
+
+    @property
+    def decides_exits_after_exception(self) -> bool:
+        """A reduce-only exit is decided after an exception of its close (docs/RISK_POLICY.md §2); false when unset."""
+        return self.limits.decides_exits_after_exception
 
     def position_cap_usd(self, equity_usd: Decimal | None) -> Decimal:
         """The per-asset cap in force: the fixed USD cap, lowered to ``fraction × equity`` when §7.2's key is set.

@@ -208,11 +208,18 @@ FLATTEN_RISK_LIMIT_KEYS: Sequence[str] = ("flatten_until_flat",)
 #: bars. No risk file a recorded run reads sets it.
 WARMUP_RISK_LIMIT_KEYS: Sequence[str] = ("volatility_state_from_warmup",)
 
+#: Optional key that lets a reduce-only exit be decided at a close at which the engine raised (docs/RISK_POLICY.md
+#: §2, §4 and §5; task E-71, defect S14 of docs/e71/defects/README.md; the owner's decision of 2026-11-18). A boolean.
+#: Absent ⇒ exactly the behaviour as it was: after an exception every further intent of that close is rejected, an
+#: exit included. No risk file a recorded run reads sets it.
+EXCEPTION_RISK_LIMIT_KEYS: Sequence[str] = ("exits_decided_after_exception",)
+
 #: Every opt-in boolean of the risk file, in the order a snapshot or a ``config.json`` lists the ones that are set.
 OPT_IN_RISK_LIMIT_KEYS: Sequence[str] = (
     *SAME_CLOSE_RISK_LIMIT_KEYS,
     *FLATTEN_RISK_LIMIT_KEYS,
     *WARMUP_RISK_LIMIT_KEYS,
+    *EXCEPTION_RISK_LIMIT_KEYS,
 )
 
 
@@ -243,6 +250,10 @@ class RiskLimits:
     ``volatility_state_from_warmup`` (:data:`WARMUP_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a boolean and
     ``None`` when unset. When true the harnesses feed the warm-up bars to the engine's abnormal-volatility state, and
     to nothing else of the engine, so the limit is warm at the first in-window close.
+
+    ``exits_decided_after_exception`` (:data:`EXCEPTION_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a boolean and
+    ``None`` when unset. When true a reduce-only intent that arrives after an exception of the same close is decided
+    by the rule for exits instead of being rejected with every other intent of that close.
     """
 
     max_position_notional_usd: Decimal
@@ -269,6 +280,12 @@ class RiskLimits:
     leverage_counts_same_close_orders: bool | None = None
     flatten_until_flat: bool | None = None
     volatility_state_from_warmup: bool | None = None
+    exits_decided_after_exception: bool | None = None
+
+    @property
+    def decides_exits_after_exception(self) -> bool:
+        """True only when the YAML sets ``exits_decided_after_exception: true`` (unset and false: as it was)."""
+        return self.exits_decided_after_exception is True
 
     @property
     def warms_volatility(self) -> bool:
@@ -372,6 +389,7 @@ class RiskLimits:
             leverage_counts_same_close_orders=opt_in.get("leverage_counts_same_close_orders"),
             flatten_until_flat=opt_in.get("flatten_until_flat"),
             volatility_state_from_warmup=opt_in.get("volatility_state_from_warmup"),
+            exits_decided_after_exception=opt_in.get("exits_decided_after_exception"),
         )
 
 
@@ -437,6 +455,7 @@ def load_risk_limits(path: str | Path) -> RiskLimits:
 __all__ = [
     "BETA_LIMIT_KEYS",
     "DELISTING_WINDOW_KEYS",
+    "EXCEPTION_RISK_LIMIT_KEYS",
     "FLATTEN_RISK_LIMIT_KEYS",
     "OPTIONAL_RISK_LIMIT_KEYS",
     "OPT_IN_RISK_LIMIT_KEYS",
