@@ -7,6 +7,7 @@ the task branch::
     .venv/bin/python scripts/experiments/e71_defect_effects.py baselines --artifacts-dir A
     .venv/bin/python scripts/experiments/e71_defect_effects.py probe --probe-manifest M --artifacts-dir A --out O
     .venv/bin/python scripts/experiments/e71_defect_effects.py books --artifacts-dir A
+    .venv/bin/python scripts/experiments/e71_defect_effects.py exceptions --artifacts-dir A
 
 * ``baselines`` — what the Phase-1 per-coin runs already show, read from ``docs/e71/evidence/phase1/evaluation.jsonl``
   and, for S4, from the runs themselves. **S1**: the excess records that are exits which filled in full, beside the
@@ -22,6 +23,13 @@ the task branch::
   decision the engine approved is followed to the symbol's next close: a position still open there was not flattened
   and, as the engine stands, is not asked for again. The files are streamed, because a 237-symbol run's per-bar file
   does not fit a table on this machine.
+* ``exceptions`` — **S14**: whether the risk engine ever raised. An exception inside ``evaluate`` is a rejected
+  decision whose first reason is ``exception:<type>:<text>``, and every intent the engine then answers without
+  evaluating it is one whose reason is ``risk_engine_exception_this_bar``; a run's metrics count its rejected
+  decisions by the first reason up to its first colon. The command sums those counts over every run the launcher
+  completed, names a run that shows either head, and holds the runs against the manifests of ``docs/e71``. It reads
+  the committed trial rows (``config/registered_trials*.json``) the same way: a row that carries its run's metrics
+  shows an exception or does not, and a row that carries none is named.
 
 It runs no backtest and reads no market data.
 """
@@ -61,6 +69,10 @@ RISK_FLATTEN: Final[str] = "risk_flatten"
 COIN_STEPS: Final[tuple[str, ...]] = ("coin", "coin_full_window")
 LEVERAGE: Final[str] = "leverage_limit"
 ABNORMAL_VOLATILITY: Final[str] = "abnormal_volatility"
+#: how a run's metrics count an engine exception: the intent that raised, and every intent then answered unevaluated
+ENGINE_EXCEPTION_HEADS: Final[tuple[str, ...]] = ("exception", "risk_engine_exception_this_bar")
+MANIFESTS_DIR: Final[Path] = ROOT / "docs" / "e71"
+RECORDED_ROWS_DIR: Final[Path] = ROOT / "config"
 #: two equity series are the same when no close differs by more than this many USD
 SAME_EQUITY_USD: Final[float] = 1e-9
 
@@ -259,6 +271,132 @@ def flattens_of_the_books(manifests: Sequence[Mapping[str, Any]], run_dir: RunDi
 
 
 # --------------------------------------------------------------------------------------
+# S14: did the engine ever raise?
+# --------------------------------------------------------------------------------------
+
+
+def rejections_by_head(metrics: Mapping[str, Any]) -> dict[str, int] | None:
+    """A run's rejected decisions by the first reason up to its first colon; ``None`` when its metrics hold no such
+    count (they are then silent about an exception, which is not the same as showing none)."""
+    reasons = metrics.get("rejection_reasons")
+    if not isinstance(reasons, Mapping):
+        return None
+    heads: dict[str, int] = {}
+    for reason, count in reasons.items():
+        head = str(reason).split(":")[0]
+        heads[head] = heads.get(head, 0) + int(count)
+    return heads
+
+
+def _engine_exceptions(heads: Mapping[str, int]) -> dict[str, int]:
+    return {head: heads[head] for head in ENGINE_EXCEPTION_HEADS if heads.get(head)}
+
+
+def exceptions_of_the_runs(
+    trial_ids: Sequence[str], run_dir: RunDir, manifests: Mapping[str, Mapping[str, Any]]
+) -> dict[str, object]:
+    """S14 over the runs ``trial_ids`` (every trial the launcher's log names). A trial with no completed run is named
+    and not read. ``manifests`` (by file name) are held against the runs: an entry with no completed run is missing
+    unless it is a conditional entry that did not run."""
+    heads: dict[str, int] = {}
+    raised: list[dict[str, object]] = []
+    silent: list[str] = []
+    not_completed: list[str] = []
+    completed: set[str] = set()
+    decisions = rejected = 0
+    for trial_id in sorted(trial_ids):
+        path = run_dir(trial_id)
+        if path is None:
+            not_completed.append(trial_id)
+            continue
+        completed.add(trial_id)
+        metrics = _metrics(path)
+        decisions += int(metrics.get("decisions") or 0)
+        rejected += int(metrics.get("rejected_decisions") or 0)
+        of_run = rejections_by_head(metrics)
+        if of_run is None:
+            silent.append(trial_id)
+            continue
+        for head, count in of_run.items():
+            heads[head] = heads.get(head, 0) + count
+        found = _engine_exceptions(of_run)
+        if found:
+            raised.append({"trial_id": trial_id, **found})
+    listed: set[str] = set()
+    by_manifest: dict[str, dict[str, object]] = {}
+    for name, manifest in sorted(manifests.items()):
+        entries = [(str(e["trial_id"]), e.get("condition") is not None) for e in manifest["runs"]]
+        listed |= {trial_id for trial_id, _ in entries}
+        by_manifest[name] = {
+            "entries": len(entries),
+            "completed": sum(1 for trial_id, _ in entries if trial_id in completed),
+            "conditional_not_run": sum(1 for trial_id, cond in entries if cond and trial_id not in completed),
+            "missing": sorted(trial_id for trial_id, cond in entries if not cond and trial_id not in completed),
+        }
+    outside: dict[str, int] = {}
+    for trial_id in sorted(completed - listed):
+        group = "-".join(trial_id.split("-")[:3])
+        outside[group] = outside.get(group, 0) + 1
+    return {
+        "runs": len(completed),
+        "decisions": decisions,
+        "rejected_decisions": rejected,
+        "rejections_by_head": dict(sorted(heads.items())),
+        "runs_with_an_engine_exception": raised,
+        "runs_without_rejection_counts": silent,
+        "not_completed": not_completed,
+        "manifests": by_manifest,
+        "completed_outside_the_manifests": outside,
+    }
+
+
+def exceptions_of_the_recorded_rows(paths: Sequence[Path]) -> dict[str, object]:
+    """S14 as the committed trial rows show it. A row holds its run's metrics as ``metrics`` or as the JSON text
+    ``metrics_json``; a row whose metrics hold no rejection counts, or that has none (a run that did not complete), is
+    named with its status."""
+    files: dict[str, dict[str, int]] = {}
+    rows_total = with_counts = 0
+    raised: list[dict[str, object]] = []
+    silent: list[dict[str, object]] = []
+    for path in sorted(paths):
+        rows = json.loads(path.read_text(encoding="utf-8"))["trials"]
+        of_file = {"rows": len(rows), "with_rejection_counts": 0, "with_an_engine_exception": 0}
+        for row in rows:
+            metrics = row.get("metrics")
+            if not isinstance(metrics, Mapping) and isinstance(row.get("metrics_json"), str):
+                metrics = json.loads(row["metrics_json"])
+            heads = rejections_by_head(metrics) if isinstance(metrics, Mapping) else None
+            if heads is None:
+                silent.append({"file": path.name, "trial_id": row["trial_id"], "status": row.get("status")})
+                continue
+            of_file["with_rejection_counts"] += 1
+            found = _engine_exceptions(heads)
+            if found:
+                of_file["with_an_engine_exception"] += 1
+                raised.append({"file": path.name, "trial_id": row["trial_id"], **found})
+        rows_total += len(rows)
+        with_counts += of_file["with_rejection_counts"]
+        files[path.name] = of_file
+    return {
+        "rows": rows_total,
+        "with_rejection_counts": with_counts,
+        "rows_with_an_engine_exception": raised,
+        "rows_without_rejection_counts": silent,
+        "files": files,
+    }
+
+
+def engine_exceptions(
+    trial_ids: Sequence[str], run_dir: RunDir, manifests: Mapping[str, Mapping[str, Any]], row_files: Sequence[Path]
+) -> dict[str, object]:
+    return {
+        "engine_exception_heads": list(ENGINE_EXCEPTION_HEADS),
+        "runs_of_e71": exceptions_of_the_runs(trial_ids, run_dir, manifests),
+        "recorded_rows": exceptions_of_the_recorded_rows(row_files),
+    }
+
+
+# --------------------------------------------------------------------------------------
 # a probe against its twins
 # --------------------------------------------------------------------------------------
 
@@ -368,17 +506,35 @@ def build_parser() -> argparse.ArgumentParser:
     books.add_argument("--manifest", type=Path, action="append", help="a manifest to read (default: the four of E-71)")
     books.add_argument("--artifacts-dir", type=Path, required=True)
     books.add_argument("--out", type=Path, default=OUT_DIR / "s4_books.json")
+    raised = sub.add_parser("exceptions", help="S14: whether the risk engine raised in a run or in a recorded row")
+    raised.add_argument("--manifest", type=Path, action="append", help="a manifest to hold the runs against")
+    raised.add_argument("--rows", type=Path, action="append", help="a file of recorded trial rows to read")
+    raised.add_argument("--artifacts-dir", type=Path, required=True)
+    raised.add_argument("--out", type=Path, default=OUT_DIR / "s14_exceptions.json")
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     run_dir = _run_dir(args.artifacts_dir.resolve())
+    summary: dict[str, object]
     try:
-        if args.command == "baselines":
+        if args.command == "exceptions":
+            paths = args.manifest or sorted(MANIFESTS_DIR.glob("run_manifest*.json"))
+            rows = args.rows or sorted(RECORDED_ROWS_DIR.glob("registered_trials*.json"))
+            trial_ids = sorted(attempts_by_entry(read_log(args.artifacts_dir.resolve() / LOG_NAME)))
+            manifests = {p.name: json.loads(p.read_text(encoding="utf-8")) for p in paths}
+            document = engine_exceptions(trial_ids, run_dir, manifests, rows)
+            of_runs, of_rows = document["runs_of_e71"], document["recorded_rows"]
+            assert isinstance(of_runs, dict) and isinstance(of_rows, dict)
+            summary = {
+                "runs_of_e71": {k: v for k, v in of_runs.items() if k != "manifests"},
+                "recorded_rows": {k: v for k, v in of_rows.items() if k != "files"},
+            }
+        elif args.command == "baselines":
             lines = args.evaluation.read_text(encoding="utf-8").splitlines()
             document = baselines([json.loads(line) for line in lines if line.strip()], run_dir)
-            summary: dict[str, object] = {"runs": document["runs"], "s4": document["s4_flattens"]}
+            summary = {"runs": document["runs"], "s4": document["s4_flattens"]}
         elif args.command == "books":
             paths = args.manifest or list(BOOK_MANIFESTS)
             document = flattens_of_the_books([json.loads(p.read_text(encoding="utf-8")) for p in paths], run_dir)

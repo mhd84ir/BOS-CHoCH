@@ -17,6 +17,8 @@ sets. This file pins both halves:
 
 from __future__ import annotations
 
+import importlib.util
+import json
 from decimal import Decimal
 from pathlib import Path
 
@@ -40,6 +42,8 @@ from cts.config.loader import (
 from cts.core.time import interval_to_ms
 from cts.core.types import Bar, OrderIntent
 from cts.data.symbol_registry import DEFAULT_REGISTRY_PATH, SymbolRegistry
+from cts.research import e71_defect_effects as effects
+from cts.research import e71_launcher as launcher
 from cts.risk.audit import AuditLog
 from cts.risk.engine import MarketState, PortfolioView, RiskEngine
 from cts.risk.ledger import ApprovalLedger
@@ -429,3 +433,121 @@ def test_without_an_exception_a_run_decides_as_it_did(tmp_path: Path) -> None:
             [(d.symbol, d.decision_time_ms, d.side, d.approved_notional_usd, d.reasons) for d in result.decisions]  # type: ignore[attr-defined]
         )
     assert sets[0] == sets[1] and any(reasons == () for *_, reasons in sets[0])
+
+
+# --------------------------------------------------------------------------------------
+# the measurement: did the engine ever raise? (cts/research/e71_defect_effects.py, ``exceptions``)
+# --------------------------------------------------------------------------------------
+
+
+def _run_folder(scratch: Path) -> Path:
+    (found,) = [p.parent for p in (scratch / "artifacts").rglob("metrics.json")]
+    return found
+
+
+def test_a_run_in_which_the_engine_raised_shows_it_in_its_metrics(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The check behind "no run of E-71 records an engine exception". It reads what a run wrote: the intent that
+    raised is counted under ``exception`` and every intent then answered unevaluated under
+    ``risk_engine_exception_this_bar``. A run in which nothing raised shows neither. The runs are held against a
+    manifest: an entry that never ran is missing, a conditional one that did not run is not."""
+    coins = _coins([100.0] * 30)
+
+    def run(name: str) -> Path:
+        strategies = {
+            "AAAUSDT": ScriptedStrategy("AAAUSDT", {5: "long"}),
+            "BBBUSDT": ScriptedStrategy("BBBUSDT", {0: "long", 5: "flat"}),
+        }
+        _set_run(tmp_path / name, coins, None, trial_id=name, strategy="flat", strategies=strategies)
+        return _run_folder(tmp_path / name)
+
+    with monkeypatch.context() as patch:
+        _fail(patch, "AAAUSDT", coins[0][5].close_time_ms)
+        folders = {"s14-count-raised": run("s14-count-raised")}
+    folders["s14-count-clean"] = run("s14-count-clean")
+    manifest = {
+        "runs": [
+            {"trial_id": "s14-count-raised", "condition": None},
+            {"trial_id": "s14-count-never-ran", "condition": None},
+            {"trial_id": "s14-count-conditional", "condition": {"if_halted": "x"}},
+        ]
+    }
+    ids = ["s14-count-raised", "s14-count-clean", "s14-count-killed"]
+    found = effects.exceptions_of_the_runs(ids, folders.get, {"m.json": manifest})
+    assert found["runs"] == 2 and found["not_completed"] == ["s14-count-killed"]
+    assert found["runs_with_an_engine_exception"] == [
+        {"trial_id": "s14-count-raised", "exception": 1, "risk_engine_exception_this_bar": 1}
+    ]
+    heads = found["rejections_by_head"]
+    assert isinstance(heads, dict) and sum(heads.values()) == found["rejected_decisions"] == 2
+    assert found["runs_without_rejection_counts"] == []
+    assert found["manifests"] == {
+        "m.json": {"entries": 3, "completed": 1, "conditional_not_run": 1, "missing": ["s14-count-never-ran"]}
+    }
+    assert found["completed_outside_the_manifests"] == {"s14-count-clean": 1}
+    clean = effects.exceptions_of_the_runs(["s14-count-clean"], folders.get, {})
+    assert clean["runs_with_an_engine_exception"] == [] and clean["rejected_decisions"] == 0
+
+
+def test_a_recorded_row_is_read_from_either_field_and_a_silent_row_is_named(tmp_path: Path) -> None:
+    """A committed trial row holds its run's metrics as ``metrics`` or as the text ``metrics_json``. A row whose
+    metrics hold no rejection counts, or that has none, says nothing about an exception either way and is named."""
+    counts = {"rejection_reasons": {"halted": 3, "abnormal_volatility": 1}}
+    raised = {"rejection_reasons": {"exception": 1, "risk_engine_exception_this_bar": 4, "halted": 2}}
+    rows = [
+        {"trial_id": "as-metrics", "status": "completed", "metrics": counts},
+        {"trial_id": "as-text", "status": "completed", "metrics_json": json.dumps(counts)},
+        {"trial_id": "raised", "status": "completed", "metrics": None, "metrics_json": json.dumps(raised)},
+        {"trial_id": "short-metrics", "status": "completed", "metrics": {"net_return": 0.1}},
+        {"trial_id": "no-result", "status": "failed", "metrics_json": None},
+    ]
+    path = tmp_path / "registered_trials_test.json"
+    path.write_text(json.dumps({"trials": rows}), encoding="utf-8")
+    found = effects.exceptions_of_the_recorded_rows([path])
+    assert (found["rows"], found["with_rejection_counts"]) == (5, 3)
+    assert found["rows_with_an_engine_exception"] == [
+        {"file": path.name, "trial_id": "raised", "exception": 1, "risk_engine_exception_this_bar": 4}
+    ]
+    assert found["rows_without_rejection_counts"] == [
+        {"file": path.name, "trial_id": "short-metrics", "status": "completed"},
+        {"file": path.name, "trial_id": "no-result", "status": "failed"},
+    ]
+    assert found["files"] == {path.name: {"rows": 5, "with_rejection_counts": 3, "with_an_engine_exception": 1}}
+    both = {"rejection_reasons": {"exception:ValueError:x": 2, "exception": 1}}
+    assert effects.rejections_by_head(both) == {"exception": 3}
+
+
+# --------------------------------------------------------------------------------------
+# the identity check on real bars: its manifest
+# --------------------------------------------------------------------------------------
+
+
+def test_the_identity_manifest_is_the_twelve_runs_of_the_s3_check_under_other_ids() -> None:
+    """``docs/e71/run_manifest_s14_identity.json``: the three identity references and ``bos_choch/leg_following`` as
+    the system stands on the nine voting coins, made again from a checkout that holds this rule. Every risk decision
+    of a run passes through the condition the rule changed; no entry's risk file sets an opt-in key."""
+    spec = importlib.util.spec_from_file_location(
+        "e71_build_identity", ROOT / "docs/e71/build_run_manifest_s3_identity.py"
+    )
+    assert spec is not None and spec.loader is not None
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    assert builder.OUT_S14.read_text(encoding="utf-8") == builder.render(builder.PREFIX_S14)
+    raw = json.loads(builder.OUT_S14.read_text(encoding="utf-8"))
+    earlier = json.loads(builder.OUT.read_text(encoding="utf-8"))
+    assert raw["counts"] == earlier["counts"] == {"total": 12, "identity": 9, "identity_reference": 3}
+    for run, twin in zip(raw["runs"], earlier["runs"], strict=True):
+        assert run["trial_id"] == "e71-s14id-" + run["original"][len("e71-") :] and run["original"] == twin["original"]
+        assert {k: v for k, v in run.items() if k != "trial_id"} == {k: v for k, v in twin.items() if k != "trial_id"}
+    used: set[str] = set()
+    for path in sorted((ROOT / "docs" / "e71").glob("run_manifest*.json")):
+        if path != builder.OUT_S14:
+            used |= {r["trial_id"] for r in json.loads(path.read_text(encoding="utf-8"))["runs"]}
+    assert not {r["trial_id"] for r in raw["runs"]} & used
+    closed = launcher.WindowPolicy.load()
+    for entry in launcher.load_manifest(builder.OUT_S14):
+        launcher.check_entry(entry, closed)  # admitted with the holdout closed
+        assert entry.end[:10] <= "2023-01-31"
+        limits = load_yaml(ROOT / entry.risk_config)["limits"]
+        assert isinstance(limits, dict) and not set(OPT_IN_RISK_LIMIT_KEYS) & set(limits)
