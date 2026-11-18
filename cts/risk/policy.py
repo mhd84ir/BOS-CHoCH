@@ -27,6 +27,26 @@ optional keys of :data:`~cts.config.loader.PHASE2_RISK_LIMIT_KEYS` are exposed a
 fractions and counts below; every one is ``None`` for ``phase1.yaml``, and a limit
 whose key is ``None`` does not exist (the engine, the allocator and the harness
 skip it entirely, so H1 behaviour is byte-identical).
+
+Same-close accounting of the leverage cap (docs/RISK_POLICY.md §2, task E-71): the optional
+boolean ``leverage_counts_same_close_orders`` is exposed as
+:attr:`RiskPolicy.same_close_leverage`. No risk file that a recorded run reads sets
+it (only E-71's measuring twin does); unset, the engine checks the cap against the
+filled book only, as before, and the key appears in no snapshot, so every audit line
+and policy hash is what it was.
+
+A flatten that lasts until the book is flat (docs/RISK_POLICY.md §2, task E-71): the
+optional boolean ``flatten_until_flat`` is exposed as :attr:`RiskPolicy.reasks_flatten`
+and handled the same way. No risk file a recorded run reads sets it.
+
+The volatility state fed by the warm-up (docs/RISK_POLICY.md §2, task E-71): the optional
+boolean ``volatility_state_from_warmup`` is exposed as :attr:`RiskPolicy.warms_volatility`
+and handled the same way. No risk file a recorded run reads sets it.
+
+Exits decided after an exception (docs/RISK_POLICY.md §2, task E-71): the optional boolean
+``exits_decided_after_exception`` is exposed as
+:attr:`RiskPolicy.decides_exits_after_exception` and handled the same way. No risk file a
+recorded run reads sets it.
 """
 
 from __future__ import annotations
@@ -37,6 +57,7 @@ from pathlib import Path
 from typing import Final
 
 from cts.config.loader import (
+    OPT_IN_RISK_LIMIT_KEYS,
     OPTIONAL_RISK_LIMIT_KEYS,
     PHASE2_RISK_LIMIT_KEYS,
     RiskLimits,
@@ -70,8 +91,9 @@ class RiskPolicy:
     policy_hash: str = field(init=False)
 
     def __post_init__(self) -> None:
+        optional = (*OPTIONAL_RISK_LIMIT_KEYS, *PHASE2_RISK_LIMIT_KEYS, *OPT_IN_RISK_LIMIT_KEYS)
         for name in RiskLimits.__slots__:
-            if name in ("config_hash", "source") or name in OPTIONAL_RISK_LIMIT_KEYS or name in PHASE2_RISK_LIMIT_KEYS:
+            if name in ("config_hash", "source") or name in optional:
                 continue
             if getattr(self.limits, name) is None:
                 raise PolicyError(f"risk limit {name!r} is undefined; the engine refuses to operate")
@@ -204,6 +226,26 @@ class RiskPolicy:
     def delisting_window_enabled(self) -> bool:
         return self.limits.delisting_window_enabled
 
+    @property
+    def same_close_leverage(self) -> bool:
+        """``max_leverage`` counts the orders approved at the same close (docs/RISK_POLICY.md §2); false when unset."""
+        return self.limits.same_close_leverage
+
+    @property
+    def reasks_flatten(self) -> bool:
+        """A risk flatten is asked for again until the book is flat (docs/RISK_POLICY.md §2); false when unset."""
+        return self.limits.reasks_flatten
+
+    @property
+    def warms_volatility(self) -> bool:
+        """The warm-up bars feed the abnormal-volatility state (docs/RISK_POLICY.md §2); false when unset."""
+        return self.limits.warms_volatility
+
+    @property
+    def decides_exits_after_exception(self) -> bool:
+        """A reduce-only exit is decided after an exception of its close (docs/RISK_POLICY.md §2); false when unset."""
+        return self.limits.decides_exits_after_exception
+
     def position_cap_usd(self, equity_usd: Decimal | None) -> Decimal:
         """The per-asset cap in force: the fixed USD cap, lowered to ``fraction × equity`` when §7.2's key is set.
 
@@ -235,6 +277,8 @@ class RiskPolicy:
                 k: (None if getattr(self.limits, k) is None else _plain_limit(getattr(self.limits, k)))
                 for k in PHASE2_RISK_LIMIT_KEYS
             },
+            # present only when the YAML sets it: the snapshot of every file without the key is what it was
+            **{k: getattr(self.limits, k) for k in OPT_IN_RISK_LIMIT_KEYS if getattr(self.limits, k) is not None},
             "interval_ms": self.interval_ms,
             "realized_vol_baseline": None if self.realized_vol_baseline is None else str(self.realized_vol_baseline),
             "vol_window_bars": self.vol_window_bars,

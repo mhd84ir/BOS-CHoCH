@@ -1,0 +1,782 @@
+{
+ "cells": [
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "difference": {
+    "block_length": 16,
+    "lower": -0.19228838510170462,
+    "on_minus_off": 0.041098993687066154,
+    "upper": 0.3033631337493875
+   },
+   "identical_coins": 0,
+   "per_coin": [
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 345,
+      "final_equity_usd": 3046.8414829405865,
+      "leverage_reductions": 9,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 754.7789231540855,
+      "net_pnl_usd": 1046.8414829405865,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 345807.65993262635,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-BTCUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 345,
+      "final_equity_usd": 3060.2040501124857,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 754.8770147148043,
+      "net_pnl_usd": 1060.2040501124857,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 346157.3583454672,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-BTCUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 13.362567171899173,
+     "sharpe_off": 0.608575430701049,
+     "sharpe_on": 0.6150575653121708,
+     "symbol": "BTCUSDT",
+     "uncapped": {
+      "net_per_unit": 1.0602040501124868,
+      "sharpe": 0.6150575653121698,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-BTCUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 369,
+      "final_equity_usd": 2408.46460311227,
+      "leverage_reductions": 4,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1089.5064417587926,
+      "net_pnl_usd": 408.4646031122701,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 370857.89059651474,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ETHUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 369,
+      "final_equity_usd": 2416.5342300355533,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1090.3530223722648,
+      "net_pnl_usd": 416.53423003555343,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 370961.0663842797,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ETHUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 8.069626923283352,
+     "sharpe_off": 0.18359536767374798,
+     "sharpe_on": 0.18706647307960972,
+     "symbol": "ETHUSDT",
+     "uncapped": {
+      "net_per_unit": 0.41653423003555495,
+      "sharpe": 0.18706647307961027,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-ETHUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 449,
+      "final_equity_usd": 953.1830890163999,
+      "leverage_reductions": 158,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2111.5238554614693,
+      "net_pnl_usd": -1046.8169109836,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 338794.87327051803,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-LINKUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 449,
+      "final_equity_usd": 757.7760771513942,
+      "leverage_reductions": 28,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2302.395214559431,
+      "net_pnl_usd": -1242.2239228486058,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 439305.0858128976,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-LINKUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": -195.40701186500564,
+     "sharpe_off": -0.4265971187733274,
+     "sharpe_on": -0.43689915006159585,
+     "symbol": "LINKUSDT",
+     "uncapped": {
+      "net_per_unit": -1.18614140742032,
+      "sharpe": -0.4124262408189194,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-LINKUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 262,
+      "final_equity_usd": 96.92072542080183,
+      "leverage_reductions": 89,
+      "leverage_rejections": 55,
+      "liquidations": 0,
+      "max_drawdown_usd": 2327.1246749384263,
+      "net_pnl_usd": -1903.0792745791982,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 138467.68574625853,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ATOMUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 184,
+      "final_equity_usd": 99.69919112223644,
+      "leverage_reductions": 36,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2324.3462092369914,
+      "net_pnl_usd": -1900.3008088777635,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 127358.67448794574,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ATOMUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 2.7784657014346976,
+     "sharpe_off": -1.0486020709646078,
+     "sharpe_on": -0.9876961474625029,
+     "symbol": "ATOMUSDT",
+     "uncapped": {
+      "net_per_unit": -2.9861374223204473,
+      "sharpe": -0.934667558449568,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 447,
+      "final_equity_usd": 256.5183032243401,
+      "leverage_reductions": 196,
+      "leverage_rejections": 50,
+      "liquidations": 0,
+      "max_drawdown_usd": 1917.3496416975042,
+      "net_pnl_usd": -1743.4816967756599,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 271660.07346303127,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ZECUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 330,
+      "final_equity_usd": 89.6051854972424,
+      "leverage_reductions": 122,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2078.9378392176022,
+      "net_pnl_usd": -1910.3948145027575,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 175550.9945570567,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ZECUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": -166.91311772709764,
+     "sharpe_off": -0.7581642011883571,
+     "sharpe_on": -0.9967928914440738,
+     "symbol": "ZECUSDT",
+     "uncapped": {
+      "net_per_unit": -3.589654187185035,
+      "sharpe": -1.1992995875557446,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-ZECUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 249,
+      "final_equity_usd": 3228.7035750290415,
+      "leverage_reductions": 13,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1338.7262967332474,
+      "net_pnl_usd": 1228.7035750290415,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 237742.4413331658,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ETCUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 249,
+      "final_equity_usd": 3803.6946681777818,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2014.9679110801135,
+      "net_pnl_usd": 1803.6946681777818,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 251375.74084003532,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ETCUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 574.9910931487402,
+     "sharpe_off": 0.3916634756426899,
+     "sharpe_on": 0.45027616584952385,
+     "symbol": "ETCUSDT",
+     "uncapped": {
+      "net_per_unit": 1.8036946681777768,
+      "sharpe": 0.4502761658495203,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-ETCUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 419,
+      "final_equity_usd": 773.8191496831694,
+      "leverage_reductions": 174,
+      "leverage_rejections": 77,
+      "liquidations": 0,
+      "max_drawdown_usd": 2074.2219470321265,
+      "net_pnl_usd": -1226.1808503168306,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 143627.69566850498,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ZILUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 419,
+      "final_equity_usd": 1000.5504778189116,
+      "leverage_reductions": 162,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2083.394230855344,
+      "net_pnl_usd": -999.4495221810884,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 172354.41369624544,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-ZILUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 226.73132813574227,
+     "sharpe_off": -0.5952704846031898,
+     "sharpe_on": -0.4336224743654015,
+     "symbol": "ZILUSDT",
+     "uncapped": {
+      "net_per_unit": 0.2574508438935301,
+      "sharpe": 0.07095435132345447,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-ZILUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 395,
+      "final_equity_usd": 2588.650867446726,
+      "leverage_reductions": 5,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2364.260068523675,
+      "net_pnl_usd": 588.6508674467258,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 361106.891520515,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-DASHUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 395,
+      "final_equity_usd": 2673.138418211486,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2279.772517758914,
+      "net_pnl_usd": 673.1384182114864,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 361728.9974118047,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-DASHUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 84.48755076476061,
+     "sharpe_off": 0.1744544902480399,
+     "sharpe_on": 0.19870856122141492,
+     "symbol": "DASHUSDT",
+     "uncapped": {
+      "net_per_unit": 0.6731384182114862,
+      "sharpe": 0.19870856122141423,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-DASHUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": false,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 493,
+      "final_equity_usd": 334.95368976507405,
+      "leverage_reductions": 206,
+      "leverage_rejections": 42,
+      "liquidations": 0,
+      "max_drawdown_usd": 2693.4399319913286,
+      "net_pnl_usd": -1665.046310234926,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 211595.81514331492,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-IOTAUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 456,
+      "final_equity_usd": 96.93392409326026,
+      "leverage_reductions": 161,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2951.403306947435,
+      "net_pnl_usd": -1903.0660759067398,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 202563.92654137805,
+      "trial_id": "e71-s3fx-bos_choch.leg_following-IOTAUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": -238.01976567181373,
+     "sharpe_off": -0.7559640541554131,
+     "sharpe_on": -0.8271302852240849,
+     "symbol": "IOTAUSDT",
+     "uncapped": {
+      "net_per_unit": -2.212701024228532,
+      "sharpe": -0.706690581366758,
+      "trial_id": "e71-p1-coin-bos_choch.leg_following-IOTAUSDT-w2009-sig-1x"
+     }
+    }
+   ],
+   "pooled": {
+    "off": {
+     "max_drawdown_per_unit": 0.9504321339642314,
+     "net_per_unit": -0.479104946040177,
+     "sharpe": -0.3750910257862292
+    },
+    "on": {
+     "max_drawdown_per_unit": 0.9379191012986181,
+     "net_per_unit": -0.44465153086440534,
+     "sharpe": -0.33399203209916306
+    },
+    "uncapped": {
+     "max_drawdown_per_unit": 1.1338243296390087,
+     "net_per_unit": -0.6404013145248333,
+     "sharpe": -0.3896269513100074
+    }
+   },
+   "status": "complete",
+   "strategy": "bos_choch",
+   "subject": true,
+   "variant": "leg_following",
+   "window": {
+    "end": "2023-01-31T23:59:59.999Z",
+    "start": "2020-09-01"
+   }
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "difference": {
+    "on_minus_off": 0.0
+   },
+   "identical_coins": 9,
+   "per_coin": [
+    {
+     "identical": true,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 291,
+      "final_equity_usd": 2181.2909353316622,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 852.6431789123671,
+      "net_pnl_usd": 181.29093533166207,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 291327.5576889154,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-BTCUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 291,
+      "final_equity_usd": 2181.2909353316622,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 852.6431789123671,
+      "net_pnl_usd": 181.29093533166207,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 291327.5576889154,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-BTCUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 0.0,
+     "sharpe_off": 0.1257632055610025,
+     "sharpe_on": 0.1257632055610025,
+     "symbol": "BTCUSDT",
+     "uncapped": {
+      "net_per_unit": 0.18129093533166452,
+      "sharpe": 0.12576320556100457,
+      "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-BTCUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": true,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 283,
+      "final_equity_usd": 2203.2377763153036,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1166.8611586860677,
+      "net_pnl_usd": 203.23777631530348,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 284001.698537987,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ETHUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 283,
+      "final_equity_usd": 2203.2377763153036,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1166.8611586860677,
+      "net_pnl_usd": 203.23777631530348,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 284001.698537987,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ETHUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 0.0,
+     "sharpe_off": 0.10678551059595698,
+     "sharpe_on": 0.10678551059595698,
+     "symbol": "ETHUSDT",
+     "uncapped": {
+      "net_per_unit": 0.2032377763153054,
+      "sharpe": 0.1067855105959585,
+      "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-ETHUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": true,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 347,
+      "final_equity_usd": 359.55644611988475,
+      "leverage_reductions": 122,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2293.267282640311,
+      "net_pnl_usd": -1640.4435538801154,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 234839.60476332458,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-LINKUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 347,
+      "final_equity_usd": 359.55644611988475,
+      "leverage_reductions": 122,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2293.267282640311,
+      "net_pnl_usd": -1640.4435538801154,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 234839.60476332458,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-LINKUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 0.0,
+     "sharpe_off": -0.8365301898450681,
+     "sharpe_on": -0.8365301898450681,
+     "symbol": "LINKUSDT",
+     "uncapped": {
+      "net_per_unit": -1.5719516794591033,
+      "sharpe": -0.6666952590044155,
+      "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-LINKUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": true,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 318,
+      "final_equity_usd": 588.164791445668,
+      "leverage_reductions": 99,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2074.737722597017,
+      "net_pnl_usd": -1411.835208554332,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 224384.67323767816,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ATOMUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 318,
+      "final_equity_usd": 588.164791445668,
+      "leverage_reductions": 99,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2074.737722597017,
+      "net_pnl_usd": -1411.835208554332,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 224384.67323767816,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ATOMUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 0.0,
+     "sharpe_off": -0.6265174519978934,
+     "sharpe_on": -0.6265174519978934,
+     "symbol": "ATOMUSDT",
+     "uncapped": {
+      "net_per_unit": -1.157832503220183,
+      "sharpe": -0.4393396758822898,
+      "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-ATOMUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": true,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 331,
+      "final_equity_usd": 264.67609655728785,
+      "leverage_reductions": 99,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2245.692496953992,
+      "net_pnl_usd": -1735.3239034427122,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 252178.35614188729,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ZECUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 331,
+      "final_equity_usd": 264.67609655728785,
+      "leverage_reductions": 99,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2245.692496953992,
+      "net_pnl_usd": -1735.3239034427122,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 252178.35614188729,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ZECUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 0.0,
+     "sharpe_off": -0.8191620503629512,
+     "sharpe_on": -0.8191620503629512,
+     "symbol": "ZECUSDT",
+     "uncapped": {
+      "net_per_unit": -1.9415416126438796,
+      "sharpe": -0.8117940949085487,
+      "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-ZECUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": true,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 195,
+      "final_equity_usd": 4331.084198170008,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2020.8812916050792,
+      "net_pnl_usd": 2331.0841981700078,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 195832.22356796573,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ETCUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 195,
+      "final_equity_usd": 4331.084198170008,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2020.8812916050792,
+      "net_pnl_usd": 2331.0841981700078,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 195832.22356796573,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ETCUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 0.0,
+     "sharpe_off": 0.6685976322976299,
+     "sharpe_on": 0.6685976322976299,
+     "symbol": "ETCUSDT",
+     "uncapped": {
+      "net_per_unit": 2.3310841981700072,
+      "sharpe": 0.6685976322976308,
+      "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-ETCUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": true,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 339,
+      "final_equity_usd": 609.1134510540462,
+      "leverage_reductions": 138,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2044.8883388058514,
+      "net_pnl_usd": -1390.8865489459538,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 122997.20648893746,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ZILUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 339,
+      "final_equity_usd": 609.1134510540462,
+      "leverage_reductions": 138,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2044.8883388058514,
+      "net_pnl_usd": -1390.8865489459538,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 122997.20648893746,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-ZILUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 0.0,
+     "sharpe_off": -1.03005942889816,
+     "sharpe_on": -1.03005942889816,
+     "symbol": "ZILUSDT",
+     "uncapped": {
+      "net_per_unit": -1.0253985058655815,
+      "sharpe": -0.36505728773084745,
+      "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-ZILUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": true,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 309,
+      "final_equity_usd": 2069.8382083755805,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1737.0608891666934,
+      "net_pnl_usd": 69.83820837558052,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 269902.05831307435,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-DASHUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 309,
+      "final_equity_usd": 2069.8382083755805,
+      "leverage_reductions": 0,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 1737.0608891666934,
+      "net_pnl_usd": 69.83820837558052,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 269902.05831307435,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-DASHUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 0.0,
+     "sharpe_off": 0.027913457297763962,
+     "sharpe_on": 0.027913457297763962,
+     "symbol": "DASHUSDT",
+     "uncapped": {
+      "net_per_unit": 0.0698382083755863,
+      "sharpe": 0.027913457297766123,
+      "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-DASHUSDT-w2009-sig-1x"
+     }
+    },
+    {
+     "identical": true,
+     "off": {
+      "below_minimum_rejections": 0,
+      "fills": 378,
+      "final_equity_usd": 136.04687856956406,
+      "leverage_reductions": 140,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2861.291243243104,
+      "net_pnl_usd": -1863.9531214304359,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 165364.578787233,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-IOTAUSDT-w2009-off-1x"
+     },
+     "on": {
+      "below_minimum_rejections": 0,
+      "fills": 378,
+      "final_equity_usd": 136.04687856956406,
+      "leverage_reductions": 140,
+      "leverage_rejections": 0,
+      "liquidations": 0,
+      "max_drawdown_usd": 2861.291243243104,
+      "net_pnl_usd": -1863.9531214304359,
+      "non_positive_equity_rejections": 0,
+      "traded_notional_usd": 165364.578787233,
+      "trial_id": "e71-s3fx-bos_choch.bos_entry_choch_exit-IOTAUSDT-w2009-on-1x"
+     },
+     "on_minus_off_usd": 0.0,
+     "sharpe_off": -0.983463713419554,
+     "sharpe_on": -0.983463713419554,
+     "symbol": "IOTAUSDT",
+     "uncapped": {
+      "net_per_unit": -2.1291632623219336,
+      "sharpe": -0.8651453091616602,
+      "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-IOTAUSDT-w2009-sig-1x"
+     }
+    }
+   ],
+   "pooled": {
+    "off": {
+     "max_drawdown_per_unit": 0.9557325815309479,
+     "net_per_unit": -0.5841101353401106,
+     "sharpe": -0.49617399495690434
+    },
+    "on": {
+     "max_drawdown_per_unit": 0.9557325815309479,
+     "net_per_unit": -0.5841101353401106,
+     "sharpe": -0.49617399495690434
+    },
+    "uncapped": {
+     "max_drawdown_per_unit": 1.049322518554476,
+     "net_per_unit": -0.5600484939242354,
+     "sharpe": -0.4030322933488174
+    }
+   },
+   "status": "complete",
+   "strategy": "bos_choch",
+   "subject": false,
+   "variant": "bos_entry_choch_exit",
+   "window": {
+    "end": "2023-01-31T23:59:59.999Z",
+    "start": "2020-09-01"
+   }
+  }
+ ],
+ "post_hoc": null
+}

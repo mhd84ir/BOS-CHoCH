@@ -1,0 +1,15 @@
+# E-71 execution model of the "signal-level" per-coin runs (docs/E71_PROTOCOL.md section 5): identical to
+# config/execution/phase1.yaml except initial_equity_usd, 100,000 USD against the 1,000 USD unit notional. It is a
+# measuring scale, NOT a capital allocation: at 1 % of equity per position the leverage cap, the liquidation check and
+# bankruptcy cannot act, so the profit and loss of a run is additive in USD and is reported per unit of notional.
+# Selected only by --execution-config: no recorded run reads this file.
+execution:
+  taker_fee_rate: 0.0004          # phase1
+  maker_fee_rate: 0.0002          # phase1 (unused: no resting orders)
+  slippage_rate: 0.0002           # phase1
+  participation_cap: 0.001        # phase1
+  maintenance_margin_rate: 0.004  # phase1
+  liquidation_fee_rate: 0.0125    # phase1
+  initial_equity_usd: 100000      # phase1: 2000
+  compounding: false              # phase1
+  quantity_step: 0.00000001       # phase1

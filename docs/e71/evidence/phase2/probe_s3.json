@@ -1,0 +1,607 @@
+{
+ "changed": 3,
+ "missing_runs": [],
+ "pairs": [
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    142,
+    142
+   ],
+   "first_difference_utc": "2020-09-02T07:59:59.999Z",
+   "first_halt_utc": [
+    "2021-05-25T02:59:59.999Z",
+    "2021-05-25T02:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": false,
+   "leverage_reductions": [
+    4,
+    0
+   ],
+   "max_drawdown": [
+    0.15133356142206836,
+    0.15133729341425745
+   ],
+   "net_return": [
+    0.18168258308228505,
+    0.1816482463810139
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-BTCUSDT-w2009-asis-1x",
+   "sharpe": [
+    0.4514780112046969,
+    0.45137680149331494
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "BTCUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-BTCUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    68,
+    68
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2021-02-07T13:59:59.999Z",
+    "2021-02-07T13:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.15400774157725391,
+    0.15400774157725391
+   ],
+   "net_return": [
+    0.34057556593865346,
+    0.34057556593865346
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-ETHUSDT-w2009-asis-1x",
+   "sharpe": [
+    0.7554379834392524,
+    0.7554379834392524
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "ETHUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-ETHUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    12,
+    12
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2020-09-13T07:59:59.999Z",
+    "2020-09-13T07:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.15209169282975016,
+    0.15209169282975016
+   ],
+   "net_return": [
+    0.012162421189677511,
+    0.012162421189677511
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-LINKUSDT-w2009-asis-1x",
+   "sharpe": [
+    0.10477235035615723,
+    0.10477235035615723
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "LINKUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-LINKUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    70,
+    70
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2021-01-09T02:59:59.999Z",
+    "2021-01-09T02:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.15562745899801558,
+    0.15562745899801558
+   ],
+   "net_return": [
+    0.04596017578571606,
+    0.04596017578571606
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-ATOMUSDT-w2009-asis-1x",
+   "sharpe": [
+    0.19575039749614695,
+    0.19575039749614695
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "ATOMUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-ATOMUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    10,
+    10
+   ],
+   "first_difference_utc": "2020-10-12T14:59:59.999Z",
+   "first_halt_utc": [
+    "2020-10-14T18:59:59.999Z",
+    "2020-10-13T18:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": false,
+   "leverage_reductions": [
+    1,
+    0
+   ],
+   "max_drawdown": [
+    0.15156537354944838,
+    0.15276798716205145
+   ],
+   "net_return": [
+    -0.1014870270607801,
+    -0.10276062422274145
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-ZECUSDT-w2009-asis-1x",
+   "sharpe": [
+    -0.5408883676190792,
+    -0.5522096269289558
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "ZECUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-ZECUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    39,
+    39
+   ],
+   "fills": [
+    30,
+    30
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2021-01-25T09:59:59.999Z",
+    "2021-01-25T09:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.15756557619628153,
+    0.15756557619628153
+   ],
+   "net_return": [
+    0.07177336425705855,
+    0.07177336425705855
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-ETCUSDT-w2009-asis-1x",
+   "sharpe": [
+    0.25625135832583423,
+    0.25625135832583423
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "ETCUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-ETCUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    62,
+    62
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2020-11-24T11:59:59.999Z",
+    "2020-11-24T11:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    1,
+    0
+   ],
+   "max_drawdown": [
+    0.1565983901567937,
+    0.1565983901567937
+   ],
+   "net_return": [
+    -0.07940228483869678,
+    -0.07940228483869678
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-ZILUSDT-w2009-asis-1x",
+   "sharpe": [
+    -0.26532227930384267,
+    -0.26532227930384267
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "ZILUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-ZILUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    12
+   ],
+   "fills": [
+    56,
+    62
+   ],
+   "first_difference_utc": "2020-11-03T03:59:59.999Z",
+   "first_halt_utc": [
+    "2021-01-02T00:59:59.999Z",
+    "2021-01-17T07:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": false,
+   "leverage_reductions": [
+    7,
+    0
+   ],
+   "max_drawdown": [
+    0.1511800376776336,
+    0.1515130468412598
+   ],
+   "net_return": [
+    -0.03930604664951716,
+    -0.03220781191769652
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-DASHUSDT-w2009-asis-1x",
+   "sharpe": [
+    -0.06769080562976164,
+    -0.023548282269965186
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "DASHUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-DASHUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    16,
+    16
+   ],
+   "fills": [
+    54,
+    54
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2020-12-02T20:59:59.999Z",
+    "2020-12-02T20:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    1,
+    0
+   ],
+   "max_drawdown": [
+    0.15020010124673133,
+    0.15020010124673133
+   ],
+   "net_return": [
+    -0.11295512689037607,
+    -0.11295512689037607
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-IOTAUSDT-w2009-asis-1x",
+   "sharpe": [
+    -0.5997453720515448,
+    -0.5997453720515448
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "IOTAUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-IOTAUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    10,
+    10
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2021-04-13T01:59:59.999Z",
+    "2021-04-13T01:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.1581017652569199,
+    0.1581017652569199
+   ],
+   "net_return": [
+    -0.10265922377872674,
+    -0.10265922377872674
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-BTTUSDT-w2009-asis-1x",
+   "sharpe": [
+    -1.2163233660669164,
+    -1.2163233660669164
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "BTTUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-BTTUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    84,
+    84
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2021-01-09T17:59:59.999Z",
+    "2021-01-09T17:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.15291506059242133,
+    0.15291506059242133
+   ],
+   "net_return": [
+    0.2517981343401825,
+    0.2517981343401825
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-BZRXUSDT-w2009-asis-1x",
+   "sharpe": [
+    0.801070544224037,
+    0.801070544224037
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "BZRXUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-BZRXUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    20,
+    20
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2021-03-28T01:59:59.999Z",
+    "2021-03-28T01:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.15366547871164354,
+    0.15366547871164354
+   ],
+   "net_return": [
+    -0.021825172107991418,
+    -0.021825172107991418
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-DODOUSDT-w2009-asis-1x",
+   "sharpe": [
+    0.0016562524416750201,
+    0.0016562524416750201
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "DODOUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-DODOUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    17,
+    17
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    null,
+    null
+   ],
+   "halts": [
+    0,
+    0
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.10027703913486159,
+    0.10027703913486159
+   ],
+   "net_return": [
+    0.21516071202634526,
+    0.21516071202634526
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-LENDUSDT-w2009-asis-1x",
+   "sharpe": [
+    3.350297008318853,
+    3.350297008318853
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "LENDUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-LENDUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    14,
+    14
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2021-02-15T02:59:59.999Z",
+    "2021-02-15T02:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.15637841396828303,
+    0.15637841396828303
+   ],
+   "net_return": [
+    0.24119618281091457,
+    0.24119618281091457
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-LUNAUSDT-w2009-asis-1x",
+   "sharpe": [
+    0.9522367322205395,
+    0.9522367322205395
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "LUNAUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-LUNAUSDT-w2009-asis-1x"
+  },
+  {
+   "abnormal_volatility_rejections": [
+    0,
+    0
+   ],
+   "fills": [
+    34,
+    34
+   ],
+   "first_difference_utc": null,
+   "first_halt_utc": [
+    "2020-10-12T16:59:59.999Z",
+    "2020-10-12T16:59:59.999Z"
+   ],
+   "halts": [
+    1,
+    1
+   ],
+   "identical": true,
+   "leverage_reductions": [
+    0,
+    0
+   ],
+   "max_drawdown": [
+    0.15149389944006877,
+    0.15149389944006877
+   ],
+   "net_return": [
+    0.2500778162587415,
+    0.2500778162587415
+   ],
+   "probe": "e71-p2-s3probe-bos_choch.leg_following-YFIIUSDT-w2009-asis-1x",
+   "sharpe": [
+    0.698607153132606,
+    0.698607153132606
+   ],
+   "strategy": "bos_choch/leg_following",
+   "symbol": "YFIIUSDT",
+   "twin": "e71-p1-coin-bos_choch.leg_following-YFIIUSDT-w2009-asis-1x"
+  }
+ ],
+ "probe": "s3probe"
+}

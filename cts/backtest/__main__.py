@@ -67,7 +67,7 @@ from cts.backtest.splits import (
 from cts.config.loader import ConfigError, load_risk_limits, load_strategy_config
 from cts.core.time import parse_utc
 from cts.data.loader import DataIntegrityError, SilverStore
-from cts.data.symbol_registry import SymbolRegistry, SymbolRegistryError, UnknownSymbolError
+from cts.data.symbol_registry import SymbolNotListedError, SymbolRegistry, SymbolRegistryError, UnknownSymbolError
 from cts.data.symbol_universe import DEFAULT_UNIVERSE_PATH, SymbolUniverseError, read_symbol_list, read_universe_csv
 from cts.data.universe_registry import UniverseRegistryError, registry_from_universe
 from cts.data.universe_screen import read_screen
@@ -309,6 +309,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             hypothesis_id=args.hypothesis_id,
             unlock_test=args.unlock_test,
             trial_id=args.trial_id,
+            # E-71 (S13): the registry this command loaded (the committed file, --symbol-registry, or the universe
+            # file's rows for a coin outside it) is the one the risk engine reads, as on the symbol-set path;
+            # without it the harness fell back to the committed file and rejected every other coin as unknown
+            registry=symbol_registry,
         )
         with bootstrap_registry(args.registry) as registry:
             bt, result = run_from_store(
@@ -340,6 +344,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         SymbolUniverseError,
         UniverseRegistryError,
         UnknownSymbolError,
+        SymbolNotListedError,  # a single-symbol window outside the symbol's listing (E-71); a set run clips it
         DataIntegrityError,  # a damaged or mis-ordered kline, mark or funding file, or a null funding rate (E-67)
         ColumnError,  # a null price in a kline or mark file (E-67)
         HypothesisDocumentError,  # a governing document whose trial ceiling is not an integer (E-67)

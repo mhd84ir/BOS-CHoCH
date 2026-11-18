@@ -1,0 +1,24 @@
+# E-71 "signal-level" envelope of the portfolio runs (docs/E71_PROTOCOL.md section 5). NOT a calibrated envelope and
+# not for any decision: config/risk/h3.yaml with its loss and volatility stops set to values that cannot bind (the
+# daily-loss flatten, the drawdown halt with its cooldown and permanent stop, the abnormal-volatility cap), so that a
+# passive long book is measured through the whole window and not up to its first stop. Every other key is h3.yaml's,
+# the eight Phase-2 keys included. Used with config/execution/h3_research.yaml. Selected only by --risk-config: no
+# recorded run reads this file.
+limits:
+  max_position_notional_usd: 1500     # h3
+  max_order_notional_usd: 1500        # h3
+  min_order_notional_usd: 10          # h3
+  max_leverage: 1.0                   # h3
+  max_daily_loss_pct: 100.0           # h3: 3.0. A 100 % daily loss is bankruptcy: the flatten never fires
+  drawdown_halt_pct: 100.0            # h3: 15.0 with a 48 h cooldown and a 25 % stop, both absent here: never halts
+  max_funding_rate_abs: 0.003         # h3
+  max_realized_vol_multiple: 1000000  # h3: 3.0. Never halves a cap and never blocks an entry
+  stale_bar_intervals: 2              # h3
+  per_asset_fraction_of_equity: 0.15                    # h3
+  net_drift_fraction_of_equity_max: 0.10                # h3
+  btc_equivalent_exposure_fraction_max: 0.10            # h3
+  beta_lookback_decisions: 30                           # h3
+  beta_min_pairs: 20                                    # h3
+  liquidity_cap_fraction_of_median_daily_volume: 0.005  # h3
+  delisting_missing_settlement_intervals: 2             # h3
+  delisting_zero_volume_bars: 24                        # h3

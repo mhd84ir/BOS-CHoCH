@@ -1,0 +1,2 @@
+# E-71 one-symbol set (docs/E71_PROTOCOL.md section 4): the per-coin runs go through the symbol-set harness
+IOTAUSDT

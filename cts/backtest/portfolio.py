@@ -78,6 +78,7 @@ from cts.backtest.harness import (
     _plain_mapping,
     _raise_finish_errors,
     evaluate_and_submit,
+    fail_row_left_running,
 )
 from cts.backtest.result import (
     DecisionRecord,
@@ -98,7 +99,13 @@ from cts.backtest.splits import (
     git_sha,
     guard_family_may_register,
 )
-from cts.config.loader import OPTIONAL_RISK_LIMIT_KEYS, PHASE2_RISK_LIMIT_KEYS, RiskLimits, StrategyConfig
+from cts.config.loader import (
+    OPT_IN_RISK_LIMIT_KEYS,
+    OPTIONAL_RISK_LIMIT_KEYS,
+    PHASE2_RISK_LIMIT_KEYS,
+    RiskLimits,
+    StrategyConfig,
+)
 from cts.core.time import MS_PER_HOUR, day_of, format_utc, interval_to_ms, nominal_settlement_ms
 from cts.core.types import ZERO, Bar, OrderIntent, Regime, RiskDecision, StructureSignal
 from cts.data.loader import SilverStore
@@ -364,7 +371,12 @@ class PortfolioRunSpec:
             "risk": {
                 "limits": {
                     k: _plain(getattr(self.risk_limits, k))
-                    for k in (*_RISK_KEYS, *OPTIONAL_RISK_LIMIT_KEYS, *PHASE2_RISK_LIMIT_KEYS)
+                    for k in (
+                        *_RISK_KEYS,
+                        *OPTIONAL_RISK_LIMIT_KEYS,
+                        *PHASE2_RISK_LIMIT_KEYS,
+                        *OPT_IN_RISK_LIMIT_KEYS,
+                    )
                     if k in _RISK_KEYS or getattr(self.risk_limits, k) is not None
                 },
                 "config_hash": self.risk_limits.config_hash,
@@ -941,7 +953,11 @@ class PortfolioBacktest:
         try:
             self._register(trials)
             self._open_test_split(trials)  # the single opening is recorded for a registered trial only (E-38)
-            return self._run(trials)
+            try:
+                return self._run(trials)
+            except BaseException as exc:
+                fail_row_left_running(trials, self.trial_id, exc)  # E-71 (S12): a failure while setting up
+                raise
         finally:
             if owns_registry:
                 trials.close()
@@ -1172,6 +1188,17 @@ class PortfolioBacktest:
                             price = book.mark_price(symbol) or latest[symbol].close
                             for it in allocator.flatten(close, strategy_id, pos, price):
                                 self._decide(engine, oms, book, market_for(symbol, close), it, "risk_flatten")
+                    elif actions.flatten_outstanding:
+                        # only with flatten_until_flat (docs/RISK_POLICY.md §2): an earlier flatten did not fill.
+                        # An exit still queued behind a gap in the symbol's bars is left to fill: nothing is doubled,
+                        # and a close at which nothing is asked again goes on as it would have
+                        for symbol, pos in sorted(book.positions.items()):
+                            if pos.is_flat or symbol in ended or sim.has_queued(symbol):
+                                continue
+                            price = book.mark_price(symbol) or latest[symbol].close
+                            for it in allocator.flatten(close, strategy_id, pos, price):
+                                flattened = True
+                                self._decide(engine, oms, book, market_for(symbol, close), it, "risk_flatten")
                     elif actions.position_cap_usd:
                         for symbol, cap in sorted(actions.position_cap_usd.items()):
                             exposure = book.exposure_usd(symbol)
@@ -1181,6 +1208,10 @@ class PortfolioBacktest:
                                     close, strategy_id, book.position(symbol), price, exposure - cap
                                 ):
                                     self._decide(engine, oms, book, market_for(symbol, close), it, "risk_reduce")
+                elif engine.policy.warms_volatility:
+                    # only with volatility_state_from_warmup (docs/RISK_POLICY.md §2): the limit is warm at the
+                    # first in-window close; nothing else of the engine sees a warm-up close
+                    engine.observe_warmup(tuple(bars_at.values()))
                 # 4b. the causal delisting window (E-45, §7.6): entries and exits from what is known at this close,
                 #     the queued orders of an entering symbol cancelled, a position held inside the window closed
                 #     reduce-only at the next available open (re-asked while it stays open with nothing queued, e.g.

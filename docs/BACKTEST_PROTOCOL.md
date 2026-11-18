@@ -49,6 +49,17 @@ volatility state; they never trade and are absent from the equity and per-bar lo
 | Identity | `equity − initial = realized + unrealized − fees − funding` asserted within 1e-9 on every bar |
 | Risk limits | the Phase 1 set of `config/risk/phase1.yaml` is in force in every registered run (HYPOTHESIS.md §7); the daily-loss flatten and the 15 % drawdown halt are part of the evaluated system, never worked around |
 
+**A reduce-only exit and the participation cap (kept as it is at E-71; the user's decision of 2026-11-18).** The
+"Partial fills" row above holds for an order that opens or increases a position. A reduce-only exit is the
+exception: it fills in full whatever the cap, and it is nevertheless logged as if the part above the cap had been
+rejected (a record in `rejected_excess.jsonl`, one more in `rejected_excess`, the flag `capacity_limited`, and an
+order that ends partially filled and cancelled). No money is involved: the fill is the same. So `rejected_excess` and
+`capacity_limited` count exits that were not cut and overstate how often the cap bound; in the Phase-1 runs of E-71
+about a third of the records are such exits (`docs/e71/evidence/phase2/s1_capacity.json`). The two kinds are told
+apart from a run's own files: a record whose order's fill is `reduce_only` in `fills.jsonl` is an exit that filled
+in full (`cts.analytics.evaluation.excess_breakdown`). This is defect S1 of `docs/e71/defects/README.md`; §13 records
+the decision. A bar without volume is another matter: there every order is rejected, exits included (§3).
+
 ## 3. Zero-volume fill bars
 
 When the bar after a decision has zero quote volume (flag `zero_volume`; one such bar exists in
@@ -1367,3 +1378,114 @@ volatility estimator of `cts/portfolio/weights.py` omits a name that left the ba
 whose funding is not yet known is ranked into a leg the engine then refuses to open; a reduce-only order ignores the
 participation cap and is recorded as a partial fill; `OmsStore.orders()` scans every order at every close (an estimated 10–20
 minutes per decision-window trial). Each is a proposal requiring the §11.7 check.
+
+---
+
+## 13. Defects fixed at E-71 (2026-11-12; branch `claude/e71-system-evaluation`)
+
+E-71's defect hunt (`docs/e71/defects/README.md`) proved each item below with a test of the correct behaviour that
+failed on the code of `c61f549`. A fix was made only where it cannot move a recorded number: every recorded
+single-symbol row is BTCUSDT, whose klines have no gap and whose registry row is the committed file's; no recorded row
+is `running`; no strategy or allocator emits a limit order. Before the change a logging probe over the whole suite
+found no test outside `tests/test_e71_defects.py` that reaches a changed line with another outcome (24 tests reach the
+single-symbol command path, 22 of them with the committed registry record and the other two the proofs themselves).
+The 409 per-coin baselines of E-71 ran on the unfixed code; all of them go through the symbol-set path, where these
+fixes change one thing only, the status of a run that fails while it is set up.
+
+| Item | Was | Now | Test |
+|---|---|---|---|
+| a settlement inside a kline gap, single-symbol harness (S8) | never charged: the harness asked only for the settlements inside each bar it held | charged at the first bar after the gap, before its fills, on the position carried through the gap, as §9.2 does for a set | `tests/test_e71_defects.py` |
+| an error while a run is set up, after its trial is registered, in both harnesses (S12) | the row stayed `running` | the row is completed `failed` with the error; the exception propagates as before | same |
+| `python -m cts.backtest --symbol <coin>` for a coin outside `config/symbol_registry.csv` (S13) | the harness fell back to the committed registry: every order was rejected `unknown_symbol` and the run ended `completed` and flat | the harness gets the registry the command loaded (`--symbol-registry`, or the universe file's row), as on the symbol-set path | same |
+| a single-symbol window outside the symbol's listing | `SymbolNotListedError` left the command as a traceback, exit 1 | one `error:` line, exit 2, nothing registered | same |
+| an opening intent whose order type is not `market` (S18) | approved; the simulator filled it as a market order beyond its limit | refused by the risk engine, `order_type_not_executed` (`docs/RISK_POLICY.md` §5); a reduce-only intent is decided as before | same |
+
+**Found and not changed at E-71 (each could move a recorded number or is a rule of the risk policy; for the user's
+decision, each with its failing test in the same file):** the abnormal-volatility limit is not fed by warm-up bars and
+cannot act in a run's first 744 in-window bars (S2); `max_leverage` does not count what was approved at the same close
+(S3); a risk flatten whose order does not fill is not asked for again (S4); an exception inside `evaluate` also rejects
+the exits of that close, where `docs/RISK_POLICY.md` §4 and §5 say different things (S14); and the reduce-only order
+above the participation cap that §12 already lists (S1).
+
+**S3 since 2026-11-16: an opt-in rule, by the user's decision ("رفع انتخابی", "the opt-in fix").** The default is as
+the paragraph above says and stays so: (S3) is still open for every committed risk file, and its two proofs in
+`tests/test_e71_defects.py` still fail as expected. A risk file may now set `leverage_counts_same_close_orders: true`
+(`docs/RISK_POLICY.md` §2): `max_leverage` is then evaluated on the filled book plus the opening orders already
+approved at that close, and the opening leg of a reversal is not charged for the position its own closing leg closes
+in full. No committed risk file sets the key, so no hash, no `config.json`, no audit line and no recorded result
+moved. That was checked twice: on built data by `tests/test_e71_same_close_leverage.py`, and on real bars by twelve
+runs of the Phase-1 manifest made again from a checkout that holds the rule
+(`docs/e71/run_manifest_s3_identity.json`, compared in `docs/e71/evidence/rerun/s3_identity.json`): the three
+identity references of §9.3 of the E-71 protocol, two of which repeat a committed row, and `bos_choch/leg_following`
+as the system stands on the nine voting coins, the runs in which the leverage limit reduced orders.
+
+**The rule's effect, measured (`docs/e71/addendum_6_s3_effect.md`, on the user's word of the same day).** The paragraph
+above was true when it was written. Since then one risk file sets the key: `config/risk/e71_signal_level_same_close.yaml`,
+the measuring twin of `config/risk/e71_signal_level.yaml`, value for value the same file plus the key. No recorded run
+reads either. The two `bos_choch` variants run on the nine voting coins under each, at 1,000 USD on 2,000 USD without a
+halt (`docs/e71/run_manifest_s3_effect.json`, 36 runs on 2020-09-01 → 2023-01-31), and `cts/research/e71_s3_effect.py`
+reads them beside the Phase-1 signal-level run of the same strategy and coin. Result
+(`docs/e71/evidence/s3_effect/`; `docs/E71_REPORT.md` section 13): the control is identical with and without the key
+on all nine coins; for `leg_following` the pooled Sharpe difference is +0.04 [−0.19, +0.30] and the per-coin effect
+runs from −238 USD to +575 USD on the 1,000 USD unit; in four runs added after that reading (post hoc), BTCUSDT from
+2020-02-01 ends at −158 USD without the key and +671 USD with it. The effect of (S3) depends on the path of the
+account: it is not small in general and not one-sided.
+
+**S4 since 2026-11-17: an opt-in rule, by the user's decision ("رفع انتخابی", "the opt-in fix").** The default is as
+the "found and not changed" paragraph says and stays so: (S4) is still open for every risk file a recorded run reads,
+and its proof in `tests/test_e71_defects.py` still fails as expected. A risk file may now set `flatten_until_flat: true`
+(`docs/RISK_POLICY.md` §2): a flatten whose order did not fill is then asked for again at every later close at which
+its breach still holds and a position is open with no order waiting. It only ever adds exits. No risk file sets the
+key, so no hash, no `config.json`, no audit line and no recorded result moved; that was checked on built data by
+`tests/test_e71_flatten_until_flat.py` and on real bars by the twelve runs of `docs/e71/run_manifest_s4_identity.json`
+made from a checkout that holds the rule (`docs/e71/evidence/rerun/s4_identity.json`). The case itself did not occur
+in a run of E-71: no flatten was left unfilled in the 192 per-coin runs that record one
+(`docs/e71/evidence/phase2/baselines.json`) or in the 10 of 53 runs on the whole universe that record one
+(`docs/e71/evidence/phase2/s4_books.json`, 6,994 flatten decisions). So the rule has no measured effect on these
+runs; what it changes is shown on built bars only.
+
+**S2 since 2026-11-17: an opt-in rule, by the user's decision ("رفع انتخابی", "the opt-in fix").** The default is as
+the "found and not changed" paragraph says and stays so: (S2) is still open for every risk file a recorded run reads,
+and its proof in `tests/test_e71_defects.py` still fails as expected. A risk file may now set
+`volatility_state_from_warmup: true` (`docs/RISK_POLICY.md` §2): both harnesses then hand every warm-up close to the
+engine's volatility state, and to nothing else of the engine, so the abnormal-volatility limit is warm at the first
+in-window close when the warm-up is at least 744 bars long. That is what the module text of `cts/backtest/harness.py`
+says the warm-up does. No risk file sets the key, so no hash, no `config.json`, no audit line and no
+recorded result moved; that was checked on built data by `tests/test_e71_volatility_warmup.py` and on real bars by
+the twelve runs of `docs/e71/run_manifest_s2_identity.json` made from a checkout that holds the rule
+(`docs/e71/evidence/rerun/s2_identity.json`). A fix by default was not made because it would move real runs: the
+probe of the defect register (`docs/e71/evidence/phase2/probe_s2.json`), which warmed the limit in the symbol-set
+harness, changed 2 of 30 runs as the system stands and refused 48 more entries. No run was made with the key itself.
+
+**S14 since 2026-11-18: an opt-in rule, by the user's decision ("رفع انتخابی", "the opt-in fix").** The default is as
+the "found and not changed" paragraph says and stays so: (S14) is still open for every risk file a recorded run reads,
+and its proof in `tests/test_e71_defects.py` still fails as expected. A risk file may now set
+`exits_decided_after_exception: true` (`docs/RISK_POLICY.md` §2): a reduce-only intent that arrives after an exception
+of its close is then decided by §4 of that document instead of being rejected with every other intent of the close,
+and an intent that opens or increases exposure is rejected as before. It only ever adds exits. No risk file sets the
+key, so no hash, no `config.json`, no audit line and no recorded result moved; that was checked on built data by
+`tests/test_e71_exits_after_exception.py` and on real bars by the twelve runs of
+`docs/e71/run_manifest_s14_identity.json` made from a checkout that holds the rule
+(`docs/e71/evidence/rerun/s14_identity.json`). The case itself did not occur wherever it can be read
+(`docs/e71/evidence/phase2/s14_exceptions.json`): none of the 1,672 runs of E-71 records an engine exception among
+its 4,607,455 rejected decisions, and none of the 265 committed trial rows that carry their rejection counts does.
+The other 10 of the 275 committed rows carry no such counts and say nothing either way. So the rule has no measured
+effect; what it changes is shown on built bars only.
+
+**S1 since 2026-11-18: kept as it is, by the user's decision ("نگه دار", "keep it").** (S1) stays open and its proof
+in `tests/test_e71_defects.py` still fails as expected: a reduce-only exit above the participation cap fills in full
+and is logged as cut. No code changed. The rule is now stated where the cap is described (§2), with the way to tell
+the records apart. Why it is kept: no money is involved; the right split is already read from a run's own files
+(`cts.analytics.evaluation.excess_breakdown`); and a fix by default would change the capacity counters of recorded
+rows on a rerun. Of the 265 committed trial rows that carry the flag, 195 are `capacity_limited`, with 50,715 excess
+records between them, 33 of them rows of validation-reading runs, and a row holds the count and nothing by which an
+exit could be told from an entry (`docs/e71/evidence/phase2/s1_capacity.json`). In the Phase-1 runs of E-71 the exits
+are 254 of 839 records per coin as the system stands, 755 of 2,023 per coin at signal level and 859 of 2,869 on the
+19 books as they stand. An opt-in key of the execution file was the other way offered and was not chosen. With this,
+every entry of the "found and not changed" paragraph above is decided: (S2), (S3), (S4) and (S14) are opt-in rules,
+unset in every risk file a recorded run reads, and (S1) is kept.
+
+**The closing record since 2026-11-18.** When this section was written, E-71 appended nothing to the program's
+closing record, whose directory the task's limits closed. On the user's word of 2026-11-18 («اضافه کن», "add it")
+the fixes and the decisions above are now also in the dated E-71 block of `docs/decisions/program_closure.md` §9,
+appended after E-70's with nothing above it changed.

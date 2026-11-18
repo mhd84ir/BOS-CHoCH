@@ -715,3 +715,74 @@ written, `git ls-remote --heads origin` listed `main` (at `2c8e3d8`, the merge o
 as kept; E-70 does not edit the guidance, and `CLAUDE.md` does not name them. **Nothing above this block changes.**
 No record, evidence file, row, threshold, ceiling or count moved, the test split stays locked,
 and a fresh registry counts 88 / 275.
+
+**E-71 (2026-11-18).** An evaluation of the whole system as it stands, a defect hunt and loss-control work, on the
+train split only, on the owner's task prompt of 2026-11-11; this block records what it changed, and nothing above it
+is edited. **Why the block is of this date.** The task prompt closed this directory to the task ("**Protected files**
+(rule 1 of `CLAUDE.md`) are never edited: the hypothesis documents, every existing file under `config/` and
+`docs/decisions/`, and `bos_choch.pine`. New work goes into new files."), so the record of E-71 was kept outside it:
+`docs/E71_REPORT.md` (whose departure 8 and whose section 10, item 6, say that no block was appended),
+`docs/BACKTEST_PROTOCOL.md` §13, `docs/RISK_POLICY.md` §2 and `docs/e71/defects/README.md`. On 2026-11-18 the task
+session asked the owner «بلوک E-71 به سند اضافه شود؟» ("shall the E-71 block be added to the record?"), having said
+that this needs the limit lifted for this one file and for an appended block only, and the owner answered
+**«اضافه کن»** ("add it"), to the task session directly. **What E-71 was.** `docs/E71_PROTOCOL.md` and six addenda
+under `docs/e71/` fixed the questions, the coins, the windows, the acceptance rule and the holdout before the runs
+they govern; `docs/E71_REPORT.md` is the report (sections 1 to 11 of 2026-11-13, addenda in sections 12 to 20).
+1,672 runs were made, every one on the train split (exploration 2020-02-01 → 2023-01-31; a holdout, 2023-02-01 →
+2024-01-31, opened once), from clean detached checkouts, into a scratch registry and a scratch artifacts directory.
+No validation or test bar was read, `--unlock-test` was never passed, no validation-reading trial was registered and
+nothing was added to `config/registered_trials_*.json`. **What it found, as description and nothing more.** On nine
+coins chosen by a rule that reads no price, no strategy has a pooled Sharpe ratio that can be told from zero; the two
+BOS/CHoCH variants are at −0.40 and −0.39 on the exploration window and at −1.22 and −1.64 on the holdout. Of 18
+loss-control candidates (46 variants, every one counted) none passes the acceptance rule fixed beforehand. No verdict
+of this record moves: H1, H3 and H4 stay FAIL, H2 withdrawn and H5 closed, and nothing is proposed for adoption or
+for a validation read. Section 7 says what would reopen the search, and E-71 is not that. **What changed in the code
+by default.** Ten defects were proven, each by a test that failed on `c61f549`. Five cannot move a recorded number
+and were fixed on 2026-11-12 (`fa37747`, recorded in `e83d1f8`; the table is `docs/BACKTEST_PROTOCOL.md` §13): the
+single-symbol harness charges a settlement that falls inside a kline gap (S8); an error while a run is set up, after
+its trial is registered, completes the row `failed` instead of leaving it `running` (S12); the single-symbol command
+gives the harness the registry it loaded, so a coin outside `config/symbol_registry.csv` no longer has every order
+rejected in a run that ends `completed` and flat (S13); a single-symbol window outside the symbol's listing ends in
+one `error:` line and exit 2 instead of a traceback; and the risk engine refuses an opening intent whose order type
+is not `market`, `order_type_not_executed` (S18). **What changed only for a risk file that asks for it.** The other
+five could move a recorded number or are a rule of the risk policy, so none was fixed by default; each was put to the
+owner with its reproducer and its measured effect. For four the owner chose **«رفع انتخابی»** ("the opt-in fix"): an
+optional boolean of the risk file, which no risk file a recorded run reads sets and which appears in no policy
+snapshot, `config.json` or audit line unless it is set. `leverage_counts_same_close_orders` (S3, 2026-11-16):
+`max_leverage` counts the opening orders already approved at the same close, and a reversal's opening leg is not
+charged for the position its own closing leg closes. `flatten_until_flat` (S4, 2026-11-17): a risk flatten whose
+order did not fill is asked for again while its breach holds. `volatility_state_from_warmup` (S2, 2026-11-17): the
+warm-up bars feed the abnormal-volatility state, so the limit can act in a run's first 744 in-window bars.
+`exits_decided_after_exception` (S14, 2026-11-18): a reduce-only exit that arrives after an exception of its close
+is decided by `docs/RISK_POLICY.md` §4 instead of being rejected with every other intent of that close. As every
+recorded configuration stands the four behaviours are what they were, and their proofs in
+`tests/test_e71_defects.py` are still `xfail(strict=True)`. **What is kept.** Two things were put to the owner and
+kept as they are, each with **«نگه دار»** ("keep it"): the permanent drawdown halt of `config/risk/phase1.yaml`
+(2026-11-17), and the fifth defect, that a reduce-only exit above the participation cap fills in full and is logged
+as cut (S1, 2026-11-18; no money is involved, and `docs/BACKTEST_PROTOCOL.md` §2 now states it). **Files added under
+`config/`.** Four, each a new file with its own hash and none read by a recorded run:
+`config/risk/e71_signal_level.yaml`, `config/risk/e71_h3_signal_level.yaml`,
+`config/execution/e71_signal_level.yaml` and `config/risk/e71_signal_level_same_close.yaml` (a measuring twin, the one
+risk file that sets an opt-in key). No existing file under `config/` or `docs/decisions/` was edited before this
+block, and nothing was deleted. **The checks that nothing recorded moved.** Ninety-seven runs made again from a fresh
+checkout at `80d663e` are identical to their originals file by file, and after each of the four opt-in rules twelve
+runs were made again from a checkout that holds the rule: 12 of 12 identical each time
+(`docs/e71/evidence/rerun/`). In all five checks the two reruns that repeat a committed row
+(`e46-calibration-rank_carry-burnin-2020H2-h3limits` and `e51-rank_momentum-burnin`) equal that row in its four
+input hashes and every metric it holds. The suite went from 1534 passed, 5 skipped on `c61f549` to 1893 passed, 5
+skipped, 6 xfailed on `1867f8e`, the tip before this block; the six are the proofs of S1, S2, S3 (two), S4 and S14.
+**A slip of the task, recorded.** Laying S14 out for the owner, the session said that 57 of the 275 committed trial
+rows carry no rejection counts. It had read a row's `metrics` field and not `metrics_json`, where the decision rows
+keep theirs; the count is 10. The owner had chosen on the wrong figure and, shown the right one, answered
+**«بماند»** ("let it stay") (`docs/E71_REPORT.md` sections 17 and 18). **What it leaves open.** The four defaults
+above. The three strategies of the closed family H5 were not run (the guard refuses them), and volatility scaling
+or a band on `tsm_12_1` was left out as H5 in substance. E-71's rows under the id `H1` on coins other than BTCUSDT
+exist in the scratch registry and in the evidence export only. Two observations on the train split (both BOS/CHoCH
+variants do better when acted on late; volatility-scaled sizing kept its sign on the holdout, on a rule that lost
+there with and without it) are observations among many and not hypotheses. The scratch data (`artifacts/e71/`,
+4.1 GB, and `state/e71/` in the task's worktree) is uncommitted and kept. The branch `claude/e71-system-evaluation`
+is not pushed; a PR and its merge are the owner's. Appending this block moves one pin of the record, E-70's "the
+block is the record's last" in `tests/test_run_directories_deleted.py`, which now pins that the E-70 block ends
+where it ended, with its "Moved at E-71" reason; `tests/test_e71_closing_record.py` pins this block. **Nothing above
+this block changes.** No record, evidence file, row, threshold, ceiling or count moved, the test split stays locked,
+and a fresh registry counts 88 / 275.

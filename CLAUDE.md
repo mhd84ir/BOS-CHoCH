@@ -14,6 +14,10 @@ Read this before working here. It holds rules and commands. The history lives in
   `config/family_decisions.json`), H2 was withdrawn and H5 closed before its freeze. The code refuses new
   validation-reading trials under them. No live or paper trading exists: no exchange client and no order path. Nothing
   reads `CTS_LIVE_TRADING_ENABLED`, which defaults to false.
+- E-71 (2026-11-11 to 2026-11-18) evaluated the whole system on the train split only: no strategy and no loss-control
+  candidate passed, no verdict changed and nothing is proposed for adoption (`docs/E71_REPORT.md`; the dated E-71 block
+  of `docs/decisions/program_closure.md` §9). It fixed five defects and left five behaviours as they are by default
+  (rule 8).
 - The owner writes in Persian. Code, tests, records and commit messages are in English. Records quote the owner's
   Persian words with an English gloss.
 
@@ -38,9 +42,10 @@ $PY/ruff format --check .
 $PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
 ```
 
-- Expected: main's count as the last merged task's hand-over note gives it (**1417 passed, 5 skipped** when this line
-  was written, 2026-11-11). The five skips are real-data tests that need the data store; never set `CTS_DATA_DIR` to
-  make them run. A change that adds tests raises the passed count, and no count may drop.
+- Expected: main's count as the last merged task's hand-over note gives it (**1898 passed, 5 skipped, 6 xfailed** when
+  this line was written, 2026-11-18, at the tip of E-71). The five skips are real-data tests that need the data store;
+  never set `CTS_DATA_DIR` to make them run. The six expected failures are deliberate proofs (rule 8). A change that
+  adds tests raises the passed count, and no count may drop.
 - The suite runs in parallel with `pytest-xdist` (E-64). `--dist loadfile` keeps each test file, with its
   module-scoped fixtures, in one worker. Every parallel run measured at E-64 (2, 3 and 4 workers) decided exactly what
   the serial run decided, test by test. `-n` is never in `addopts`, so a single test or a debugging run stays serial
@@ -48,7 +53,7 @@ $PY/python -m mypy                                       # [tool.mypy] files = c
   Only one suite runs at a time, parallel or not. If a test fails in a parallel run, run it again serially (that file,
   or the whole suite without `-n`) before you call it a finding, and report both results. An environment built from a
   lock older than E-64 has no `pytest-xdist`: there `-n` fails with "unrecognized arguments: -n", so run serially.
-- `mypy cts scripts` checks 87 files and leaves out `simulator/`, so plain `mypy` (93 files) is the CI's check.
+- `mypy cts scripts` checks 113 files and leaves out `simulator/`, so plain `mypy` (119 files) is the CI's check.
   `tests/` is not type-checked.
 - CLIs: `python -m cts.backtest`, `scripts/*.py` and `scripts/experiments/*.py`. Each has `--help`, and the scripts add
   the repository root to `sys.path` themselves. `python -m simulator.run --fixture tests/fixtures/simple_bos_plus.csv`
@@ -67,11 +72,11 @@ frozen contract of `cts/core/types.py`.
 | `features` | causal structure signals (they wrap `simulator.engine`) and the regime classifier |
 | `strategies` | H1 `bos_choch`, the baselines, the portfolio strategies of H3 `carry`, H4 `momentum` and H5 `tsm`, and `catalog.py` |
 | `portfolio` | the Phase-1 allocator, the causal daily universe and the weights allocator |
-| `risk` | `engine.py`, the **only** minter of `ApprovedOrder` (single-use nonces in `ledger.py`), the policy and the audit |
+| `risk` | `engine.py`, the **only** minter of `ApprovedOrder` (single-use nonces in `ledger.py`), the policy and the audit; four opt-in booleans of the risk file (rule 8) |
 | `execution` | the OMS, position accounting and the bar-driven fill simulator. Simulation only |
 | `backtest` | `harness.py` (one symbol), `portfolio.py` (symbol set), `splits.py` (**the family guards and the test-split lock**), the CLI `__main__.py` |
 | `validation` | `registry.py` (trial registry, `bootstrap_registry`), `families.py` (id → document and record), `hypothesis_doc.py` (the §8.1 parser), the gate, the bootstrap and the deflated Sharpe ratio |
-| `analytics`, `research` | metrics, decomposition, regimes, tear sheets; the kill experiments and the campaign runner `campaign_h3.py` |
+| `analytics`, `research` | metrics, decomposition, regimes, tear sheets; the kill experiments and the campaign runner `campaign_h3.py`; E-71's evaluation (`analytics/evaluation.py`), its launcher for train-split runs from a committed manifest (`research/e71_launcher.py`, `scripts/experiments/e71_run.py`) and its evidence tools (`research/e71_*.py`) |
 
 `tests/test_import_boundaries.py` enforces the boundary: `cts/strategies` and `cts/portfolio` must never import
 `cts.risk.engine`, `cts.execution` or `ccxt`.
@@ -102,11 +107,18 @@ frozen contract of `cts/core/types.py`.
 7. **Tests that need a validation read or a test-split unlock** use the undecided family `HX` through
    `tests/decided_helpers.py` (`undecided_family`, `undecided_document`, the `hx_governed` fixture). Never use the
    default id `H1`, which is decided. The bare `HX` with no document is for train-only runs.
+8. **Known behaviours kept by default (E-71).** Six tests of `tests/test_e71_defects.py` are `xfail(strict=True)`
+   proofs of behaviours the owner decided to keep by default (S1, S2, S3 twice, S4, S14; `docs/e71/defects/README.md`).
+   Never make one pass: that is a behaviour change that could move a recorded number. Four of them have an opt-in
+   boolean of the risk file (`leverage_counts_same_close_orders`, `flatten_until_flat`,
+   `volatility_state_from_warmup`, `exits_decided_after_exception`; `docs/RISK_POLICY.md` §2). No risk file a recorded
+   run reads sets one. Set one only in a new risk file, never in an existing one (rule 1).
 
 ## How work flows
 
-- One task is one branch (`claude/<name>`) in its own worktree, numbered `E-NN` (E-62 was the last one used when this
-  was written: check `git log`). The orchestrator session assigns the number, and a task starts on the owner's word.
+- One task is one branch (`claude/<name>`) in its own worktree, numbered `E-NN` (E-71 was the last one used when this
+  was written, 2026-11-18: check `git log`). The orchestrator session assigns the number, and a task starts on the
+  owner's word.
 - Commits: `E-NN (k): <path or subject> — <what and why>`, small, one concern each, with the attribution trailer. A
   guard change is usually three commits: (1) code plus new tests, (2) the moved pins, each with a `Moved at E-NN`
   reason, (3) the dated record block, the protocol and README sentences, and their pins.

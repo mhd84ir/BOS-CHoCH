@@ -46,6 +46,43 @@ the harness's monitor holds the symbol in the window; opening intents are reject
 ``delisting_window:<trigger>``, reduce-only exits pass). The net-drift cap and the
 correlated-exposure factor (§7.3–§7.4) live in the weights allocator, which holds the
 targets they are measured against.
+
+Same-close accounting of the leverage cap (docs/RISK_POLICY.md §2; task E-71, defect S3 of
+docs/e71/defects/README.md). ``max_leverage`` is checked against the filled book, and an order
+approved at a close fills at the next open, so the book does not yet hold what was approved
+earlier at the same close. With ``leverage_counts_same_close_orders: true`` in the policy the
+cap is evaluated on the filled book **plus every opening order already approved at this close**,
+and the opening leg of a reversal is **not charged for the position that its own closing leg,
+approved in full at this close, closes**. A full exit is credited to its own symbol only: for
+every other symbol a position that is leaving still counts, which errs toward refusing. Unset
+(every risk file a recorded run reads) the engine never writes that account and decides exactly
+as before.
+
+A flatten that lasts until the book is flat (docs/RISK_POLICY.md §2; task E-71, defect S4).
+``on_bar`` asks for a flatten at the close at which a halt, a stop or a daily-loss breach
+begins, and only then. The exit fills at the next open; if that bar has no volume the venue
+rejects it, and nothing asks again, so the position stays open while the engine reports the
+halt. With ``flatten_until_flat: true`` in the policy, :attr:`RiskActions.flatten_outstanding`
+is set at every later close at which the breach still holds and the book is not flat, and the
+harness sends a reduce-only exit for each open position that has no order waiting (an exit
+that is still queued behind a gap in a symbol's bars is not doubled). It only ever adds exits.
+Unset, the flag is never set.
+
+The volatility state fed by the warm-up (docs/RISK_POLICY.md §2; task E-71, defect S2). The
+abnormal-volatility limit needs 24 bars of returns and 720 values of their volatility. The
+harnesses call the engine for in-window bars only, so a run begins with that state empty and the
+limit cannot act in its first 744 in-window bars. With ``volatility_state_from_warmup: true`` in
+the policy the harnesses hand each warm-up close to :meth:`RiskEngine.observe_warmup`, which
+updates the volatility state and nothing else, so the limit is warm at the first in-window close
+when the warm-up is at least 744 bars long. Unset, the method is never called and refuses a call.
+
+Exits decided after an exception (docs/RISK_POLICY.md §2, §4 and §5; task E-71, defect S14). An
+exception inside ``evaluate`` rejects that intent and every further intent of the same close, a
+reduce-only exit included, although an exit returns before any exposure limit is read. With
+``exits_decided_after_exception: true`` in the policy a reduce-only intent that arrives after the
+exception is evaluated as any exit is: approved when it reduces a position on the right side,
+rejected with its own exception when it raises. An intent that opens or increases exposure is
+rejected as before. It only ever adds exits. Unset, the engine decides exactly as before.
 """
 
 from __future__ import annotations
@@ -119,6 +156,9 @@ class RiskActions:
     new_exposure_blocked: bool = False
     stopped: bool = False
     resumed: bool = False
+    #: only with ``flatten_until_flat``: a flatten asked at an earlier close has left a position open. The owner of
+    #: the positions asks again for each one that has no order waiting (module docstring)
+    flatten_outstanding: bool = False
 
 
 def _rejected(intent: OrderIntent, reasons: tuple[str, ...]) -> RiskDecision:
@@ -166,6 +206,10 @@ class RiskEngine:
         self._mints = 0
         self._exception_bar_ms: int | None = None
         self._evaluations = 0
+        # same-close accounting of the leverage cap (module docstring): never written unless the policy sets its key
+        self._same_close_ms: int | None = None
+        self._same_close_open_usd = ZERO
+        self._same_close_exits: dict[str, Decimal] = {}
 
     # ---- introspection ----------------------------------------------------------------
 
@@ -275,6 +319,20 @@ class RiskEngine:
             raise ValueError("now_ms cannot precede the close of the decision bars")
         return self._on_close(book, now_ms, ordered)
 
+    def observe_warmup(self, bars: Sequence[Bar]) -> None:
+        """Feed the bars of a close *before* the run's window to the abnormal-volatility state, and to nothing else
+        (only with ``volatility_state_from_warmup``; module docstring). No day rolls, no peak moves, no breach is
+        checked, nothing is audited and no action is returned: a warm-up bar is history, and the run begins at its
+        first in-window close with the limit already warm."""
+        if not self.policy.warms_volatility:
+            raise ValueError("this policy does not feed the volatility state from the warm-up")
+        for bar in sorted(bars, key=lambda b: b.symbol):
+            last = self._last_bar_close_ms.get(bar.symbol)
+            if last is not None and bar.close_time_ms <= last:
+                raise ValueError(f"bars of {bar.symbol} must arrive in order ({bar.close_time_ms} after {last})")
+            self._last_bar_close_ms[bar.symbol] = bar.close_time_ms
+            self._update_volatility(bar)
+
     def _on_close(self, book: PortfolioView, now_ms: int, bars: tuple[Bar, ...]) -> RiskActions:
         for bar in bars:
             last = self._last_bar_close_ms.get(bar.symbol)
@@ -359,6 +417,14 @@ class RiskEngine:
                 reasons.append(f"abnormal_volatility:{self._vol_multiple.get(bar.symbol) or 0:.3f}")
 
         self._last_equity = equity
+        # a flatten of an earlier close that did not fill (a bar without volume): the breach still holds, so the
+        # position has no business being open. Never set unless the policy sets flatten_until_flat
+        outstanding = (
+            self.policy.reasks_flatten
+            and not flatten
+            and (self._halted or self._stopped or self._daily_loss_breached)
+            and any(not position.is_flat for position in book.positions.values())
+        )
         actions = RiskActions(
             flatten_all=flatten,
             position_cap_usd=caps,
@@ -367,6 +433,7 @@ class RiskEngine:
             new_exposure_blocked=self._halted or self._stopped or self._daily_loss_breached or bool(caps),
             stopped=self._stopped,
             resumed=resume is not None,
+            flatten_outstanding=outstanding,
         )
         if self.audit is not None and reasons:
             record: dict[str, object] = {
@@ -434,7 +501,11 @@ class RiskEngine:
         if not isinstance(intent, OrderIntent):
             raise TypeError("evaluate() takes an OrderIntent (plan H.2 type layer)")
         try:
-            if self._exception_bar_ms == market.now_ms:
+            # after an exception of this close nothing more is approved at it; only with
+            # exits_decided_after_exception (module docstring) a reduce-only exit is still evaluated
+            if self._exception_bar_ms == market.now_ms and not (
+                intent.reduce_only and self.policy.decides_exits_after_exception
+            ):
                 decision = _rejected(intent, ("risk_engine_exception_this_bar",))
             else:
                 decision = self._evaluate(intent, book, market)
@@ -447,6 +518,11 @@ class RiskEngine:
     def _evaluate(self, intent: OrderIntent, book: PortfolioView, market: MarketState) -> RiskDecision:
         p = self.policy
         bar = market.bar
+        if p.same_close_leverage and self._same_close_ms != market.now_ms:
+            # a new close: the same-close account of the leverage cap starts afresh
+            self._same_close_ms = market.now_ms
+            self._same_close_open_usd = ZERO
+            self._same_close_exits = {}
         if bar.symbol != intent.symbol:
             return _rejected(intent, ("market_state_symbol_mismatch",))
         if intent.decision_time_ms > market.now_ms:
@@ -480,9 +556,18 @@ class RiskEngine:
                 reasons.append("reduced:position_notional")
             if approved <= ZERO:
                 return _rejected(intent, ("reduce_only_zero_notional",))
-            return self._mint(intent, approved, market, tuple(reasons))
+            exit_decision = self._mint(intent, approved, market, tuple(reasons))
+            if p.same_close_leverage and exit_decision.approved and approved >= position_notional:
+                # the whole position of this symbol leaves at this close: a reversal's opening leg may count on it
+                self._same_close_exits[intent.symbol] = position_notional
+            return exit_decision
 
         # ---- opening or increasing exposure: every limit applies ----
+        if intent.order_type != "market":
+            # E-71 (S18): nothing after the engine reads the order type, so a limit order would fill as a market
+            # order beyond its limit. An opening intent of a type that is not executed is refused; a reduce-only one
+            # returned above and goes out as the market exit it is executed as (exits are never blocked, §4).
+            return _rejected(intent, ("order_type_not_executed",))
         if self._stopped:
             return _rejected(intent, (f"stopped:{self._stop_reason}",))
         if self._halted:
@@ -538,7 +623,14 @@ class RiskEngine:
 
         if equity <= ZERO:
             return _rejected(intent, ("non_positive_equity",))
-        leverage_headroom = p.max_leverage * equity - book.gross_notional_usd()
+        gross = book.gross_notional_usd()
+        if p.same_close_leverage:
+            # the book as it will be once the orders already approved at this close have filled: their openings
+            # count, and a position of this symbol that its own closing leg closes in full no longer does
+            gross += self._same_close_open_usd
+            if not same_direction and not position.is_flat and intent.symbol in self._same_close_exits:
+                gross -= abs(position.quantity) * price
+        leverage_headroom = p.max_leverage * equity - gross
         if leverage_headroom <= ZERO:
             return _rejected(intent, ("leverage_limit",))
         if approved > leverage_headroom:
@@ -547,7 +639,10 @@ class RiskEngine:
 
         if approved < p.min_order_notional_usd:
             return _rejected(intent, (*reasons, "reduced_below_min_order_notional"))
-        return self._mint(intent, approved, market, tuple(reasons))
+        decision = self._mint(intent, approved, market, tuple(reasons))
+        if p.same_close_leverage and decision.approved:
+            self._same_close_open_usd += approved
+        return decision
 
     def _mint(
         self, intent: OrderIntent, approved: Decimal, market: MarketState, reasons: tuple[str, ...]
@@ -576,6 +671,13 @@ class RiskEngine:
     # ---- audit ------------------------------------------------------------------------
 
     def _state_snapshot(self, book: PortfolioView, symbol: str) -> dict[str, object]:
+        state = self._decision_state(book, symbol)
+        if self.policy.same_close_leverage:  # after this decision; absent from every audit line without the key
+            state["same_close_open_usd"] = str(self._same_close_open_usd)
+            state["same_close_exits"] = sorted(self._same_close_exits)
+        return state
+
+    def _decision_state(self, book: PortfolioView, symbol: str) -> dict[str, object]:
         pos = book.position(symbol)
         peak = self._peak_equity
         all_time = self._all_time_peak
@@ -688,6 +790,16 @@ class RiskEngine:
     # ---- checkpointing ----------------------------------------------------------------
 
     def state_dict(self) -> dict[str, object]:
+        state = self._state_dict()
+        if self.policy.same_close_leverage:  # a key of its own, and only then: every other state file is unchanged
+            state["same_close"] = {
+                "ms": self._same_close_ms,
+                "open_usd": str(self._same_close_open_usd),
+                "exits": {s: str(v) for s, v in self._same_close_exits.items()},
+            }
+        return state
+
+    def _state_dict(self) -> dict[str, object]:
         return {
             "day": self._day,
             "start_of_day_equity": None if self._sod_equity is None else str(self._sod_equity),
@@ -769,6 +881,15 @@ class RiskEngine:
         exc_bar = state.get("exception_bar_ms")
         self._exception_bar_ms = None if exc_bar is None else int(str(exc_bar))
         self._evaluations = integer("evaluations")
+        same_close = state.get("same_close")
+        if same_close is not None:
+            exits = same_close.get("exits", {}) if isinstance(same_close, Mapping) else None
+            if not isinstance(same_close, Mapping) or not isinstance(exits, Mapping):
+                raise ValueError("same_close must be a mapping with a mapping of exits")
+            close_ms = same_close.get("ms")
+            self._same_close_ms = None if close_ms is None else int(str(close_ms))
+            self._same_close_open_usd = Decimal(str(same_close.get("open_usd", "0")))
+            self._same_close_exits = {str(s): Decimal(str(v)) for s, v in exits.items()}
 
 
 __all__ = ["MarketState", "PortfolioView", "RiskActions", "RiskEngine"]

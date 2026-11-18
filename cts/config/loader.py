@@ -98,6 +98,12 @@ def _as_int(value: object, key: str, source: str) -> int:
     return value
 
 
+def _as_bool(value: object, key: str, source: str) -> bool:
+    if not isinstance(value, bool):
+        raise ConfigError(f"{source}: {key!r} must be true or false, got {value!r}")
+    return value
+
+
 def _as_decimal(value: object, key: str, source: str) -> Decimal:
     """ints, floats and numeric strings become Decimal (floats via their shortest repr)."""
     if isinstance(value, bool) or value is None:
@@ -184,6 +190,38 @@ PHASE2_RISK_LIMIT_KEYS: Sequence[str] = (
 BETA_LIMIT_KEYS: Sequence[str] = ("btc_equivalent_exposure_fraction_max", "beta_lookback_decisions", "beta_min_pairs")
 DELISTING_WINDOW_KEYS: Sequence[str] = ("delisting_missing_settlement_intervals", "delisting_zero_volume_bars")
 
+#: Optional key of the same-close accounting of ``max_leverage`` (docs/RISK_POLICY.md §2; task E-71, defect S3 of
+#: docs/e71/defects/README.md; the owner's decision of 2026-11-16). A boolean. Absent ⇒ exactly the behaviour as it
+#: was: the cap is checked against the filled book only. No risk file that a recorded run reads sets it, so every such
+#: file's hash, every ``config.json`` and every recorded result are untouched by its existence. The one file that
+#: sets it is E-71's measuring twin, ``config/risk/e71_signal_level_same_close.yaml``.
+SAME_CLOSE_RISK_LIMIT_KEYS: Sequence[str] = ("leverage_counts_same_close_orders",)
+
+#: Optional key that makes a risk flatten last until the book is flat (docs/RISK_POLICY.md §2; task E-71, defect S4
+#: of docs/e71/defects/README.md; the owner's decision of 2026-11-17). A boolean. Absent ⇒ exactly the behaviour as
+#: it was: the flatten is asked for once, at the close of the breach. No risk file a recorded run reads sets it.
+FLATTEN_RISK_LIMIT_KEYS: Sequence[str] = ("flatten_until_flat",)
+
+#: Optional key that feeds the warm-up bars to the abnormal-volatility state (docs/RISK_POLICY.md §2; task E-71,
+#: defect S2 of docs/e71/defects/README.md; the owner's decision of 2026-11-17). A boolean. Absent ⇒ exactly the
+#: behaviour as it was: the state sees in-window bars only, so the limit cannot act in a run's first 744 in-window
+#: bars. No risk file a recorded run reads sets it.
+WARMUP_RISK_LIMIT_KEYS: Sequence[str] = ("volatility_state_from_warmup",)
+
+#: Optional key that lets a reduce-only exit be decided at a close at which the engine raised (docs/RISK_POLICY.md
+#: §2, §4 and §5; task E-71, defect S14 of docs/e71/defects/README.md; the owner's decision of 2026-11-18). A boolean.
+#: Absent ⇒ exactly the behaviour as it was: after an exception every further intent of that close is rejected, an
+#: exit included. No risk file a recorded run reads sets it.
+EXCEPTION_RISK_LIMIT_KEYS: Sequence[str] = ("exits_decided_after_exception",)
+
+#: Every opt-in boolean of the risk file, in the order a snapshot or a ``config.json`` lists the ones that are set.
+OPT_IN_RISK_LIMIT_KEYS: Sequence[str] = (
+    *SAME_CLOSE_RISK_LIMIT_KEYS,
+    *FLATTEN_RISK_LIMIT_KEYS,
+    *WARMUP_RISK_LIMIT_KEYS,
+    *EXCEPTION_RISK_LIMIT_KEYS,
+)
+
 
 @dataclass(frozen=True, slots=True)
 class RiskLimits:
@@ -200,6 +238,22 @@ class RiskLimits:
     (§7.3), ``btc_equivalent_exposure_fraction_max`` with ``beta_lookback_decisions`` and ``beta_min_pairs``
     (§7.4), ``liquidity_cap_fraction_of_median_daily_volume`` (§7.5), and the delisting window's
     ``delisting_missing_settlement_intervals`` / ``delisting_zero_volume_bars`` (§7.6).
+
+    ``leverage_counts_same_close_orders`` (:data:`SAME_CLOSE_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a
+    boolean and ``None`` when unset. When true the leverage cap counts the opening orders already approved at the
+    same close, and the opening leg of a reversal is not charged for the position its own closing leg closes.
+
+    ``flatten_until_flat`` (:data:`FLATTEN_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a boolean and ``None`` when
+    unset. When true a flatten that a halt, a stop or a daily-loss breach asked for is asked for again at every later
+    close at which the breach still holds and a position is still open with no order waiting.
+
+    ``volatility_state_from_warmup`` (:data:`WARMUP_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a boolean and
+    ``None`` when unset. When true the harnesses feed the warm-up bars to the engine's abnormal-volatility state, and
+    to nothing else of the engine, so the limit is warm at the first in-window close.
+
+    ``exits_decided_after_exception`` (:data:`EXCEPTION_RISK_LIMIT_KEYS`, docs/RISK_POLICY.md §2) is a boolean and
+    ``None`` when unset. When true a reduce-only intent that arrives after an exception of the same close is decided
+    by the rule for exits instead of being rejected with every other intent of that close.
     """
 
     max_position_notional_usd: Decimal
@@ -223,6 +277,30 @@ class RiskLimits:
     liquidity_cap_fraction_of_median_daily_volume: Decimal | None = None
     delisting_missing_settlement_intervals: int | None = None
     delisting_zero_volume_bars: int | None = None
+    leverage_counts_same_close_orders: bool | None = None
+    flatten_until_flat: bool | None = None
+    volatility_state_from_warmup: bool | None = None
+    exits_decided_after_exception: bool | None = None
+
+    @property
+    def decides_exits_after_exception(self) -> bool:
+        """True only when the YAML sets ``exits_decided_after_exception: true`` (unset and false: as it was)."""
+        return self.exits_decided_after_exception is True
+
+    @property
+    def warms_volatility(self) -> bool:
+        """True only when the YAML sets ``volatility_state_from_warmup: true`` (unset and false: as it was)."""
+        return self.volatility_state_from_warmup is True
+
+    @property
+    def same_close_leverage(self) -> bool:
+        """True only when the YAML sets ``leverage_counts_same_close_orders: true`` (unset and false: as it was)."""
+        return self.leverage_counts_same_close_orders is True
+
+    @property
+    def reasks_flatten(self) -> bool:
+        """True only when the YAML sets ``flatten_until_flat: true`` (unset and false: as it was)."""
+        return self.flatten_until_flat is True
 
     @property
     def halt_is_resumable(self) -> bool:
@@ -252,7 +330,12 @@ class RiskLimits:
         missing = [k for k in RISK_LIMIT_KEYS if k not in limits_raw]
         if missing:
             raise ConfigError(f"{source}: undefined risk limits {missing}; every limit must be set explicitly")
-        known = set(RISK_LIMIT_KEYS) | set(OPTIONAL_RISK_LIMIT_KEYS) | set(PHASE2_RISK_LIMIT_KEYS)
+        known = (
+            set(RISK_LIMIT_KEYS)
+            | set(OPTIONAL_RISK_LIMIT_KEYS)
+            | set(PHASE2_RISK_LIMIT_KEYS)
+            | set(OPT_IN_RISK_LIMIT_KEYS)
+        )
         unknown = sorted(set(map(str, limits_raw)) - known)
         if unknown:
             raise ConfigError(f"{source}: unknown risk limits {unknown}")
@@ -280,6 +363,7 @@ class RiskLimits:
                     f"{source}: 'drawdown_stop_pct' ({stop}) must exceed drawdown_halt_pct ({dec['drawdown_halt_pct']})"
                 )
         phase2 = _Phase2Limits.parse(limits_raw, source)
+        opt_in = {k: _as_bool(limits_raw[k], k, source) for k in OPT_IN_RISK_LIMIT_KEYS if k in limits_raw}
         return cls(
             max_position_notional_usd=dec["max_position_notional_usd"],
             max_order_notional_usd=dec["max_order_notional_usd"],
@@ -302,6 +386,10 @@ class RiskLimits:
             liquidity_cap_fraction_of_median_daily_volume=phase2.liquidity_cap_fraction_of_median_daily_volume,
             delisting_missing_settlement_intervals=phase2.delisting_missing_settlement_intervals,
             delisting_zero_volume_bars=phase2.delisting_zero_volume_bars,
+            leverage_counts_same_close_orders=opt_in.get("leverage_counts_same_close_orders"),
+            flatten_until_flat=opt_in.get("flatten_until_flat"),
+            volatility_state_from_warmup=opt_in.get("volatility_state_from_warmup"),
+            exits_decided_after_exception=opt_in.get("exits_decided_after_exception"),
         )
 
 
@@ -367,9 +455,14 @@ def load_risk_limits(path: str | Path) -> RiskLimits:
 __all__ = [
     "BETA_LIMIT_KEYS",
     "DELISTING_WINDOW_KEYS",
+    "EXCEPTION_RISK_LIMIT_KEYS",
+    "FLATTEN_RISK_LIMIT_KEYS",
     "OPTIONAL_RISK_LIMIT_KEYS",
+    "OPT_IN_RISK_LIMIT_KEYS",
     "PHASE2_RISK_LIMIT_KEYS",
     "RISK_LIMIT_KEYS",
+    "SAME_CLOSE_RISK_LIMIT_KEYS",
+    "WARMUP_RISK_LIMIT_KEYS",
     "ConfigError",
     "RiskLimits",
     "StrategyConfig",

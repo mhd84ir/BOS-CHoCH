@@ -1,0 +1,255 @@
+{
+ "recorded_rows": {
+  "capacity_limited": 195,
+  "capacity_limited_reading_validation": 33,
+  "files": {
+   "registered_trials_h1.json": {
+    "capacity_limited": 0,
+    "capacity_limited_reading_validation": 0,
+    "rejected_excess": 0,
+    "rows": 37,
+    "with_the_flag": 29
+   },
+   "registered_trials_h1_audit.json": {
+    "capacity_limited": 0,
+    "capacity_limited_reading_validation": 0,
+    "rejected_excess": 0,
+    "rows": 1,
+    "with_the_flag": 1
+   },
+   "registered_trials_h3_decision_2026-10-30.json": {
+    "capacity_limited": 0,
+    "capacity_limited_reading_validation": 0,
+    "rejected_excess": 0,
+    "rows": 1,
+    "with_the_flag": 0
+   },
+   "registered_trials_h3_decision_2026-11-03.json": {
+    "capacity_limited": 32,
+    "capacity_limited_reading_validation": 32,
+    "rejected_excess": 117,
+    "rows": 47,
+    "with_the_flag": 46
+   },
+   "registered_trials_h3_dev.json": {
+    "capacity_limited": 27,
+    "capacity_limited_reading_validation": 0,
+    "rejected_excess": 920,
+    "rows": 34,
+    "with_the_flag": 34
+   },
+   "registered_trials_h4_decision_2026-11-04.json": {
+    "capacity_limited": 1,
+    "capacity_limited_reading_validation": 1,
+    "rejected_excess": 3,
+    "rows": 1,
+    "with_the_flag": 1
+   },
+   "registered_trials_h4_dev.json": {
+    "capacity_limited": 71,
+    "capacity_limited_reading_validation": 0,
+    "rejected_excess": 10489,
+    "rows": 83,
+    "with_the_flag": 83
+   },
+   "registered_trials_h5_dev.json": {
+    "capacity_limited": 64,
+    "capacity_limited_reading_validation": 0,
+    "rejected_excess": 39186,
+    "rows": 69,
+    "with_the_flag": 69
+   },
+   "registered_trials_orchestrator_probes_2026-10-24.json": {
+    "capacity_limited": 0,
+    "capacity_limited_reading_validation": 0,
+    "rejected_excess": 0,
+    "rows": 2,
+    "with_the_flag": 2
+   }
+  },
+  "rejected_excess": 50715,
+  "rows": 275,
+  "rows_without_the_flag": [
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe-buy-hold"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe-leg_following"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe-bos_entry_choch_exit"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe_h1b"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe_bh"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-probe_h1b_full"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-art2-bh"
+   },
+   {
+    "file": "registered_trials_h1.json",
+    "status": "completed",
+    "trial_id": "historical-art2-h1b"
+   },
+   {
+    "file": "registered_trials_h3_decision_2026-10-30.json",
+    "status": "failed",
+    "trial_id": "h3-h3a-1x"
+   },
+   {
+    "file": "registered_trials_h3_decision_2026-11-03.json",
+    "status": "failed",
+    "trial_id": "h3r2-grid-h3b-l3n30q30"
+   }
+  ],
+  "with_the_flag": 265
+ },
+ "runs_of_phase1": [
+  {
+   "entries_cut": 585,
+   "envelope": "asis",
+   "exits_filled_in_full": 254,
+   "largest_share": {
+    "share": 0.1344897753532618,
+    "trial_id": "e71-p1-coin-bos_choch.bos_entry_choch_exit-ZILUSDT-w2009-asis-1x"
+   },
+   "records": 839,
+   "runs": 181,
+   "runs_with_exits": 56,
+   "runs_with_records": 87,
+   "share_of_traded_notional": 0.02121436725010873,
+   "step": "coin",
+   "traded_notional_usd": 3192569.184977347,
+   "usd_logged_as_rejected_on_exits": 67728.33516148975
+  },
+  {
+   "entries_cut": 1268,
+   "envelope": "sig",
+   "exits_filled_in_full": 755,
+   "largest_share": {
+    "share": 0.08478692859558434,
+    "trial_id": "e71-p1-coin-tsm_12_1.long_short-YFIIUSDT-w2009-sig-1x"
+   },
+   "records": 2023,
+   "runs": 180,
+   "runs_with_exits": 52,
+   "runs_with_records": 78,
+   "share_of_traded_notional": 0.011980957343533837,
+   "step": "coin",
+   "traded_notional_usd": 16012363.560766146,
+   "usd_logged_as_rejected_on_exits": 191843.44479069478
+  },
+  {
+   "entries_cut": 0,
+   "envelope": "asis",
+   "exits_filled_in_full": 0,
+   "largest_share": null,
+   "records": 0,
+   "runs": 24,
+   "runs_with_exits": 0,
+   "runs_with_records": 0,
+   "share_of_traded_notional": 0.0,
+   "step": "coin_full_window",
+   "traded_notional_usd": 646806.7245077995,
+   "usd_logged_as_rejected_on_exits": 0.0
+  },
+  {
+   "entries_cut": 0,
+   "envelope": "sig",
+   "exits_filled_in_full": 0,
+   "largest_share": null,
+   "records": 0,
+   "runs": 24,
+   "runs_with_exits": 0,
+   "runs_with_records": 0,
+   "share_of_traded_notional": 0.0,
+   "step": "coin_full_window",
+   "traded_notional_usd": 3332603.951336837,
+   "usd_logged_as_rejected_on_exits": 0.0
+  },
+  {
+   "entries_cut": 2010,
+   "envelope": "asis",
+   "exits_filled_in_full": 859,
+   "largest_share": {
+    "share": 0.04724879116708614,
+    "trial_id": "e71-p1-port-market_ew-u237-w2002-asis-2x"
+   },
+   "records": 2869,
+   "runs": 19,
+   "runs_with_exits": 14,
+   "runs_with_records": 16,
+   "share_of_traded_notional": 0.01143750450491051,
+   "step": "portfolio",
+   "traded_notional_usd": 9217067.677711505,
+   "usd_logged_as_rejected_on_exits": 105420.25308589039
+  },
+  {
+   "entries_cut": 239,
+   "envelope": "sig",
+   "exits_filled_in_full": 92,
+   "largest_share": {
+    "share": 0.04530410657316141,
+    "trial_id": "e71-p1-port-market_ew-u237-w2002-sig-1x"
+   },
+   "records": 331,
+   "runs": 6,
+   "runs_with_exits": 2,
+   "runs_with_records": 4,
+   "share_of_traded_notional": 0.0427215236031982,
+   "step": "portfolio_signal_level",
+   "traded_notional_usd": 896213.5745705349,
+   "usd_logged_as_rejected_on_exits": 38287.60937952173
+  },
+  {
+   "entries_cut": 14,
+   "envelope": "asis",
+   "exits_filled_in_full": 33,
+   "largest_share": {
+    "share": 0.00703090936082973,
+    "trial_id": "e71-p1-ref-rank_carry-burnin2020H2-h3limits"
+   },
+   "records": 47,
+   "runs": 2,
+   "runs_with_exits": 2,
+   "runs_with_records": 2,
+   "share_of_traded_notional": 0.006033270418091428,
+   "step": "reference",
+   "traded_notional_usd": 274425.4672706813,
+   "usd_logged_as_rejected_on_exits": 1655.6830536551188
+  },
+  {
+   "entries_cut": 0,
+   "envelope": "asis",
+   "exits_filled_in_full": 0,
+   "largest_share": null,
+   "records": 0,
+   "runs": 1,
+   "runs_with_exits": 0,
+   "runs_with_records": 0,
+   "share_of_traded_notional": 0.0,
+   "step": "smoke",
+   "traded_notional_usd": 2919.2027156532668,
+   "usd_logged_as_rejected_on_exits": 0.0
+  }
+ ]
+}

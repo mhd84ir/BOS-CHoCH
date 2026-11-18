@@ -1,0 +1,4866 @@
+{
+ "book_attribution": [
+  {
+   "attribution_gap_usd": 2.5297647254785024e-12,
+   "best_month": {
+    "month": "2020-07",
+    "sharpe_without": -0.14137003706358947,
+    "sum": 0.2109428903330175
+   },
+   "costs": "1.0",
+   "sharpe": 0.14795287664967263,
+   "sign_kept_without_any_top_symbol": true,
+   "sign_kept_without_best_or_worst_month": false,
+   "strategy": "market_ew",
+   "sum_of_returns": 0.11166249256725003,
+   "top_symbols": [
+    {
+     "share": 0.45542727183386816,
+     "sharpe_without": 0.08536039089012785,
+     "sum": 0.05085414435607226,
+     "symbol": "LINKUSDT"
+    },
+    {
+     "share": 0.35818185959641397,
+     "sharpe_without": 0.1008938747256117,
+     "sum": 0.039995479234908364,
+     "symbol": "ETHUSDT"
+    },
+    {
+     "share": 0.31295160437053465,
+     "sharpe_without": 0.10519234255099762,
+     "sum": 0.034944956196933795,
+     "symbol": "VETUSDT"
+    },
+    {
+     "share": 0.31039801344685203,
+     "sharpe_without": 0.10570255403109084,
+     "sum": 0.034659815869398286,
+     "symbol": "ADAUSDT"
+    },
+    {
+     "share": -0.30117844384194736,
+     "sharpe_without": 0.19435381131571924,
+     "sum": -0.03363033574691738,
+     "symbol": "ALGOUSDT"
+    }
+   ],
+   "verdict": "computed",
+   "worst_month": {
+    "month": "2020-09",
+    "sharpe_without": 0.5114480609269243,
+    "sum": -0.2495142627342669
+   }
+  },
+  {
+   "attribution_gap_usd": 1.9308998844280723e-12,
+   "best_month": {
+    "month": "2020-04",
+    "sharpe_without": -0.6690627140187028,
+    "sum": 0.20215341450488833
+   },
+   "costs": "2.0",
+   "sharpe": -0.09690750533150093,
+   "sign_kept_without_any_top_symbol": true,
+   "sign_kept_without_best_or_worst_month": false,
+   "strategy": "market_ew",
+   "sum_of_returns": -0.04601345265439771,
+   "top_symbols": [
+    {
+     "share": -0.4384124707245424,
+     "sharpe_without": -0.15313442351890696,
+     "sum": 0.020172871464781257,
+     "symbol": "BTCUSDT"
+    },
+    {
+     "share": -0.3573576293817907,
+     "sharpe_without": -0.14180404049412818,
+     "sum": 0.01644325836024683,
+     "symbol": "LINKUSDT"
+    },
+    {
+     "share": 0.2702565616490933,
+     "sharpe_without": -0.07164203312852299,
+     "sum": -0.012435437503980871,
+     "symbol": "VETUSDT"
+    },
+    {
+     "share": -0.2625031043591954,
+     "sharpe_without": -0.1362994174254894,
+     "sum": 0.01207867416406426,
+     "symbol": "ETHUSDT"
+    },
+    {
+     "share": 0.25018889393385,
+     "sharpe_without": -0.0791373210025154,
+     "sum": -0.011512054825681338,
+     "symbol": "EOSUSDT"
+    }
+   ],
+   "verdict": "computed",
+   "worst_month": {
+    "month": "2020-05",
+    "sharpe_without": 0.3597362083498386,
+    "sum": -0.20220173454143708
+   }
+  },
+  {
+   "attribution_gap_usd": 1.873612376357414e-12,
+   "best_month": {
+    "month": "2021-02",
+    "sharpe_without": 2.5066202513432976,
+    "sum": 0.05299690615923813
+   },
+   "costs": "1.0",
+   "sharpe": 2.7665301118363694,
+   "sign_kept_without_any_top_symbol": true,
+   "sign_kept_without_best_or_worst_month": true,
+   "strategy": "rank_carry_buffered",
+   "sum_of_returns": 0.4155409993355452,
+   "top_symbols": [
+    {
+     "share": 0.11728905272592659,
+     "sharpe_without": 2.3896972133318934,
+     "sum": 0.04873841018085099,
+     "symbol": "BNBUSDT"
+    },
+    {
+     "share": 0.11353286529602521,
+     "sharpe_without": 2.4249440743928705,
+     "sum": 0.04717756030253816,
+     "symbol": "LINKUSDT"
+    },
+    {
+     "share": 0.10868551599773811,
+     "sharpe_without": 2.462623020296686,
+     "sum": 0.04516328793099948,
+     "symbol": "SOLUSDT"
+    },
+    {
+     "share": 0.1079051379261973,
+     "sharpe_without": 2.4986688004462536,
+     "sum": 0.04483900884729187,
+     "symbol": "VETUSDT"
+    },
+    {
+     "share": 0.0849066962283773,
+     "sharpe_without": 2.5732536638909647,
+     "sum": 0.035282213401019474,
+     "symbol": "CRVUSDT"
+    }
+   ],
+   "verdict": "computed",
+   "worst_month": {
+    "month": "2022-02",
+    "sharpe_without": 2.9269652916524524,
+    "sum": -0.015098965053678692
+   }
+  },
+  {
+   "attribution_gap_usd": 1.9060308886764687e-12,
+   "best_month": {
+    "month": "2021-02",
+    "sharpe_without": 2.200616163319761,
+    "sum": 0.052386283562422586
+   },
+   "costs": "2.0",
+   "sharpe": 2.4676441215820386,
+   "sign_kept_without_any_top_symbol": true,
+   "sign_kept_without_best_or_worst_month": true,
+   "strategy": "rank_carry_buffered",
+   "sum_of_returns": 0.37085814769764347,
+   "top_symbols": [
+    {
+     "share": 0.12801609154127874,
+     "sharpe_without": 2.1056924445225875,
+     "sum": 0.047475810584490595,
+     "symbol": "BNBUSDT"
+    },
+    {
+     "share": 0.12349831455339924,
+     "sharpe_without": 2.138355454339073,
+     "sum": 0.04580035617905457,
+     "symbol": "LINKUSDT"
+    },
+    {
+     "share": 0.11978660558151911,
+     "sharpe_without": 2.170059804698636,
+     "sum": 0.04442383866495038,
+     "symbol": "SOLUSDT"
+    },
+    {
+     "share": 0.11868555961430627,
+     "sharpe_without": 2.2012283488223026,
+     "sum": 0.04401550679701986,
+     "symbol": "VETUSDT"
+    },
+    {
+     "share": 0.09231255182620025,
+     "sharpe_without": 2.276320065268503,
+     "sum": 0.03423486197950734,
+     "symbol": "CRVUSDT"
+    }
+   ],
+   "verdict": "computed",
+   "worst_month": {
+    "month": "2022-02",
+    "sharpe_without": 2.6299709124366566,
+    "sum": -0.016296823478871736
+   }
+  },
+  {
+   "attribution_gap_usd": 1.8700596626786137e-12,
+   "best_month": {
+    "month": "2020-12",
+    "sharpe_without": 1.5186705434487304,
+    "sum": 0.039757585349746494
+   },
+   "costs": "1.0",
+   "sharpe": 1.7614959724714996,
+   "sign_kept_without_any_top_symbol": true,
+   "sign_kept_without_best_or_worst_month": true,
+   "strategy": "rank_momentum",
+   "sum_of_returns": 0.25180614845011096,
+   "top_symbols": [
+    {
+     "share": 0.20936694362524982,
+     "sharpe_without": 1.4539208790129199,
+     "sum": 0.052719883687045666,
+     "symbol": "VETUSDT"
+    },
+    {
+     "share": 0.11722397116278602,
+     "sharpe_without": 1.5495717830403197,
+     "sum": 0.02951771668452802,
+     "symbol": "ETCUSDT"
+    },
+    {
+     "share": 0.1139247048051488,
+     "sharpe_without": 1.571165787099265,
+     "sum": 0.028686941130300368,
+     "symbol": "WAVESUSDT"
+    },
+    {
+     "share": 0.11222277638209836,
+     "sharpe_without": 1.5886351087252708,
+     "sum": 0.028258385089154268,
+     "symbol": "AXSUSDT"
+    },
+    {
+     "share": 0.10594389233667474,
+     "sharpe_without": 1.575186124005364,
+     "sum": 0.026677323481111292,
+     "symbol": "LUNAUSDT"
+    }
+   ],
+   "verdict": "computed",
+   "worst_month": {
+    "month": "2022-05",
+    "sharpe_without": 1.9632381176661757,
+    "sum": -0.021612664776469614
+   }
+  },
+  {
+   "attribution_gap_usd": 1.8669510382096632e-12,
+   "best_month": {
+    "month": "2020-12",
+    "sharpe_without": 1.2297571063884316,
+    "sum": 0.038867999084640226
+   },
+   "costs": "2.0",
+   "sharpe": 1.472975206950513,
+   "sign_kept_without_any_top_symbol": true,
+   "sign_kept_without_best_or_worst_month": true,
+   "strategy": "rank_momentum",
+   "sum_of_returns": 0.210630876455568,
+   "top_symbols": [
+    {
+     "share": 0.24721715419746745,
+     "sharpe_without": 1.1578653000407015,
+     "sum": 0.05207156586346387,
+     "symbol": "VETUSDT"
+    },
+    {
+     "share": 0.1334216859670313,
+     "sharpe_without": 1.2850008344046613,
+     "sum": 0.028102726653415358,
+     "symbol": "WAVESUSDT"
+    },
+    {
+     "share": 0.1333256155392383,
+     "sharpe_without": 1.2973993489259645,
+     "sum": 0.028082491255007856,
+     "symbol": "AXSUSDT"
+    },
+    {
+     "share": 0.13245263281946784,
+     "sharpe_without": 1.2736053968371686,
+     "sum": 0.02789861413961204,
+     "symbol": "ETCUSDT"
+    },
+    {
+     "share": 0.12419024067338783,
+     "sharpe_without": 1.29046902282935,
+     "sum": 0.026158299240263607,
+     "symbol": "LUNAUSDT"
+    }
+   ],
+   "verdict": "computed",
+   "worst_month": {
+    "month": "2022-05",
+    "sharpe_without": 1.6752412795922114,
+    "sum": -0.022725683784933448
+   }
+  }
+ ],
+ "book_lagged": [
+  {
+   "difference_to_unlagged": {
+    "1": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.3294407895237662,
+       "upper": 0.15653394120516204,
+       "width": 0.4859747307289283
+      },
+      "block": {
+       "automatic": 4.044786665306539,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.3193669710669673,
+        "upper": 0.1427537134082871,
+        "width": 0.46212068447525445
+       },
+       {
+        "block_length": 168,
+        "lower": -0.2960968686295908,
+        "upper": 0.12824580352378898,
+        "width": 0.42434267215337973
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.3294407895237662,
+      "observations": 26304,
+      "point_estimate": -0.08868668777798838,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.15653394120516204
+     },
+     "sharpe_difference": -0.08868668777798838
+    },
+    "2": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.2945493147254588,
+       "upper": 0.22919295817119412,
+       "width": 0.523742272896653
+      },
+      "block": {
+       "automatic": 4.2246428301519545,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.28988246673297885,
+        "upper": 0.21698240865297796,
+        "width": 0.5068648753859568
+       },
+       {
+        "block_length": 168,
+        "lower": -0.28690154449464395,
+        "upper": 0.22105937075792453,
+        "width": 0.5079609152525685
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.2945493147254588,
+      "observations": 26304,
+      "point_estimate": -0.036965390601489734,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.22919295817119412
+     },
+     "sharpe_difference": -0.036965390601489734
+    },
+    "4": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.42841705841178673,
+       "upper": 0.22536474532786865,
+       "width": 0.6537818037396554
+      },
+      "block": {
+       "automatic": 3.7913932142757156,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.44291901541748896,
+        "upper": 0.23004268909198106,
+        "width": 0.67296170450947
+       },
+       {
+        "block_length": 168,
+        "lower": -0.43398441598849485,
+        "upper": 0.2213919552919125,
+        "width": 0.6553763712804074
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.42841705841178673,
+      "observations": 26304,
+      "point_estimate": -0.11187788714164171,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.22536474532786865
+     },
+     "sharpe_difference": -0.11187788714164171
+    },
+    "8": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.7733846848999072,
+       "upper": 0.06604827046985755,
+       "width": 0.8394329553697647
+      },
+      "block": {
+       "automatic": 3.675366913745382,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.7673247782795608,
+        "upper": 0.07509869853865703,
+        "width": 0.8424234768182178
+       },
+       {
+        "block_length": 168,
+        "lower": -0.745349408992031,
+        "upper": 0.03902078149694525,
+        "width": 0.7843701904889762
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.7733846848999072,
+      "observations": 26304,
+      "point_estimate": -0.3486861975066926,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.06604827046985755
+     },
+     "sharpe_difference": -0.3486861975066926
+    }
+   },
+   "improves_when_lagged": [],
+   "needs_first_bar": false,
+   "sharpe_by_lag": {
+    "0": 2.7665301118363694,
+    "1": 2.677843424058381,
+    "2": 2.7295647212348797,
+    "4": 2.6546522246947277,
+    "8": 2.417843914329677
+   },
+   "strategy": "rank_carry_buffered",
+   "verdict": "computed"
+  },
+  {
+   "difference_to_unlagged": {
+    "1": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.3664357547943631,
+       "upper": 0.195419450140661,
+       "width": 0.561855204935024
+      },
+      "block": {
+       "automatic": 1.489620780186174,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.35765531357955255,
+        "upper": 0.19998677773391363,
+        "width": 0.5576420913134662
+       },
+       {
+        "block_length": 168,
+        "lower": -0.3473268601199657,
+        "upper": 0.19867459058632167,
+        "width": 0.5460014507062874
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.3664357547943631,
+      "observations": 26304,
+      "point_estimate": -0.09321140410775919,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.195419450140661
+     },
+     "sharpe_difference": -0.09321140410775919
+    },
+    "2": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.37603596619192653,
+       "upper": 0.1885416835591961,
+       "width": 0.5645776497511226
+      },
+      "block": {
+       "automatic": 1.0,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.3636770188201313,
+        "upper": 0.19164001950742537,
+        "width": 0.5553170383275567
+       },
+       {
+        "block_length": 168,
+        "lower": -0.3459467103385282,
+        "upper": 0.17055545403230463,
+        "width": 0.5165021643708329
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.37603596619192653,
+      "observations": 26304,
+      "point_estimate": -0.09803619957967813,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.1885416835591961
+     },
+     "sharpe_difference": -0.09803619957967813
+    },
+    "4": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.4091815019819327,
+       "upper": 0.250575311727034,
+       "width": 0.6597568137089667
+      },
+      "block": {
+       "automatic": 1.4798437244808618,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.4026837604056719,
+        "upper": 0.23649962919863787,
+        "width": 0.6391833896043098
+       },
+       {
+        "block_length": 168,
+        "lower": -0.37925492619567897,
+        "upper": 0.2200873426325441,
+        "width": 0.5993422688282231
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.4091815019819327,
+      "observations": 26304,
+      "point_estimate": -0.09342408046819162,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.250575311727034
+     },
+     "sharpe_difference": -0.09342408046819162
+    },
+    "8": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.7684272988538776,
+       "upper": 0.01595900132394259,
+       "width": 0.7843863001778202
+      },
+      "block": {
+       "automatic": 1.0,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.747763777272545,
+        "upper": 0.01009143247428595,
+        "width": 0.7578552097468308
+       },
+       {
+        "block_length": 168,
+        "lower": -0.7261284711015162,
+        "upper": -0.010076214741095407,
+        "width": 0.7160522563604208
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.7684272988538776,
+      "observations": 26304,
+      "point_estimate": -0.3793258482833628,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.01595900132394259
+     },
+     "sharpe_difference": -0.3793258482833628
+    }
+   },
+   "improves_when_lagged": [],
+   "needs_first_bar": false,
+   "sharpe_by_lag": {
+    "0": 1.7614959724714996,
+    "1": 1.6682845683637404,
+    "2": 1.6634597728918215,
+    "4": 1.668071892003308,
+    "8": 1.3821701241881368
+   },
+   "strategy": "rank_momentum",
+   "verdict": "computed"
+  }
+ ],
+ "book_shift_null": [
+  {
+   "bars": 26304,
+   "cost_total": 0.06375655053703078,
+   "costs": "1.0",
+   "engine_sharpe": 0.14795287664967263,
+   "gross_mean": 0.12732327485914505,
+   "min_shift_days": 30,
+   "null_mean": 0.10487064756664141,
+   "null_quantiles": {
+    "0.05": -0.72523386305892,
+    "0.5": 0.0733270547471006,
+    "0.95": 1.1669413993344098
+   },
+   "null_sd": 0.5499953887594361,
+   "realised_sharpe": 0.14813527462031773,
+   "share_at_least": 0.4416586306653809,
+   "shifts": 1037,
+   "strategy": "market_ew",
+   "symbols": 33,
+   "tie": {
+    "computed_sharpe": 0.14813527462031773,
+    "computed_total": 0.1117998165713939,
+    "correlation": 0.999999981037773,
+    "difference": 0.0001373240041438739,
+    "engine_sharpe": 0.14795287664967263,
+    "engine_total": 0.11166249256725003,
+    "largest_bar_difference": 4.9882347223418645e-05,
+    "tied": true
+   },
+   "tied": true,
+   "unmet_share": {
+    "null_mean": 0.010366516158335842,
+    "realised": 1.1657341758564144e-14
+   },
+   "verdict": "not distinguishable",
+   "with_own_rates": {
+    "engine_sharpe": 0.14795287664967263,
+    "null_mean": 0.10486872424594655,
+    "null_quantiles": {
+     "0.05": -0.72523386305892,
+     "0.5": 0.0733270547471006,
+     "0.95": 1.1669413993344098
+    },
+    "realised_sharpe": 0.14788667701310912,
+    "share_at_least": 0.4416586306653809,
+    "shifts": 1037,
+    "tied": true,
+    "verdict": "not distinguishable"
+   }
+  },
+  {
+   "bars": 26304,
+   "cost_total": 0.04091372493296366,
+   "costs": "2.0",
+   "engine_sharpe": -0.09690750533150093,
+   "gross_mean": 0.03206613671094338,
+   "min_shift_days": 30,
+   "null_mean": 0.018882873794846343,
+   "null_quantiles": {
+    "0.05": -0.8070363292876038,
+    "0.5": 0.02846933305564543,
+    "0.95": 0.8560163859723158
+   },
+   "null_sd": 0.524691464606885,
+   "realised_sharpe": -0.09690989245943284,
+   "share_at_least": 0.5805207328833173,
+   "shifts": 1037,
+   "strategy": "market_ew",
+   "symbols": 24,
+   "tie": {
+    "computed_sharpe": -0.09690989245943284,
+    "computed_total": -0.04601465407743852,
+    "correlation": 0.9999999994366005,
+    "difference": -1.2014230408100013e-06,
+    "engine_sharpe": -0.09690750533150093,
+    "engine_total": -0.04601345265439771,
+    "largest_bar_difference": 6.444951031241153e-06,
+    "tied": true
+   },
+   "tied": true,
+   "unmet_share": {
+    "null_mean": 0.0034534769183072406,
+    "realised": 2.453592884421596e-14
+   },
+   "verdict": "not distinguishable",
+   "with_own_rates": {
+    "engine_sharpe": -0.09690750533150093,
+    "null_mean": 0.018882698451187292,
+    "null_quantiles": {
+     "0.05": -0.8070363292876038,
+     "0.5": 0.02846933305564543,
+     "0.95": 0.8560163859723158
+    },
+    "realised_sharpe": -0.09693721253436244,
+    "share_at_least": 0.5805207328833173,
+    "shifts": 1037,
+    "tied": true,
+    "verdict": "not distinguishable"
+   }
+  },
+  {
+   "bars": 26304,
+   "cost_total": 0.03962600591424266,
+   "costs": "1.0",
+   "engine_sharpe": 2.7665301118363694,
+   "gross_mean": 0.20251886346110917,
+   "min_shift_days": 30,
+   "null_mean": -0.03964515139623784,
+   "null_quantiles": {
+    "0.05": -1.0101935476931412,
+    "0.5": -0.08400550058264547,
+    "0.95": 1.065533229025161
+   },
+   "null_sd": 0.6345797266303903,
+   "realised_sharpe": 2.3867716546740434,
+   "share_at_least": 0.0,
+   "shifts": 1037,
+   "strategy": "rank_carry_buffered",
+   "symbols": 98,
+   "tie": {
+    "computed_sharpe": 2.3867716546740434,
+    "computed_total": 0.3584676609483655,
+    "correlation": 0.999780250317215,
+    "difference": -0.057073338387179706,
+    "engine_sharpe": 2.7665301118363694,
+    "engine_total": 0.4155409993355452,
+    "largest_bar_difference": 0.0003694727110938646,
+    "tied": false
+   },
+   "tied": false,
+   "unmet_share": {
+    "null_mean": 0.1622306255332447,
+    "realised": 0.0012797399198222204
+   },
+   "verdict": "not tied",
+   "with_own_rates": {
+    "engine_sharpe": 2.7665301118363694,
+    "null_mean": -0.00028913852429896095,
+    "null_quantiles": {
+     "0.05": -0.9604974441097126,
+     "0.5": -0.048683436819870446,
+     "0.95": 1.1062368264500555
+    },
+    "realised_sharpe": 2.766393594833052,
+    "share_at_least": 0.0,
+    "shifts": 1037,
+    "tied": true,
+    "verdict": "timing"
+   }
+  },
+  {
+   "bars": 26304,
+   "cost_total": 0.08090910333730043,
+   "costs": "2.0",
+   "engine_sharpe": 2.4676441215820386,
+   "gross_mean": 0.20248655101549184,
+   "min_shift_days": 30,
+   "null_mean": -0.29089525348986295,
+   "null_quantiles": {
+    "0.05": -1.2345201467305318,
+    "0.5": -0.3399926892598119,
+    "0.95": 0.7936304582441916
+   },
+   "null_sd": 0.6307213224138287,
+   "realised_sharpe": 2.0880256858002384,
+   "share_at_least": 0.0,
+   "shifts": 1037,
+   "strategy": "rank_carry_buffered",
+   "symbols": 98,
+   "tie": {
+    "computed_sharpe": 2.0880256858002384,
+    "computed_total": 0.31377405097590877,
+    "correlation": 0.9997802197222936,
+    "difference": -0.0570840967217347,
+    "engine_sharpe": 2.4676441215820386,
+    "engine_total": 0.37085814769764347,
+    "largest_bar_difference": 0.00036951076572520176,
+    "tied": false
+   },
+   "tied": false,
+   "unmet_share": {
+    "null_mean": 0.16225484017035416,
+    "realised": 0.0012778696521515975
+   },
+   "verdict": "not tied",
+   "with_own_rates": {
+    "engine_sharpe": 2.4676441215820386,
+    "null_mean": -0.25155624720698166,
+    "null_quantiles": {
+     "0.05": -1.1975059107253612,
+     "0.5": -0.2924888213622502,
+     "0.95": 0.831027888845394
+    },
+    "realised_sharpe": 2.4675085336698683,
+    "share_at_least": 0.0,
+    "shifts": 1037,
+    "tied": true,
+    "verdict": "timing"
+   }
+  },
+  {
+   "bars": 26304,
+   "cost_total": 0.039106623296463555,
+   "costs": "1.0",
+   "engine_sharpe": 1.7614959724714996,
+   "gross_mean": 0.13533170809458145,
+   "min_shift_days": 30,
+   "null_mean": -0.36732141040365823,
+   "null_quantiles": {
+    "0.05": -1.666786113864885,
+    "0.5": -0.3290340753636262,
+    "0.95": 0.6395211164952018
+   },
+   "null_sd": 0.6506281004282052,
+   "realised_sharpe": 1.7694285784098918,
+   "share_at_least": 0.0009643201542912247,
+   "shifts": 1037,
+   "strategy": "rank_momentum",
+   "symbols": 100,
+   "tie": {
+    "computed_sharpe": 1.7694285784098918,
+    "computed_total": 0.2528905391130811,
+    "correlation": 0.9999480798214218,
+    "difference": 0.0010843906629701694,
+    "engine_sharpe": 1.7614959724714996,
+    "engine_total": 0.25180614845011096,
+    "largest_bar_difference": 0.00020209230247870784,
+    "tied": true
+   },
+   "tied": true,
+   "unmet_share": {
+    "null_mean": 0.18727548172067082,
+    "realised": 0.003497129170440205
+   },
+   "verdict": "timing",
+   "with_own_rates": {
+    "engine_sharpe": 1.7614959724714996,
+    "null_mean": -0.368746718991394,
+    "null_quantiles": {
+     "0.05": -1.6750374345416057,
+     "0.5": -0.3269326803367573,
+     "0.95": 0.642358790710061
+    },
+    "realised_sharpe": 1.761450214958281,
+    "share_at_least": 0.0009643201542912247,
+    "shifts": 1037,
+    "tied": true,
+    "verdict": "timing"
+   }
+  },
+  {
+   "bars": 26304,
+   "cost_total": 0.0759147140392451,
+   "costs": "2.0",
+   "engine_sharpe": 1.472975206950513,
+   "gross_mean": 0.1353553825752008,
+   "min_shift_days": 30,
+   "null_mean": -0.6347185399650311,
+   "null_quantiles": {
+    "0.05": -1.9259452290943273,
+    "0.5": -0.6055171669075649,
+    "0.95": 0.3658544497893799
+   },
+   "null_sd": 0.6463982342389837,
+   "realised_sharpe": 1.4809318828213838,
+   "share_at_least": 0.0009643201542912247,
+   "shifts": 1037,
+   "strategy": "rank_momentum",
+   "symbols": 100,
+   "tie": {
+    "computed_sharpe": 1.4809318828213838,
+    "computed_total": 0.21172702918599898,
+    "correlation": 0.99994804638714,
+    "difference": 0.0010961527304309826,
+    "engine_sharpe": 1.472975206950513,
+    "engine_total": 0.210630876455568,
+    "largest_bar_difference": 0.00020200353041804694,
+    "tied": true
+   },
+   "tied": true,
+   "unmet_share": {
+    "null_mean": 0.18729855075650542,
+    "realised": 0.0034965148721952666
+   },
+   "verdict": "timing",
+   "with_own_rates": {
+    "engine_sharpe": 1.472975206950513,
+    "null_mean": -0.6361507869692824,
+    "null_quantiles": {
+     "0.05": -1.9455506102461597,
+     "0.5": -0.6044249035910115,
+     "0.95": 0.36976034536423014
+    },
+    "realised_sharpe": 1.4729293674010022,
+    "share_at_least": 0.0009643201542912247,
+    "shifts": 1037,
+    "tied": true,
+    "verdict": "timing"
+   }
+  }
+ ],
+ "lagged": [
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "difference_to_unlagged": {
+    "1": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.06057601065932328,
+       "upper": 0.2651193825197055,
+       "width": 0.3256953931790288
+      },
+      "block": {
+       "automatic": 11.930921260918039,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.055373510615509894,
+        "upper": 0.26165636724057584,
+        "width": 0.3170298778560857
+       },
+       {
+        "block_length": 168,
+        "lower": -0.05288221958653473,
+        "upper": 0.2614436755016017,
+        "width": 0.3143258950881364
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.06057601065932328,
+      "observations": 21192,
+      "point_estimate": 0.1025284376476106,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.2651193825197055
+     },
+     "sharpe_difference": 0.1025284376476106
+    },
+    "2": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": 0.04106126555890678,
+       "upper": 0.4818912587779575,
+       "width": 0.44082999321905075
+      },
+      "block": {
+       "automatic": 12.943854870883651,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": 0.049359553728709815,
+        "upper": 0.4812649408632723,
+        "width": 0.4319053871345625
+       },
+       {
+        "block_length": 168,
+        "lower": 0.05265799497689461,
+        "upper": 0.4806366017998619,
+        "width": 0.4279786068229673
+       }
+      ],
+      "level": 0.95,
+      "lower": 0.04106126555890678,
+      "observations": 21192,
+      "point_estimate": 0.26368012366242644,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.4818912587779575
+     },
+     "sharpe_difference": 0.26368012366242644
+    },
+    "24": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": 0.11576431510196043,
+       "upper": 1.522188705010813,
+       "width": 1.4064243899088524
+      },
+      "block": {
+       "automatic": 4.762303679155139,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": 0.11723448369821042,
+        "upper": 1.5262954791127186,
+        "width": 1.4090609954145081
+       },
+       {
+        "block_length": 168,
+        "lower": 0.16177854800121794,
+        "upper": 1.4191195336982774,
+        "width": 1.2573409856970594
+       }
+      ],
+      "level": 0.95,
+      "lower": 0.11576431510196043,
+      "observations": 21192,
+      "point_estimate": 0.8146118413763447,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 1.522188705010813
+     },
+     "sharpe_difference": 0.8146118413763447
+    },
+    "4": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": 0.0977333645287873,
+       "upper": 0.7151856406766137,
+       "width": 0.6174522761478264
+      },
+      "block": {
+       "automatic": 12.571470544050348,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": 0.09830018473041957,
+        "upper": 0.7211372171169798,
+        "width": 0.6228370323865602
+       },
+       {
+        "block_length": 168,
+        "lower": 0.11481147104170983,
+        "upper": 0.7300587380488113,
+        "width": 0.6152472670071014
+       }
+      ],
+      "level": 0.95,
+      "lower": 0.0977333645287873,
+      "observations": 21192,
+      "point_estimate": 0.4017325932300939,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.7151856406766137
+     },
+     "sharpe_difference": 0.4017325932300939
+    },
+    "8": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.11929955217544544,
+       "upper": 0.7019782326613603,
+       "width": 0.8212777848368057
+      },
+      "block": {
+       "automatic": 11.640898988222348,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.10506957933284308,
+        "upper": 0.6952492208211547,
+        "width": 0.8003188001539978
+       },
+       {
+        "block_length": 168,
+        "lower": -0.10557354072059047,
+        "upper": 0.6750757730903055,
+        "width": 0.780649313810896
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.11929955217544544,
+      "observations": 21192,
+      "point_estimate": 0.28563415578954426,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.7019782326613603
+     },
+     "sharpe_difference": 0.28563415578954426
+    }
+   },
+   "improves_when_lagged": [
+    1,
+    2,
+    4,
+    8,
+    24
+   ],
+   "needs_first_bar": false,
+   "sharpe_by_lag": {
+    "0": -0.4030322933488174,
+    "1": -0.3005038557012068,
+    "2": -0.13935216968639094,
+    "24": 0.4115795480275273,
+    "4": -0.001299700118723483,
+    "8": -0.11739813755927314
+   },
+   "strategy": "bos_choch",
+   "variant": "bos_entry_choch_exit",
+   "verdict": "computed"
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "difference_to_unlagged": {
+    "1": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.09590610878974128,
+       "upper": 0.3358950892328111,
+       "width": 0.43180119802255235
+      },
+      "block": {
+       "automatic": 13.880208491074258,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.08977591544567491,
+        "upper": 0.3295406758857674,
+        "width": 0.41931659133144233
+       },
+       {
+        "block_length": 168,
+        "lower": -0.10557433373236791,
+        "upper": 0.3424118971325049,
+        "width": 0.4479862308648728
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.09590610878974128,
+      "observations": 21192,
+      "point_estimate": 0.12291749684919206,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.3358950892328111
+     },
+     "sharpe_difference": 0.12291749684919206
+    },
+    "2": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": 0.025933234727650054,
+       "upper": 0.6218375755029498,
+       "width": 0.5959043407752997
+      },
+      "block": {
+       "automatic": 14.666715204727481,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": 0.044045397585863066,
+        "upper": 0.6032792920126596,
+        "width": 0.5592338944267965
+       },
+       {
+        "block_length": 168,
+        "lower": 0.007541427470472888,
+        "upper": 0.6129064624788927,
+        "width": 0.6053650350084198
+       }
+      ],
+      "level": 0.95,
+      "lower": 0.025933234727650054,
+      "observations": 21192,
+      "point_estimate": 0.3183391654591426,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.6218375755029498
+     },
+     "sharpe_difference": 0.3183391654591426
+    },
+    "24": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.030048258388080916,
+       "upper": 1.7586286214015894,
+       "width": 1.7886768797896704
+      },
+      "block": {
+       "automatic": 11.078486449012512,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": 0.024425012253365675,
+        "upper": 1.7769638370537857,
+        "width": 1.7525388248004201
+       },
+       {
+        "block_length": 168,
+        "lower": 0.11000459648126545,
+        "upper": 1.6660490000585972,
+        "width": 1.5560444035773318
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.030048258388080916,
+      "observations": 21192,
+      "point_estimate": 0.879811813254804,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 1.7586286214015894
+     },
+     "sharpe_difference": 0.879811813254804
+    },
+    "4": {
+     "interval": {
+      "automatic": {
+       "block_length": 17,
+       "lower": 0.12914854651483854,
+       "upper": 0.878405391645171,
+       "width": 0.7492568451303324
+      },
+      "block": {
+       "automatic": 16.230445467711814,
+       "minimum": 16,
+       "selected": 17
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": 0.13898512261237936,
+        "upper": 0.8601107914270283,
+        "width": 0.7211256688146489
+       },
+       {
+        "block_length": 168,
+        "lower": 0.09845556091586548,
+        "upper": 0.8694127194230209,
+        "width": 0.7709571585071554
+       }
+      ],
+      "level": 0.95,
+      "lower": 0.12914854651483854,
+      "observations": 21192,
+      "point_estimate": 0.4897365846192065,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.878405391645171
+     },
+     "sharpe_difference": 0.4897365846192065
+    },
+    "8": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.43987331495521476,
+       "upper": 0.6137853518228896,
+       "width": 1.0536586667781043
+      },
+      "block": {
+       "automatic": 14.933226006663514,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.40331949852622545,
+        "upper": 0.6343617916599487,
+        "width": 1.037681290186174
+       },
+       {
+        "block_length": 168,
+        "lower": -0.3812942563935266,
+        "upper": 0.5699005086202341,
+        "width": 0.9511947650137607
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.43987331495521476,
+      "observations": 21192,
+      "point_estimate": 0.07326154102583454,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.6137853518228896
+     },
+     "sharpe_difference": 0.07326154102583454
+    }
+   },
+   "improves_when_lagged": [
+    1,
+    2,
+    4,
+    8,
+    24
+   ],
+   "needs_first_bar": false,
+   "sharpe_by_lag": {
+    "0": -0.3896269513100074,
+    "1": -0.26670945446081534,
+    "2": -0.07128778585086482,
+    "24": 0.49018486194479655,
+    "4": 0.10010963330919907,
+    "8": -0.31636541028417287
+   },
+   "strategy": "bos_choch",
+   "variant": "leg_following",
+   "verdict": "computed"
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "difference_to_unlagged": {
+    "1": {
+     "interval": {
+      "automatic": {
+       "block_length": 20,
+       "lower": -0.12252983172484395,
+       "upper": 0.14789361426551406,
+       "width": 0.270423445990358
+      },
+      "block": {
+       "automatic": 19.273726299151296,
+       "minimum": 16,
+       "selected": 20
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.1189012190097784,
+        "upper": 0.14855381741554916,
+        "width": 0.26745503642532753
+       },
+       {
+        "block_length": 168,
+        "lower": -0.11733034140130098,
+        "upper": 0.1532554288187387,
+        "width": 0.27058577022003966
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.12252983172484395,
+      "observations": 21192,
+      "point_estimate": 0.013436087475853786,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.14789361426551406
+     },
+     "sharpe_difference": 0.013436087475853786
+    },
+    "2": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.07449365027407646,
+       "upper": 0.07268232352597784,
+       "width": 0.14717597380005432
+      },
+      "block": {
+       "automatic": 17.550894779400007,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.07267508333443778,
+        "upper": 0.07266612456484124,
+        "width": 0.145341207899279
+       },
+       {
+        "block_length": 168,
+        "lower": -0.06656436196924335,
+        "upper": 0.07857944808122852,
+        "width": 0.1451438100504719
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.07449365027407646,
+      "observations": 21192,
+      "point_estimate": 0.0018336445632533005,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.07268232352597784
+     },
+     "sharpe_difference": 0.0018336445632533005
+    },
+    "24": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.19531173132404125,
+       "upper": 0.354781718650484,
+       "width": 0.5500934499745253
+      },
+      "block": {
+       "automatic": 14.60475414910562,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.18999299597414382,
+        "upper": 0.3390555867066835,
+        "width": 0.5290485826808273
+       },
+       {
+        "block_length": 168,
+        "lower": -0.16896731387695504,
+        "upper": 0.3461241594591312,
+        "width": 0.5150914733360863
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.19531173132404125,
+      "observations": 21192,
+      "point_estimate": 0.07115097007904436,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.354781718650484
+     },
+     "sharpe_difference": 0.07115097007904436
+    },
+    "4": {
+     "interval": {
+      "automatic": {
+       "block_length": 16,
+       "lower": -0.06609136198285469,
+       "upper": 0.13638662334309473,
+       "width": 0.2024779853259494
+      },
+      "block": {
+       "automatic": 14.3286130386834,
+       "minimum": 16,
+       "selected": 16
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.061421098357397445,
+        "upper": 0.13638249873339006,
+        "width": 0.19780359709078751
+       },
+       {
+        "block_length": 168,
+        "lower": -0.057864459468578835,
+        "upper": 0.14366791313920227,
+        "width": 0.20153237260778112
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.06609136198285469,
+      "observations": 21192,
+      "point_estimate": 0.03452615764959688,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.13638662334309473
+     },
+     "sharpe_difference": 0.03452615764959688
+    },
+    "8": {
+     "interval": {
+      "automatic": {
+       "block_length": 21,
+       "lower": -0.23192859314223402,
+       "upper": 0.07958226824833602,
+       "width": 0.31151086139057005
+      },
+      "block": {
+       "automatic": 20.891042378940398,
+       "minimum": 16,
+       "selected": 21
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.2303691763707718,
+        "upper": 0.08057970460209918,
+        "width": 0.310948880972871
+       },
+       {
+        "block_length": 168,
+        "lower": -0.20560881354154012,
+        "upper": 0.08676731401241074,
+        "width": 0.29237612755395087
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.23192859314223402,
+      "observations": 21192,
+      "point_estimate": -0.06528792424217172,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.07958226824833602
+     },
+     "sharpe_difference": -0.06528792424217172
+    }
+   },
+   "improves_when_lagged": [
+    1,
+    2,
+    4,
+    24
+   ],
+   "needs_first_bar": false,
+   "sharpe_by_lag": {
+    "0": 0.2854534940216959,
+    "1": 0.2988895814975497,
+    "2": 0.2872871385849492,
+    "24": 0.35660446410074026,
+    "4": 0.3199796516712928,
+    "8": 0.22016556977952417
+   },
+   "strategy": "donchian_20_55",
+   "variant": "long_short",
+   "verdict": "computed"
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "difference_to_unlagged": {
+    "1": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.026023710250971024,
+       "upper": 0.04517056093242349,
+       "width": 0.07119427118339451
+      },
+      "block": {
+       "automatic": 17.397184860066847,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.025518378409682123,
+        "upper": 0.04466464459433468,
+        "width": 0.0701830230040168
+       },
+       {
+        "block_length": 168,
+        "lower": -0.0260236683163172,
+        "upper": 0.044599344072936545,
+        "width": 0.07062301238925375
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.026023710250971024,
+      "observations": 21192,
+      "point_estimate": 0.010827515208329266,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.04517056093242349
+     },
+     "sharpe_difference": 0.010827515208329266
+    },
+    "2": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.010106552524589855,
+       "upper": 0.012685436831610303,
+       "width": 0.022791989356200158
+      },
+      "block": {
+       "automatic": 17.703758573555504,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.009427209459490698,
+        "upper": 0.01368490142149824,
+        "width": 0.02311211088098894
+       },
+       {
+        "block_length": 168,
+        "lower": -0.010597339749080914,
+        "upper": 0.013212611326279995,
+        "width": 0.023809951075360908
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.010106552524589855,
+      "observations": 21192,
+      "point_estimate": 0.001775611369257274,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.012685436831610303
+     },
+     "sharpe_difference": 0.001775611369257274
+    },
+    "24": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.058421439679788835,
+       "upper": 0.008586155424996984,
+       "width": 0.06700759510478582
+      },
+      "block": {
+       "automatic": 17.354896704037603,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.062299293116174714,
+        "upper": 0.00779697291514565,
+        "width": 0.07009626603132037
+       },
+       {
+        "block_length": 168,
+        "lower": -0.06995149212760975,
+        "upper": 0.0067112639686423585,
+        "width": 0.0766627560962521
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.058421439679788835,
+      "observations": 21192,
+      "point_estimate": -0.021593210926217493,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.008586155424996984
+     },
+     "sharpe_difference": -0.021593210926217493
+    },
+    "4": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.029142203855299132,
+       "upper": 0.024060301356599263,
+       "width": 0.0532025052118984
+      },
+      "block": {
+       "automatic": 17.545671430368905,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.02667443909086471,
+        "upper": 0.02251701892222092,
+        "width": 0.04919145801308563
+       },
+       {
+        "block_length": 168,
+        "lower": -0.028551254742160782,
+        "upper": 0.02205657500668865,
+        "width": 0.050607829748849434
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.029142203855299132,
+      "observations": 21192,
+      "point_estimate": -0.0005194618253267086,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.024060301356599263
+     },
+     "sharpe_difference": -0.0005194618253267086
+    },
+    "8": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.008805520707682918,
+       "upper": 0.01605107737634043,
+       "width": 0.02485659808402335
+      },
+      "block": {
+       "automatic": 17.699624165983117,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.00861892447311336,
+        "upper": 0.01630967213368497,
+        "width": 0.02492859660679833
+       },
+       {
+        "block_length": 168,
+        "lower": -0.009478082044860855,
+        "upper": 0.018457370420153763,
+        "width": 0.027935452465014617
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.008805520707682918,
+      "observations": 21192,
+      "point_estimate": 0.003909028128369532,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.01605107737634043
+     },
+     "sharpe_difference": 0.003909028128369532
+    }
+   },
+   "improves_when_lagged": [
+    1,
+    2,
+    8
+   ],
+   "needs_first_bar": false,
+   "sharpe_by_lag": {
+    "0": -0.0777804215060621,
+    "1": -0.06695290629773283,
+    "2": -0.07600481013680482,
+    "24": -0.09937363243227959,
+    "4": -0.0782998833313888,
+    "8": -0.07387139337769257
+   },
+   "strategy": "tsm_12_1",
+   "variant": "long_flat",
+   "verdict": "computed"
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "difference_to_unlagged": {
+    "1": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.02224672431065561,
+       "upper": 0.050341173735213525,
+       "width": 0.07258789804586914
+      },
+      "block": {
+       "automatic": 17.065115127890362,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.02109021465337471,
+        "upper": 0.05037915475371743,
+        "width": 0.07146936940709214
+       },
+       {
+        "block_length": 168,
+        "lower": -0.020102152652647153,
+        "upper": 0.04838143667847909,
+        "width": 0.06848358933112625
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.02224672431065561,
+      "observations": 21192,
+      "point_estimate": 0.015565532904593298,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.050341173735213525
+     },
+     "sharpe_difference": 0.015565532904593298
+    },
+    "2": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.015817247536342536,
+       "upper": 0.0182937439096197,
+       "width": 0.03411099144596223
+      },
+      "block": {
+       "automatic": 17.37674269334068,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.015830011958176505,
+        "upper": 0.01905248224541721,
+        "width": 0.03488249420359371
+       },
+       {
+        "block_length": 168,
+        "lower": -0.017373507694032737,
+        "upper": 0.01847034910762397,
+        "width": 0.03584385680165671
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.015817247536342536,
+      "observations": 21192,
+      "point_estimate": 0.001006332082103649,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.0182937439096197
+     },
+     "sharpe_difference": 0.001006332082103649
+    },
+    "24": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.06977298894555727,
+       "upper": 0.014578505204465209,
+       "width": 0.08435149415002248
+      },
+      "block": {
+       "automatic": 17.114477828133474,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.07617812001087944,
+        "upper": 0.013779600876049083,
+        "width": 0.08995772088692852
+       },
+       {
+        "block_length": 168,
+        "lower": -0.0827470861022074,
+        "upper": 0.011347449302245488,
+        "width": 0.0940945354044529
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.06977298894555727,
+      "observations": 21192,
+      "point_estimate": -0.02405859469601406,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.014578505204465209
+     },
+     "sharpe_difference": -0.02405859469601406
+    },
+    "4": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.050701782111460786,
+       "upper": 0.017846329090336777,
+       "width": 0.06854811120179756
+      },
+      "block": {
+       "automatic": 17.257013818216283,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.050458099671353666,
+        "upper": 0.01903494712946029,
+        "width": 0.06949304680081396
+       },
+       {
+        "block_length": 168,
+        "lower": -0.05526105967374583,
+        "upper": 0.017986995047600575,
+        "width": 0.0732480547213464
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.050701782111460786,
+      "observations": 21192,
+      "point_estimate": -0.01418559864948079,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.017846329090336777
+     },
+     "sharpe_difference": -0.01418559864948079
+    },
+    "8": {
+     "interval": {
+      "automatic": {
+       "block_length": 18,
+       "lower": -0.019506356210759877,
+       "upper": 0.015577395577878657,
+       "width": 0.03508375178863853
+      },
+      "block": {
+       "automatic": 17.417256170198673,
+       "minimum": 16,
+       "selected": 18
+      },
+      "fixed": [
+       {
+        "block_length": 24,
+        "lower": -0.01948223440830489,
+        "upper": 0.015704228187521953,
+        "width": 0.03518646259582685
+       },
+       {
+        "block_length": 168,
+        "lower": -0.020796457098303585,
+        "upper": 0.01604648556587337,
+        "width": 0.03684294266417695
+       }
+      ],
+      "level": 0.95,
+      "lower": -0.019506356210759877,
+      "observations": 21192,
+      "point_estimate": -0.0017350199031637911,
+      "reported_from": "automatic",
+      "reps": 2000,
+      "seed": 20261017,
+      "statistic": "sharpe_difference",
+      "upper": 0.015577395577878657
+     },
+     "sharpe_difference": -0.0017350199031637911
+    }
+   },
+   "improves_when_lagged": [
+    1,
+    2
+   ],
+   "needs_first_bar": false,
+   "sharpe_by_lag": {
+    "0": -0.02545463495842655,
+    "1": -0.009889102053833252,
+    "2": -0.0244483028763229,
+    "24": -0.04951322965444061,
+    "4": -0.03964023360790734,
+    "8": -0.02718965486159034
+   },
+   "strategy": "tsm_12_1",
+   "variant": "long_short",
+   "verdict": "computed"
+  }
+ ],
+ "leave_one_out": [
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "1.0",
+   "sharpe": -0.4030322933488174,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": true,
+   "strategy": "bos_choch",
+   "variant": "bos_entry_choch_exit",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": -0.34507327812671734,
+    "BTCUSDT": -0.43961196115689294,
+    "DASHUSDT": -0.45670568199755,
+    "ETCUSDT": -0.6695104265973032,
+    "ETHUSDT": -0.4563228609304329,
+    "IOTAUSDT": -0.2563950814222291,
+    "LINKUSDT": -0.3104273314050284,
+    "ZECUSDT": -0.2741673280997223,
+    "ZILUSDT": -0.36119984650442233
+   },
+   "without_month": {
+    "2020-09": -0.49952267815430873,
+    "2020-10": -0.3293947029416767,
+    "2020-11": -0.42121598643746727,
+    "2020-12": -0.3396794107251672,
+    "2021-01": -0.2001134884199055,
+    "2021-02": -0.7085327761849521,
+    "2021-03": -0.20537174080735962,
+    "2021-04": -0.3276100661346743,
+    "2021-05": -0.4211686395846123,
+    "2021-06": -0.4509925698102689,
+    "2021-07": -0.43346113739278,
+    "2021-08": -0.31744237443049006,
+    "2021-09": -0.29635694512791894,
+    "2021-10": -0.37519369524102847,
+    "2021-11": -0.3569182081521932,
+    "2021-12": -0.47572288587708556,
+    "2022-01": -0.47229262156536467,
+    "2022-02": -0.44430121010561857,
+    "2022-03": -0.5207027177391083,
+    "2022-04": -0.46578112732537674,
+    "2022-05": -0.3897637174838787,
+    "2022-06": -0.46763125278928275,
+    "2022-07": -0.4742593731254733,
+    "2022-08": -0.35145453532298965,
+    "2022-09": -0.3123982818894133,
+    "2022-10": -0.42345875736702576,
+    "2022-11": -0.3372690908747024,
+    "2022-12": -0.428543377076898,
+    "2023-01": -0.45903231681074586
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "2.0",
+   "sharpe": -0.5272560541543886,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": true,
+   "strategy": "bos_choch",
+   "variant": "bos_entry_choch_exit",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": -0.46666412486661696,
+    "BTCUSDT": -0.5557825752990873,
+    "DASHUSDT": -0.5811436110542255,
+    "ETCUSDT": -0.7999383714447462,
+    "ETHUSDT": -0.5767213115311549,
+    "IOTAUSDT": -0.3782565572297739,
+    "LINKUSDT": -0.43096733402225945,
+    "ZECUSDT": -0.39479890325483946,
+    "ZILUSDT": -0.48487038273119837
+   },
+   "without_month": {
+    "2020-09": -0.6255704098627233,
+    "2020-10": -0.4535056143039725,
+    "2020-11": -0.5462985919177651,
+    "2020-12": -0.4627729288672047,
+    "2021-01": -0.32624011378116785,
+    "2021-02": -0.8403707919658759,
+    "2021-03": -0.32659617174936034,
+    "2021-04": -0.45296796098492165,
+    "2021-05": -0.5536944783104392,
+    "2021-06": -0.575670174041751,
+    "2021-07": -0.5575827201969846,
+    "2021-08": -0.4407237408846112,
+    "2021-09": -0.4186569849125764,
+    "2021-10": -0.4977233883715424,
+    "2021-11": -0.4789915191490194,
+    "2021-12": -0.600718458622247,
+    "2022-01": -0.5974707362095283,
+    "2022-02": -0.5668746881938442,
+    "2022-03": -0.6432198995592828,
+    "2022-04": -0.5888217238845668,
+    "2022-05": -0.5163924286786754,
+    "2022-06": -0.591708572549953,
+    "2022-07": -0.5975644516305294,
+    "2022-08": -0.4729787915226912,
+    "2022-09": -0.43453165270331123,
+    "2022-10": -0.5459025420235918,
+    "2022-11": -0.46085023197901126,
+    "2022-12": -0.5516065045607738,
+    "2023-01": -0.5839730076590998
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "1.0",
+   "sharpe": -0.3896269513100074,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": true,
+   "strategy": "bos_choch",
+   "variant": "leg_following",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": -0.20757036252742408,
+    "BTCUSDT": -0.4831254038507139,
+    "DASHUSDT": -0.4874299003355977,
+    "ETCUSDT": -0.5761317393844227,
+    "ETHUSDT": -0.4508245968488419,
+    "IOTAUSDT": -0.2665354844946226,
+    "LINKUSDT": -0.3431766842926199,
+    "ZECUSDT": -0.1629829780605943,
+    "ZILUSDT": -0.4603072429859076
+   },
+   "without_month": {
+    "2020-09": -0.48905900318641277,
+    "2020-10": -0.3139656374735028,
+    "2020-11": -0.4027913158182318,
+    "2020-12": -0.40452600816264656,
+    "2021-01": -0.22701602577603583,
+    "2021-02": -0.6636449777690389,
+    "2021-03": -0.21139313437940185,
+    "2021-04": -0.22302182361898717,
+    "2021-05": -0.4876282680973582,
+    "2021-06": -0.4303909727586593,
+    "2021-07": -0.4387122396405204,
+    "2021-08": -0.2540367769446015,
+    "2021-09": -0.4109708812484571,
+    "2021-10": -0.3964899133087563,
+    "2021-11": -0.3515792277365024,
+    "2021-12": -0.4600165579356682,
+    "2022-01": -0.46912327482509136,
+    "2022-02": -0.37535772526234196,
+    "2022-03": -0.5690328034280732,
+    "2022-04": -0.4063213464111243,
+    "2022-05": -0.3432707956886849,
+    "2022-06": -0.35820892884322025,
+    "2022-07": -0.49895839483148074,
+    "2022-08": -0.34851968776280523,
+    "2022-09": -0.22194580261711092,
+    "2022-10": -0.387316116574417,
+    "2022-11": -0.35170997703354495,
+    "2022-12": -0.39615896571888864,
+    "2023-01": -0.4301903902834467
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "2.0",
+   "sharpe": -0.5270802285793846,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": true,
+   "strategy": "bos_choch",
+   "variant": "leg_following",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": -0.3412319041929223,
+    "BTCUSDT": -0.6124369053952141,
+    "DASHUSDT": -0.6249931929000435,
+    "ETCUSDT": -0.7194469408876942,
+    "ETHUSDT": -0.5829238286866304,
+    "IOTAUSDT": -0.401275872346899,
+    "LINKUSDT": -0.4755243522576785,
+    "ZECUSDT": -0.2959358872925488,
+    "ZILUSDT": -0.5985186823307239
+   },
+   "without_month": {
+    "2020-09": -0.6282881990847068,
+    "2020-10": -0.4510660381216014,
+    "2020-11": -0.5411070573192833,
+    "2020-12": -0.5414576096320421,
+    "2021-01": -0.3668011108851105,
+    "2021-02": -0.8105279016039334,
+    "2021-03": -0.34604148515120653,
+    "2021-04": -0.3612451693999151,
+    "2021-05": -0.6351264877785865,
+    "2021-06": -0.56814048224702,
+    "2021-07": -0.5760272879917153,
+    "2021-08": -0.38991910376817196,
+    "2021-09": -0.5479794167508697,
+    "2021-10": -0.5322258572683227,
+    "2021-11": -0.48669477567476077,
+    "2021-12": -0.5982482215340761,
+    "2022-01": -0.6072241017269379,
+    "2022-02": -0.5102610853986697,
+    "2022-03": -0.7051176056902989,
+    "2022-04": -0.5423639739396539,
+    "2022-05": -0.48242761626292274,
+    "2022-06": -0.4950906259546304,
+    "2022-07": -0.6351151233669314,
+    "2022-08": -0.4827900156789958,
+    "2022-09": -0.35622374346984975,
+    "2022-10": -0.5229089050198051,
+    "2022-11": -0.4885710700982321,
+    "2022-12": -0.5326207200101487,
+    "2023-01": -0.5682458805195031
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "1.0",
+   "sharpe": -0.07889646133815208,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": false,
+   "strategy": "buy_hold",
+   "variant": "default",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": -0.0796680797240711,
+    "BTCUSDT": -0.07421386587058769,
+    "DASHUSDT": -0.073795091742099,
+    "ETCUSDT": -0.12011067875689985,
+    "ETHUSDT": -0.12082300274618164,
+    "IOTAUSDT": -0.0760758087475431,
+    "LINKUSDT": -0.04872853360049784,
+    "ZECUSDT": -0.057814286323521126,
+    "ZILUSDT": -0.06724657144051675
+   },
+   "without_month": {
+    "2020-09": -0.050995565808873815,
+    "2020-10": -0.08509771718740398,
+    "2020-11": -0.12496718494438842,
+    "2020-12": -0.11468620074779834,
+    "2021-01": -0.1315755322490191,
+    "2021-02": -0.14089017190256414,
+    "2021-03": -0.1803237645495685,
+    "2021-04": -0.20034133318056982,
+    "2021-05": 0.025487034782469522,
+    "2021-06": 0.016224771708132878,
+    "2021-07": -0.09973302331657756,
+    "2021-08": -0.21095990855831337,
+    "2021-09": -0.017095608082835594,
+    "2021-10": -0.23301814885952063,
+    "2021-11": -0.04097022012582189,
+    "2021-12": 0.050893417662722214,
+    "2022-01": 0.053641529964531635,
+    "2022-02": -0.11825946528425092,
+    "2022-03": -0.2060947081168827,
+    "2022-04": 0.10476213594672047,
+    "2022-05": 0.016381000519003153,
+    "2022-06": 0.03511524364054765,
+    "2022-07": -0.1715087735228153,
+    "2022-08": -0.05749293740769792,
+    "2022-09": -0.063250548581247,
+    "2022-10": -0.092564818472296,
+    "2022-11": -0.036478338067021124,
+    "2022-12": -0.05493584565368516,
+    "2023-01": -0.14384960899840057
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "2.0",
+   "sharpe": -0.0789778807940466,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": false,
+   "strategy": "buy_hold",
+   "variant": "default",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": -0.07974819891096756,
+    "BTCUSDT": -0.07428933082092733,
+    "DASHUSDT": -0.07387533554205211,
+    "ETCUSDT": -0.12020231010174363,
+    "ETHUSDT": -0.12091244237244582,
+    "IOTAUSDT": -0.07615713202048788,
+    "LINKUSDT": -0.04880181719621186,
+    "ZECUSDT": -0.057890324880404985,
+    "ZILUSDT": -0.06733018588868415
+   },
+   "without_month": {
+    "2020-09": -0.050995565459141995,
+    "2020-10": -0.08518064186238354,
+    "2020-11": -0.12505015135846892,
+    "2020-12": -0.11476926514749634,
+    "2021-01": -0.1316593685265752,
+    "2021-02": -0.14097481819818097,
+    "2021-03": -0.18040774025270156,
+    "2021-04": -0.20042772762761146,
+    "2021-05": 0.02538704728426598,
+    "2021-06": 0.016139690387687203,
+    "2021-07": -0.09981694039040227,
+    "2021-08": -0.21104452116623093,
+    "2021-09": -0.017182073046624502,
+    "2021-10": -0.23310265217129159,
+    "2021-11": -0.04105505994285859,
+    "2021-12": 0.05080876414739337,
+    "2022-01": 0.05355695714147579,
+    "2022-02": -0.11834325119928432,
+    "2022-03": -0.20617844742730373,
+    "2022-04": 0.10467856876348607,
+    "2022-05": 0.01629694326507342,
+    "2022-06": 0.03503194728386554,
+    "2022-07": -0.1715920261899147,
+    "2022-08": -0.05757618669848859,
+    "2022-09": -0.06333372205858206,
+    "2022-10": -0.09264781308685109,
+    "2022-11": -0.03656144125248827,
+    "2022-12": -0.05501877236136762,
+    "2023-01": -0.14393263874376547
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "1.0",
+   "sharpe": 0.2854534940216959,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": true,
+   "strategy": "donchian_20_55",
+   "variant": "long_short",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": 0.23302864450293773,
+    "BTCUSDT": 0.20476875476382456,
+    "DASHUSDT": 0.3479850171160769,
+    "ETCUSDT": 0.2105866540149038,
+    "ETHUSDT": 0.24251426386682912,
+    "IOTAUSDT": 0.29867789550705814,
+    "LINKUSDT": 0.3792295463578801,
+    "ZECUSDT": 0.3478549915513598,
+    "ZILUSDT": 0.24344374809958483
+   },
+   "without_month": {
+    "2020-09": 0.3293630491399801,
+    "2020-10": 0.28665554787866726,
+    "2020-11": 0.24156725927507264,
+    "2020-12": 0.2763880737964441,
+    "2021-01": 0.2758821362123187,
+    "2021-02": 0.14490454340271544,
+    "2021-03": 0.18052380889363595,
+    "2021-04": 0.19883582345991765,
+    "2021-05": 0.36435429035211314,
+    "2021-06": 0.3460184162299282,
+    "2021-07": 0.3094340796126228,
+    "2021-08": 0.27303906509024195,
+    "2021-09": 0.3208649661390636,
+    "2021-10": 0.32914484878019556,
+    "2021-11": 0.3338139944041514,
+    "2021-12": 0.3008508681278212,
+    "2022-01": 0.26940225172869986,
+    "2022-02": 0.3171750798207405,
+    "2022-03": 0.22805637965481518,
+    "2022-04": 0.3535331040643055,
+    "2022-05": 0.23559844611364075,
+    "2022-06": 0.23655834334741788,
+    "2022-07": 0.3134596499211471,
+    "2022-08": 0.32702558149467864,
+    "2022-09": 0.3032996956950209,
+    "2022-10": 0.3020658212215265,
+    "2022-11": 0.32471752969242507,
+    "2022-12": 0.2725122180923184,
+    "2023-01": 0.28387696796529155
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "2.0",
+   "sharpe": 0.28005635982902094,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": true,
+   "strategy": "donchian_20_55",
+   "variant": "long_short",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": 0.2278161961664668,
+    "BTCUSDT": 0.1997588557511084,
+    "DASHUSDT": 0.34306753139821994,
+    "ETCUSDT": 0.20421125519956285,
+    "ETHUSDT": 0.23731222681927197,
+    "IOTAUSDT": 0.29299008749812444,
+    "LINKUSDT": 0.37423093498400267,
+    "ZECUSDT": 0.3426273727308804,
+    "ZILUSDT": 0.23819363432270735
+   },
+   "without_month": {
+    "2020-09": 0.32410656222509776,
+    "2020-10": 0.281201938561117,
+    "2020-11": 0.2362578484141566,
+    "2020-12": 0.2709464679507383,
+    "2021-01": 0.27037020428304087,
+    "2021-02": 0.13900170632950284,
+    "2021-03": 0.17495436284336977,
+    "2021-04": 0.1930889385923282,
+    "2021-05": 0.35785043809887884,
+    "2021-06": 0.3406290956421497,
+    "2021-07": 0.3040285949812868,
+    "2021-08": 0.2678200428158774,
+    "2021-09": 0.31551713556477223,
+    "2021-10": 0.32385858551810304,
+    "2021-11": 0.32858802026281236,
+    "2021-12": 0.29552900224288947,
+    "2022-01": 0.26407375660740057,
+    "2022-02": 0.31177568712056847,
+    "2022-03": 0.22281970899498446,
+    "2022-04": 0.3482282162097557,
+    "2022-05": 0.23015465010133224,
+    "2022-06": 0.2311117955661535,
+    "2022-07": 0.30817197784383593,
+    "2022-08": 0.3217741498361067,
+    "2022-09": 0.29803592017551467,
+    "2022-10": 0.2967373966832865,
+    "2022-11": 0.31954160207747234,
+    "2022-12": 0.26714412135937804,
+    "2023-01": 0.27863802163677587
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "1.0",
+   "sharpe": -0.0777804215060621,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": false,
+   "strategy": "tsm_12_1",
+   "variant": "long_flat",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": -0.04742987717790029,
+    "BTCUSDT": -0.06397959386742827,
+    "DASHUSDT": -0.053879344164091826,
+    "ETCUSDT": -0.1795974463776427,
+    "ETHUSDT": -0.05668499391151484,
+    "IOTAUSDT": -0.06731528616227297,
+    "LINKUSDT": -0.056884992869245685,
+    "ZECUSDT": -0.0939231594342522,
+    "ZILUSDT": -0.10820642074227582
+   },
+   "without_month": {
+    "2020-09": -0.07913630589684964,
+    "2020-10": -0.07918273153495616,
+    "2020-11": -0.07913630589684964,
+    "2020-12": -0.07918273153495616,
+    "2021-01": -0.07918273153495616,
+    "2021-02": -0.08586424957626737,
+    "2021-03": -0.14691366639845763,
+    "2021-04": -0.23629913397739682,
+    "2021-05": -0.07249775313992812,
+    "2021-06": 0.0209919369863856,
+    "2021-07": -0.07871837899808379,
+    "2021-08": -0.20458270100814988,
+    "2021-09": 0.0070636567861715556,
+    "2021-10": -0.20252038024234256,
+    "2021-11": -0.028726471901000767,
+    "2021-12": 0.04762074850267957,
+    "2022-01": 0.04949425970948865,
+    "2022-02": -0.11453382389323205,
+    "2022-03": -0.2229934874310472,
+    "2022-04": 0.034998261386354756,
+    "2022-05": -0.03741956031908426,
+    "2022-06": -0.037611031966015875,
+    "2022-07": -0.07915207052691825,
+    "2022-08": -0.07918273153495609,
+    "2022-09": -0.07913630589684957,
+    "2022-10": -0.07918273153495609,
+    "2022-11": -0.07913630589684957,
+    "2022-12": -0.07918273153495609,
+    "2023-01": -0.07918273153495609
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "2.0",
+   "sharpe": -0.07819965680028403,
+   "sign_kept_without_any_coin": true,
+   "sign_kept_without_any_month": false,
+   "strategy": "tsm_12_1",
+   "variant": "long_flat",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": -0.04785374459603268,
+    "BTCUSDT": -0.0643430427322196,
+    "DASHUSDT": -0.054293338412706234,
+    "ETCUSDT": -0.18016817619065226,
+    "ETHUSDT": -0.057112587372625166,
+    "IOTAUSDT": -0.06772641521393721,
+    "LINKUSDT": -0.05730076529221462,
+    "ZECUSDT": -0.09432739779578865,
+    "ZILUSDT": -0.10857451737332169
+   },
+   "without_month": {
+    "2020-09": -0.07956284939785245,
+    "2020-10": -0.07960952526981256,
+    "2020-11": -0.07956284939785245,
+    "2020-12": -0.07960952526981256,
+    "2021-01": -0.07960952526981256,
+    "2021-02": -0.08623613726243606,
+    "2021-03": -0.14723902947125564,
+    "2021-04": -0.23674640627517612,
+    "2021-05": -0.07306767978316481,
+    "2021-06": 0.0205545273361361,
+    "2021-07": -0.07913219012767315,
+    "2021-08": -0.20502172378022648,
+    "2021-09": 0.006614746433812841,
+    "2021-10": -0.20295756642332505,
+    "2021-11": -0.02916370312716185,
+    "2021-12": 0.04718689806688602,
+    "2022-01": 0.04906079684481082,
+    "2022-02": -0.11494781210110008,
+    "2022-03": -0.22339264058769967,
+    "2022-04": 0.03465937195695404,
+    "2022-05": -0.037846915516900705,
+    "2022-06": -0.03796763425327741,
+    "2022-07": -0.07953979122915368,
+    "2022-08": -0.07960952526981266,
+    "2022-09": -0.07956284939785235,
+    "2022-10": -0.07960952526981266,
+    "2022-11": -0.07956284939785235,
+    "2022-12": -0.07960952526981266,
+    "2023-01": -0.07960952526981266
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "1.0",
+   "sharpe": -0.02545463495842655,
+   "sign_kept_without_any_coin": false,
+   "sign_kept_without_any_month": false,
+   "strategy": "tsm_12_1",
+   "variant": "long_short",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": 0.038404019575349224,
+    "BTCUSDT": -0.014484319144386885,
+    "DASHUSDT": -0.014156976262706112,
+    "ETCUSDT": -0.07916102562971362,
+    "ETHUSDT": 0.019269624306930334,
+    "IOTAUSDT": -0.032284682402559654,
+    "LINKUSDT": -0.02366744820497006,
+    "ZECUSDT": -0.059141277733517135,
+    "ZILUSDT": -0.07609766046772926
+   },
+   "without_month": {
+    "2020-09": -0.025898365137569643,
+    "2020-10": -0.02591355850988537,
+    "2020-11": -0.025898365137569643,
+    "2020-12": -0.02591355850988537,
+    "2021-01": -0.02591355850988537,
+    "2021-02": -0.02424654688802377,
+    "2021-03": -0.09236902781503965,
+    "2021-04": -0.17856618111519537,
+    "2021-05": -0.001490137882449203,
+    "2021-06": 0.0746057427638669,
+    "2021-07": -0.024595745024156502,
+    "2021-08": -0.14836554576053243,
+    "2021-09": 0.06202029262792437,
+    "2021-10": -0.14674277201812316,
+    "2021-11": 0.025159528860335102,
+    "2021-12": 0.10043267424823103,
+    "2022-01": 0.1021521201622933,
+    "2022-02": -0.06459783287760895,
+    "2022-03": -0.15306839860691923,
+    "2022-04": 0.05341208934029385,
+    "2022-05": -0.02768911743991415,
+    "2022-06": -0.032851671799183635,
+    "2022-07": 0.05660535933870283,
+    "2022-08": -0.046348193845030555,
+    "2022-09": -0.035102470852990356,
+    "2022-10": -0.01788456897928308,
+    "2022-11": -0.07329143405584328,
+    "2022-12": -0.05521881219849361,
+    "2023-01": 0.04387464624617603
+   }
+  },
+  {
+   "coins": [
+    "ATOMUSDT",
+    "BTCUSDT",
+    "DASHUSDT",
+    "ETCUSDT",
+    "ETHUSDT",
+    "IOTAUSDT",
+    "LINKUSDT",
+    "ZECUSDT",
+    "ZILUSDT"
+   ],
+   "costs": "2.0",
+   "sharpe": -0.026110801326671915,
+   "sign_kept_without_any_coin": false,
+   "sign_kept_without_any_month": false,
+   "strategy": "tsm_12_1",
+   "variant": "long_short",
+   "verdict": "computed",
+   "without_coin": {
+    "ATOMUSDT": 0.03775187236343619,
+    "BTCUSDT": -0.015045851955148407,
+    "DASHUSDT": -0.014807823692164398,
+    "ETCUSDT": -0.07998671964605551,
+    "ETHUSDT": 0.018607352786890713,
+    "IOTAUSDT": -0.032937622537412566,
+    "LINKUSDT": -0.024323870552606507,
+    "ZECUSDT": -0.059794074562671426,
+    "ZILUSDT": -0.07669715440837044
+   },
+   "without_month": {
+    "2020-09": -0.026565969928190082,
+    "2020-10": -0.02658155495340389,
+    "2020-11": -0.026565969928190082,
+    "2020-12": -0.02658155495340389,
+    "2021-01": -0.02658155495340389,
+    "2021-02": -0.024835959305114848,
+    "2021-03": -0.09290861060644749,
+    "2021-04": -0.17926256630509987,
+    "2021-05": -0.0023759359551635455,
+    "2021-06": 0.07391881983552723,
+    "2021-07": -0.025254648489165133,
+    "2021-08": -0.14904982307335887,
+    "2021-09": 0.061316872726867686,
+    "2021-10": -0.14742357577967014,
+    "2021-11": 0.02447509009667912,
+    "2021-12": 0.09975107517984536,
+    "2022-01": 0.10147149520853938,
+    "2022-02": -0.06523403830418999,
+    "2022-03": -0.15366742059730187,
+    "2022-04": 0.052818509600379156,
+    "2022-05": -0.028309760738990664,
+    "2022-06": -0.03343251364825594,
+    "2022-07": 0.05606579280280342,
+    "2022-08": -0.047026873173349276,
+    "2022-09": -0.03577656781546218,
+    "2022-10": -0.01855064204528399,
+    "2022-11": -0.07397906378882334,
+    "2022-12": -0.05589792987740968,
+    "2023-01": 0.043230864528857306
+   }
+  }
+ ],
+ "min_shift": 720,
+ "min_shift_days": 30,
+ "replay": [
+  {
+   "bars": 21192,
+   "engine_sharpe": -0.37008337115818696,
+   "engine_total": -0.6642768108675958,
+   "own_tie": {
+    "computed_sharpe": -0.3700599342132797,
+    "computed_total": -0.6642357477807186,
+    "correlation": 0.999999790282686,
+    "difference": 4.106308687723548e-05,
+    "engine_sharpe": -0.37008337115818696,
+    "engine_total": -0.6642768108675958,
+    "largest_bar_difference": 0.00039666912600766057,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.36260376495212104,
+    "computed_total": -0.6508903755264888,
+    "correlation": 0.999935988553169,
+    "difference": 0.013386435341107061,
+    "engine_sharpe": -0.37008337115818696,
+    "engine_total": -0.6642768108675958,
+    "largest_bar_difference": 0.008218134347023948,
+    "tied": true
+   },
+   "sharpe_gap": -0.004002252814233664,
+   "shift": 1713,
+   "shifted_sharpe": -0.3660811183439533,
+   "shifted_total": -0.6582116026052447,
+   "source": "e71-p1-coin-bos_choch.leg_following-BTCUSDT-w2009-sig-1x",
+   "symbol": "BTCUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-BTCUSDT-w2009-sig-1x-s1713",
+   "verdict": "within"
+  },
+  {
+   "bars": 21192,
+   "engine_sharpe": 0.43111596232741156,
+   "engine_total": 0.8376023627246182,
+   "own_tie": {
+    "computed_sharpe": 0.4303055069596052,
+    "computed_total": 0.8360336495345073,
+    "correlation": 0.9999998039848408,
+    "difference": -0.0015687131901108708,
+    "engine_sharpe": 0.43111596232741156,
+    "engine_total": 0.8376023627246182,
+    "largest_bar_difference": 0.0004080570035657257,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": 0.4477099904069843,
+    "computed_total": 0.8719886904746443,
+    "correlation": 0.9976561872248153,
+    "difference": 0.03438632775002615,
+    "engine_sharpe": 0.43111596232741156,
+    "engine_total": 0.8376023627246182,
+    "largest_bar_difference": 0.04383095059228826,
+    "tied": false
+   },
+   "sharpe_gap": -0.018415403505628758,
+   "shift": 4702,
+   "shifted_sharpe": 0.4495313658330403,
+   "shifted_total": 0.8755628812486342,
+   "source": "e71-p1-coin-bos_choch.leg_following-BTCUSDT-w2009-sig-1x",
+   "symbol": "BTCUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-BTCUSDT-w2009-sig-1x-s4702",
+   "verdict": "within"
+  },
+  {
+   "bars": 21192,
+   "engine_sharpe": -0.39022986282338845,
+   "engine_total": -0.6851551221835105,
+   "own_tie": {
+    "computed_sharpe": -0.39168899576990657,
+    "computed_total": -0.6877346153525739,
+    "correlation": 0.999999501574157,
+    "difference": -0.0025794931690633627,
+    "engine_sharpe": -0.39022986282338845,
+    "engine_total": -0.6851551221835105,
+    "largest_bar_difference": 0.00041243097177849045,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.3906151933168577,
+    "computed_total": -0.6860122771512094,
+    "correlation": 0.9993096820396103,
+    "difference": -0.0008571549676988921,
+    "engine_sharpe": -0.39022986282338845,
+    "engine_total": -0.6851551221835105,
+    "largest_bar_difference": 0.02422300624768832,
+    "tied": true
+   },
+   "sharpe_gap": -0.000744789056303985,
+   "shift": 6707,
+   "shifted_sharpe": -0.38948507376708447,
+   "shifted_total": -0.684049632076764,
+   "source": "e71-p1-coin-bos_choch.leg_following-BTCUSDT-w2009-sig-1x",
+   "symbol": "BTCUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-BTCUSDT-w2009-sig-1x-s6707",
+   "verdict": "within"
+  },
+  {
+   "bars": 21192,
+   "engine_sharpe": -0.3873185762652505,
+   "engine_total": -0.6862086020329882,
+   "own_tie": {
+    "computed_sharpe": -0.3880661917222052,
+    "computed_total": -0.6875443776841865,
+    "correlation": 0.999999511614172,
+    "difference": -0.0013357756511983565,
+    "engine_sharpe": -0.3873185762652505,
+    "engine_total": -0.6862086020329882,
+    "largest_bar_difference": 0.0005071629613284138,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.4413855716032519,
+    "computed_total": -0.7860269243331389,
+    "correlation": 0.9973679341748447,
+    "difference": -0.09981832230015075,
+    "engine_sharpe": -0.3873185762652505,
+    "engine_total": -0.6862086020329882,
+    "largest_bar_difference": 0.04207208518353271,
+    "tied": false
+   },
+   "sharpe_gap": 0.04458514835506183,
+   "shift": 9911,
+   "shifted_sharpe": -0.43190372462031235,
+   "shifted_total": -0.7737179909506243,
+   "source": "e71-p1-coin-bos_choch.leg_following-BTCUSDT-w2009-sig-1x",
+   "symbol": "BTCUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-BTCUSDT-w2009-sig-1x-s9911",
+   "verdict": "within"
+  },
+  {
+   "bars": 21192,
+   "engine_sharpe": -1.2677939507366656,
+   "engine_total": -2.200043642079283,
+   "own_tie": {
+    "computed_sharpe": -1.270132210186123,
+    "computed_total": -2.204109601754031,
+    "correlation": 0.9999991000040062,
+    "difference": -0.0040659596747478766,
+    "engine_sharpe": -1.2677939507366656,
+    "engine_total": -2.200043642079283,
+    "largest_bar_difference": 0.0008882119801490798,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -1.3698210297034126,
+    "computed_total": -2.3938026988207506,
+    "correlation": 0.9953268728949121,
+    "difference": -0.19375905674146754,
+    "engine_sharpe": -1.2677939507366656,
+    "engine_total": -2.200043642079283,
+    "largest_bar_difference": 0.047605018303186225,
+    "tied": false
+   },
+   "sharpe_gap": 0.10095297329993103,
+   "shift": 15067,
+   "shifted_sharpe": -1.3687469240365966,
+   "shifted_total": -2.392016650494228,
+   "source": "e71-p1-coin-bos_choch.leg_following-BTCUSDT-w2009-sig-1x",
+   "symbol": "BTCUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-BTCUSDT-w2009-sig-1x-s15067",
+   "verdict": "outside"
+  },
+  {
+   "bars": 21192,
+   "engine_sharpe": -0.9673868211598236,
+   "engine_total": -4.282672775874846,
+   "own_tie": {
+    "computed_sharpe": -0.9666314343221508,
+    "computed_total": -4.2793596359515185,
+    "correlation": 0.9999982183889523,
+    "difference": 0.0033131399233274905,
+    "engine_sharpe": -0.9673868211598236,
+    "engine_total": -4.282672775874846,
+    "largest_bar_difference": 0.002013145511373899,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -1.0805898645261909,
+    "computed_total": -4.832276759485798,
+    "correlation": 0.9960191783623874,
+    "difference": -0.5496039836109521,
+    "engine_sharpe": -0.9673868211598236,
+    "engine_total": -4.282672775874846,
+    "largest_bar_difference": 0.040498044510117175,
+    "tied": false
+   },
+   "sharpe_gap": 0.11297871527264292,
+   "shift": 1713,
+   "shifted_sharpe": -1.0803655364324665,
+   "shifted_total": -4.831313861979834,
+   "source": "e71-p1-coin-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x",
+   "symbol": "ATOMUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x-s1713",
+   "verdict": "outside"
+  },
+  {
+   "bars": 21192,
+   "engine_sharpe": -0.08906834395010231,
+   "engine_total": -0.29298576893071027,
+   "own_tie": {
+    "computed_sharpe": -0.08948752890867347,
+    "computed_total": -0.2943698667333956,
+    "correlation": 0.9999967309738736,
+    "difference": -0.0013840978026853357,
+    "engine_sharpe": -0.08906834395010231,
+    "engine_total": -0.29298576893071027,
+    "largest_bar_difference": 0.0018668938769356746,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.1398118152389259,
+    "computed_total": -0.4695565212609999,
+    "correlation": 0.9930036007905184,
+    "difference": -0.17657075233028963,
+    "engine_sharpe": -0.08906834395010231,
+    "engine_total": -0.29298576893071027,
+    "largest_bar_difference": 0.042891593569741995,
+    "tied": false
+   },
+   "sharpe_gap": 0.047564946605963096,
+   "shift": 4702,
+   "shifted_sharpe": -0.1366332905560654,
+   "shifted_total": -0.4587778074417872,
+   "source": "e71-p1-coin-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x",
+   "symbol": "ATOMUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x-s4702",
+   "verdict": "within"
+  },
+  {
+   "bars": 21192,
+   "engine_sharpe": -0.5011054817883429,
+   "engine_total": -1.6042323803296308,
+   "own_tie": {
+    "computed_sharpe": -0.5021607146172499,
+    "computed_total": -1.6076687296717658,
+    "correlation": 0.9999968914179558,
+    "difference": -0.003436349342134992,
+    "engine_sharpe": -0.5011054817883429,
+    "engine_total": -1.6042323803296308,
+    "largest_bar_difference": 0.0018397029358654562,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.41127789896518624,
+    "computed_total": -1.3432300305377352,
+    "correlation": 0.9913080844918275,
+    "difference": 0.2610023497918956,
+    "engine_sharpe": -0.5011054817883429,
+    "engine_total": -1.6042323803296308,
+    "largest_bar_difference": 0.0641882448164646,
+    "tied": false
+   },
+   "sharpe_gap": -0.09110180777894189,
+   "shift": 6707,
+   "shifted_sharpe": -0.410003674009401,
+   "shifted_total": -1.3391857172112855,
+   "source": "e71-p1-coin-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x",
+   "symbol": "ATOMUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x-s6707",
+   "verdict": "within"
+  },
+  {
+   "bars": 21192,
+   "engine_sharpe": -1.1044716198737752,
+   "engine_total": -4.573794634792634,
+   "own_tie": {
+    "computed_sharpe": -1.1043953409227452,
+    "computed_total": -4.5736343866547085,
+    "correlation": 0.9999967674899036,
+    "difference": 0.00016024813792547832,
+    "engine_sharpe": -1.1044716198737752,
+    "engine_total": -4.573794634792634,
+    "largest_bar_difference": 0.0022674490301036777,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -1.1318038612777142,
+    "computed_total": -4.779502866674283,
+    "correlation": 0.9942577696532469,
+    "difference": -0.20570823188164944,
+    "engine_sharpe": -1.1044716198737752,
+    "engine_total": -4.573794634792634,
+    "largest_bar_difference": 0.04983516768321982,
+    "tied": false
+   },
+   "sharpe_gap": 0.027023510437639287,
+   "shift": 9911,
+   "shifted_sharpe": -1.1314951303114145,
+   "shifted_total": -4.778192739539038,
+   "source": "e71-p1-coin-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x",
+   "symbol": "ATOMUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x-s9911",
+   "verdict": "within"
+  },
+  {
+   "bars": 21192,
+   "engine_sharpe": -0.4120287666839428,
+   "engine_total": -1.523835937060998,
+   "own_tie": {
+    "computed_sharpe": -0.41238293493143885,
+    "computed_total": -1.5251485513272671,
+    "correlation": 0.9999972624911434,
+    "difference": -0.0013126142662691631,
+    "engine_sharpe": -0.4120287666839428,
+    "engine_total": -1.523835937060998,
+    "largest_bar_difference": 0.0017835095714113375,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.420155780461146,
+    "computed_total": -1.5609353128957342,
+    "correlation": 0.9985709160477846,
+    "difference": -0.037099375834736215,
+    "engine_sharpe": -0.4120287666839428,
+    "engine_total": -1.523835937060998,
+    "largest_bar_difference": 0.0344049824734158,
+    "tied": false
+   },
+   "sharpe_gap": 0.007877128251189969,
+   "shift": 15067,
+   "shifted_sharpe": -0.41990589493513275,
+   "shifted_total": -1.5600127542204267,
+   "source": "e71-p1-coin-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x",
+   "symbol": "ATOMUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ATOMUSDT-w2009-sig-1x-s15067",
+   "verdict": "within"
+  },
+  {
+   "bars": 21072,
+   "engine_sharpe": -0.5902006624061134,
+   "engine_total": -1.6075746404026292,
+   "own_tie": {
+    "computed_sharpe": -0.5914970336346356,
+    "computed_total": -1.6111521897660723,
+    "correlation": 0.9999915810862412,
+    "difference": -0.003577549363443122,
+    "engine_sharpe": -0.5902006624061134,
+    "engine_total": -1.6075746404026292,
+    "largest_bar_difference": 0.001911113254326676,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.5522842567809566,
+    "computed_total": -1.7320105223407052,
+    "correlation": 0.9472524550893837,
+    "difference": -0.12443588193807598,
+    "engine_sharpe": -0.5902006624061134,
+    "engine_total": -1.6075746404026292,
+    "largest_bar_difference": 0.20219343098313272,
+    "tied": false
+   },
+   "sharpe_gap": -0.038696605719252375,
+   "shift": 1713,
+   "shifted_sharpe": -0.551504056686861,
+   "shifted_total": -1.7301241426939298,
+   "source": "e71-p1-coin-bos_choch.leg_following-ZILUSDT-w2009-sig-1x",
+   "symbol": "ZILUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ZILUSDT-w2009-sig-1x-s1713",
+   "verdict": "within"
+  },
+  {
+   "bars": 21072,
+   "engine_sharpe": 0.08188685864057257,
+   "engine_total": 0.2628479739383185,
+   "own_tie": {
+    "computed_sharpe": 0.11778157712541575,
+    "computed_total": 0.3784406976382424,
+    "correlation": 0.9983638109791988,
+    "difference": 0.1155927236999239,
+    "engine_sharpe": 0.08188685864057257,
+    "engine_total": 0.2628479739383185,
+    "largest_bar_difference": 0.11826260901929549,
+    "tied": false
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.03340741639044767,
+    "computed_total": -0.11587609777106644,
+    "correlation": 0.9530814378913579,
+    "difference": -0.37872407170938494,
+    "engine_sharpe": 0.08188685864057257,
+    "engine_total": 0.2628479739383185,
+    "largest_bar_difference": 0.2125686597928518,
+    "tied": false
+   },
+   "sharpe_gap": 0.11458322283829057,
+   "shift": 4702,
+   "shifted_sharpe": -0.032696364197718,
+   "shifted_total": -0.11340754005525522,
+   "source": "e71-p1-coin-bos_choch.leg_following-ZILUSDT-w2009-sig-1x",
+   "symbol": "ZILUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ZILUSDT-w2009-sig-1x-s4702",
+   "verdict": "outside"
+  },
+  {
+   "bars": 21072,
+   "engine_sharpe": -0.5856800441042603,
+   "engine_total": -1.7823811602852655,
+   "own_tie": {
+    "computed_sharpe": -0.5879932386852205,
+    "computed_total": -1.789442604620906,
+    "correlation": 0.999994737768282,
+    "difference": -0.007061444335640488,
+    "engine_sharpe": -0.5856800441042603,
+    "engine_total": -1.7823811602852655,
+    "largest_bar_difference": 0.0019546206490043544,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.27351343828305,
+    "computed_total": -0.9168632422551846,
+    "correlation": 0.9678473186126595,
+    "difference": 0.8655179180300809,
+    "engine_sharpe": -0.5856800441042603,
+    "engine_total": -1.7823811602852655,
+    "largest_bar_difference": 0.08172264365555637,
+    "tied": false
+   },
+   "sharpe_gap": -0.30774905059692137,
+   "shift": 6707,
+   "shifted_sharpe": -0.27793099350733896,
+   "shifted_total": -0.9313236876420552,
+   "source": "e71-p1-coin-bos_choch.leg_following-ZILUSDT-w2009-sig-1x",
+   "symbol": "ZILUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ZILUSDT-w2009-sig-1x-s6707",
+   "verdict": "outside"
+  },
+  {
+   "bars": 21072,
+   "engine_sharpe": 0.1103060320556712,
+   "engine_total": 0.3440137781731324,
+   "own_tie": {
+    "computed_sharpe": 0.11560595667929163,
+    "computed_total": 0.3605413191922693,
+    "correlation": 0.9999932808613757,
+    "difference": 0.016527541019136893,
+    "engine_sharpe": 0.1103060320556712,
+    "engine_total": 0.3440137781731324,
+    "largest_bar_difference": 0.003029185671303322,
+    "tied": true
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.14476103565967874,
+    "computed_total": -0.49532472393168425,
+    "correlation": 0.9556372461707884,
+    "difference": -0.8393385021048166,
+    "engine_sharpe": 0.1103060320556712,
+    "engine_total": 0.3440137781731324,
+    "largest_bar_difference": 0.12265430073529471,
+    "tied": false
+   },
+   "sharpe_gap": 0.255361058487261,
+   "shift": 9911,
+   "shifted_sharpe": -0.1450550264315898,
+   "shifted_total": -0.4963201769278476,
+   "source": "e71-p1-coin-bos_choch.leg_following-ZILUSDT-w2009-sig-1x",
+   "symbol": "ZILUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ZILUSDT-w2009-sig-1x-s9911",
+   "verdict": "outside"
+  },
+  {
+   "bars": 21072,
+   "engine_sharpe": -0.4804475004373104,
+   "engine_total": -1.8694615255323004,
+   "own_tie": {
+    "computed_sharpe": -0.5055164316655764,
+    "computed_total": -1.9685438766694983,
+    "correlation": 0.9991826324412436,
+    "difference": -0.09908235113719788,
+    "engine_sharpe": -0.4804475004373104,
+    "engine_total": -1.8694615255323004,
+    "largest_bar_difference": 0.10122246873392317,
+    "tied": false
+   },
+   "schedule_tie": {
+    "computed_sharpe": -0.5786824217914358,
+    "computed_total": -2.391008416916311,
+    "correlation": 0.9822423200370711,
+    "difference": -0.5215468913840107,
+    "engine_sharpe": -0.4804475004373104,
+    "engine_total": -1.8694615255323004,
+    "largest_bar_difference": 0.16926022422312945,
+    "tied": false
+   },
+   "sharpe_gap": 0.09807125702168301,
+   "shift": 15067,
+   "shifted_sharpe": -0.5785187574589934,
+   "shifted_total": -2.3903305645452653,
+   "source": "e71-p1-coin-bos_choch.leg_following-ZILUSDT-w2009-sig-1x",
+   "symbol": "ZILUSDT",
+   "trial_id": "e71-p4-replay-bos_choch.leg_following-ZILUSDT-w2009-sig-1x-s15067",
+   "verdict": "outside"
+  }
+ ],
+ "replay_validated": false,
+ "reps": 2000,
+ "seed": 20261017,
+ "shift_null": [
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "1.0",
+   "engine_sharpe": -0.4030322933488174,
+   "exposure_mean_abs": 0.6482107001120219,
+   "min_shift": 720,
+   "null_mean": -0.35328849877976143,
+   "null_quantiles": {
+    "0.05": -1.1540741206195781,
+    "0.5": -0.3723403477973991,
+    "0.95": 0.49552431490464405
+   },
+   "null_sd": 0.49987621337209653,
+   "realised_sharpe": -0.4011303639352949,
+   "share_at_least": 0.5258948007897535,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "bos_choch",
+   "tied": true,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -0.4392760925916516,
+     "computed_total": -1.1576773852280648,
+     "correlation": 0.9999956072216493,
+     "difference": 0.00015511799211820332,
+     "engine_sharpe": -0.4393396758822898,
+     "engine_total": -1.157832503220183,
+     "largest_bar_difference": 0.002296738951924014,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": 0.1248152026228108,
+     "computed_total": 0.1799233121464469,
+     "correlation": 0.9999997304750387,
+     "difference": -0.0013676231852176035,
+     "engine_sharpe": 0.12576320556100457,
+     "engine_total": 0.18129093533166452,
+     "largest_bar_difference": 0.00025897725448045805,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": 0.03276807480283241,
+     "computed_total": 0.08198562159140332,
+     "correlation": 0.9999970376339787,
+     "difference": 0.012147413215817027,
+     "engine_sharpe": 0.027913457297766123,
+     "engine_total": 0.0698382083755863,
+     "largest_bar_difference": 0.0008057162010916852,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.6699648530698065,
+     "computed_total": 2.3358195954745793,
+     "correlation": 0.9999978221725587,
+     "difference": 0.004735397304572064,
+     "engine_sharpe": 0.6685976322976308,
+     "engine_total": 2.3310841981700072,
+     "largest_bar_difference": 0.0031874879912213196,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": 0.1062152844934489,
+     "computed_total": 0.20215116020094467,
+     "correlation": 0.999999647511156,
+     "difference": -0.0010866161143607278,
+     "engine_sharpe": 0.1067855105959585,
+     "engine_total": 0.2032377763153054,
+     "largest_bar_difference": 0.0003584318657906497,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": -0.8626119345364633,
+     "computed_total": -2.1289811061628416,
+     "correlation": 0.9999895569354277,
+     "difference": 0.00018215615909200622,
+     "engine_sharpe": -0.8626922902338452,
+     "engine_total": -2.1291632623219336,
+     "largest_bar_difference": 0.0034048062582932945,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.6660462651454401,
+     "computed_total": -1.5704032062292668,
+     "correlation": 0.9999984427210333,
+     "difference": 0.0015484732298365333,
+     "engine_sharpe": -0.6666952590044155,
+     "engine_total": -1.5719516794591033,
+     "largest_bar_difference": 0.0007474236291133116,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": -0.8064822630452932,
+     "computed_total": -1.9343279972010157,
+     "correlation": 0.9999941440089901,
+     "difference": 0.007213615442864141,
+     "engine_sharpe": -0.80949237055355,
+     "engine_total": -1.9415416126438798,
+     "largest_bar_difference": 0.0021224540528981747,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": -0.36391570914479227,
+     "computed_total": -1.0250694938527132,
+     "correlation": 0.9999958047500298,
+     "difference": 0.0003290120128687235,
+     "engine_sharpe": -0.3640222826238609,
+     "engine_total": -1.025398505865582,
+     "largest_bar_difference": 0.0011695548143335617,
+     "tied": true
+    }
+   },
+   "trades": 1399,
+   "variant": "bos_entry_choch_exit",
+   "verdict": "not distinguishable"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "2.0",
+   "engine_sharpe": -0.5272560541543886,
+   "exposure_mean_abs": 0.6482105165952637,
+   "min_shift": 720,
+   "null_mean": -0.46835158144152494,
+   "null_quantiles": {
+    "0.05": -1.281605534816932,
+    "0.5": -0.4749237997341768,
+    "0.95": 0.36678068576829803
+   },
+   "null_sd": 0.4961784731356756,
+   "realised_sharpe": -0.5260258965474701,
+   "share_at_least": 0.5457905128334937,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "bos_choch",
+   "tied": true,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -0.5100693515773984,
+     "computed_total": -1.3442185363397499,
+     "correlation": 0.9999955524643587,
+     "difference": -0.0008647584260093044,
+     "engine_sharpe": -0.5097479174430963,
+     "engine_total": -1.3433537779137406,
+     "largest_bar_difference": 0.00229490174487652,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": 0.0035306146176078534,
+     "computed_total": 0.00508993256158341,
+     "correlation": 0.999999508039069,
+     "difference": -0.0024313440710171386,
+     "engine_sharpe": 0.00521710457558344,
+     "engine_total": 0.007521276632600549,
+     "largest_bar_difference": 0.0004527801386119499,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": -0.03195666465830952,
+     "computed_total": -0.07995657104466847,
+     "correlation": 0.9999970177118183,
+     "difference": 0.011398392184572836,
+     "engine_sharpe": -0.036512895165726145,
+     "engine_total": -0.0913549632292413,
+     "largest_bar_difference": 0.0008063608388637227,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.6361836385598779,
+     "computed_total": 2.2178738442164136,
+     "correlation": 0.999997797230978,
+     "difference": 0.004046733722770757,
+     "engine_sharpe": 0.6350140919101043,
+     "engine_total": 2.213827110493643,
+     "largest_bar_difference": 0.0031849375563042137,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": 0.016593066744527193,
+     "computed_total": 0.03158094449668415,
+     "correlation": 0.9999995765520174,
+     "difference": -0.0015561178583626961,
+     "engine_sharpe": 0.01741059354081669,
+     "engine_total": 0.03313706235504685,
+     "largest_bar_difference": 0.00039390648177366325,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": -0.9318661563647138,
+     "computed_total": -2.300005043587152,
+     "correlation": 0.9999894591919404,
+     "difference": -0.0008709431743190166,
+     "engine_sharpe": -0.9315232442883006,
+     "engine_total": -2.299134100412833,
+     "largest_bar_difference": 0.0034075303816591433,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.7541640836216693,
+     "computed_total": -1.778397165317181,
+     "correlation": 0.9999984045655345,
+     "difference": 0.000390543202747784,
+     "engine_sharpe": -0.7543232819460342,
+     "engine_total": -1.7787877085199288,
+     "largest_bar_difference": 0.0007480216273081196,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": -0.8863395527564742,
+     "computed_total": -2.126061600436442,
+     "correlation": 0.9999940176299025,
+     "difference": 0.0057084460865448605,
+     "engine_sharpe": -0.8887237601897429,
+     "engine_total": -2.1317700465229867,
+     "largest_bar_difference": 0.002120755663719868,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": -0.42769547824426546,
+     "computed_total": -1.2047412583404178,
+     "correlation": 0.9999957818615182,
+     "difference": -0.0003502110474906672,
+     "engine_sharpe": -0.42756000141092065,
+     "engine_total": -1.2043910472929271,
+     "largest_bar_difference": 0.001168619266386969,
+     "tied": true
+    }
+   },
+   "trades": 1399,
+   "variant": "bos_entry_choch_exit",
+   "verdict": "not distinguishable"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "1.0",
+   "engine_sharpe": -0.3896269513100074,
+   "exposure_mean_abs": 0.9498367941380409,
+   "min_shift": 720,
+   "null_mean": -0.3563906193858252,
+   "null_quantiles": {
+    "0.05": -1.1827689704473165,
+    "0.5": -0.38182819079328273,
+    "0.95": 0.5251648663414008
+   },
+   "null_sd": 0.5172666073597346,
+   "realised_sharpe": -0.3889057508587339,
+   "share_at_least": 0.50625221485344,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "bos_choch",
+   "tied": true,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -0.9352150624179559,
+     "computed_total": -2.9877487888604635,
+     "correlation": 0.9999896030748987,
+     "difference": -0.0016113665400161459,
+     "engine_sharpe": -0.934667558449568,
+     "engine_total": -2.9861374223204473,
+     "largest_bar_difference": 0.005679304523478021,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": 0.6141503359909011,
+     "computed_total": 1.0586356521947047,
+     "correlation": 0.9999995715838681,
+     "difference": -0.0015683979177820717,
+     "engine_sharpe": 0.6150575653121698,
+     "engine_total": 1.0602040501124868,
+     "largest_bar_difference": 0.0005048104296699503,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": 0.20196097564204288,
+     "computed_total": 0.6841521991333992,
+     "correlation": 0.9999951469217588,
+     "difference": 0.011013780921912963,
+     "engine_sharpe": 0.19870856122141423,
+     "engine_total": 0.6731384182114862,
+     "largest_bar_difference": 0.0017165522682221906,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.45009469819539455,
+     "computed_total": 1.8029863050316681,
+     "correlation": 0.9999965529139483,
+     "difference": -0.0007083631461086703,
+     "engine_sharpe": 0.4502761658495203,
+     "engine_total": 1.8036946681777768,
+     "largest_bar_difference": 0.0037527833101603054,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": 0.18617495376658338,
+     "computed_total": 0.4145485058870354,
+     "correlation": 0.9999993146867725,
+     "difference": -0.001985724148519552,
+     "engine_sharpe": 0.18706647307961027,
+     "engine_total": 0.41653423003555495,
+     "largest_bar_difference": 0.0006451791355095203,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": -0.7061501988685057,
+     "computed_total": -2.217276567153337,
+     "correlation": 0.999983073837037,
+     "difference": -0.004575542924804221,
+     "engine_sharpe": -0.7046868991238808,
+     "engine_total": -2.212701024228533,
+     "largest_bar_difference": 0.004885633685682456,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.4117172972752289,
+     "computed_total": -1.1840855005667885,
+     "correlation": 0.9999968296597949,
+     "difference": 0.0020559068535315195,
+     "engine_sharpe": -0.4124262408189194,
+     "engine_total": -1.18614140742032,
+     "largest_bar_difference": 0.0013328341719838974,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": -1.1954343688807094,
+     "computed_total": -3.5883910010150744,
+     "correlation": 0.9999909012426081,
+     "difference": 0.001263186169961461,
+     "engine_sharpe": -1.1958988463767066,
+     "engine_total": -3.589654187185036,
+     "largest_bar_difference": 0.0044978609430630055,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": 0.07262753828578461,
+     "computed_total": 0.26426925324519823,
+     "correlation": 0.9999930705302075,
+     "difference": 0.006818409351667665,
+     "engine_sharpe": 0.0707531855121768,
+     "engine_total": 0.25745084389353057,
+     "largest_bar_difference": 0.0027614853918209517,
+     "tied": true
+    }
+   },
+   "trades": 1796,
+   "variant": "leg_following",
+   "verdict": "not distinguishable"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "2.0",
+   "engine_sharpe": -0.5270802285793846,
+   "exposure_mean_abs": 0.949837338885,
+   "min_shift": 720,
+   "null_mean": -0.4875066397848893,
+   "null_quantiles": {
+    "0.05": -1.3251991757854262,
+    "0.5": -0.49980358263477703,
+    "0.95": 0.37698351432734295
+   },
+   "null_sd": 0.513984256634981,
+   "realised_sharpe": -0.5269812045023967,
+   "share_at_least": 0.5231610388295449,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "bos_choch",
+   "tied": true,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -1.0121007931019237,
+     "computed_total": -3.2336595253457396,
+     "correlation": 0.9999895134859568,
+     "difference": -0.002625110485814375,
+     "engine_sharpe": -1.0112354569891626,
+     "engine_total": -3.2310344148599253,
+     "largest_bar_difference": 0.005675972131405749,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": 0.49335914305661355,
+     "computed_total": 0.8507409051527015,
+     "correlation": 0.9999992989791492,
+     "difference": -0.002545399714237284,
+     "engine_sharpe": 0.4948380738698849,
+     "engine_total": 0.8532863048669388,
+     "largest_bar_difference": 0.0006461955882906493,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": 0.1378328704009706,
+     "computed_total": 0.4668898519114294,
+     "correlation": 0.9999951377979942,
+     "difference": 0.010118611761411933,
+     "engine_sharpe": 0.13484483873866487,
+     "engine_total": 0.45677124015001747,
+     "largest_bar_difference": 0.0017175951736878355,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.4122881719388163,
+     "computed_total": 1.6515207263914322,
+     "correlation": 0.9999964976735004,
+     "difference": -0.0013911254762961622,
+     "engine_sharpe": 0.41264033484104345,
+     "engine_total": 1.6529118518677284,
+     "largest_bar_difference": 0.0037497805689257154,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": 0.08604757852556981,
+     "computed_total": 0.19162281626510924,
+     "correlation": 0.9999992005825733,
+     "difference": -0.0023802566507368783,
+     "engine_sharpe": 0.08711650150346155,
+     "engine_total": 0.19400307291584612,
+     "largest_bar_difference": 0.000790763473205257,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": -0.7823471722342606,
+     "computed_total": -2.4568642483260867,
+     "correlation": 0.9999829813324065,
+     "difference": -0.005694182688452454,
+     "engine_sharpe": -0.780530177607648,
+     "engine_total": -2.4511700656376343,
+     "largest_bar_difference": 0.004888597475202972,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.5053638026784454,
+     "computed_total": -1.453518674970943,
+     "correlation": 0.9999967104140616,
+     "difference": 0.0007242596768739507,
+     "engine_sharpe": -0.5056108587659459,
+     "engine_total": -1.454242934647817,
+     "largest_bar_difference": 0.001333639956374033,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": -1.2827323480957529,
+     "computed_total": -3.850993695667428,
+     "correlation": 0.9999905690357536,
+     "difference": -0.001175927025811152,
+     "engine_sharpe": -1.2823986809232366,
+     "engine_total": -3.849817768641617,
+     "largest_bar_difference": 0.004495222612217357,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": 0.01051680192389755,
+     "computed_total": 0.038268046789125876,
+     "correlation": 0.9999930396933691,
+     "difference": 0.006463766106135083,
+     "engine_sharpe": 0.008740372429505858,
+     "engine_total": 0.03180428068299079,
+     "largest_bar_difference": 0.0027598432316962886,
+     "tied": true
+    }
+   },
+   "trades": 1796,
+   "variant": "leg_following",
+   "verdict": "not distinguishable"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "1.0",
+   "engine_sharpe": -0.07889646133815208,
+   "exposure_mean_abs": 0.631397449879446,
+   "min_shift": 720,
+   "null_mean": 0.005150404050743502,
+   "null_quantiles": {
+    "0.05": -0.10182859022992354,
+    "0.5": 0.000668857885996226,
+    "0.95": 0.15209857116205727
+   },
+   "null_sd": 0.0885770049022235,
+   "realised_sharpe": -0.07892996719793788,
+   "share_at_least": 0.72773755885182,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "buy_hold",
+   "tied": true,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -0.04982539779347787,
+     "computed_total": -0.3290570389007801,
+     "correlation": 0.9999999989509457,
+     "difference": 5.313179044974525e-05,
+     "engine_sharpe": -0.04983344815360332,
+     "engine_total": -0.32911017069122983,
+     "largest_bar_difference": 0.00019257491114160963,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": -0.09376153243878077,
+     "computed_total": -0.5411459629654347,
+     "correlation": 0.9999999999816497,
+     "difference": -8.823182088324444e-05,
+     "engine_sharpe": -0.09374624735285414,
+     "engine_total": -0.5410577311445515,
+     "largest_bar_difference": 6.709477076564593e-06,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": -0.21989822087597088,
+     "computed_total": -0.28770900859950177,
+     "correlation": 0.9999999999313899,
+     "difference": -5.135149599067024e-05,
+     "engine_sharpe": -0.21985892981351052,
+     "engine_total": -0.2876576571035111,
+     "largest_bar_difference": 3.354493475324523e-06,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.07435370248315858,
+     "computed_total": 0.8015668654726142,
+     "correlation": 0.9999999999755101,
+     "difference": -0.00022585631641147685,
+     "engine_sharpe": 0.0743746607710838,
+     "engine_total": 0.8017927217890257,
+     "largest_bar_difference": 2.83357138500806e-05,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": 0.040916388204422276,
+     "computed_total": 0.4911976133136067,
+     "correlation": 0.9999999992219075,
+     "difference": -0.0005837673599025095,
+     "engine_sharpe": 0.04096502109303583,
+     "engine_total": 0.4917813806735092,
+     "largest_bar_difference": 0.0003000253748499252,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": -0.17913502384226493,
+     "computed_total": -0.16916011681370596,
+     "correlation": 0.9999999997958751,
+     "difference": -2.726499428562512e-05,
+     "engine_sharpe": -0.17910616410943686,
+     "engine_total": -0.16913285181942034,
+     "largest_bar_difference": 5.7901172282257e-06,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.3397245675046857,
+     "computed_total": -1.436374934950313,
+     "correlation": 0.9999999999653731,
+     "difference": -0.00017300977963197184,
+     "engine_sharpe": -0.3396836787896281,
+     "engine_total": -1.436201925170681,
+     "largest_bar_difference": 6.449321602097768e-06,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": -0.21777182658982064,
+     "computed_total": -1.1014568829535543,
+     "correlation": 0.9999999976947723,
+     "difference": -0.00032884147998824,
+     "engine_sharpe": -0.21770674062036932,
+     "engine_total": -1.101128041473566,
+     "largest_bar_difference": 0.00021691506950686362,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": -0.13834639380472352,
+     "computed_total": -0.734142118697082,
+     "correlation": 0.9999999982332913,
+     "difference": 2.1395058039219705e-05,
+     "engine_sharpe": -0.13835029514225267,
+     "engine_total": -0.7341635137551212,
+     "largest_bar_difference": 0.00015690353894592013,
+     "tied": true
+    }
+   },
+   "trades": 9,
+   "variant": "default",
+   "verdict": "not distinguishable"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "2.0",
+   "engine_sharpe": -0.0789778807940466,
+   "exposure_mean_abs": 0.6313974417512296,
+   "min_shift": 720,
+   "null_mean": 0.004996525465026387,
+   "null_quantiles": {
+    "0.05": -0.10189358949276171,
+    "0.5": 0.0005319694436514133,
+    "0.95": 0.15182191886603646
+   },
+   "null_sd": 0.08850151601691279,
+   "realised_sharpe": -0.0790113889668772,
+   "share_at_least": 0.7276869336303347,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "buy_hold",
+   "tied": true,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -0.049888666490516584,
+     "computed_total": -0.3294090127744167,
+     "correlation": 0.9999999989497117,
+     "difference": 5.32365311469718e-05,
+     "engine_sharpe": -0.04989673410582348,
+     "engine_total": -0.32946224930556367,
+     "largest_bar_difference": 0.000192651916302763,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": -0.09386551415561745,
+     "computed_total": -0.541637738888733,
+     "correlation": 0.99999999998165,
+     "difference": -8.821402689473956e-05,
+     "engine_sharpe": -0.09385022909767195,
+     "engine_total": -0.5415495248618383,
+     "largest_bar_difference": 6.708129872646726e-06,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": -0.2199973621010355,
+     "computed_total": -0.2877811054538957,
+     "correlation": 0.9999999999313912,
+     "difference": -5.134130505574097e-05,
+     "engine_sharpe": -0.21995807095135692,
+     "engine_total": -0.28772976414883994,
+     "largest_bar_difference": 3.353818005043469e-06,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.07432793736900961,
+     "computed_total": 0.8011289028500106,
+     "correlation": 0.9999999999755127,
+     "difference": -0.00022581106966601538,
+     "engine_sharpe": 0.07434889564580238,
+     "engine_total": 0.8013547139196766,
+     "largest_bar_difference": 2.833004933050498e-05,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": 0.04086638598191359,
+     "computed_total": 0.4904992323290216,
+     "correlation": 0.9999999992210002,
+     "difference": -0.0005838305236647301,
+     "engine_sharpe": 0.04091503397570826,
+     "engine_total": 0.4910830628526863,
+     "largest_bar_difference": 0.00030014533420823046,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": -0.17919699472458095,
+     "computed_total": -0.1691847942707318,
+     "correlation": 0.9999999997958744,
+     "difference": -2.725966956490522e-05,
+     "engine_sharpe": -0.17916813486158786,
+     "engine_total": -0.1691575346011669,
+     "largest_bar_difference": 5.788959935131011e-06,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.33986663462323213,
+     "computed_total": -1.4366877748453657,
+     "correlation": 0.9999999999653731,
+     "difference": -0.00017297510608793587,
+     "engine_sharpe": -0.3398257459252588,
+     "engine_total": -1.4365147997392778,
+     "largest_bar_difference": 6.448034523140467e-06,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": -0.21787316352307107,
+     "computed_total": -1.101748675718387,
+     "correlation": 0.999999997692097,
+     "difference": -0.0003289055825221876,
+     "engine_sharpe": -0.21780805408297435,
+     "engine_total": -1.1014197701358648,
+     "largest_bar_difference": 0.00021700180585388675,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": -0.1383867250551261,
+     "computed_total": -0.7342093425784995,
+     "correlation": 0.9999999982320259,
+     "difference": 2.148493415732311e-05,
+     "engine_sharpe": -0.13839064369993254,
+     "engine_total": -0.7342308275126568,
+     "largest_bar_difference": 0.0001569662809686478,
+     "tied": true
+    }
+   },
+   "trades": 9,
+   "variant": "default",
+   "verdict": "not distinguishable"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "1.0",
+   "engine_sharpe": 0.2854534940216959,
+   "exposure_mean_abs": 0.6020081972007565,
+   "min_shift": 720,
+   "null_mean": -0.14313580639756834,
+   "null_quantiles": {
+    "0.05": -0.9731356045756877,
+    "0.5": -0.15624267643116635,
+    "0.95": 0.7234774805618069
+   },
+   "null_sd": 0.5683367272749743,
+   "realised_sharpe": 0.2852970512666689,
+   "share_at_least": 0.13840935554093048,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "donchian_20_55",
+   "tied": true,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": 0.42574675314062344,
+     "computed_total": 1.90956623757276,
+     "correlation": 0.9999999056808846,
+     "difference": 0.0008495281790288356,
+     "engine_sharpe": 0.42555611026287204,
+     "engine_total": 1.9087167093937312,
+     "largest_bar_difference": 0.0007532264693690463,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": 0.7654541191868512,
+     "computed_total": 2.5162401605726763,
+     "correlation": 0.9999999960190451,
+     "difference": -9.574265722900321e-05,
+     "engine_sharpe": 0.7654831862525165,
+     "engine_total": 2.5163359032299053,
+     "largest_bar_difference": 0.0001331294590995436,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": -0.4088787662872293,
+     "computed_total": -1.1553962730181948,
+     "correlation": 0.9999994539486174,
+     "difference": -0.0006443882139417489,
+     "engine_sharpe": -0.4086703437918719,
+     "engine_total": -1.154751884804253,
+     "largest_bar_difference": 0.0009913255580706326,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.2472867249089735,
+     "computed_total": 3.452204755941951,
+     "correlation": 0.9999999908119218,
+     "difference": -3.968379468544114e-05,
+     "engine_sharpe": 0.2472897041906471,
+     "engine_total": 3.4522444397366363,
+     "largest_bar_difference": 0.0007604263614616577,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": 0.5123975052876462,
+     "computed_total": 1.6079033296095333,
+     "correlation": 0.9999999642276,
+     "difference": -0.00017116795601967993,
+     "engine_sharpe": 0.5124520640897092,
+     "engine_total": 1.608074497565553,
+     "largest_bar_difference": 0.00043360956451050936,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": 0.13043792195399284,
+     "computed_total": 0.8130134773895349,
+     "correlation": 0.9999999004629795,
+     "difference": -0.001241073658636238,
+     "engine_sharpe": 0.13063724770309687,
+     "engine_total": 0.8142545510481711,
+     "largest_bar_difference": 0.0008259701882988047,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.7707226383210652,
+     "computed_total": -2.0313205597388837,
+     "correlation": 0.9999996620722893,
+     "difference": -0.0016756888853235452,
+     "engine_sharpe": -0.7700751342302922,
+     "engine_total": -2.02964487085356,
+     "largest_bar_difference": 0.0008204277048990474,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": -0.23896485626614586,
+     "computed_total": -0.8767424317602119,
+     "correlation": 0.999999505677159,
+     "difference": 0.0001744530414593548,
+     "engine_sharpe": -0.23901272128297896,
+     "engine_total": -0.8769168848016713,
+     "largest_bar_difference": 0.0015667994524666158,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": 0.39750213374744114,
+     "computed_total": 1.5784454114633946,
+     "correlation": 0.9999998957127069,
+     "difference": -0.0014602211344363347,
+     "engine_sharpe": 0.39786344242572486,
+     "engine_total": 1.579905632597831,
+     "largest_bar_difference": 0.0006768918232726538,
+     "tied": true
+    }
+   },
+   "trades": 126,
+   "variant": "long_short",
+   "verdict": "not distinguishable"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "2.0",
+   "engine_sharpe": 0.28005635982902094,
+   "exposure_mean_abs": 0.6020065816493033,
+   "min_shift": 720,
+   "null_mean": -0.15205474178209552,
+   "null_quantiles": {
+    "0.05": -0.9831496942724303,
+    "0.5": -0.16492135145684342,
+    "0.95": 0.7135059873181132
+   },
+   "null_sd": 0.56854510209516,
+   "realised_sharpe": 0.2798704609589877,
+   "share_at_least": 0.13643497190300208,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "donchian_20_55",
+   "tied": true,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": 0.4222489568592901,
+     "computed_total": 1.8935991819643618,
+     "correlation": 0.999999905758031,
+     "difference": 0.0008492207608890023,
+     "engine_sharpe": 0.4220583791568299,
+     "engine_total": 1.8927499612034728,
+     "largest_bar_difference": 0.0007529250582281946,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": 0.7599461119537354,
+     "computed_total": 2.4977140123210413,
+     "correlation": 0.9999999960223024,
+     "difference": -9.579794052116952e-05,
+     "engine_sharpe": 0.759975203127184,
+     "engine_total": 2.4978098102615625,
+     "largest_bar_difference": 0.0001330229569245754,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": -0.41630891909962364,
+     "computed_total": -1.1762807128065833,
+     "correlation": 0.9999994564264649,
+     "difference": -0.000734472763062044,
+     "engine_sharpe": -0.4160690223727698,
+     "engine_total": -1.1755462400435213,
+     "largest_bar_difference": 0.0009917219299921676,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.2461681346705503,
+     "computed_total": 3.435920692304064,
+     "correlation": 0.9999999908160586,
+     "difference": -4.0119840937880014e-05,
+     "engine_sharpe": 0.2461711389985057,
+     "engine_total": 3.435960812145002,
+     "largest_bar_difference": 0.0007598180777145793,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": 0.5076646204733791,
+     "computed_total": 1.592775620078121,
+     "correlation": 0.9999999573834761,
+     "difference": -0.0003714166234509708,
+     "engine_sharpe": 0.5077833963141183,
+     "engine_total": 1.5931470367015719,
+     "largest_bar_difference": 0.00043326271077526396,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": 0.12807737569952138,
+     "computed_total": 0.7981594195838959,
+     "correlation": 0.9999999009303163,
+     "difference": -0.0016086282202468771,
+     "engine_sharpe": 0.12833573328142486,
+     "engine_total": 0.7997680478041428,
+     "largest_bar_difference": 0.0007787411234647691,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.7773738571013241,
+     "computed_total": -2.04890058345572,
+     "correlation": 0.9999996622158513,
+     "difference": -0.0016745741402730552,
+     "engine_sharpe": -0.7767269774400943,
+     "engine_total": -2.047226009315447,
+     "largest_bar_difference": 0.0008200994026057035,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": -0.24364430355103686,
+     "computed_total": -0.8937607756978709,
+     "correlation": 0.9999995060305795,
+     "difference": 0.00017411143998913303,
+     "engine_sharpe": -0.24369212587786862,
+     "engine_total": -0.8939348871378601,
+     "largest_bar_difference": 0.0015655461387006659,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": 0.3941223435404948,
+     "computed_total": 1.5647772870148433,
+     "correlation": 0.999999890701311,
+     "difference": -0.0016076671009537247,
+     "engine_sharpe": 0.39452094917197855,
+     "engine_total": 1.566384954115797,
+     "largest_bar_difference": 0.0006766209581809193,
+     "tied": true
+    }
+   },
+   "trades": 126,
+   "variant": "long_short",
+   "verdict": "not distinguishable"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "1.0",
+   "engine_sharpe": -0.0777804215060621,
+   "exposure_mean_abs": 0.46357333302812204,
+   "min_shift": 720,
+   "null_mean": -0.06492104682647556,
+   "null_quantiles": {
+    "0.05": -0.8842497029380794,
+    "0.5": 0.023735186494809487,
+    "0.95": 0.7548235162679171
+   },
+   "null_sd": 0.5401490081108413,
+   "realised_sharpe": -0.07379738975425235,
+   "share_at_least": 0.5248316711385612,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "tsm_12_1",
+   "tied": false,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -0.2733787523920257,
+     "computed_total": -0.9961623297749937,
+     "correlation": 0.9999999993979632,
+     "difference": -6.462681030439121e-05,
+     "engine_sharpe": -0.27336115953554563,
+     "engine_total": -0.9960977029646894,
+     "largest_bar_difference": 5.662534669629432e-05,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": -0.2720608744777917,
+     "computed_total": -0.4843824106974969,
+     "correlation": 0.9999999941797052,
+     "difference": -0.00016456983234414135,
+     "engine_sharpe": -0.27196858322444767,
+     "engine_total": -0.48421784086515274,
+     "largest_bar_difference": 0.00011857746939146951,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": -0.34210196336244664,
+     "computed_total": -0.7943454456275261,
+     "correlation": 0.9999999295560833,
+     "difference": 0.0004146854690865176,
+     "engine_sharpe": -0.34228294125948955,
+     "engine_total": -0.7947601310966126,
+     "largest_bar_difference": 0.0005579192860312582,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.06579462171182701,
+     "computed_total": 0.9407384457933303,
+     "correlation": 0.9999999994256873,
+     "difference": 0.00011656905663537387,
+     "engine_sharpe": 0.0657864770212744,
+     "engine_total": 0.940621876736695,
+     "largest_bar_difference": 0.00028912044418564977,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": -0.20859984915956928,
+     "computed_total": -0.7868184420378375,
+     "correlation": 0.9999999998154562,
+     "difference": -0.00011810711597903811,
+     "engine_sharpe": -0.20856858996082328,
+     "engine_total": -0.7867003349218584,
+     "largest_bar_difference": 3.80791140963926e-05,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": -0.1654832977656125,
+     "computed_total": -0.47672848029000964,
+     "correlation": 0.9998292609871215,
+     "difference": -0.034337669480416555,
+     "engine_sharpe": -0.15353919045092726,
+     "engine_total": -0.4423908108095931,
+     "largest_bar_difference": 0.03423069617315405,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.2670667996512651,
+     "computed_total": -0.7327772692270429,
+     "correlation": 0.9999999785727179,
+     "difference": -0.0005335731082364292,
+     "engine_sharpe": -0.26687317596403937,
+     "engine_total": -0.7322436961188065,
+     "largest_bar_difference": 0.0003541082252277658,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": 0.055782879739719904,
+     "computed_total": 0.21370931513274893,
+     "correlation": 0.9999982498500545,
+     "difference": 0.00426141597556795,
+     "engine_sharpe": 0.05467031005455668,
+     "engine_total": 0.20944789915718098,
+     "largest_bar_difference": 0.004600401228265056,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": 0.5602284248054589,
+     "computed_total": 0.960325434453079,
+     "correlation": 0.991225266845413,
+     "difference": 0.1468383755850584,
+     "engine_sharpe": 0.470250008852038,
+     "engine_total": 0.8134870588680206,
+     "largest_bar_difference": 0.1470165305500367,
+     "tied": false
+    }
+   },
+   "trades": 10,
+   "variant": "long_flat",
+   "verdict": "not tied"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "2.0",
+   "engine_sharpe": -0.07819965680028403,
+   "exposure_mean_abs": 0.4635856828505631,
+   "min_shift": 720,
+   "null_mean": -0.06577731553354108,
+   "null_quantiles": {
+    "0.05": -0.8854811425838045,
+    "0.5": 0.023213514442548443,
+    "0.95": 0.753830308391054
+   },
+   "null_sd": 0.5402759466165595,
+   "realised_sharpe": -0.0742359774775182,
+   "share_at_least": 0.5248316711385612,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "tsm_12_1",
+   "tied": false,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -0.2736150050122867,
+     "computed_total": -0.9968198231596868,
+     "correlation": 0.9999999993979819,
+     "difference": -6.454572901914979e-05,
+     "engine_sharpe": -0.2735974300091743,
+     "engine_total": -0.9967552774306676,
+     "largest_bar_difference": 5.6647987897492924e-05,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": -0.27338283350494624,
+     "computed_total": -0.486642327701755,
+     "correlation": 0.9999999447845122,
+     "difference": -0.0004247562651672476,
+     "engine_sharpe": -0.27314445894131645,
+     "engine_total": -0.4862175714365877,
+     "largest_bar_difference": 0.0003787512993498204,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": -0.34249437703270913,
+     "computed_total": -0.7950916879138856,
+     "correlation": 0.9999999294709352,
+     "difference": 0.0004149677055503842,
+     "engine_sharpe": -0.3426754686398989,
+     "engine_total": -0.795506655619436,
+     "largest_bar_difference": 0.0005581423650497207,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.06565651569714413,
+     "computed_total": 0.9385760682176549,
+     "correlation": 0.9999999994262166,
+     "difference": 0.00011642996568639319,
+     "engine_sharpe": 0.06564837873608109,
+     "engine_total": 0.9384596382519685,
+     "largest_bar_difference": 0.0002888891733332636,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": -0.20888805404684593,
+     "computed_total": -0.7878251924895412,
+     "correlation": 0.9999999986704238,
+     "difference": -0.0002135080415570645,
+     "engine_sharpe": -0.20883158421367795,
+     "engine_total": -0.7876116844479841,
+     "largest_bar_difference": 0.00011828959224395932,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": -0.16585014816341567,
+     "computed_total": -0.47768841735005185,
+     "correlation": 0.9998294634404782,
+     "difference": -0.03431025497918838,
+     "engine_sharpe": -0.15391381015869668,
+     "engine_total": -0.44337816237086347,
+     "largest_bar_difference": 0.034203302963703094,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.26744992756554237,
+     "computed_total": -0.7337843974096712,
+     "correlation": 0.9999999603185264,
+     "difference": -0.000668294270169012,
+     "engine_sharpe": -0.2672075260808502,
+     "engine_total": -0.7331161031395022,
+     "largest_bar_difference": 0.0004888943634743861,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": 0.05537568596656623,
+     "computed_total": 0.21210657204464312,
+     "correlation": 0.9999982519231299,
+     "difference": 0.0042576575970235675,
+     "engine_sharpe": 0.05426383725762141,
+     "engine_total": 0.20784891444761955,
+     "largest_bar_difference": 0.004596736601216619,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": 0.5591549772769895,
+     "computed_total": 0.9583068353007391,
+     "correlation": 0.991238507685009,
+     "difference": 0.14672078050475013,
+     "engine_sharpe": 0.4691752942360437,
+     "engine_total": 0.811586054795989,
+     "largest_bar_difference": 0.14689896825561508,
+     "tied": false
+    }
+   },
+   "trades": 10,
+   "variant": "long_flat",
+   "verdict": "not tied"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "1.0",
+   "engine_sharpe": -0.02545463495842655,
+   "exposure_mean_abs": 0.7831698997306872,
+   "min_shift": 720,
+   "null_mean": -0.03375590832929688,
+   "null_quantiles": {
+    "0.05": -1.0475143288714421,
+    "0.5": -0.025809090615531296,
+    "0.95": 0.8390222174708715
+   },
+   "null_sd": 0.580216771366132,
+   "realised_sharpe": -0.021521411110324802,
+   "share_at_least": 0.49875968207360905,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "tsm_12_1",
+   "tied": false,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -0.4427274275342105,
+     "computed_total": -1.793804100761771,
+     "correlation": 0.9999999971255737,
+     "difference": -0.00019357210805082126,
+     "engine_sharpe": -0.44268006632496887,
+     "engine_total": -1.7936105286537203,
+     "largest_bar_difference": 0.0001886895264041899,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": -0.176841473279522,
+     "computed_total": -0.3433063883052111,
+     "correlation": 0.9999999854335483,
+     "difference": -0.0002465179301379683,
+     "engine_sharpe": -0.17671477172632052,
+     "engine_total": -0.34305987037507313,
+     "largest_bar_difference": 0.0002096411671050069,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": -0.1440636530592826,
+     "computed_total": -0.3589243525255914,
+     "correlation": 0.9999999349234521,
+     "difference": 0.0003114290895571137,
+     "engine_sharpe": -0.1441896527246676,
+     "engine_total": -0.3592357816151485,
+     "largest_bar_difference": 0.0005579192860312582,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.048923433054058975,
+     "computed_total": 0.707088723385271,
+     "correlation": 0.9999999985606465,
+     "difference": 0.0002718524845417569,
+     "engine_sharpe": 0.048904626615336344,
+     "engine_total": 0.7068168709007292,
+     "largest_bar_difference": 0.00041530601123744744,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": -0.319277158470056,
+     "computed_total": -1.2639631933324098,
+     "correlation": 0.9999999993896669,
+     "difference": -0.0001650670568016377,
+     "engine_sharpe": -0.31923563244288616,
+     "engine_total": -1.2637981262756082,
+     "largest_bar_difference": 8.475013789233793e-05,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": 0.033829901023790736,
+     "computed_total": 0.10070020683318837,
+     "correlation": 0.9998400709363449,
+     "difference": -0.034149204615755435,
+     "engine_sharpe": 0.0452953725617141,
+     "engine_total": 0.1348494114489438,
+     "largest_bar_difference": 0.03423069617315405,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.03585296930194907,
+     "computed_total": -0.10271127984931805,
+     "correlation": 0.9999999753041958,
+     "difference": -0.0006524302959008549,
+     "engine_sharpe": -0.03562535511152264,
+     "engine_total": -0.1020588495534172,
+     "largest_bar_difference": 0.0003541082252277658,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": 0.21188461684141432,
+     "computed_total": 0.8330241721026794,
+     "correlation": 0.9999983381026509,
+     "difference": 0.004259507808699992,
+     "engine_sharpe": 0.21080028222033353,
+     "engine_total": 0.8287646642939794,
+     "largest_bar_difference": 0.004600401228265056,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": 0.8051316266334941,
+     "computed_total": 1.5857534073802515,
+     "correlation": 0.993331106001007,
+     "difference": 0.14683842773387634,
+     "engine_sharpe": 0.7255251650074138,
+     "engine_total": 1.4389149796463752,
+     "largest_bar_difference": 0.1470165305500367,
+     "tied": false
+    }
+   },
+   "trades": 21,
+   "variant": "long_short",
+   "verdict": "not tied"
+  },
+  {
+   "bars": 21192,
+   "coins": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ZECUSDT",
+    "ETCUSDT",
+    "ZILUSDT",
+    "DASHUSDT",
+    "IOTAUSDT"
+   ],
+   "costs": "2.0",
+   "engine_sharpe": -0.026110801326671915,
+   "exposure_mean_abs": 0.7831799369133905,
+   "min_shift": 720,
+   "null_mean": -0.034454191322294166,
+   "null_quantiles": {
+    "0.05": -1.0480612578102873,
+    "0.5": -0.02654564461343966,
+    "0.95": 0.8378370737148689
+   },
+   "null_sd": 0.5800989352456359,
+   "realised_sharpe": -0.02220348260135658,
+   "share_at_least": 0.49870905685212374,
+   "shifts": 19753,
+   "step": 1,
+   "strategy": "tsm_12_1",
+   "tied": false,
+   "ties": {
+    "ATOMUSDT": {
+     "computed_sharpe": -0.44313222653984213,
+     "computed_total": -1.7952211070174218,
+     "correlation": 0.9999999971274227,
+     "difference": -0.00019343762098089634,
+     "engine_sharpe": -0.4430849013327567,
+     "engine_total": -1.7950276693964409,
+     "largest_bar_difference": 0.00018859140100546679,
+     "tied": true
+    },
+    "BTCUSDT": {
+     "computed_sharpe": -0.17888634796046726,
+     "computed_total": -0.3472349696722775,
+     "correlation": 0.9999998555954536,
+     "difference": -0.000706532301173679,
+     "engine_sharpe": -0.178523289547785,
+     "engine_total": -0.34652843737110384,
+     "largest_bar_difference": 0.0006696402374260935,
+     "tied": true
+    },
+    "DASHUSDT": {
+     "computed_sharpe": -0.1445904583626528,
+     "computed_total": -0.3601834160620143,
+     "correlation": 0.9999999348598096,
+     "difference": 0.00031175055748311475,
+     "engine_sharpe": -0.14471659848195384,
+     "engine_total": -0.36049516661949743,
+     "largest_bar_difference": 0.0005581423650497207,
+     "tied": true
+    },
+    "ETCUSDT": {
+     "computed_sharpe": 0.0486388693506249,
+     "computed_total": 0.7028414201484496,
+     "correlation": 0.9999999985611489,
+     "difference": 0.0002718304222413259,
+     "engine_sharpe": 0.048620060218924406,
+     "engine_total": 0.7025695897262083,
+     "largest_bar_difference": 0.0004150242459874387,
+     "tied": true
+    },
+    "ETHUSDT": {
+     "computed_sharpe": -0.31972954036455026,
+     "computed_total": -1.2656653824419937,
+     "correlation": 0.9999999983507993,
+     "difference": -0.00026044942048764064,
+     "engine_sharpe": -0.31966404156938477,
+     "engine_total": -1.265404933021506,
+     "largest_bar_difference": 0.00011828959224395932,
+     "tied": true
+    },
+    "IOTAUSDT": {
+     "computed_sharpe": 0.03335048046875563,
+     "computed_total": 0.09925568728533862,
+     "correlation": 0.9998402693129856,
+     "difference": -0.03412186687734353,
+     "engine_sharpe": 0.044809054104422645,
+     "engine_total": 0.13337755416268215,
+     "largest_bar_difference": 0.034203302963703094,
+     "tied": true
+    },
+    "LINKUSDT": {
+     "computed_sharpe": -0.03637120655914547,
+     "computed_total": -0.10419227442717094,
+     "correlation": 0.9999999585665679,
+     "difference": -0.000787105448004255,
+     "engine_sharpe": -0.036096617515151065,
+     "engine_total": -0.10340516897916668,
+     "largest_bar_difference": 0.0004888943634743861,
+     "tied": true
+    },
+    "ZECUSDT": {
+     "computed_sharpe": 0.2113933302191884,
+     "computed_total": 0.8309453420596018,
+     "correlation": 0.9999983401513697,
+     "difference": 0.0042557491266390635,
+     "engine_sharpe": 0.21030962239441442,
+     "engine_total": 0.8266895929329627,
+     "largest_bar_difference": 0.004596736601216619,
+     "tied": true
+    },
+    "ZILUSDT": {
+     "computed_sharpe": 0.8039350978283512,
+     "computed_total": 1.5832599438765613,
+     "correlation": 0.9933420330961976,
+     "difference": 0.14672083273266656,
+     "engine_sharpe": 0.7243165819038494,
+     "engine_total": 1.4365391111438948,
+     "largest_bar_difference": 0.14689896825561508,
+     "tied": false
+    }
+   },
+   "trades": 21,
+   "variant": "long_short",
+   "verdict": "not tied"
+  }
+ ],
+ "step": 1
+}
