@@ -30,6 +30,11 @@ from cts.research.e71_scratch import (
     write_record,
 )
 
+ROOT = Path(__file__).resolve().parents[1]
+RECORD = ROOT / "docs" / "e71" / "evidence" / "scratch_deleted"
+HOLDOUT = ROOT / "docs" / "e71" / "evidence" / "holdout"
+MANIFEST_SHA256 = "be5b60f5a7803900c090c2637199559f914f8a126bac0d43b8cf04182fe288b3"
+
 ROW = {
     "trial_id": "e71-a",
     "hypothesis_id": "E71",
@@ -195,3 +200,58 @@ def test_the_record_is_written_from_a_scratch_tree_and_nothing_is_deleted(tmp_pa
 
     assert main(["--base", str(tmp_path / "nowhere"), "--out", str(tmp_path / "unused")]) == 2
     assert not (tmp_path / "unused").exists()
+
+
+def test_the_committed_record_agrees_with_itself_and_with_the_evidence_committed_before_it() -> None:
+    """The record of the scratch data as it was on 2026-11-18, before it was deleted. The manifest is pinned by its
+    hash; its lines give the summary's counts; there is one run directory for each E-71 row, and the rows are the
+    committed export of the holdout and the 88 later ones, every one a completed run on the train split; and the
+    committed copy of the launcher's log followed by the later lines is the log whose hash the manifest holds."""
+    summary = json.loads((RECORD / SUMMARY_NAME).read_text(encoding="utf-8"))
+    manifest = RECORD / MANIFEST_NAME
+    assert _sha(manifest.read_bytes()) == summary["manifest_sha256"] == MANIFEST_SHA256
+    lines = read_manifest(manifest)
+    paths = [line[2] for line in lines]
+    assert paths == sorted(paths) and len(set(paths)) == len(paths) == summary["files"] == 35_780
+    assert sum(line[1] for line in lines) == summary["bytes"] == 4_376_111_773
+    assert set(summary["by_root"]) == {"artifacts/e71", "state/e71"}
+    for root, counts in summary["by_root"].items():
+        mine = [line for line in lines if line[2].startswith(f"{root}/")]
+        assert counts == {"files": len(mine), "bytes": sum(line[1] for line in mine)}
+    assert all(line[2].endswith(".gz") == bool(line[3]) == bool(line[4]) for line in lines)
+    packed = [line for line in lines if line[3]]
+    assert len(packed) == summary["gzip_files"] == 11_100
+    assert sum(int(line[4]) for line in packed) == summary["content_bytes"] == 46_766_155_627
+
+    known = json.loads((HOLDOUT / "registry_rows.json").read_text(encoding="utf-8"))
+    after = json.loads((RECORD / ROWS_NAME).read_text(encoding="utf-8"))
+    ids = [row["trial_id"] for row in known + after]
+    run_dirs = {path.split("/")[3] for path in paths if path.startswith("artifacts/e71/runs/")}
+    assert len(ids) == len(set(ids)) == 1_672 == summary["run_directories"] and set(ids) == run_dirs
+    assert set(paths) >= {f"artifacts/e71/runs/{trial_id}/trial.json" for trial_id in ids}
+    assert (len(known), len(after)) == (1_584, 88)
+    assert {(row["split"], row["reads_validation"], row["status"]) for row in known + after} == {
+        ("train", 0, "completed")
+    }
+    assert summary["registry"] == {
+        "e71_rows": 1_672,
+        "in_the_holdout_export": 1_584,
+        "after_the_holdout_export": 88,
+        "rows_without_a_run_directory": [],
+        "run_directories_without_a_row": [],
+        "split": {"train": 1_672},
+        "reads_validation": {"0": 1_672},
+        "status": {"completed": 1_672},
+    }
+
+    tail = (RECORD / LOG_TAIL_NAME).read_bytes()
+    whole = (HOLDOUT / "launcher_log.jsonl").read_bytes() + tail
+    log = summary["launcher_log"]
+    assert (_sha(whole), len(whole)) == (log["sha256"], log["bytes"])
+    assert (log["sha256"], log["bytes"]) == next(
+        (line[0], line[1]) for line in lines if line[2] == "artifacts/e71/e71_launcher_log.jsonl"
+    )
+    assert (log["committed_prefix_bytes"], log["after_bytes"]) == (len(whole) - len(tail), len(tail))
+    tail_lines = tail.decode("utf-8").splitlines()
+    assert len(tail_lines) == log["after_lines"] == 264
+    assert all(isinstance(json.loads(line), dict) for line in tail_lines)
