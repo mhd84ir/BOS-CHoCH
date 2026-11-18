@@ -21,7 +21,8 @@ the owner decided on defect S1, which is kept as it is and stated in the protoco
 section 10 is decided. Section 20, the same day: on the owner's word the dated E-71 block was appended to the
 closing record of the program. Section 21, the same day: two local tags keep the two probe commits. Section 22, the
 same day: what was and was not done under a general permission the owner gave. Section 23, the same day: on the
-owner's word the branch is pushed and a PR is opened; nothing is merged.
+owner's word the branch is pushed and a PR is opened; nothing is merged. Section 24, the same day, after the merge:
+the owner merged the PR, GitHub's CI did not run, and the same checks were made on a clean checkout of main instead.
 
 | Item | Value |
 |---|---|
@@ -1456,3 +1457,82 @@ opens a PR"), made on the owner's word and not on the session's reading of the g
 | Protected files | as in section 20; nothing deleted |
 
 Pushed, with this section's commit as the tip; one PR open; nothing merged.
+
+## 24. Addendum, 2026-11-18: the merge, the CI that did not run, and what stands in for it
+
+Written after the merge, on the task's branch. Sections 1 to 23 are on main as they were merged; this section and the
+commit before it (`E-71 (70)`) are not, until the owner says so.
+
+**The merge.** The owner merged PR #53 (<https://github.com/mhd84ir/indicator/pull/53>) on GitHub at 21:39:06 UTC on
+2026-11-18, forty seconds after it was opened, as the merge commit `67f2132` ("Merge pull request #53 from
+mhd84ir/claude/e71-system-evaluation"). The task session did not merge and did not enable auto-merge. `git diff
+0acea2c 67f2132` is empty: main's tree is the tree of `E-71 (69)`.
+
+**GitHub's CI did not run.** The PR's run (44403553429) and main's run after the merge (44403673813) both ended
+`failure` in two seconds with no step. The annotation of each job says: "The job was not started because recent
+account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section
+in your settings". The scheduled dependency audit of 2026-11-16 (43877537060) ended the same way, so this dates from
+2026-11-16 at the latest; the last run with steps is main's of 2026-11-11, on `c61f549`. The red mark on main is this
+and not a failed check. No test, lint or type check of E-71 has run on GitHub.
+
+**The owner's words.** Told this, the owner wrote «من نمیتونم مشکل پرداخت رو حل کنم پس روش وای نسا و ادامه بده» ("I
+cannot solve the payment problem, so do not wait on it and continue").
+
+**What stands in for it.** The CI's four checks, from a detached checkout of `67f2132` in the session's scratchpad
+that holds the committed files and nothing else (`git status --short --ignored` empty before the checks, `git status
+--short` empty after them), with the working directory there, so that `cts` was imported from that checkout (printed
+before each check):
+
+| Check, on a clean checkout of main `67f2132` | Result |
+|---|---|
+| The whole suite, three workers (`-n 3 --dist loadfile`) | **1898 passed, 5 skipped, 6 xfailed** in 375 s, exit 0 |
+| `ruff check .` | all checks passed |
+| `ruff format --check .` | 342 files already formatted |
+| `mypy` | no issues found in 119 source files |
+
+**What it is not.** It is not the CI: it used the Mac's shared environment, the one the task was developed in, and
+not one built by `uv sync --frozen --all-extras`; it ran `-n 3` and not `-n auto`; and it ran on macOS and not on the
+CI's Ubuntu image. It is not the orchestrator's independent verification either: it is the task session's own, on
+main instead of on the branch. What it adds to section 23's checks is that the result does not depend on anything
+uncommitted in the task's worktree.
+
+**The guidance, brought up to date** (commit `E-71 (70)`, before this section's). The owner then wrote «ادامه بده»
+("continue"). It names no action, so, as with the general permission of section 22, it was used for what is local
+and can be undone: the guidance that the merge had left wrong for the next session.
+
+* `CLAUDE.md`: a paragraph under "Commands" saying that GitHub's CI does not run at present, that a red mark is
+  therefore not a failed check, and to verify on a clean checkout instead. No rule is changed.
+* `.claude/skills/verifying-a-change/SKILL.md`: the expected counts (it said 1417 passed, 5 skipped, and that a new
+  xfail is a finding: now 1898 passed, 5 skipped, 6 xfailed, with the six named), the files `mypy` checks (113 and
+  119), and a section 6 on the CI that does not run, with the clean-checkout method and what it is not.
+* `.claude/skills/task-commits-and-records/SKILL.md`: the last task number; that the push and the PR of E-71 by the
+  task session are an exception on the owner's word and not a precedent; and to check what a worktree holds that no
+  commit holds before it is removed.
+* `.claude/skills/running-on-real-data/SKILL.md`: a section on how E-71 made its runs (a committed manifest, what
+  the launcher refuses, the scratch registry and artifacts kept in the worktree and not in the scratchpad, counting
+  rows by their id prefix, the identity check).
+* `.claude/skills/changing-pinned-behaviour/SKILL.md`: a section on a fix that could move a recorded number (the
+  proof kept as `xfail(strict=True)`, the measured effect brought to the owner, the opt-in key, and that a figure
+  given as a reason comes from a committed command).
+
+No test reads `CLAUDE.md` or the skills. No file that a run executes or that `mypy` checks changed, and no run was
+made.
+
+**Not done.**
+
+* **A second push and a second PR.** The owner's «push و PR» was for the PR that is merged. The two commits after the
+  merge are on the local branch only, and the session asks the owner by name.
+* **The closing record** is not appended to. Its E-71 block says "The branch `claude/e71-system-evaluation` is not
+  pushed; a PR and its merge are the owner's", which is of its date; a further block is the owner's to ask for.
+* **The main checkout on the Mac** is not touched: its local `main` is `c61f549` until it is pulled.
+* **The two local tags** of section 21 are not pushed, and **the scratch data** is kept. The scratch data lives in
+  the task's worktree and is in no commit: removing that worktree would delete it.
+
+| Check | Result |
+|---|---|
+| The whole suite on the tree of this section's commit | **1898 passed, 5 skipped, 6 xfailed**; nothing failed: no test was added |
+| `ruff check .` / `ruff format --check .` | all checks passed / 342 files already formatted |
+| `mypy` | unchanged since section 22: no file it checks was touched |
+| Protected files | as in section 20; nothing deleted |
+
+Sections 1 to 23 merged into main as `67f2132`; this section and `E-71 (70)` not pushed.
