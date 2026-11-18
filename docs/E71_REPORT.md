@@ -19,7 +19,8 @@ a count the owner was given before deciding, which was wrong in the direction of
 Section 18, later the same day: shown the corrected count, the owner let the choice stand. Section 19, the same day:
 the owner decided on defect S1, which is kept as it is and stated in the protocol. With it every defect of item 1 of
 section 10 is decided. Section 20, the same day: on the owner's word the dated E-71 block was appended to the
-closing record of the program. Section 21, the same day: two local tags keep the two probe commits.
+closing record of the program. Section 21, the same day: two local tags keep the two probe commits. Section 22, the
+same day: what was and was not done under a general permission the owner gave.
 
 | Item | Value |
 |---|---|
@@ -1387,6 +1388,36 @@ worktree), which is kept. A push, a PR and a merge are the owner's.
 | Check | Result |
 |---|---|
 | The whole suite on the tree of this section's commit | **1898 passed, 5 skipped, 6 xfailed**; nothing failed: the 1897 of section 20 and the 1 |
+| `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 342 files already formatted / no issues found in 119 source files |
+| Protected files | as in section 20; nothing deleted |
+
+Not pushed, no PR, nothing merged.
+
+## 22. Addendum, 2026-11-18: a general permission, and what was done under it
+
+**The owner's words.** After the session had listed what was left to the owner alone (a push, a PR and a merge; the
+scratch data; `CLAUDE.md`, which it had not touched), the owner wrote: «اجازه کارایی که میخوای رو بهت میدم» ("I give
+you permission for the things you want to do"). The sentence names no action, and the task prompt says "No push, no
+PR, no merge" and "No deletions". So the session used it for what is local and can be undone, and asked the owner to
+name anything that is neither.
+
+**Done under it: `CLAUDE.md` is brought up to date** (commit `E-71 (68)`). Its expected suite count (it said 1417
+passed, 5 skipped; the tip of E-71 has 1898 passed, 5 skipped, 6 xfailed), the files `mypy` checks (113 and 119, for
+87 and 93), the last task number, one line of state about E-71, two cells of the architecture table, and a rule 8:
+the six `xfail(strict=True)` proofs of `tests/test_e71_defects.py` are never made to pass, and an opt-in key of the
+risk file is set only in a new risk file. No rule that was there is changed. No test reads `CLAUDE.md`.
+
+**Not done under it.**
+
+* **A push and a PR.** They publish the branch, and the task prompt forbids them. The session asked the owner whether
+  to push `claude/e71-system-evaluation` and open a PR, and waits for that answer.
+* **A merge.** It is the owner's decision after a verification that is not this session's own
+  (`CLAUDE.md`, "How work flows").
+* **Deleting the scratch data.** It cannot be undone short of making 1,672 runs again, and nothing needs the space.
+
+| Check | Result |
+|---|---|
+| The whole suite on the tree of this section's commit | **1898 passed, 5 skipped, 6 xfailed**; nothing failed: no test was added |
 | `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 342 files already formatted / no issues found in 119 source files |
 | Protected files | as in section 20; nothing deleted |
 
