@@ -624,3 +624,8 @@ def test_the_decision_the_rule_and_the_evidence_are_recorded() -> None:
     assert f"| `{KEY}` | open through the breach | flat at the next open |" in report
     assert "| both keys | flat one bar later | flat at the next open |" in report
     assert "**A correction to what the owner was shown.**" in report and "265 of the 275 rows, not 218" in report
+    # the owner's answer once the count was corrected: the rule stays (recorded after the note and section 17)
+    answer = '"بماند" ("let it stay")'
+    assert answer in register.split("**Added later on 2026-11-18: the owner's answer on the corrected count.**")[1]
+    assert answer in whole.split("## 18. Addendum, later on 2026-11-18: the owner's answer on the corrected count")[1]
+    assert "Section 18, later the same day" in whole

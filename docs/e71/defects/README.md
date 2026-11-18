@@ -379,3 +379,8 @@ still what every risk file a recorded run reads does, and its proof in `tests/te
 * **What was not done.** No risk file sets the key and no run on real bars used it: no run has a case for it to act
   on, so its effect is shown on built bars only. The ten silent rows were not looked into further: the artifacts of
   runs on validation data are not read here. S1 is untouched.
+
+**Added later on 2026-11-18: the owner's answer on the corrected count.** The note above left one thing open: the
+owner had chosen on the wrong figure. Shown the right one (10 silent rows, not 57; a fix by default known not to move
+265 of the 275 rows) and asked whether the opt-in rule should stay, with a fix by default as the other answer, the
+owner said: "بماند" ("let it stay"). The rule stands as chosen, now on the right figure. Nothing else changes.

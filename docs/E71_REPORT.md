@@ -16,6 +16,7 @@ were written on 2026-11-13.
 
 **Addendum of 2026-11-18 (section 17).** The owner decided on defect S14: an opt-in rule. The section also corrects
 a count the owner was given before deciding, which was wrong in the direction of the session's own recommendation.
+Section 18, later the same day: shown the corrected count, the owner let the choice stand.
 
 | Item | Value |
 |---|---|
@@ -1226,5 +1227,22 @@ data, were not read. It says nothing about S1.
 | The whole suite on the tree of this section's commit | **1888 passed, 5 skipped, 6 xfailed**; nothing failed |
 | `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 340 files already formatted / no issues found in 119 source files |
 | Protected files | four added files under `config/` and nothing modified, as in section 13; nothing deleted |
+
+Not pushed, no PR, nothing merged.
+
+## 18. Addendum, later on 2026-11-18: the owner's answer on the corrected count
+
+Section 17 left one thing open: the owner had chosen the opt-in rule for S14 on a count that was wrong (57 committed
+rows without rejection counts; the count is 10). The corrected figure was put to the owner with what it changes (a
+fix by default is known not to move 265 of the 275 rows, not 218) and what it does not (the ten silent rows; that a
+default change is a change of what the engine approves; that the opt-in rule moves nothing), and with the session's
+recommendation, unchanged, to keep the opt-in rule. Asked whether the rule should stay, with a fix by default as the
+other answer, the owner said: "بماند" ("let it stay").
+
+So the decision of section 17 stands, now made on the right figure. No code, no evidence and no run changed for this
+section: it adds this record and its pin (`tests/test_e71_exits_after_exception.py`). The task has made 1,672 runs,
+all on the train split.
+
+**Still open in section 10:** S1 of item 1, and items 3 to 8.
 
 Not pushed, no PR, nothing merged.
