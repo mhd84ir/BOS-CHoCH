@@ -23,6 +23,8 @@ closing record of the program. Section 21, the same day: two local tags keep the
 same day: what was and was not done under a general permission the owner gave. Section 23, the same day: on the
 owner's word the branch is pushed and a PR is opened; nothing is merged. Section 24, the same day, after the merge:
 the owner merged the PR, GitHub's CI did not run, and the same checks were made on a clean checkout of main instead.
+Section 25, the same day: on the owner's word the two probe tags are pushed and the scratch data is deleted, after a
+manifest of every file of it was committed.
 
 | Item | Value |
 |---|---|
@@ -1536,3 +1538,90 @@ made.
 | Protected files | as in section 20; nothing deleted |
 
 Sections 1 to 23 merged into main as `67f2132`; this section and `E-71 (70)` not pushed.
+
+## 25. Addendum, 2026-11-18: the probe tags are pushed and the scratch data is deleted, on the owner's word
+
+Written on the task's branch after the owner merged PR #54 (<https://github.com/mhd84ir/indicator/pull/54>), the
+second push and PR, which the owner asked for with «push و PR» ("push and a PR") and which carried `E-71 (70)` and
+`(71)`. Main is `4a82504` and holds sections 1 to 24.
+
+**The owner's words.** Told that two things were left as they were (the scratch data in the task's worktree, and the
+two local tags, unpublished), the owner wrote «انجام بده این دو کار رو هم» ("do these two things too"). For the tags
+that names an action. For the scratch data it does not: the only thing to do with it, other than keeping it, is a
+deletion that cannot be undone. So the session pushed the tags, deleted nothing, and asked «داده موقت E-71 (۴٫۱
+گیگابایت) برای همیشه حذف شود؟» ("shall the scratch data of E-71 (4.1 GB) be deleted for good?"), saying what would
+go, that it cannot be undone short of about twenty machine hours of runs, and what stays. The owner answered
+**«بله، حذف کن»** ("yes, delete").
+
+**The tags.** `e71-probe-s2` (at `f6b70a7`) and `e71-probe-s3` (at `3381399`) were pushed to `origin`, and nothing
+else with them. Before the push each tag was made again on the same commit, because its message ended "a local tag,
+not pushed"; it now ends "Tagged locally on the owner's word of 2026-11-18 to keep the commit id, and pushed to origin
+later the same day on the owner's word." The remote lists four tags: these two, `h3-frozen` and `h4-frozen`. A clone
+now has both probe commits. Sections 21, 23 and 24, the defect register's note of 2026-11-18 and the bodies of both
+PRs say the tags are not pushed: each is of its time.
+
+**What was written before the deletion** (commits `E-71 (72)` and `E-71 (73)`). A committed command,
+`scripts/experiments/e71_scratch_manifest.py` (`cts/research/e71_scratch.py`), read the two directories and wrote
+`docs/e71/evidence/scratch_deleted/`. It reads and deletes nothing.
+
+| What the scratch data held on 2026-11-18 | Value |
+|---|---|
+| Files and bytes | 35,780 files, 4,376,111,773 bytes; no symbolic link |
+| `artifacts/e71/` | 35,777 files, 4,343,429,789 bytes |
+| `state/e71/` (the scratch registry) | 3 files, 32,681,984 bytes |
+| Run directories | 1,672 run directories, one for each E-71 row of the scratch registry and none without a row |
+| gzip files | 11,100, holding 46,766,155,627 bytes of content |
+| `manifest.tsv` | one line per file: SHA-256, size, path and, for a `*.gz` file, the SHA-256 and size of its content; SHA-256 of the manifest `be5b60f5a7803900c090c2637199559f914f8a126bac0d43b8cf04182fe288b3` |
+| `registry_rows_after_holdout.json` | the 88 rows that `docs/e71/evidence/holdout/registry_rows.json` does not hold (the 40 runs of section 13 and the four identity checks of 12); the 1,584 it holds were in the registry as exported |
+| The rows | all 1,672: completed, on the train split, `reads_validation` 0 |
+| `launcher_log_after_holdout.jsonl` | the 264 lines of the launcher's log after the committed copy, which was a prefix of the log byte for byte |
+
+Three lines of the manifest (the launcher's log, one `equity.csv.gz` with the hash of its content, and `trials.db`)
+and its line count were checked by hand against `shasum`, `gunzip` and `find` before it was committed.
+`tests/test_e71_scratch_deleted.py` pins the record to itself and to the evidence committed before it.
+
+**The deletion.** On 2026-11-18 at about 23:05 UTC, after `E-71 (73)` was committed, two directories of the task's
+worktree (`.claude/worktrees/e71-system-evaluation`) were removed by their full paths: `artifacts/e71/` and
+`state/e71/`. Checked before: no run, suite or other reader in progress. Checked after: both are gone and their empty
+parents `artifacts/` and `state/` are left; the worktree's tracked files are unchanged; the main checkout's `state/`
+(its `trials.db` is of 2026-11-04) and the data store are as they were; the free space of the volume went from 11 GiB
+to 16 GiB. Nothing else was deleted: not the worktree, not the branch, not a committed file. With this, item 8 of
+section 10 ("Scratch data kept, nothing deleted") is closed.
+
+**What can no longer be done without making runs again.**
+
+* **Recomputing the evidence.** The commands of section 11 that take `--artifacts-dir` or `--registry` computed the
+  committed evidence from the scratch data. They now need the runs made again: the manifests under `docs/e71/` and the
+  launcher still make them, on the train split only, in about twenty machine hours on this Mac for all of them (the
+  first 1,584 took 19.5).
+* **Comparing a run made again with its original** is done by the manifest's content hashes, for the files that hold
+  results. `trial.json` and `audit.jsonl` hold fields that differ from run to run (`cts/research/e71_rerun.py` names
+  them), so their hashes are not expected to repeat.
+* **The files of each run** (the per-bar series, the fills, the audit lines, each run's approval ledger and order
+  store) are gone. Every table and figure of this report stands on the committed evidence under
+  `docs/e71/evidence/`, which was not touched.
+* **The rows under the id `H1` on coins other than BTCUSDT** (section 10, item 5) now exist in the two committed
+  exports only. No committed trial row was involved: a fresh registry still counts 88 / 275.
+
+**The guidance.** Two sentences of the skills said the scratch data is kept, and now say when and how it was deleted
+(`task-commits-and-records`, `running-on-real-data`). The counts of `CLAUDE.md` and of `verifying-a-change` follow the
+six tests and the two source files this work added: 1904 passed, 5 skipped, 6 xfailed, and 115 and 121 files for
+`mypy`. The defect register gets a dated note that the tags are pushed.
+
+**Not done.**
+
+* **A third push and a third PR.** These four commits (`E-71 (70)` and `(71)` are on main; `(72)`, `(73)` and this
+  section's are not) are on the local branch only, and the session asks the owner by name.
+* **The closing record** is not appended to. Its E-71 block says "The scratch data (`artifacts/e71/`, 4.1 GB, and
+  `state/e71/` in the task's worktree) is uncommitted and kept", which is of its date. A block for this deletion, as
+  E-70 has for the run directories of H3 and H4, is the owner's to ask for.
+* **The worktree and the branch** of the task are not removed.
+
+| Check | Result |
+|---|---|
+| The whole suite on the tree of this section's commit, after the deletion | **1904 passed, 5 skipped, 6 xfailed**; nothing failed: the 1898 of section 24 and the 6 of `tests/test_e71_scratch_deleted.py` |
+| `ruff check .` / `ruff format --check .` | all checks passed / 345 files already formatted |
+| `mypy` | no issues found in 121 source files |
+| Protected files | as in section 20; of the scratch data, two directories deleted on the owner's word; no committed file deleted |
+
+Tags pushed; scratch data deleted; `E-71 (72)`, `(73)` and this section's commit not pushed.

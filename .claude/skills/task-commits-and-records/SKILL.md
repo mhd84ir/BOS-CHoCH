@@ -56,9 +56,11 @@ final report repeats the branch, the tip and the counts in its first lines.
   it and that the orchestrator's verification had not been made. A general permission (the owner's «اجازه کارایی که
   میخوای رو بهت میدم», "I give you permission for the things you want to do") was not taken as that word. For a push,
   a PR, a merge or a deletion, ask by name and act only on the answer (`docs/E71_REPORT.md`, sections 22 and 23).
-- Before a worktree is removed, check what it holds that no commit holds. E-71's worktree keeps the task's scratch
-  registry and 4.1 GB of run directories (`state/e71/`, `artifacts/e71/`): removing the worktree deletes them, and
-  that is the owner's call.
+- Before a worktree is removed, check what it holds that no commit holds. E-71's worktree held the task's scratch
+  registry and 4.1 GB of run directories (`state/e71/`, `artifacts/e71/`) until 2026-11-18. The owner, asked by name,
+  had them deleted, and a manifest of every file was committed first (`docs/e71/evidence/scratch_deleted/`, written
+  by `scripts/experiments/e71_scratch_manifest.py`; `docs/E71_REPORT.md`, section 25). A deletion like that is always
+  the owner's call, and the manifest always comes first.
 
 ## PR body sections (as in PR #40)
 

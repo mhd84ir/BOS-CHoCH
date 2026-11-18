@@ -255,3 +255,45 @@ def test_the_committed_record_agrees_with_itself_and_with_the_evidence_committed
     tail_lines = tail.decode("utf-8").splitlines()
     assert len(tail_lines) == log["after_lines"] == 264
     assert all(isinstance(json.loads(line), dict) for line in tail_lines)
+
+
+def test_the_deletion_and_the_pushed_tags_are_recorded_with_the_owners_words() -> None:
+    """Section 25 of the report gives the owner's words, the figures of the committed summary and what the deletion
+    leaves undone; and the defect register says the tags are pushed, beside its earlier note. A test cannot show
+    that a directory of another checkout is gone, nor that a tag is on the remote: this pins what is committed."""
+
+    def flat(*parts: str) -> str:
+        return " ".join(ROOT.joinpath(*parts).read_text(encoding="utf-8").split())
+
+    summary = json.loads((RECORD / SUMMARY_NAME).read_text(encoding="utf-8"))
+    by_root = summary["by_root"]
+    report = flat("docs", "E71_REPORT.md")
+    section = report.split(
+        "## 25. Addendum, 2026-11-18: the probe tags are pushed and the scratch data is deleted, on the owner's word"
+    )[1]
+    assert "Section 25, the same day: on the owner's word the two probe tags are pushed and the scratch data" in report
+    for phrase in (
+        '«انجام بده این دو کار رو هم» ("do these two things too")',
+        '("shall the scratch data of E-71 (4.1 GB) be deleted for good?")',
+        '**«بله، حذف کن»** ("yes, delete")',
+        "`e71-probe-s2` (at `f6b70a7`) and `e71-probe-s3` (at `3381399`) were pushed to `origin`",
+        f"{summary['files']:,} files, {summary['bytes']:,} bytes; no symbolic link",
+        f"{by_root['artifacts/e71']['files']:,} files, {by_root['artifacts/e71']['bytes']:,} bytes",
+        f"{by_root['state/e71']['files']} files, {by_root['state/e71']['bytes']:,} bytes",
+        f"{summary['run_directories']:,} run directories, one for each E-71 row of the scratch registry",
+        f"{summary['gzip_files']:,}, holding {summary['content_bytes']:,} bytes of content",
+        f"SHA-256 of the manifest `{summary['manifest_sha256']}`",
+        f"the {summary['registry']['after_the_holdout_export']} rows that",
+        f"the {summary['launcher_log']['after_lines']} lines of the launcher's log after the committed copy",
+        "It reads and deletes nothing.",
+        "were removed by their full paths: `artifacts/e71/` and `state/e71/`",
+        "Nothing else was deleted: not the worktree, not the branch, not a committed file.",
+        "They now need the runs made again",
+        "a fresh registry still counts 88 / 275",
+        "A block for this deletion, as E-70 has for the run directories of H3 and H4, is the owner's to ask for.",
+    ):
+        assert phrase in section, phrase
+
+    note = flat("docs", "e71", "defects", "README.md").split("**Added later on 2026-11-18: the tags are pushed.**")[1]
+    assert "`e71-probe-s2` (at `f6b70a7`) and `e71-probe-s3` (at `3381399`) were pushed to `origin`" in note
+    assert '«انجام بده این دو کار رو هم», "do these two things too"' in note
