@@ -20,7 +20,8 @@ Section 18, later the same day: shown the corrected count, the owner let the cho
 the owner decided on defect S1, which is kept as it is and stated in the protocol. With it every defect of item 1 of
 section 10 is decided. Section 20, the same day: on the owner's word the dated E-71 block was appended to the
 closing record of the program. Section 21, the same day: two local tags keep the two probe commits. Section 22, the
-same day: what was and was not done under a general permission the owner gave.
+same day: what was and was not done under a general permission the owner gave. Section 23, the same day: on the
+owner's word the branch is pushed and a PR is opened; nothing is merged.
 
 | Item | Value |
 |---|---|
@@ -1422,3 +1423,36 @@ risk file is set only in a new risk file. No rule that was there is changed. No 
 | Protected files | as in section 20; nothing deleted |
 
 Not pushed, no PR, nothing merged.
+
+## 23. Addendum, 2026-11-18: the branch is pushed and a PR opened, on the owner's word
+
+**The owner's words.** Section 22 ended with one question to the owner, by name: whether to push
+`claude/e71-system-evaluation` and open a PR. The owner answered **«push و PR»** ("push and a PR"), to the task
+session directly.
+
+**What is done on it.** The branch is pushed to `origin` (`github.com/mhd84ir/indicator`) with this section's
+commit, `E-71 (69)`, as its tip, and one pull request against `main` is opened from it. `origin/main` was fetched
+first: it is `c61f549`, the branch's base, so the branch is 69 commits ahead of it and none behind. The PR's number
+is not known when this is written; the PR's body names this section. This lifts the task prompt's "No push, no PR"
+for this one branch and this one PR. It is also a departure from `CLAUDE.md` ("A task session never pushes and never
+opens a PR"), made on the owner's word and not on the session's reading of the general permission of section 22.
+
+**What is not done on it.**
+
+* **A merge.** It is the owner's, and auto-merge is not enabled. The independent verification `CLAUDE.md` asks for
+  before a PR ("The orchestrator verifies the branch on its own") was not made: the checks of this report are the
+  task session's own, and the CI's once it has run on the PR.
+* **The two local tags of section 21** are not pushed, so a clone has neither probe commit. Both patches and both
+  evidence files are in the tree.
+* **The scratch data** (`artifacts/e71/`, 4.1 GB, and `state/e71/`) is gitignored, is no part of the branch, stays on
+  this machine and is not deleted.
+* Nothing is pushed to `main` and no other branch is touched.
+
+| Check | Result |
+|---|---|
+| The whole suite on the tree of this section's commit | **1898 passed, 5 skipped, 6 xfailed**; nothing failed: no test was added |
+| `ruff check .` / `ruff format --check .` | all checks passed / 342 files already formatted |
+| `mypy` | unchanged since section 22: no file it checks was touched |
+| Protected files | as in section 20; nothing deleted |
+
+Pushed, with this section's commit as the tip; one PR open; nothing merged.
