@@ -18,7 +18,8 @@ were written on 2026-11-13.
 a count the owner was given before deciding, which was wrong in the direction of the session's own recommendation.
 Section 18, later the same day: shown the corrected count, the owner let the choice stand. Section 19, the same day:
 the owner decided on defect S1, which is kept as it is and stated in the protocol. With it every defect of item 1 of
-section 10 is decided.
+section 10 is decided. Section 20, the same day: on the owner's word the dated E-71 block was appended to the
+closing record of the program.
 
 | Item | Value |
 |---|---|
@@ -1311,5 +1312,47 @@ recorded run reads (sections 12, 15, 16 and 17); S1 is kept (this section). **St
 | The whole suite on the tree of this section's commit | **1893 passed, 5 skipped, 6 xfailed**; nothing failed: the 1888 of section 17 and the 5 |
 | `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 341 files already formatted / no issues found in 119 source files |
 | Protected files | four added files under `config/` and nothing modified, as in section 13; nothing deleted |
+
+Not pushed, no PR, nothing merged.
+
+## 20. Addendum, 2026-11-18: the E-71 block of the closing record
+
+**The decision.** Item 6 of section 10: `docs/decisions/program_closure.md` §9 holds a dated block for every task
+since the closure that changed something (E-57 to E-70), and none for E-71, because the task prompt closed every
+existing file under `docs/decisions/` to this task (departure 8 of section 8). Shown three ways (appending the
+block, which needs that limit lifted for this one file and for an appended block only; a new file beside the
+record; leaving it as it is), and asked «بلوک E-71 به سند اضافه شود؟» ("shall the E-71 block be added to the
+record?"), the owner answered: «اضافه کن» ("add it").
+
+**What was done** (commit `E-71 (66)`). The block `**E-71 (2026-11-18).**` is appended at the end of
+`docs/decisions/program_closure.md` §9, after E-70's. 71 lines were added and none was changed or removed: the text
+above the block is the record as E-70 left it, byte for byte, and one blank line, with SHA-256
+`7a3fdd06df8aa92c87b404ce5d9547b801096bdead1b0077c0892ebb456cfaa8`, which `tests/test_e71_closing_record.py` pins.
+This is the one existing file under `config/` or `docs/decisions/` that E-71 has touched, and it touched it only by
+this append.
+
+**What the block says.** Why it is of this date and on whose word; what E-71 was and that it read the train split
+only; what it found, as description; the five fixes that cannot move a recorded number; the four opt-in keys with the
+owner's words and dates; the two things kept; the four files added under `config/`; the five identity checks; the
+slip over the count of rows (57, in fact 10) and the owner's answer; and what stays open. It ends as every block of
+that section ends: nothing above it changes, the test split stays locked, and a fresh registry counts 88 / 275.
+
+**Checked.** Before any pin was moved, the ten test files that read the closing record were run on the record with
+the block appended: 316 passed, as predicted, because the block ends with the sentence the record ended with. One
+pin is moved all the same, as each earlier block moved its predecessor's: E-70's "the block is the record's last" in
+`tests/test_run_directories_deleted.py` now pins that the E-70 block ends where it ended, with its "Moved at E-71"
+reason. `tests/test_e71_closing_record.py` (4 tests) pins the block, holds every figure it states against the
+committed evidence, and checks the moved pin's reason. `docs/BACKTEST_PROTOCOL.md` §13 points to the block.
+
+**Item 6 of section 10 is closed.** Still open there: item 8 (the scratch data, and two local tags for the probe
+commits). Items 3, 4, 5 and 7 are statements for the owner to know and ask for nothing. A push, a PR and a merge are
+the owner's.
+
+| Check | Result |
+|---|---|
+| Predicted before the change | no existing test fails when the block is appended; one pin is moved by hand because its meaning changed |
+| The whole suite on the tree of this section's commit | **1897 passed, 5 skipped, 6 xfailed**; nothing failed: the 1893 of section 19 and the 4 |
+| `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 342 files already formatted / no issues found in 119 source files |
+| Protected files | four added files under `config/`; `docs/decisions/program_closure.md` appended to, on the owner's word, and not otherwise changed; nothing deleted |
 
 Not pushed, no PR, nothing merged.

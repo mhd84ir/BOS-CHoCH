@@ -103,7 +103,11 @@ class TestTheClosingRecord:
         marker = "**E-70 (2026-11-11).**"
         assert raw.count(marker) == 1 and raw.index("**E-69 (2026-11-11).**") < raw.index(marker)
         assert hashlib.sha256(raw[: raw.index(marker)].encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E70_SHA256
-        assert raw.rstrip().endswith("a fresh registry counts 88 / 275."), "the block is the record's last"
+        # Moved at E-71: this pinned that the E-70 block was the record's last. The E-71 block is appended after it
+        # (pinned in tests/test_e71_closing_record.py), so the E-70 block now ends, as it ended, just before that
+        # one.
+        after = raw.index("**E-71 (2026-11-18).**")
+        assert raw[:after].rstrip().endswith("a fresh registry counts 88 / 275."), "the block ends where it ended"
         before = raw[: raw.index(marker)]
         assert before.endswith("a fresh registry counts 88 / 275.\n\n")
         assert hashlib.sha256(before[:-1].encode("utf-8")).hexdigest() == (

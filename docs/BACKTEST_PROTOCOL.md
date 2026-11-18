@@ -1484,3 +1484,8 @@ are 254 of 839 records per coin as the system stands, 755 of 2,023 per coin at s
 19 books as they stand. An opt-in key of the execution file was the other way offered and was not chosen. With this,
 every entry of the "found and not changed" paragraph above is decided: (S2), (S3), (S4) and (S14) are opt-in rules,
 unset in every risk file a recorded run reads, and (S1) is kept.
+
+**The closing record since 2026-11-18.** When this section was written, E-71 appended nothing to the program's
+closing record, whose directory the task's limits closed. On the user's word of 2026-11-18 («اضافه کن», "add it")
+the fixes and the decisions above are now also in the dated E-71 block of `docs/decisions/program_closure.md` §9,
+appended after E-70's with nothing above it changed.

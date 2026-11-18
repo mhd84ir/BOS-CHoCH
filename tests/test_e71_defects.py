@@ -647,8 +647,9 @@ def test_s18_a_market_order_and_an_exit_are_decided_as_before(venue: Venue) -> N
 def test_the_fixes_and_the_open_entries_are_recorded() -> None:
     """The record of the class-I fixes is ``docs/BACKTEST_PROTOCOL.md`` §13 (what was, what is now, the test), the new
     refusal is in ``docs/RISK_POLICY.md`` §5, and the register names every proof that is still expected to fail.
-    No block is appended to ``docs/decisions/program_closure.md`` at E-71: the task leaves every existing file of
-    that directory as it is."""
+    When this test was written no block was appended to ``docs/decisions/program_closure.md``: the task prompt closed
+    every existing file of that directory. On 2026-11-18 the owner had the dated E-71 block appended («اضافه کن»,
+    "add it"); ``tests/test_e71_closing_record.py`` pins it. Nothing this test asserts changed."""
     root = Path(__file__).resolve().parent.parent
     protocol = (root / "docs" / "BACKTEST_PROTOCOL.md").read_text(encoding="utf-8")
     section = protocol.split("## 13. Defects fixed at E-71")[1]
