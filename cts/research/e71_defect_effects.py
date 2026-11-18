@@ -8,6 +8,7 @@ the task branch::
     .venv/bin/python scripts/experiments/e71_defect_effects.py probe --probe-manifest M --artifacts-dir A --out O
     .venv/bin/python scripts/experiments/e71_defect_effects.py books --artifacts-dir A
     .venv/bin/python scripts/experiments/e71_defect_effects.py exceptions --artifacts-dir A
+    .venv/bin/python scripts/experiments/e71_defect_effects.py capacity
 
 * ``baselines`` — what the Phase-1 per-coin runs already show, read from ``docs/e71/evidence/phase1/evaluation.jsonl``
   and, for S4, from the runs themselves. **S1**: the excess records that are exits which filled in full, beside the
@@ -30,6 +31,11 @@ the task branch::
   completed, names a run that shows either head, and holds the runs against the manifests of ``docs/e71``. It reads
   the committed trial rows (``config/registered_trials*.json``) the same way: a row that carries its run's metrics
   shows an exception or does not, and a row that carries none is named.
+* ``capacity`` — **S1** beyond the per-coin runs of ``baselines``: per step and envelope of the Phase-1 evaluation
+  rows, the excess records, those that are exits which filled in full, the notional they report as rejected and
+  that notional beside what the same runs traded. And what the committed trial rows hold of the two counters the
+  defect overstates, ``capacity_limited`` and ``rejected_excess``: a row holds the count and nothing by which an exit
+  could be told from an entry. It reads committed files only.
 
 It runs no backtest and reads no market data.
 """
@@ -292,6 +298,15 @@ def _engine_exceptions(heads: Mapping[str, int]) -> dict[str, int]:
     return {head: heads[head] for head in ENGINE_EXCEPTION_HEADS if heads.get(head)}
 
 
+def _row_metrics(row: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """A committed trial row's metrics: the mapping ``metrics`` or the JSON text ``metrics_json`` (the decision rows
+    carry only the text); ``None`` when the row has neither, as a run that did not complete."""
+    metrics = row.get("metrics")
+    if not isinstance(metrics, Mapping) and isinstance(row.get("metrics_json"), str):
+        metrics = json.loads(row["metrics_json"])
+    return metrics if isinstance(metrics, Mapping) else None
+
+
 def exceptions_of_the_runs(
     trial_ids: Sequence[str], run_dir: RunDir, manifests: Mapping[str, Mapping[str, Any]]
 ) -> dict[str, object]:
@@ -362,10 +377,8 @@ def exceptions_of_the_recorded_rows(paths: Sequence[Path]) -> dict[str, object]:
         rows = json.loads(path.read_text(encoding="utf-8"))["trials"]
         of_file = {"rows": len(rows), "with_rejection_counts": 0, "with_an_engine_exception": 0}
         for row in rows:
-            metrics = row.get("metrics")
-            if not isinstance(metrics, Mapping) and isinstance(row.get("metrics_json"), str):
-                metrics = json.loads(row["metrics_json"])
-            heads = rejections_by_head(metrics) if isinstance(metrics, Mapping) else None
+            metrics = _row_metrics(row)
+            heads = rejections_by_head(metrics) if metrics is not None else None
             if heads is None:
                 silent.append({"file": path.name, "trial_id": row["trial_id"], "status": row.get("status")})
                 continue
@@ -393,6 +406,90 @@ def engine_exceptions(
         "engine_exception_heads": list(ENGINE_EXCEPTION_HEADS),
         "runs_of_e71": exceptions_of_the_runs(trial_ids, run_dir, manifests),
         "recorded_rows": exceptions_of_the_recorded_rows(row_files),
+    }
+
+
+# --------------------------------------------------------------------------------------
+# S1: what the capacity counters hold
+# --------------------------------------------------------------------------------------
+
+
+def excess_by_step(evaluations: Sequence[Mapping[str, Any]]) -> list[dict[str, object]]:
+    """S1 over every kind of run of the evaluation rows (:func:`excess_by_envelope` reads the per-coin runs): per
+    step and envelope, the excess records, those that are exits which filled in full, the notional those report as
+    rejected, that notional as a share of what the same runs traded, and the run in which that share is largest."""
+    rows: dict[tuple[str, str], dict[str, Any]] = {}
+    for e in evaluations:
+        excess, entry = e["excess"], e["entry"]
+        key = (str(entry["step"]), str(entry.get("envelope", "")))
+        row = rows.setdefault(
+            key,
+            {
+                "step": key[0],
+                "envelope": key[1],
+                "runs": 0,
+                "runs_with_records": 0,
+                "runs_with_exits": 0,
+                "records": 0,
+                "entries_cut": 0,
+                "exits_filled_in_full": 0,
+                "usd_logged_as_rejected_on_exits": 0.0,
+                "traded_notional_usd": 0.0,
+                "largest_share": None,
+            },
+        )
+        on_exits = float(excess["notional_logged_as_rejected_on_exits_usd"])
+        traded = float(e["traded_notional_usd"])
+        row["runs"] += 1
+        row["runs_with_records"] += int(excess["records"] > 0)
+        row["runs_with_exits"] += int(excess["exits_filled_in_full"] > 0)
+        row["records"] += int(excess["records"])
+        row["entries_cut"] += int(excess["entries_cut"])
+        row["exits_filled_in_full"] += int(excess["exits_filled_in_full"])
+        row["usd_logged_as_rejected_on_exits"] += on_exits
+        row["traded_notional_usd"] += traded
+        share = on_exits / traded if traded > 0 else 0.0
+        if share > 0 and (row["largest_share"] is None or share > row["largest_share"]["share"]):
+            row["largest_share"] = {"trial_id": str(e["trial_id"]), "share": share}
+    out: list[dict[str, object]] = []
+    for key in sorted(rows):
+        row = rows[key]
+        traded = row["traded_notional_usd"]
+        row["share_of_traded_notional"] = row["usd_logged_as_rejected_on_exits"] / traded if traded > 0 else 0.0
+        out.append(row)
+    return out
+
+
+def capacity_of_the_recorded_rows(paths: Sequence[Path]) -> dict[str, object]:
+    """S1 and the committed trial rows: how many carry ``capacity_limited``, how many of those are flagged, the
+    excess records they count, and the flagged rows of validation-reading runs. A row holds the count and nothing by
+    which an exit that filled in full could be told from an entry the cap cut. A row without the flag is named."""
+    keys = ("rows", "with_the_flag", "capacity_limited", "rejected_excess", "capacity_limited_reading_validation")
+    files: dict[str, dict[str, int]] = {}
+    silent: list[dict[str, object]] = []
+    for path in sorted(paths):
+        rows = json.loads(path.read_text(encoding="utf-8"))["trials"]
+        of_file = dict.fromkeys(keys, 0)
+        of_file["rows"] = len(rows)
+        for row in rows:
+            metrics = _row_metrics(row)
+            if metrics is None or "capacity_limited" not in metrics:
+                silent.append({"file": path.name, "trial_id": row["trial_id"], "status": row.get("status")})
+                continue
+            flagged = bool(metrics["capacity_limited"])
+            of_file["with_the_flag"] += 1
+            of_file["capacity_limited"] += int(flagged)
+            of_file["rejected_excess"] += int(metrics.get("rejected_excess") or 0)
+            of_file["capacity_limited_reading_validation"] += int(flagged and bool(row.get("reads_validation")))
+        files[path.name] = of_file
+    totals: dict[str, object] = {key: sum(of_file[key] for of_file in files.values()) for key in keys}
+    return {**totals, "rows_without_the_flag": silent, "files": files}
+
+
+def capacity_counters(evaluations: Sequence[Mapping[str, Any]], row_files: Sequence[Path]) -> dict[str, object]:
+    return {
+        "runs_of_phase1": excess_by_step(evaluations),
+        "recorded_rows": capacity_of_the_recorded_rows(row_files),
     }
 
 
@@ -511,13 +608,39 @@ def build_parser() -> argparse.ArgumentParser:
     raised.add_argument("--rows", type=Path, action="append", help="a file of recorded trial rows to read")
     raised.add_argument("--artifacts-dir", type=Path, required=True)
     raised.add_argument("--out", type=Path, default=OUT_DIR / "s14_exceptions.json")
+    capacity = sub.add_parser("capacity", help="S1: what the capacity counters hold, in the runs and the recorded rows")
+    capacity.add_argument("--evaluation", type=Path, default=EVALUATION)
+    capacity.add_argument("--rows", type=Path, action="append", help="a file of recorded trial rows to read")
+    capacity.add_argument("--out", type=Path, default=OUT_DIR / "s1_capacity.json")
     return p
+
+
+def _capacity(args: argparse.Namespace) -> tuple[dict[str, object], dict[str, object]]:
+    lines = args.evaluation.read_text(encoding="utf-8").splitlines()
+    rows = args.rows or sorted(RECORDED_ROWS_DIR.glob("registered_trials*.json"))
+    document = capacity_counters([json.loads(line) for line in lines if line.strip()], rows)
+    of_rows = document["recorded_rows"]
+    assert isinstance(of_rows, dict)
+    summary: dict[str, object] = {
+        "runs_of_phase1": document["runs_of_phase1"],
+        "recorded_rows": {k: v for k, v in of_rows.items() if k != "files"},
+    }
+    return document, summary
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    run_dir = _run_dir(args.artifacts_dir.resolve())
     summary: dict[str, object]
+    if args.command == "capacity":  # the one command that reads no run: committed files only
+        try:
+            document, summary = _capacity(args)
+        except (OSError, KeyError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        _write(args.out, document)
+        print(json.dumps(summary, indent=1, default=str))
+        return 0
+    run_dir = _run_dir(args.artifacts_dir.resolve())
     try:
         if args.command == "exceptions":
             paths = args.manifest or sorted(MANIFESTS_DIR.glob("run_manifest*.json"))
