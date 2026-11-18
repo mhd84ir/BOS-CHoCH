@@ -88,5 +88,10 @@ nowhere else). A new task copies its discipline, not its manifests:
   change and compare them file by file with `scripts/experiments/e71_rerun_compare.py`. E-71 did it five times
   (`docs/e71/evidence/rerun/`): 97 of 97 runs identical, then 12 of 12 after each of the four opt-in rules.
 - **Disk.** The launcher gzips a finished run's `*.csv` and `*.jsonl` (each verified by the SHA-256 of its content)
-  and starts no run below its floor of free space (`--min-free-gb`). E-71's 1,672 run directories take 4.1 GB
-  that way.
+  and starts no run below its floor of free space (`--min-free-gb`). E-71's 1,672 run directories took 4.1 GB
+  that way, for 46.8 GB of content.
+- **Before run directories are deleted**, write a manifest of every file and commit it. E-71's scratch data was
+  deleted on 2026-11-18 on the owner's word, asked by name, after `scripts/experiments/e71_scratch_manifest.py` had
+  written `docs/e71/evidence/scratch_deleted/`: each file's SHA-256, size and path and, for a `*.gz` file, the hash
+  of its content, by which a run made again is compared; the registry rows and the launcher's log lines that no
+  earlier export held. Recomputing E-71's evidence now needs its runs made again (`docs/E71_REPORT.md`, section 25).

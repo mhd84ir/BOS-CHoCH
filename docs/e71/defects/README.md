@@ -425,3 +425,8 @@ decorated `xfail(strict=True)` are the same six.
 (S2) and `3381399` (S3), are on no branch. On the owner's word («بساز», "make them") they carry the local tags
 `e71-probe-s2` and `e71-probe-s3`. The tags are in the local repository only and are not pushed; the patches beside
 this file remain the committed record of both probes.
+
+**Added later on 2026-11-18: the tags are pushed.** On the owner's word («انجام بده این دو کار رو هم», "do these two
+things too") `e71-probe-s2` (at `f6b70a7`) and `e71-probe-s3` (at `3381399`) were pushed to `origin`, so a clone now
+has both probe commits. Each tag was made again on the same commit before the push, because its message said it was
+not pushed. The note above is of its time (`docs/E71_REPORT.md`, section 25).

@@ -48,8 +48,8 @@ $PY/ruff format --check .
 $PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
 ```
 
-- Expected: main's count as the last merged task's hand-over note gives it (**1898 passed, 5 skipped, 6 xfailed** when
-  this line was written, 2026-11-18, at the tip of E-71). The five skips are real-data tests that need the data store;
+- Expected: main's count as the last merged task's hand-over note gives it (**1904 passed, 5 skipped, 6 xfailed** when
+  this line was written, 2026-11-18, at the last commit of E-71). The five skips are real-data tests that need the data store;
   never set `CTS_DATA_DIR` to make them run. The six expected failures are deliberate proofs (rule 8). A change that
   adds tests raises the passed count, and no count may drop.
 - The suite runs in parallel with `pytest-xdist` (E-64). `--dist loadfile` keeps each test file, with its
@@ -59,7 +59,7 @@ $PY/python -m mypy                                       # [tool.mypy] files = c
   Only one suite runs at a time, parallel or not. If a test fails in a parallel run, run it again serially (that file,
   or the whole suite without `-n`) before you call it a finding, and report both results. An environment built from a
   lock older than E-64 has no `pytest-xdist`: there `-n` fails with "unrecognized arguments: -n", so run serially.
-- `mypy cts scripts` checks 113 files and leaves out `simulator/`, so plain `mypy` (119 files) is the CI's check.
+- `mypy cts scripts` checks 115 files and leaves out `simulator/`, so plain `mypy` (121 files) is the CI's check.
   `tests/` is not type-checked.
 - CLIs: `python -m cts.backtest`, `scripts/*.py` and `scripts/experiments/*.py`. Each has `--help`, and the scripts add
   the repository root to `sys.path` themselves. `python -m simulator.run --fixture tests/fixtures/simple_bos_plus.csv`

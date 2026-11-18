@@ -1,0 +1,41 @@
+{
+ "by_root": {
+  "artifacts/e71": {
+   "bytes": 4343429789,
+   "files": 35777
+  },
+  "state/e71": {
+   "bytes": 32681984,
+   "files": 3
+  }
+ },
+ "bytes": 4376111773,
+ "content_bytes": 46766155627,
+ "files": 35780,
+ "gzip_files": 11100,
+ "launcher_log": {
+  "after_bytes": 156785,
+  "after_lines": 264,
+  "bytes": 3033703,
+  "committed_prefix_bytes": 2876918,
+  "sha256": "0ccc31a5e6f5e68891c97e8a70792b25a405ca45f31f15a02181e88d794c3e85"
+ },
+ "manifest_sha256": "be5b60f5a7803900c090c2637199559f914f8a126bac0d43b8cf04182fe288b3",
+ "registry": {
+  "after_the_holdout_export": 88,
+  "e71_rows": 1672,
+  "in_the_holdout_export": 1584,
+  "reads_validation": {
+   "0": 1672
+  },
+  "rows_without_a_run_directory": [],
+  "run_directories_without_a_row": [],
+  "split": {
+   "train": 1672
+  },
+  "status": {
+   "completed": 1672
+  }
+ },
+ "run_directories": 1672
+}
