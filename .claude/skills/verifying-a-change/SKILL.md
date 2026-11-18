@@ -40,12 +40,14 @@ $PY/python -m pytest -q -p no:cacheprovider -n 3 --dist loadfile > "$SCRATCH/sui
   (5–14 minutes), or the failing file alone. Report both results. A test that fails only in parallel is a finding to
   explain, never one to retry away. An environment built from a lock older than E-64 has no `pytest-xdist`, and `-n`
   fails there with "unrecognized arguments: -n": run serially in it.
-- Expected: main's count as the last merged task's hand-over note gives it (**1417 passed, 5 skipped**, exit 0, when
-  this line was written, 2026-11-11). The five skips are real-data tests that need the data store. Do not set
-  `CTS_DATA_DIR` to make them run. Your count is that number plus the tests you added. A drop, a new skip or a new
-  xfail is a finding to explain.
-- `mypy cts scripts` checks 87 files and leaves out `simulator/`. Report plain `mypy` (93 files), because that is what
-  CI runs.
+- Expected: main's count as the last merged task's hand-over note gives it (**1898 passed, 5 skipped, 6 xfailed**,
+  exit 0, when this line was written, 2026-11-18, on main `67f2132`, the merge of E-71). The five skips are real-data
+  tests that need the data store. Do not set `CTS_DATA_DIR` to make them run. The six expected failures are the
+  `xfail(strict=True)` proofs of `tests/test_e71_defects.py` (S1, S2, S3 twice, S4 and S14): behaviours the owner
+  keeps by default (`CLAUDE.md` rule 8). Never make one pass. Your count is that number plus the tests you added. A
+  drop, a new skip, a seventh xfail, or one of the six failing because it now passes, is a finding to explain.
+- `mypy cts scripts` checks 113 files and leaves out `simulator/`. Report plain `mypy` (119 files), because that is
+  what CI runs.
 - During development, run the relevant files first (`$PY/python -m pytest -q -p no:cacheprovider tests/test_splits.py`).
   The whole suite comes last.
 
@@ -74,8 +76,31 @@ scratchpad. It writes only to temporary directories and never to the program's r
 
 ## 5. Report it
 
-Report the tip SHA, the exact counts (`N passed, 5 skipped`), the exit code, the four checks, and what you did *not*
-run (no real data, no campaign). If a check failed, quote its output. Never round a failure into "mostly green".
+Report the tip SHA, the exact counts (`N passed, 5 skipped, 6 xfailed`), the exit code, the four checks, and what you
+did *not* run (no real data, no campaign). If a check failed, quote its output. Never round a failure into "mostly
+green".
+
+## 6. When GitHub's CI does not run
+
+Since 2026-11-16 at the latest no GitHub Actions job of this repository starts. Each run ends `failure` in about two
+seconds with no step, and its annotation says: "The job was not started because recent account payments have failed or
+your spending limit needs to be increased." The owner cannot fix that for now (2026-11-18: «من نمیتونم مشکل پرداخت رو
+حل کنم پس روش وای نسا و ادامه بده», "I cannot solve the payment problem, so do not wait on it and continue"). So:
+
+- **A red mark on a PR or on main is not a failed check.** Read the annotation before you call it one:
+  `gh run view <run id> --json jobs` gives the job id, and
+  `gh api repos/mhd84ir/indicator/check-runs/<job id>/annotations` gives the reason.
+- **Do not wait for CI, and do not offer to run it again.** Run the four checks on a clean detached checkout of the
+  commit in question, so that the result cannot depend on a worktree's untracked files:
+  `git worktree add --detach "$SCRATCH/verify-<sha>" <sha>`. `git status --short --ignored` must be empty there before
+  the checks. Run them with that directory as the working directory (the `import cts` line of section 1 must print
+  that checkout), and `git status --short` must still be empty afterwards.
+- **Say what that is not.** It uses the Mac's shared environment and not one built by `uv sync --frozen --all-extras`,
+  it runs `-n 3` and not `-n auto`, and it runs on macOS and not on the CI's Ubuntu image.
+- If a run shows real steps again, the billing was fixed and this section is out of date: say so in your report.
+
+First use: main `67f2132` (the merge of PR #53, E-71) gave 1898 passed, 5 skipped, 6 xfailed in 375 s and the three
+other checks clean (`docs/E71_REPORT.md`, section 24).
 
 ## Worked example (E-62, PR #40)
 

@@ -12,8 +12,8 @@ each commit carries one concern, and its title says the path and what changed.
 
 - Check the worktree's base: `git merge-base --is-ancestor <the brief's base> HEAD`. Cards have cut worktrees from
   main without the previous task's tip (E-60, E-61). If the base is wrong, ask the orchestrator. Never guess.
-- A task is one branch, `claude/<name>`, in its own worktree. The orchestrator assigns the number `E-NN`. E-62 is the
-  last used (`git log --format=%s | grep -o '^E-[0-9]*' | sort -u`). Proposals use their own prefix (`H6 proposal (k)`).
+- A task is one branch, `claude/<name>`, in its own worktree. The orchestrator assigns the number `E-NN`. E-71 is the
+  last used on 2026-11-18 (`git log --format=%s | grep -o '^E-[0-9]*' | sort -u`). Proposals use their own prefix (`H6 proposal (k)`).
 
 ## Commit titles
 
@@ -51,6 +51,14 @@ final report repeats the branch, the tip and the counts in its first lines.
 - The owner decides the merge. PRs land as merge commits (`Merge pull request #NN from mhd84ir/claude/...`). The
   merged remote branch stays on origin (`docs/decisions/program_closure.md` §8 counts them): deleting it is the
   owner's call. The orchestrator removes the task's worktree and its merged local branch once the owner says so.
+- One exception is on record, and it is not a precedent. At E-71 the owner, asked by name, told the task session
+  directly to push and open the PR («push و PR», 2026-11-18; PR #53). The PR body says that the task session opened
+  it and that the orchestrator's verification had not been made. A general permission (the owner's «اجازه کارایی که
+  میخوای رو بهت میدم», "I give you permission for the things you want to do") was not taken as that word. For a push,
+  a PR, a merge or a deletion, ask by name and act only on the answer (`docs/E71_REPORT.md`, sections 22 and 23).
+- Before a worktree is removed, check what it holds that no commit holds. E-71's worktree keeps the task's scratch
+  registry and 4.1 GB of run directories (`state/e71/`, `artifacts/e71/`): removing the worktree deletes them, and
+  that is the owner's call.
 
 ## PR body sections (as in PR #40)
 

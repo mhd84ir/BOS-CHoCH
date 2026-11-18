@@ -63,3 +63,30 @@ python -m cts.backtest --strategy rank_momentum --symbols-file config/universe_s
 
 The same command with `--split validation`, or under `--hypothesis-id H4`, is refused before a row is written. That is
 the guard working, not a bug to work around.
+
+## Many runs: what E-71 did (1,672 train-split runs)
+
+E-71's launcher is `scripts/experiments/e71_run.py` (`cts/research/e71_launcher.py`). It is E-71's own: it admits the
+ids `H1`, `H3-dev`, `H4-dev` and `E71` only (`E71` is an id with no document, which may run on the train split and
+nowhere else). A new task copies its discipline, not its manifests:
+
+- **A committed manifest, and nothing else.** Every run is an entry of a manifest committed before its first run
+  (`docs/e71/run_manifest*.json`, each written by a `build_run_manifest*.py` beside it). `--dry-run` prints the plan.
+  One process at a time, behind a lock file.
+- **What it refuses before anything starts** (exit 2): a manifest that is not committed, a tree that is not clean, a
+  start from the main checkout, the main checkout's `state/trials.db` as the registry, a registry or an artifacts
+  directory inside the data store, `CTS_DATA_DIR` in the environment, a window outside the train split, and a strategy
+  of the closed family H5. It never passes `--split`, `--splits` or `--unlock-test`. A refusal by a guard is logged,
+  the entry is left out and the rest go on: nothing is retried under another id.
+- **Keep the scratch registry and the artifacts in your worktree**, in its gitignored `state/` and `artifacts/`
+  (`--registry <worktree>/state/<task>/trials.db --artifacts-dir <worktree>/artifacts/<task>`), and **not in the
+  scratchpad**. The scratchpad is under `/private/tmp`, and macOS clears it within days: by 2026-11-16 four of
+  E-71's five run checkouts were gone. Never tell the owner that something there is kept.
+- **Count your own rows by their id prefix.** A scratch registry also holds the 275 bootstrap rows, 88 of them
+  validation-reading. `SELECT … WHERE trial_id LIKE 'e71-%'`, never the whole table.
+- **To show that a later code change moved nothing**, make a fixed set of runs again from a checkout that holds the
+  change and compare them file by file with `scripts/experiments/e71_rerun_compare.py`. E-71 did it five times
+  (`docs/e71/evidence/rerun/`): 97 of 97 runs identical, then 12 of 12 after each of the four opt-in rules.
+- **Disk.** The launcher gzips a finished run's `*.csv` and `*.jsonl` (each verified by the SHA-256 of its content)
+  and starts no run below its floor of free space (`--min-free-gb`). E-71's 1,672 run directories take 4.1 GB
+  that way.
