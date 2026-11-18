@@ -182,3 +182,89 @@ def test_the_command_reads_committed_files_only(tmp_path: Path, capsys: pytest.C
     assert '"capacity_limited": 2' in capsys.readouterr().out
     argv[2] = str(tmp_path / "none.jsonl")
     assert effects.main(argv) == 2 and "error:" in capsys.readouterr().err
+
+
+# --------------------------------------------------------------------------------------
+# the committed evidence and the record
+# --------------------------------------------------------------------------------------
+
+
+def test_the_decision_and_the_counts_are_recorded() -> None:
+    """The owner's decision of 2026-11-18 is in the protocol (where the cap is described, and in §13), the defect
+    register and the report. The committed evidence is what the command gives for the committed files, and the
+    documents give its figures: the three rows of the report's first table and the four of its second."""
+
+    def flat(*parts: str) -> str:
+        return " ".join((ROOT / "docs").joinpath(*parts).read_text(encoding="utf-8").split())
+
+    phase = ROOT / "docs" / "e71" / "evidence"
+    evidence = json.loads((phase / "phase2" / "s1_capacity.json").read_text(encoding="utf-8"))
+    lines = (phase / "phase1" / "evaluation.jsonl").read_text(encoding="utf-8").splitlines()
+    assert effects.excess_by_step([json.loads(line) for line in lines if line.strip()]) == evidence["runs_of_phase1"]
+    rows = evidence["recorded_rows"]
+    assert effects.capacity_of_the_recorded_rows([ROOT / "config" / name for name in rows["files"]]) == rows
+
+    by = {(r["step"], r["envelope"]): r for r in evidence["runs_of_phase1"]}
+    for row in by.values():
+        assert row["records"] == row["entries_cut"] + row["exits_filled_in_full"]
+    table = []
+    for label, key in (
+        ("Per coin, as the system stands", ("coin", "asis")),
+        ("Per coin, at signal level", ("coin", "sig")),
+        ("On the 19 books as they stand", ("portfolio", "asis")),
+    ):
+        row = by[key]
+        of_records = 100 * row["exits_filled_in_full"] / row["records"]
+        table.append(
+            f"| {label} | {row['records']:,} | {row['exits_filled_in_full']:,} | {of_records:.0f} % "
+            f"| {100 * row['share_of_traded_notional']:.1f} % |"
+        )
+    assert table == [
+        "| Per coin, as the system stands | 839 | 254 | 30 % | 2.1 % |",
+        "| Per coin, at signal level | 2,023 | 755 | 37 % | 1.2 % |",
+        "| On the 19 books as they stand | 2,869 | 859 | 30 % | 1.1 % |",
+    ]
+    books = by[("portfolio", "asis")]
+    assert books["runs"] == 19 and f"{100 * books['largest_share']['share']:.1f}" == "4.7"
+    assert books["largest_share"]["trial_id"] == "e71-p1-port-market_ew-u237-w2002-asis-2x"
+    # the per-coin rows are the ones "The measured effect" gave (its file adds the full-window runs, which have none)
+    earlier = json.loads((phase / "phase2" / "baselines.json").read_text(encoding="utf-8"))["s1_excess_records"]
+    assert {r["envelope"]: (r["records"], r["exits_filled_in_full"]) for r in earlier} == {
+        "asis": (839, 254),
+        "sig": (2023, 755),
+    }
+    counted = (rows["rows"], rows["with_the_flag"], rows["capacity_limited"], rows["rejected_excess"])
+    assert counted == (275, 265, 195, 50715) and rows["capacity_limited_reading_validation"] == 33
+    reading = {name: f["capacity_limited_reading_validation"] for name, f in rows["files"].items()}
+    assert {name: n for name, n in reading.items() if n} == {
+        "registered_trials_h3_decision_2026-11-03.json": 32,
+        "registered_trials_h4_decision_2026-11-04.json": 1,
+    }
+    assert len(rows["rows_without_the_flag"]) == 10
+
+    protocol = flat("BACKTEST_PROTOCOL.md")
+    assert "above the cap it fills up to the cap and the excess is rejected and logged" in protocol, "the row as it was"
+    beside = protocol.split("**A reduce-only exit and the participation cap (kept as it is at E-71")[1]
+    beside = beside.split("## 3. Zero-volume fill bars")[0]
+    assert "it fills in full whatever the cap" in beside and "No money is involved" in beside
+    assert "`cts.analytics.evaluation.excess_breakdown`" in beside and "about a third of the records" in beside
+    decided = protocol.split("## 13. Defects fixed at E-71")[1].split("**S1 since 2026-11-18: kept as it is")[1]
+    assert '"نگه دار", "keep it"' in decided and "(S1) stays open" in decided
+    assert "195 are `capacity_limited`, with 50,715 excess records" in decided and "859 of 2,869" in decided
+    assert "(S2), (S3), (S4) and (S14) are opt-in rules" in decided and "(S1) is kept" in decided
+    note = "**Note added on 2026-11-18: the owner's decision on S1.**"
+    register = flat("e71", "defects", "README.md").split(note)[1]
+    assert '"نگه دار" ("keep it")' in register and "stays `xfail(strict=True)`" in register
+    assert "859 of 2,869 on the 19 books as they stand (30 %)" in register
+    assert "1.1 % of what the 19 books traded (4.7 % in the run where the share is largest)" in register
+    assert "**State on 2026-11-18: every entry of this register is decided.**" in register
+    whole = flat("E71_REPORT.md")
+    assert "Section 19, the same day: the owner decided on defect S1" in whole
+    report = whole.split("## 19. Addendum, 2026-11-18: the owner's decision on S1")[1]
+    assert '"نگه دار" ("keep it")' in report and all(line in report for line in table)
+    assert "| Carry the flag `capacity_limited` | 265 |" in report
+    assert "| Flagged | 195, with 50,715 excess records between them |" in report
+    assert "| Flagged, of validation-reading runs | 33 (32 decision rows of H3, the decision row of H4) |" in report
+    assert "**Item 1 of section 10 is closed.**" in report
+    proof = (ROOT / "tests" / "test_e71_defects.py").read_text(encoding="utf-8")
+    assert 'reason="E-71 S1: a reduce-only exit above the participation cap fills in full' in proof, "still a proof"

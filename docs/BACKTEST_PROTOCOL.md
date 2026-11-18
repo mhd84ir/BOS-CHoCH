@@ -49,6 +49,17 @@ volatility state; they never trade and are absent from the equity and per-bar lo
 | Identity | `equity − initial = realized + unrealized − fees − funding` asserted within 1e-9 on every bar |
 | Risk limits | the Phase 1 set of `config/risk/phase1.yaml` is in force in every registered run (HYPOTHESIS.md §7); the daily-loss flatten and the 15 % drawdown halt are part of the evaluated system, never worked around |
 
+**A reduce-only exit and the participation cap (kept as it is at E-71; the user's decision of 2026-11-18).** The
+"Partial fills" row above holds for an order that opens or increases a position. A reduce-only exit is the
+exception: it fills in full whatever the cap, and it is nevertheless logged as if the part above the cap had been
+rejected (a record in `rejected_excess.jsonl`, one more in `rejected_excess`, the flag `capacity_limited`, and an
+order that ends partially filled and cancelled). No money is involved: the fill is the same. So `rejected_excess` and
+`capacity_limited` count exits that were not cut and overstate how often the cap bound; in the Phase-1 runs of E-71
+about a third of the records are such exits (`docs/e71/evidence/phase2/s1_capacity.json`). The two kinds are told
+apart from a run's own files: a record whose order's fill is `reduce_only` in `fills.jsonl` is an exit that filled
+in full (`cts.analytics.evaluation.excess_breakdown`). This is defect S1 of `docs/e71/defects/README.md`; §13 records
+the decision. A bar without volume is another matter: there every order is rejected, exits included (§3).
+
 ## 3. Zero-volume fill bars
 
 When the bar after a decision has zero quote volume (flag `zero_volume`; one such bar exists in
@@ -1460,3 +1471,16 @@ key, so no hash, no `config.json`, no audit line and no recorded result moved; t
 its 4,607,455 rejected decisions, and none of the 265 committed trial rows that carry their rejection counts does.
 The other 10 of the 275 committed rows carry no such counts and say nothing either way. So the rule has no measured
 effect; what it changes is shown on built bars only.
+
+**S1 since 2026-11-18: kept as it is, by the user's decision ("نگه دار", "keep it").** (S1) stays open and its proof
+in `tests/test_e71_defects.py` still fails as expected: a reduce-only exit above the participation cap fills in full
+and is logged as cut. No code changed. The rule is now stated where the cap is described (§2), with the way to tell
+the records apart. Why it is kept: no money is involved; the right split is already read from a run's own files
+(`cts.analytics.evaluation.excess_breakdown`); and a fix by default would change the capacity counters of recorded
+rows on a rerun. Of the 265 committed trial rows that carry the flag, 195 are `capacity_limited`, with 50,715 excess
+records between them, 33 of them rows of validation-reading runs, and a row holds the count and nothing by which an
+exit could be told from an entry (`docs/e71/evidence/phase2/s1_capacity.json`). In the Phase-1 runs of E-71 the exits
+are 254 of 839 records per coin as the system stands, 755 of 2,023 per coin at signal level and 859 of 2,869 on the
+19 books as they stand. An opt-in key of the execution file was the other way offered and was not chosen. With this,
+every entry of the "found and not changed" paragraph above is decided: (S2), (S3), (S4) and (S14) are opt-in rules,
+unset in every risk file a recorded run reads, and (S1) is kept.

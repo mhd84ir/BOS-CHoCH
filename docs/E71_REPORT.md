@@ -16,7 +16,9 @@ were written on 2026-11-13.
 
 **Addendum of 2026-11-18 (section 17).** The owner decided on defect S14: an opt-in rule. The section also corrects
 a count the owner was given before deciding, which was wrong in the direction of the session's own recommendation.
-Section 18, later the same day: shown the corrected count, the owner let the choice stand.
+Section 18, later the same day: shown the corrected count, the owner let the choice stand. Section 19, the same day:
+the owner decided on defect S1, which is kept as it is and stated in the protocol. With it every defect of item 1 of
+section 10 is decided.
 
 | Item | Value |
 |---|---|
@@ -1244,5 +1246,70 @@ section: it adds this record and its pin (`tests/test_e71_exits_after_exception.
 all on the train split.
 
 **Still open in section 10:** S1 of item 1, and items 3 to 8.
+
+Not pushed, no PR, nothing merged.
+
+## 19. Addendum, 2026-11-18: the owner's decision on S1
+
+**The decision.** S1 of item 1 of section 10: a reduce-only exit above the participation cap (0.1 % of the fill
+bar's quote volume) fills in full, and the simulator still logs it as if the part above the cap had been rejected.
+No money is involved; what is wrong is the record (`rejected_excess`, `capacity_limited`, `rejected_excess.jsonl`,
+the order's status). Shown three ways (leaving it and stating it where a reader looks, an opt-in key of the
+execution file, a fix by default), the owner chose the first: "نگه دار" ("keep it").
+
+**What the decision was taken on** (`docs/e71/evidence/phase2/s1_capacity.json`, by a command added for it,
+`e71_defect_effects.py capacity`, which reads committed files only).
+
+| Phase-1 runs of E-71 | Excess records | Exits that filled in full | Share of the records | Their notional beside what the runs traded |
+|---|---:|---:|---:|---:|
+| Per coin, as the system stands | 839 | 254 | 30 % | 2.1 % |
+| Per coin, at signal level | 2,023 | 755 | 37 % | 1.2 % |
+| On the 19 books as they stand | 2,869 | 859 | 30 % | 1.1 % |
+
+The first two rows are section 4.2's; the books had not been counted. A reader of `rejected_excess` or
+`capacity_limited` overstates how often the cap bound by about a third. The last column is the other half of the
+same fact: that much of what these runs traded was an exit filled beyond the simulator's own liquidity limit (4.7 %
+in the book where the share is largest, `market_ew` at twice the costs).
+
+| The committed trial rows (`config/registered_trials*.json`) | Rows |
+|---|---:|
+| All | 275 |
+| Carry the flag `capacity_limited` | 265 |
+| Flagged | 195, with 50,715 excess records between them |
+| Flagged, of validation-reading runs | 33 (32 decision rows of H3, the decision row of H4) |
+
+A row holds the count and nothing by which an exit could be told from an entry, so how many of the 50,715 records
+are exits is not known. A fix by default would change these counters on a rerun, and with them a registered output
+of H3 and H4 (`capacity_limited` with the clipped notional, `docs/HYPOTHESIS_H3.md` §8); no profit, drawdown or
+Sharpe figure would move.
+
+**Why it is kept.** No money and no risk decision depend on it; the right split is already read from a run's own
+files (`cts.analytics.evaluation.excess_breakdown`, which is how the table above was made); and the other two ways
+cost more than they give: a fix by default moves recorded counters, and an opt-in key would be the first optional key
+of the execution file, for a counter, in a program whose family search is closed.
+
+**What changed.** Text and tests only (commits `E-71 (64)` and `E-71 (65)`). `docs/BACKTEST_PROTOCOL.md` §2 said that
+an order above the cap fills up to the cap; a paragraph beside that row now says a reduce-only exit is the
+exception, that it is logged as cut all the same, and how the records are told apart. §13 of the protocol and the
+defect register record the decision. `tests/test_e71_exit_excess_decision.py` (5 tests) pins the kept behaviour on
+the proof's scenario, the reading that tells the records apart, and the two tables above against the evidence. The
+proof in `tests/test_e71_defects.py` stays `xfail(strict=True)`: the behaviour is known and kept.
+
+**What this does not say.** Whether an exit should be cut by the cap is a modelling question whose answer would move
+money (exits that cannot fill in a thin bar would stay open). It was named to the owner and is not proposed. The
+records of the recorded rows were not split: that needs the artifacts of the recorded runs, which for 33 flagged
+rows are of runs on validation data. No run was made for this section; the task has made 1,672 runs, all on the
+train split.
+
+**Item 1 of section 10 is closed.** S2, S3, S4 and S14 are opt-in keys of the risk file, unset in every risk file a
+recorded run reads (sections 12, 15, 16 and 17); S1 is kept (this section). **Still open in section 10:** items 3 to
+8.
+
+| Check | Result |
+|---|---|
+| Predicted before the change | no existing test moves: no code of the simulator changes, and text is only added |
+| The whole suite on the tree of this section's commit | **1893 passed, 5 skipped, 6 xfailed**; nothing failed: the 1888 of section 17 and the 5 |
+| `ruff check .` / `ruff format --check .` / `mypy` | all checks passed / 341 files already formatted / no issues found in 119 source files |
+| Protected files | four added files under `config/` and nothing modified, as in section 13; nothing deleted |
 
 Not pushed, no PR, nothing merged.

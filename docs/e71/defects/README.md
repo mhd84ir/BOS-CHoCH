@@ -384,3 +384,39 @@ still what every risk file a recorded run reads does, and its proof in `tests/te
 owner had chosen on the wrong figure. Shown the right one (10 silent rows, not 57; a fix by default known not to move
 265 of the 275 rows) and asked whether the opt-in rule should stay, with a fix by default as the other answer, the
 owner said: "بماند" ("let it stay"). The rule stands as chosen, now on the right figure. Nothing else changes.
+
+**Note added on 2026-11-18: the owner's decision on S1.** Shown three ways (leaving it and stating it where a reader
+looks, an opt-in key of the execution file, a fix by default), the owner chose the first: "نگه دار" ("keep it"). The
+S1 entry above stands and its proof in `tests/test_e71_defects.py` stays `xfail(strict=True)`: the behaviour is known
+and kept.
+
+* **What is kept.** A reduce-only exit fills in full whatever the participation cap, and is logged as if the part
+  above the cap had been rejected: a record in `rejected_excess.jsonl`, one more in `rejected_excess`, the flag
+  `capacity_limited`, an order that ends partially filled and cancelled. The fill is the same either way.
+* **Why.** No money is involved. The right split is already read from a run's own files
+  (`cts.analytics.evaluation.excess_breakdown`: a record whose order's fill is reduce-only is an exit that filled in
+  full). And a fix by default would change the capacity counters of recorded rows on a rerun (below).
+* **The counts** (`docs/e71/evidence/phase2/s1_capacity.json`, by the `capacity` command of
+  `cts/research/e71_defect_effects.py`, which reads committed files only). In the Phase-1 runs of E-71, the exits
+  that filled in full are 254 of 839 excess records per coin as the system stands (30 %), 755 of 2,023 per coin at
+  signal level (37 %) and 859 of 2,869 on the 19 books as they stand (30 %); the first two are the figures of "The
+  measured effect" above, the third had not been counted. Of the 275 committed trial rows, 265 carry the flag and
+  195 of those are `capacity_limited`, with 50,715 excess records between them; 33 of the 195 are rows of
+  validation-reading runs (32 decision rows of H3 and the decision row of H4). A row holds the count and nothing by
+  which an exit could be told from an entry, so how many of the 50,715 are exits is not known.
+* **How large the exemption itself is.** The notional those exit records report as rejected was traded above the
+  cap: 1.1 % of what the 19 books traded (4.7 % in the run where the share is largest), 2.1 % per coin as the system
+  stands and 1.2 % per coin at signal level. That is the simulator filling exits beyond its own liquidity limit.
+  Whether an exit should be capped is a modelling question whose answer would move money; it was named to the owner
+  and is not proposed.
+* **What changed.** Text and tests only. `docs/BACKTEST_PROTOCOL.md` §2 now says, beside the row that describes the
+  cap, that an exit is the exception and how its records are told apart; §13 records the decision.
+  `tests/test_e71_exit_excess_decision.py` pins the kept behaviour on the proof's scenario, the reading that tells
+  the records apart, and the counts above against the evidence.
+* **What was not done.** No key, no change to the simulator, no run. The records of the recorded rows were not
+  split: that needs the artifacts of the recorded runs, which for 33 flagged rows are of runs on validation data.
+
+**State on 2026-11-18: every entry of this register is decided.** S8, S12, S13, the delisting traceback and S18
+were fixed on 2026-11-12. S3, S4, S2 and S14 are opt-in keys of the risk file, unset in every risk file a recorded
+run reads, so each is still open by default and its proof still fails as expected. S1 is kept. The six proofs
+decorated `xfail(strict=True)` are the same six.
