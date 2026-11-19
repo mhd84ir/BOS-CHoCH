@@ -24,7 +24,8 @@ same day: what was and was not done under a general permission the owner gave. S
 owner's word the branch is pushed and a PR is opened; nothing is merged. Section 24, the same day, after the merge:
 the owner merged the PR, GitHub's CI did not run, and the same checks were made on a clean checkout of main instead.
 Section 25, the same day: on the owner's word the two probe tags are pushed and the scratch data is deleted, after a
-manifest of every file of it was committed.
+manifest of every file of it was committed. Section 26, of 2026-11-19: on the owner's word a second dated block of
+E-71 was appended to the closing record, for what happened after the first.
 
 | Item | Value |
 |---|---|
@@ -1625,3 +1626,86 @@ six tests and the two source files this work added: 1904 passed, 5 skipped, 6 xf
 | Protected files | as in section 20; of the scratch data, two directories deleted on the owner's word; no committed file deleted |
 
 Tags pushed; scratch data deleted; `E-71 (72)`, `(73)` and this section's commit not pushed.
+
+## 26. Addendum, 2026-11-19: a second block of the closing record, on the owner's word
+
+**What happened after section 25.** Asked by name, the owner answered «push و PR» ("push and a PR") a third time. The
+branch was pushed (`fe22010..da70f57`) and PR #55 opened (<https://github.com/mhd84ir/indicator/pull/55>), and the
+owner merged it at 23:32:31 UTC on 2026-11-18 as the merge commit `a0c8bd0`. The task session did not merge. Main
+holds all 74 commits to `da70f57`, and `git diff a0c8bd0 da70f57` is empty. Because that PR adds code and GitHub's CI
+does not run, the four checks were run from a clean detached checkout of `da70f57` before it was opened (`git status
+--short --ignored` empty before, `git status --short` empty after, `cts` imported from that checkout):
+
+| Check, on a clean checkout of `da70f57` | Result |
+|---|---|
+| The whole suite, three workers (`-n 3 --dist loadfile`) | **1904 passed, 5 skipped, 6 xfailed** in 150 s, exit 0 |
+| `ruff check .` | all checks passed |
+| `ruff format --check .` | 345 files already formatted |
+| `mypy` | no issues found in 121 source files |
+
+What such a run is not is in section 24: the Mac's shared environment, three workers, macOS, and the task session's
+own check.
+
+**GitHub's CI: every run since 2026-11-16.** Each was read again on 2026-11-19: its conclusion, its steps and the
+annotation of its job.
+
+| Run | Event, on | Result |
+|---|---|---|
+| 43877537060 | the scheduled dependency audit of 2026-11-16, on `c61f549` | `failure`, no step |
+| 44403553429 | PR #53, on `0acea2c` | `failure`, no step |
+| 44403673813 | the push to main, `67f2132` | `failure`, no step |
+| 44414340402 | PR #54, on `fe22010` | `failure`, no step |
+| 44414390465 | the push to main, `4a82504` | `failure`, no step |
+| 44420353300 | PR #55, on `da70f57` | `failure`, no step |
+| 44421626875 | the push to main, `a0c8bd0` | `failure`, no step |
+
+All seven carry the same annotation: "The job was not started because recent account payments have failed or your
+spending limit needs to be increased. Please check the 'Billing & plans' section in your settings". The desktop app
+reported the failed check of PR #55 to the session as something to fix; nothing was changed or pushed for it, because
+no check had run. The one review comment on that PR is Copilot's notice that it had no quota to review.
+
+**The main checkout on the Mac** was fast-forwarded twice with `git pull --ff-only origin main`, clean before and
+after each time: to `4a82504` on the owner's «بله، برسان» ("yes, bring it"), and to `a0c8bd0` on the owner's
+«ادامه بده» ("continue"), read as the answer to the same question, which was then pending.
+
+**The owner's words, and the block.** The session then said that the closing record still says the branch is not
+pushed and the scratch data is kept, each of its date; that the file is protected; and that a dated block could be
+appended with the text above it untouched. It asked «بلوک پایانی E-71 به سند بسته شدن برنامه اضافه شود؟» ("shall the
+closing block of E-71 be added to the closing record of the program?"), and the owner answered **«اضافه کن»**
+("add it"). The block `**E-71 (2026-11-19).**` is appended to `docs/decisions/program_closure.md` §9, after the block
+of 2026-11-18: 59 lines were added and none was changed or removed. The text above the new block, with the one blank
+line between, has SHA-256 `7149508c2c076a8d95a2d50476db9e3701fe8c5eda2fd7a0a5a4d4acd872b3ab`, computed from the file
+before the edit and found again after it. The block records the three pushes and merges and that the orchestrator's
+verification was made for none of them; that GitHub's CI did not run and what stood in for it; the two probe tags;
+the deletion of the scratch data, with the figures of the committed record, and how it differs from the deletion
+E-70 records (E-71's runs can be made again); the one module the code gained; and what stays open.
+
+**The pins.** Predicted before the change: no existing test fails when the block is appended, because it ends with
+the sentence the record ended with. Observed before any pin was moved: the twelve test files that read the closing
+record, 337 passed and 6 xfailed. One pin is moved by hand: "the block is the record's last" in
+`tests/test_e71_closing_record.py` now pins that the block of 2026-11-18 ends where it ended, and that file's reader
+of the block stops where the second block begins, each with its "Moved at E-71 (2026-11-19)" reason.
+`tests/test_e71_closing_record_after.py` (4 tests) pins the new block: that it is appended and the text above it has
+the hash above; its sentences, the owner's words among them; its figures against the committed record of the scratch
+data and against this report; the moved pin's reason; and that this section and the protocol say where the block is.
+What is on GitHub (the merges, the tags, the runs) cannot be pinned by a test and is pinned as text.
+
+**Also brought up to date.** `docs/BACKTEST_PROTOCOL.md` §13 gets a paragraph that points to the second block.
+`CLAUDE.md` names both blocks, and its expected count and that of the `verifying-a-change` skill follow the four new
+tests.
+
+**Not done.**
+
+* **A fourth push and a fourth PR.** This section's commit is on the local branch only, and the session asks the
+  owner by name.
+* **The task's worktree and its branch**, local and remote, are not removed. The worktree holds nothing that is not
+  in git except three tool caches and two empty directories.
+
+| Check | Result |
+|---|---|
+| The whole suite on the tree of this section's commit | **1908 passed, 5 skipped, 6 xfailed**; nothing failed: the 1904 of section 25 and the 4 of `tests/test_e71_closing_record_after.py` |
+| `ruff check .` / `ruff format --check .` | all checks passed / 346 files already formatted |
+| `mypy` | unchanged since section 25: no file it checks was touched |
+| Protected files | `docs/decisions/program_closure.md` appended to on the owner's word and not otherwise changed; nothing else touched; nothing deleted |
+
+The block is appended; this section's commit is not pushed.
