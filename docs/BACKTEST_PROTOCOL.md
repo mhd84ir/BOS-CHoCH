@@ -1489,3 +1489,9 @@ unset in every risk file a recorded run reads, and (S1) is kept.
 closing record, whose directory the task's limits closed. On the user's word of 2026-11-18 («اضافه کن», "add it")
 the fixes and the decisions above are now also in the dated E-71 block of `docs/decisions/program_closure.md` §9,
 appended after E-70's with nothing above it changed.
+
+**The closing record since 2026-11-19.** What became of E-71 after that block is in a second dated block of E-71 in
+`docs/decisions/program_closure.md` §9, appended on the user's word («اضافه کن», "add it") with nothing above it
+changed: the three pull requests and their merges, GitHub's CI that did not run and the checks made in its place, the
+two probe tags, and the deletion of the task's scratch data after a manifest of every file of it was committed
+(`docs/e71/evidence/scratch_deleted/`). No code that a run executes changed for it.

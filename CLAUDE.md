@@ -15,9 +15,10 @@ Read this before working here. It holds rules and commands. The history lives in
   validation-reading trials under them. No live or paper trading exists: no exchange client and no order path. Nothing
   reads `CTS_LIVE_TRADING_ENABLED`, which defaults to false.
 - E-71 (2026-11-11 to 2026-11-18) evaluated the whole system on the train split only: no strategy and no loss-control
-  candidate passed, no verdict changed and nothing is proposed for adoption (`docs/E71_REPORT.md`; the dated E-71 block
-  of `docs/decisions/program_closure.md` §9). It fixed five defects and left five behaviours as they are by default
-  (rule 8).
+  candidate passed, no verdict changed and nothing is proposed for adoption (`docs/E71_REPORT.md`; the two dated E-71
+  blocks of `docs/decisions/program_closure.md` §9). It fixed five defects and left five behaviours as they are by
+  default (rule 8). Its scratch runs were deleted on the owner's word after a manifest of every file was committed
+  (`docs/e71/evidence/scratch_deleted/`), so recomputing its evidence needs the runs made again.
 - The owner writes in Persian. Code, tests, records and commit messages are in English. Records quote the owner's
   Persian words with an English gloss.
 
@@ -48,8 +49,8 @@ $PY/ruff format --check .
 $PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
 ```
 
-- Expected: main's count as the last merged task's hand-over note gives it (**1904 passed, 5 skipped, 6 xfailed** when
-  this line was written, 2026-11-18, at the last commit of E-71). The five skips are real-data tests that need the data store;
+- Expected: main's count as the last merged task's hand-over note gives it (**1908 passed, 5 skipped, 6 xfailed** when
+  this line was written, 2026-11-19, at the last commit of E-71). The five skips are real-data tests that need the data store;
   never set `CTS_DATA_DIR` to make them run. The six expected failures are deliberate proofs (rule 8). A change that
   adds tests raises the passed count, and no count may drop.
 - The suite runs in parallel with `pytest-xdist` (E-64). `--dist loadfile` keeps each test file, with its

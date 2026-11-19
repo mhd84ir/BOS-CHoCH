@@ -21,6 +21,8 @@ EVIDENCE = ROOT / "docs" / "e71" / "evidence"
 #: the closing record up to the E-71 block, as E-70 left it (the E-70 block is its last), with the blank line between
 CLOSURE_BEFORE_E71_SHA256 = "7a3fdd06df8aa92c87b404ce5d9547b801096bdead1b0077c0892ebb456cfaa8"
 MARKER = "**E-71 (2026-11-18).**"
+#: the block that follows it since 2026-11-19 (``tests/test_e71_closing_record_after.py`` pins that one)
+NEXT_MARKER = "**E-71 (2026-11-19).**"
 ENDS = "a fresh registry counts 88 / 275."
 ADDED_CONFIG = (
     "config/risk/e71_signal_level.yaml",
@@ -35,7 +37,10 @@ def _flat(*parts: str) -> str:
 
 
 def _block() -> str:
-    return " ".join(CLOSURE.read_text(encoding="utf-8").split(MARKER, 1)[1].split())
+    """The block of 2026-11-18 alone. Moved at E-71 (2026-11-19): this read to the end of the record, which was the
+    end of the block until a second block of E-71 was appended after it; it now stops where that block begins."""
+    raw = CLOSURE.read_text(encoding="utf-8")
+    return " ".join(raw[raw.index(MARKER) + len(MARKER) : raw.index(NEXT_MARKER)].split())
 
 
 def _json(*parts: str) -> dict:
@@ -48,7 +53,11 @@ def test_the_e71_block_is_appended_and_nothing_above_it_changed() -> None:
     before = raw[: raw.index(MARKER)]
     assert hashlib.sha256(before.encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E71_SHA256
     assert before.endswith(ENDS + "\n\n"), "the record of E-70's tip and one blank line"
-    assert raw.rstrip().endswith(ENDS), "the block is the record's last"
+    # Moved at E-71 (2026-11-19): this pinned that the block was the record's last. On the owner's word («اضافه کن»,
+    # "add it") a second block of E-71 follows it, so it now pins that the block ends where it ended: the text up to
+    # the second block ends with the sentence every block ends with, and one blank line.
+    assert raw.count(NEXT_MARKER) == 1 and raw.index(MARKER) < raw.index(NEXT_MARKER)
+    assert raw[: raw.index(NEXT_MARKER)].endswith(ENDS + "\n\n"), "the block of 2026-11-18 ends where it ended"
     block = _block()
     for phrase in (
         "on the train split only, on the owner's task prompt of 2026-11-11",

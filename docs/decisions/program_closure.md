@@ -786,3 +786,62 @@ block is the record's last" in `tests/test_run_directories_deleted.py`, which no
 where it ended, with its "Moved at E-71" reason; `tests/test_e71_closing_record.py` pins this block. **Nothing above
 this block changes.** No record, evidence file, row, threshold, ceiling or count moved, the test split stays locked,
 and a fresh registry counts 88 / 275.
+
+**E-71 (2026-11-19).** What became of E-71 after its block of 2026-11-18, recorded on the owner's word; nothing above
+this block is edited. **What that block says, and what is so now.** It says "The branch `claude/e71-system-evaluation`
+is not pushed; a PR and its merge are the owner's" and "The scratch data (`artifacts/e71/`, 4.1 GB, and `state/e71/`
+in the task's worktree) is uncommitted and kept". Both were so on its date. Since then the branch was pushed and
+merged, and the scratch data was deleted, each on the owner's word. On 2026-11-19 the task session asked the owner
+«بلوک پایانی E-71 به سند بسته شدن برنامه اضافه شود؟» ("shall the closing block of E-71 be added to the closing record
+of the program?"), having said that the file is protected, that the block would be appended and that the text above
+it would not be touched, and the owner answered **«اضافه کن»** ("add it"), to the task session directly. **The pushes
+and the merges.** The task prompt said "No push, no PR, no merge", and `CLAUDE.md` says that a task session never
+pushes and never opens a PR. Three times, asked by name, the owner answered **«push و PR»** ("push and a PR"); each
+time the task session pushed its branch and opened the PR, and the owner merged it on GitHub, all three on
+2026-11-18: PR #53 (the 69 commits to `0acea2c`), merged as `67f2132`; PR #54 (`E-71 (70)` and `(71)`: the guidance,
+and the record of the first merge), merged as `4a82504`; PR #55 (`E-71 (72)` to `(74)`: the record of the scratch data
+and of its deletion), merged as `a0c8bd0`. The task session merged nothing. A general permission the owner gave
+(«اجازه کارایی که میخوای رو بهت میدم», "I give you permission for the things you want to do") was used for local work
+only and was not taken as leave to push, to merge or to delete. The orchestrator's independent verification
+(`CLAUDE.md`, "How work flows") was made for none of the three PRs, and the body of each says so. **GitHub's CI did
+not run.** Since 2026-11-16 at the latest no GitHub Actions job of the repository starts: the runs of the three PRs
+and of main after each merge, like the scheduled dependency audit of 2026-11-16, ended `failure` in two seconds with
+no step, each annotated "The job was not started because recent account payments have failed or your spending limit
+needs to be increased". The last run with steps is main's of 2026-11-11, on `c61f549`. The red mark on main is this
+and not a failed check. Told so, the owner wrote «من نمیتونم مشکل پرداخت رو حل کنم پس روش وای نسا و ادامه بده» ("I
+cannot solve the payment problem, so do not wait on it and continue"). In the CI's place its four checks were run by
+the task session from a clean detached checkout, which holds the committed files and nothing else: of main `67f2132`
+(1898 passed, 5 skipped, 6 xfailed) and of `da70f57`, whose tree is the tree of main `a0c8bd0` (1904 passed, 5
+skipped, 6 xfailed), with `ruff check`, the format check and `mypy` clean both times. That is not the CI (the Mac's
+shared environment and not one built from the lock, three workers, macOS), and it is the task session's own check.
+`CLAUDE.md` and the `verifying-a-change` skill now say that the CI does not run and how to verify meanwhile. **The
+probe tags.** The two probe commits, which are on no branch, carry the tags `e71-probe-s2` (at `f6b70a7`) and
+`e71-probe-s3` (at `3381399`). They were pushed on 2026-11-18 on the owner's **«انجام بده این دو کار رو هم»** ("do
+these two things too"), and the remote lists them beside `h3-frozen` and `h4-frozen`. **The scratch data is
+deleted.** That sentence did not say what to do with the scratch data, so the session deleted nothing and asked
+«داده موقت E-71 (۴٫۱ گیگابایت) برای همیشه حذف شود؟» ("shall the scratch data of E-71 (4.1 GB) be deleted for good?"),
+saying what would go and that it cannot be undone short of making the runs again; the owner answered
+**«بله، حذف کن»** ("yes, delete"). First a committed command (`scripts/experiments/e71_scratch_manifest.py`) wrote
+`docs/e71/evidence/scratch_deleted/`, and that was committed: a manifest of every file (35,780 files, 4,376,111,773
+bytes, 1,672 run directories; the SHA-256, size and path of each and, for each of the 11,100 gzip files, the SHA-256
+of its content; the manifest's own SHA-256 is `be5b60f5a7803900c090c2637199559f914f8a126bac0d43b8cf04182fe288b3`), the
+88 rows of the scratch registry that no earlier export held, and the 264 later lines of the launcher's log. Then, on
+2026-11-18, `artifacts/e71/` and `state/e71/` of the task's worktree were removed. No committed file was deleted, and
+the evidence under `docs/e71/evidence/` was not touched. **How this differs from the deletion of E-70.** The run
+directories of H3 and H4 cannot be made again, because a validation-reading trial under a decided family is refused.
+E-71's runs can: every one is on the train split, under an id the guards admit, from a committed manifest, in about
+twenty machine hours on the owner's Mac. What is gone is the means to recompute E-71's committed evidence without
+making those runs; a run made again is compared with its original by the manifest's content hashes. All 1,672 rows of
+the deleted registry were completed runs on the train split with `reads_validation` 0, and E-71's rows under the id
+`H1` on coins other than BTCUSDT now exist in the committed exports only. **What it changed in the code.** One module
+and its command (`cts/research/e71_scratch.py`), which read and never delete. No file that a run executes changed
+after the block of 2026-11-18. The suite went from 1893 passed, 5 skipped, 6 xfailed on `1867f8e` to 1904 passed, 5
+skipped, 6 xfailed on `da70f57` (the 4 tests of that block, 1 of the tags' record and 6 of the scratch record); the
+six expected failures are the same six proofs. **What it leaves open.** GitHub's CI, until the account's billing is
+settled. The orchestrator's verification of E-71's three PRs. The task's worktree and its merged branch, local and
+remote, are not removed. Everything else the block of 2026-11-18 left open stays as that block says. The record of
+all this, with its checks, is `docs/E71_REPORT.md` sections 23 to 26. Appending this block moves one pin of the
+record, "the block is the record's last" in `tests/test_e71_closing_record.py`, which now pins that the block of
+2026-11-18 ends where it ended, with its "Moved at E-71 (2026-11-19)" reason;
+`tests/test_e71_closing_record_after.py` pins this block. **Nothing above this block changes.** No record, evidence
+file, row, threshold, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.
