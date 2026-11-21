@@ -344,3 +344,16 @@ Positioning's data task, offered second and not costed here beyond "one data tas
 Item 1 decides everything except item 2. On "no", the only task this proposal leads to is item 2's guard, if the owner
 wants it. On "yes", items 3 to 6 must be in the document before the freeze or not at all, and the freeze must come by
 2027-01-31 for the window to start on 2027-02-01.
+
+---
+
+**Item 1 decided (2026-11-20).** On 2026-11-20 (UTC) the owner answered item 1 of section 8 ("Open H7 at all?") with
+**«نه، توقف»** ("no, stop"), to the orchestrator session; relayed and recorded by the orchestrator session. **H7 is not
+opened**: no `docs/HYPOTHESIS_H7.md` is drafted, no `config/preregistration_h7.json` is written and no trial is
+registered under `H7` or `H7-dev`. Rule R1's count stays **88**, a fresh registry counts **88 / 275**, and the test
+split stays locked. The program's record stands as `docs/decisions/program_closure.md` states it. Items 3 to 6 of
+section 8 are moot, as item 1 said they would be. **Item 2, the forward-data guard of section 5.1 item 1, is not decided**: the
+owner has not answered it, and nothing is built. Until it is decided or built, no session fetches, opens or reads a bar
+after 2026-10-15, the re-run of the 2026-10 backfill that `docs/DATA_NOTES.md` §5 lists included (section 3.2). The
+status line at the top of this file is of its date. Nothing above this block changes: `tests/test_h7_proposal.py` pins
+the text above it by its SHA-256.

@@ -1,6 +1,6 @@
 """The proposal for a seventh family (docs/decisions/h7_proposal.md, 2026-11-20): what it says about the code, pinned.
 
-The proposal is for the owner's decision and pre-registers nothing. Three things are pinned here.
+The proposal is for the owner's decision and pre-registers nothing. Four things are pinned here.
 
 1. **The gap of its section 1 item 6, as the code has it today, pinned as open.** A window after the test split
    overlaps no split, so the loader's lock does not see it, rule R1 does not count it (no validation read), and the
@@ -13,12 +13,17 @@ The proposal is for the owner's decision and pre-registers nothing. Three things
    closed-form part (the registry's inputs, the windows' standard errors and T1, and T2 and T11 at the proposal's
    counts) is recomputed here with the script's own functions, which call the gate's. The simulations are not run
    again: a seeded run takes about 15 s, and a printed last digit could depend on the platform's linear algebra.
+4. **The owner's answer to item 1 (H7 proposal (3), 2026-11-20).** The dated block appended at the file's end:
+   «نه، توقف» ("no, stop"), relayed and recorded by the orchestrator session; what follows from it; and that item 2,
+   the forward-data guard, is not decided. The text above the block is the proposal as committed in H7 proposal (2),
+   pinned by its SHA-256. No earlier assertion pinned the file's end, so none moves.
 
 No data, no ``CTS_DATA_DIR``, no network.
 """
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import math
@@ -48,6 +53,10 @@ EVIDENCE = EVIDENCE_DIR / "power_forward_h7.txt"
 FORWARD_START = parse_utc("2027-02-01T00:00:00.000Z")
 FORWARD_END = parse_utc("2030-01-31T23:59:59.999Z")
 DAY_MS = 24 * 3600 * 1000
+#: the dated block of the owner's answer to item 1, and the SHA-256 of the text above it: the file as H7 proposal (2)
+#: committed it (db70232), byte for byte
+DECISION = "**Item 1 decided (2026-11-20).**"
+PROPOSAL_BEFORE_DECISION_SHA256 = "0d82e6ca00e57d42b5640c8afc3de21246579438d0f955ee815425a05ce44f6e"
 
 
 def _text(path: Path) -> str:
@@ -213,3 +222,48 @@ class TestTheEvidence:
         decision_hours = 1581 * 24
         assert f"{script.required_t2(89, sd**2 / periods, skew, kurt, decision_hours):.2f}" == "2.35"
         assert f"{script.required_t2(100, sd**2 / periods, skew, kurt, decision_hours):.2f}" == "2.38"
+
+
+class TestTheOwnersAnswerToItemOne:
+    """H7 proposal (3): the block appended on the owner's «نه، توقف» ("no, stop"), 2026-11-20."""
+
+    def test_the_text_above_the_block_is_the_proposal_as_committed(self) -> None:
+        raw = PROPOSAL.read_text(encoding="utf-8")
+        assert raw.count(DECISION) == 1
+        above = raw[: raw.index("\n---\n\n" + DECISION)]
+        assert hashlib.sha256(above.encode("utf-8")).hexdigest() == PROPOSAL_BEFORE_DECISION_SHA256
+
+    def test_the_block_is_the_files_last(self) -> None:
+        raw = PROPOSAL.read_text(encoding="utf-8")
+        start = raw.index(DECISION)
+        assert raw.index("## 8. Decisions needed from the owner") < start
+        block = raw[start:]
+        assert "\n#" not in block and "\n---" not in block
+        assert block.endswith("pins\nthe text above it by its SHA-256.\n")
+
+    def test_the_owners_words_the_date_and_what_follows(self) -> None:
+        block = _text(PROPOSAL)
+        block = block[block.index(DECISION) :]
+        for phrase in (
+            'On 2026-11-20 (UTC) the owner answered item 1 of section 8 ("Open H7 at all?")',
+            '**«نه، توقف»** ("no, stop")',
+            "relayed and recorded by the orchestrator session",
+            "**H7 is not opened**",
+            "no `docs/HYPOTHESIS_H7.md` is drafted, no `config/preregistration_h7.json` is written",
+            "no trial is registered under `H7` or `H7-dev`",
+            "Rule R1's count stays **88**, a fresh registry counts **88 / 275**, and the test split stays locked.",
+            "Items 3 to 6 of section 8 are moot",
+            "Nothing above this block changes",
+        ):
+            assert phrase in block, phrase
+
+    def test_item_two_is_open(self) -> None:
+        block = _text(PROPOSAL)
+        block = block[block.index(DECISION) :]
+        for phrase in (
+            "**Item 2, the forward-data guard of section 5.1 item 1, is not decided**",
+            "the owner has not answered it, and nothing is built.",
+            "Until it is decided or built, no session fetches, opens or reads a bar after 2026-10-15",
+            "the re-run of the 2026-10 backfill that `docs/DATA_NOTES.md` §5 lists included",
+        ):
+            assert phrase in block, phrase
