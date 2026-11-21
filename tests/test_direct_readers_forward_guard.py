@@ -39,7 +39,7 @@ import cts.data.universe_screen as universe_screen
 import scripts.aggregate_quality_report as aggregate
 import scripts.build_universe_screen as screen_script
 import scripts.funding_intervals as intervals
-from cts.backtest.splits import ForwardDataError, Splits
+from cts.backtest.splits import ForwardDataError, LockedTestSplitError, Splits
 from cts.core.time import MS_PER_DAY
 from cts.data.binance_vision import Dataset
 from cts.data.bronze import layer_dir
@@ -54,6 +54,8 @@ from cts.data.universe_screen import (
 
 ROOT = Path(__file__).resolve().parents[1]
 BOUNDARY = Splits.load().test.end_ms
+TEST_START = Splits.load().test.start_ms
+LOCKED = "touches the test split (2025-06-01T00:00:00.000Z → 2026-10-15T23:59:59.999Z, config/splits.json)"
 TAIL = "ends after the test split's end (2026-10-15T23:59:59.999Z, config/splits.json): "
 RULE_END = "with a parser rule and its count under rule R1"
 OCTOBER = "2026-10-01T00:00:00.000Z → 2026-10-31T23:59:59.999Z"
@@ -87,21 +89,44 @@ class TestTheUniverseScreen:
                 symbol_measures(tmp_path / "data", ["BTCUSDT"], params)
 
     def test_a_window_that_ends_in_2026_09_is_not_refused(self, tmp_path: Path) -> None:
+        """Not refused by the forward guard.
+
+        Moved at E-74: this pinned that a window ending in 2026-09 passed the screen and met the empty store's own
+        ScreenError. Such a window touches the test split, and since E-74 the screen asks the test-split lock before
+        any file is listed, so it is refused there. It now pins that the refusal is the lock's and not a
+        ForwardDataError, and that a window ending in 2025-05 meets the empty store's ScreenError as before. The name
+        stays: the forward guard still does not refuse it.
+        """
         params = ScreenParams(start_month="2020-02", end_month="2026-09")
-        with pytest.raises(ScreenError, match="no daily data for any symbol"):  # the empty store's own refusal
+        with pytest.raises(LockedTestSplitError, match=re.escape(LOCKED)) as caught:
             symbol_measures(tmp_path / "data", ["BTCUSDT"], params)
+        assert not isinstance(caught.value, ForwardDataError), caught.value
+        with pytest.raises(ScreenError, match="no daily data for any symbol"):  # the empty store's own refusal
+            symbol_measures(tmp_path / "data", ["BTCUSDT"], ScreenParams(start_month="2020-02", end_month="2025-05"))
 
     def test_the_end_month_is_refused_before_the_directory_is_listed(self, tmp_path: Path) -> None:
         _garbage_month(tmp_path / "data", "silver", "BTCUSDT", Dataset.KLINES, "1d", "2026-10")
         with pytest.raises(ForwardDataError, match=rf"^the universe screen month 2026-10 {OCTOBER} {re.escape(TAIL)}"):
             daily_silver_paths(tmp_path / "data", "BTCUSDT", end_month="2026-10")
-        assert daily_silver_paths(tmp_path / "data", "BTCUSDT", end_month="2026-09") == []
+        # Moved at E-74: this asserted that end_month="2026-09" listed the directory (an empty list); that month is
+        # inside the test split, so since E-74 it is refused by the lock, after the forward guard that admits it, and
+        # the last end month listed is 2025-05.
+        with pytest.raises(LockedTestSplitError, match=re.escape(LOCKED)) as caught:
+            daily_silver_paths(tmp_path / "data", "BTCUSDT", end_month="2026-09")
+        assert not isinstance(caught.value, ForwardDataError), caught.value
+        assert daily_silver_paths(tmp_path / "data", "BTCUSDT", end_month="2025-05") == []
 
     def test_a_read_past_the_boundary_is_refused_before_any_file_is_read(self, tmp_path: Path) -> None:
         garbage = _garbage_month(tmp_path / "data", "silver", "BTCUSDT", Dataset.KLINES, "1d", "2026-10")
         with pytest.raises(ForwardDataError, match=r"^the daily read of BTCUSDT ending 2026-10-16T00:00:00.000Z"):
             load_daily_quote_volume([garbage], symbol="BTCUSDT", end_ms=BOUNDARY + 1)
-        assert load_daily_quote_volume([], symbol="BTCUSDT", end_ms=BOUNDARY).is_empty()  # at the boundary: passes
+        # Moved at E-74: this asserted that a read ending at the boundary passed; the boundary is the test split's
+        # last millisecond, so since E-74 that read is refused by the lock, after the forward guard that admits it,
+        # and the last read end that passes is the millisecond before the test split.
+        with pytest.raises(LockedTestSplitError, match=re.escape(LOCKED)) as caught:
+            load_daily_quote_volume([], symbol="BTCUSDT", end_ms=BOUNDARY)
+        assert not isinstance(caught.value, ForwardDataError), caught.value
+        assert load_daily_quote_volume([], symbol="BTCUSDT", end_ms=TEST_START - 1).is_empty()  # before the split
 
     def test_the_command_exits_3_before_the_universe_is_read(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -113,9 +138,16 @@ class TestTheUniverseScreen:
             assert screen_script.main([*base, "--end", end]) == 3
             _one_refused_line(capsys.readouterr().err, "universe screen window 2020-02-01T00:00:00.000Z →")
         assert not out.exists() and not (tmp_path / "data").exists()
-        with pytest.raises(Exception) as caught:  # 2026-09 is not refused: the missing universe file is
-            screen_script.main([*base, "--end", "2026-09"])
-        assert not isinstance(caught.value, ForwardDataError) and "no_universe.csv" in str(caught.value)
+        # Moved at E-74: this asserted that --end 2026-09 was not refused and met the missing universe file; that
+        # window touches the test split, so since E-74 the command refuses it with the lock's one line and exits 3,
+        # and the last --end that reaches the universe file is 2025-05.
+        assert screen_script.main([*base, "--end", "2026-09"]) == 3
+        err = capsys.readouterr().err
+        assert err.startswith("refused: the universe screen window ") and LOCKED in err and err.count("\n") == 1, err
+        assert TAIL not in err, "the lock's refusal, not the forward one"
+        with pytest.raises(Exception) as caught:  # 2025-05 is not refused: the missing universe file is
+            screen_script.main([*base, "--end", "2025-05"])
+        assert not isinstance(caught.value, LockedTestSplitError) and "no_universe.csv" in str(caught.value)
 
 
 class TestTheFundingIntervals:

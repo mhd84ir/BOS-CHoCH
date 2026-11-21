@@ -264,3 +264,28 @@ class TestTheInventory:
         assert callers == {"cts/backtest/harness.py", "cts/backtest/dataset.py"}, callers
         # the test split starts on a month: a window the lock admits without an unlock hashes no test-split month
         assert TEST.start_ms == month_bounds_ms("2025-06")[0]
+
+
+class TestTheMovedPins:
+    """E-74 (2): the five pins that failed on E-74 (1): the four the probe predicted and the static caller list."""
+
+    MOVED = (
+        ("tests/test_direct_readers_forward_guard.py", "test_a_window_that_ends_in_2026_09_is_not_refused"),
+        ("tests/test_direct_readers_forward_guard.py", "test_the_end_month_is_refused_before_the_directory_is_listed"),
+        (
+            "tests/test_direct_readers_forward_guard.py",
+            "test_a_read_past_the_boundary_is_refused_before_any_file_is_read",
+        ),
+        ("tests/test_direct_readers_forward_guard.py", "test_the_command_exits_3_before_the_universe_is_read"),
+        ("tests/test_decided_families.py", "test_the_lock_is_reached_from_the_registering_paths_only"),
+    )
+
+    def test_each_moved_test_keeps_its_name_and_carries_its_reason(self) -> None:
+        for path, name in self.MOVED:
+            text = (ROOT / path).read_text(encoding="utf-8")
+            assert text.count(f"def {name}(") == 1, name
+            body = text.split(f"def {name}(")[1].split("\n    def ")[0]
+            assert "Moved at E-74: this " in body, name
+            pinned = ("LockedTestSplitError", '"cts/data/universe_screen.py": {"check_test_unlock"}')
+            assert any(what in body for what in pinned), name
+            assert '"2026-09") == []' not in body and "end_ms=BOUNDARY).is_empty()" not in body, name
