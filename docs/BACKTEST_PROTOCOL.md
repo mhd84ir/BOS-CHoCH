@@ -250,6 +250,21 @@ a trial is registered; a harness given no record takes the family map's record f
 that has none is refused. The hash rule stays Stage 5's: at Stage ≤ 4 the family's own record is not asked for a
 hash, and the marker then carries that record's hash, or none.
 
+**No forward data (E-72, 2026-11-21).** A window that ends after the test split's end belongs to no split, and since
+E-72 it is refused everywhere a window is read, run or fetched, under every family and id and with or without
+`--unlock-test` (`ForwardDataError`, a `LockedTestSplitError`, its message ending "(E-72; …) …"). The boundary is the
+test split's end in `config/splits.json`, read at every check; `--splits` and a caller's own splits do not move it.
+The loader refuses such a window after the lock's own checks, and one that also touches the test split writes no
+marker. Both harnesses refuse a run whose window, or whose data's last bar, reaches past the boundary, after every
+earlier refusal and before the trial is registered. `python -m cts.backtest` refuses it with exit 3 and one line
+`refused: the window … ends after the test split's end (…, config/splits.json): …`, before the store, the registry or
+any data file is opened. `scripts/backfill.py` refuses a month whose last day is after the boundary before anything
+is fetched (exit 3), so the 2026-10 monthly files and the current month are refused, and
+`cts.data.binance_vision.download` fetches no file past it. No document format declares a forward window, so none is
+admitted: a family that wants forward data needs its own task to add that declaration, its parser rule and its count
+under rule R1. Until E-72 such a window was admitted as a train-only trial and not counted
+(`docs/decisions/h7_proposal.md` §1 item 6); no row of a fresh registry reaches it, so 88 / 275 did not move.
+
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
 * **Returns.** Hourly simple returns of the equity curve, `r_t = E_t / E_{t−1} − 1` with

@@ -27,6 +27,12 @@ manifest; each symbol's full report goes to ``--report-dir/<SYMBOL>.json`` and `
 compact summary per symbol plus the set-level ``data_set_manifest_hash``.
 
 ``--offline-dir`` serves files from a local directory instead of the network (tests, mirrors).
+
+No forward data (E-72): a month whose last day is after the test split's end (``config/splits.json``,
+2026-10-15) is refused before anything is fetched, for every symbol and dataset: the command prints one
+line ``refused: …`` on stderr and exits 3. So the last month a backfill may name is 2026-09, the 2026-10
+monthly files (which hold 2026-10-16 to 10-31) and the default ``--end`` (the current month) are refused,
+and ``cts.data.binance_vision.download`` refuses any single file past the boundary as well.
 """
 
 from __future__ import annotations
@@ -48,7 +54,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:  # allow `python scripts/backfill.py` from any cwd (virtual uv project)
     sys.path.insert(0, str(ROOT))
 
-from cts.core.time import month_range  # noqa: E402
+from cts.backtest.splits import ForwardDataError, require_before_forward  # noqa: E402
+from cts.core.time import month_bounds_ms, month_range  # noqa: E402
 from cts.data.binance_vision import (  # noqa: E402
     STATUS_MISSING,
     STATUS_OK,
@@ -110,6 +117,13 @@ def _result_dict(res: DownloadResult) -> dict[str, Any]:
     }
 
 
+def refuse_forward_months(months: Sequence[str]) -> None:
+    """Raise :class:`~cts.backtest.splits.ForwardDataError` for the first month whose last day is after the test
+    split's end (E-72), before any file of the backfill is fetched."""
+    for month in months:
+        require_before_forward(*month_bounds_ms(month), what=f"backfill month {month}")
+
+
 def clip_months(months: Sequence[str], row: UniverseRow | None, dataset: Dataset) -> list[str]:
     """Months the listing has files for (klines/1h months stand in for every kline interval); all when no row.
 
@@ -143,6 +157,7 @@ def backfill_dataset(
     retries: int = 3,
     log: Logger = print,
 ) -> dict[str, Any]:
+    refuse_forward_months(months)  # E-72: before any file is fetched
     raw_dir = data_dir / "raw" / "binance_vision" / "futures_um"
     ingested_utc = utc_now_iso()
     files: list[dict[str, Any]] = []
@@ -280,6 +295,7 @@ def run_backfill(
     log: Logger = print,
     row: UniverseRow | None = None,
 ) -> dict[str, Any]:
+    refuse_forward_months(months)  # E-72: before the manifest is opened
     report: dict[str, Any] = {
         "generated_utc": utc_now_iso(),
         "today": today,
@@ -356,6 +372,7 @@ def run_backfill_many(
     """Backfill a symbol set on ``workers`` threads: full reports in ``report_dir``, a summary in ``report_path``."""
     if len(set(symbols)) != len(symbols):
         raise ValueError("duplicate symbols in the set")
+    refuse_forward_months(months)  # E-72: before any symbol starts
     started = time.monotonic()
     log_lock = threading.Lock()
 
@@ -477,6 +494,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     datasets = [parse_dataset(d) for d in (args.datasets or ["klines:1h", "markPriceKlines:1h", "fundingRate"])]
     fetch: Fetcher = LocalFetcher(args.offline_dir) if args.offline_dir else KeepAliveFetcher()
     months = month_range(args.start, end)
+    try:
+        refuse_forward_months(months)  # E-72: before the universe, the manifest or any file is read
+    except ForwardDataError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 3
 
     symbols: list[str] = list(args.symbols or [])
     if args.symbols_file is not None:

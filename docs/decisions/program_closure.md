@@ -845,3 +845,77 @@ record, "the block is the record's last" in `tests/test_e71_closing_record.py`, 
 2026-11-18 ends where it ended, with its "Moved at E-71 (2026-11-19)" reason;
 `tests/test_e71_closing_record_after.py` pins this block. **Nothing above this block changes.** No record, evidence
 file, row, threshold, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.
+
+**E-72 (2026-11-21).** The data after the test split are protected in code: a window that ends after the test split's
+end is refused at every entry point, under every family and id. **What was open, and since when.** The test split ends
+at 2026-10-15T23:59:59.999Z (`config/splits.json`), and a window after it overlaps no split. A harness recorded such a
+window as split `none` with `reads_validation` false, so rule R1 did not count it; the loader's lock asked the unlock
+rule only of a span that touches the test split, so it did not see it; and the family guards admitted it as they
+admit every train-only trial, under an id with no document and under the decided ids H1, H3 and H4 alike (only H2 and
+H5 refused it, by their documents' status). That was so since the splits were fixed, and it mattered since 2026-10-18,
+when the union's 1 h backfill took the daily files of 2026-10-01 to 10-17, so that the store holds the bars of
+2026-10-16 and 10-17, read by no strategy; `docs/DATA_NOTES.md` §5 lists a re-run of the 2026-10 backfill that would
+fetch 2026-10-16 to 10-31. Nothing used the path: every row of a fresh registry ends before 2025-06-01. **Who found
+it.** The proposal session, in `docs/decisions/h7_proposal.md` (2026-11-20, §1 items 6 and 7), which recommended the
+guard whatever the answer to its item 1 (§5.1 item 1, §8 item 2); `tests/test_h7_proposal.py` pinned the gap as open.
+**The owner's word.** On 2026-11-20 the owner answered the proposal's item 1 ("Open H7 at all?") with **«نه، توقف»**
+("no, stop"), recorded at the end of the proposal. The orchestrator session then asked **«نگهبان داده‌های بعد از ۱۵
+اکتبر ۲۰۲۶ ساخته شود؟»** ("shall the guard on data after 2026-10-15 be built?"), and on 2026-11-21 (UTC, about
+03:15) the owner answered **«بله، بساز»** ("yes, build it"); relayed and recorded by the orchestrator session, which
+numbered the task E-72. **The rule.** A window that ends after the test split's end is refused
+(`ForwardDataError`, a `LockedTestSplitError`, its message naming the window and the boundary and ending "… a family
+that wants forward data needs its own task to declare a forward window in its document, with a parser rule and its
+count under rule R1"). The boundary is read from `config/splits.json` at every check
+(`cts/backtest/splits.py::forward_boundary_ms`, `require_before_forward`) and is written nowhere in the code; the
+splits a caller was given, a test's or the command line's `--splits`, do not move it. A window that ends at the
+boundary itself passes. **Where it holds.** The loader (`SilverStore.require_unlocked`, through which every read of
+klines, mark klines and funding and the symbol-set loader pass) refuses it after the lock's own checks; a window that
+also touches the test split runs every check of the unlock first, so each of its refusals reads as it did, but writes
+no marker. Both harnesses refuse a run whose window, or whose data's last bar, reaches past the boundary
+(`_guard_forward`, after `_guard_family` and `_guard_test_split` and before the trial is registered: no row, no
+marker). `python -m cts.backtest` refuses it once every other input has been read and before the store, the trial
+registry or any data file is opened: exit 3, one line `refused: the window … ends after the test split's end (…,
+config/splits.json): …`. `scripts/backfill.py` refuses a month whose last day is after the boundary before anything is
+fetched, for every symbol and dataset (`refuse_forward_months`; the command exits 3 with one line `refused: the
+backfill month …`): the 2026-10 monthly files, which hold 2026-10-16 to 10-31, the default `--end` (the current month)
+and the re-run that `docs/DATA_NOTES.md` §5 lists are refused, and the last month a backfill may name is 2026-09.
+`cts/data/binance_vision.py::download` refuses any single file whose period ends after the boundary, before it is
+fetched, read from the cache or recorded in the manifest. **The exception the proposal named is not built.** Its §5.1
+item 1 allowed a window "unless a frozen, undecided document governs it and declares a forward window that starts at
+or after its freeze". H7 was not opened, and no document format declares a forward window (the §8.1 parser has no
+such field), so the guard admits no window after the boundary under any id, a frozen undecided document unlocking the
+test split included. A family that wants forward data needs its own task to add that declaration, its parser rule and
+its count under rule R1, and the proposal's §3.2 rule binds until then. **The measures**, on `2cfdb31` before anything
+was changed: the whole suite with three workers under a probe that wrapped `SilverStore.require_unlocked`, both
+harnesses' `_guard_test_split` (the run's window and its data's last bar) and `cts.data.binance_vision.download`,
+logged and refused nothing (1935 passed, 5 skipped, 6 xfailed; a first run failed one docstring test through the
+probe's own wrapper, which had lost the docstring, and was run again with it kept). Nine loader calls in two tests and
+two harness runs in one reached past the boundary; no symbol-set run, no run whose data alone did, and no download.
+The prediction was two tests: `tests/test_h7_proposal.py::TestTheForwardGap::test_the_lock_sees_it_only_when_the_span_reaches_back_into_the_test_split`
+and `tests/test_harness_failure_paths.py::TestRefusedRegistrationLeavesNoMarker::test_run_from_store_whose_warmup_alone_reads_the_test_split`.
+With the rule in and nothing moved (`ffff675`), the suite failed in exactly those two (1958 passed, 2 failed, 5
+skipped, 6 xfailed). Each moved with its "Moved at E-72" reason and its name kept (`80da24b`): the first pins that the
+loader refuses both forward windows and that the lock's refusal comes first for a span that reaches back into the
+test split, the second that the warm-up-only run is refused by the loader and by the harness, with no row and no
+marker. `tests/test_forward_data_guard.py` pins the rule at every entry point (the boundary and its source; the
+loader, refusing before any file is touched and writing no marker; both harnesses under `HY`, H1, H3, H4, H7 and
+H7-dev, H2 and H5 refusing first by their documents, the test family's frozen document admitting nothing; the command
+line's exit 3, its line, nothing written and `--splits` not moving the boundary; the backfill's months, its exit 3,
+no fetch and `download`; 88 / 275 with every committed row admitted) and the two reasons. `docs/BACKTEST_PROTOCOL.md`
+§5 and `docs/DATA_NOTES.md` §5 have added sentences, and the proposal a dated block of its own at its end. Appending
+this block moves one pin of the record, "the block is the record's last" of the E-71 block of 2026-11-19 in
+`tests/test_e71_closing_record_after.py`, which now pins that the block ends where it ended, with its "Moved at E-72"
+reason. **What it leaves open.** The store's bars of 2026-10-16 and 10-17 stay where they are, and the quality report
+that counted them stays as committed (`docs/DATA_NOTES.md` §8); the loader now refuses them. The 2026-10 funding of
+2026-10-01 to 10-15, which `docs/DATA_NOTES.md` §5 wanted before the test split is opened at Stage 5, exists on
+Vision only in the monthly file that also holds 2026-10-16 to 10-31, so the backfill cannot fetch it: a task that
+needs it decides how. Code that reads the store's files without the loader is not guarded:
+`scripts/funding_intervals.py` and `scripts/aggregate_quality_report.py` read silver Parquet directly, and the listing
+and `exchangeInfo` fetches (`scripts/build_symbol_registry.py`, `cts/data/vision_listing.py`,
+`cts/data/exchange_info.py`) are no dated window; the proposal's §3.2 rule (no listing or `exchangeInfo` snapshot, no
+statistic on a bar after 2026-10-15) still binds them. Within each entry point every earlier refusal keeps its words
+and its place; across them the loader is reached first, so a forward window under H2 through `run_from_store` or the
+command line is now refused as forward data and no longer as withdrawn. The harnesses' deferred opening, by a store's
+read whose warm-up alone touched the test split, has no window left to serve; its code is kept. **Nothing above this
+block changes.** No record, evidence file, row, threshold, kill level, ceiling or count moved, the test split stays
+locked, and a fresh registry counts 88 / 275.

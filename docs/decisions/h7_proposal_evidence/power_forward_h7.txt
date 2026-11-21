@@ -1,0 +1,210 @@
+# command: .venv/bin/python docs/decisions/h7_proposal_evidence/power_forward_h7.py > docs/decisions/h7_proposal_evidence/power_forward_h7.txt (from the repository root)
+# synthetic apart from (0); seed 20261120; 200000 paths per cell in (F), 20000 daily paths per cell in (G); no run read, no market data read
+
+(0) inputs, as power_dsr_h6.py reads them
+    registry: 88 validation-reading trials (rule R1's N); 47 span 2021-02-01 → 2025-05-31 with a Sharpe, sd 0.627 a year (rule R2's V)
+    return moments: H3b's hourly returns on the decision window, skew -0.13, kurtosis 15.8
+
+(A) the windows: length, standard error of the annualised Sharpe, and what T1 and T11 need
+    window                                                      | years |   se | T1 needs | T11 at N 99
+    decision window 2021-02-01 → 2025-05-31 (read)              |  4.33 | 0.48 |     0.94 |      1.21
+    test split 2025-06-01 → 2026-10-15 (502 days)               |  1.38 | 0.85 |     1.67 |      2.15
+    forward, 6 months                                           |  0.50 | 1.41 |     2.77 |      3.57
+    forward, 12 months                                          |  1.00 | 1.00 |     1.96 |      2.53
+    forward, 24 months                                          |  2.00 | 0.71 |     1.39 |      1.79
+    forward, 36 months                                          |  3.00 | 0.58 |     1.13 |      1.46
+    forward, 48 months                                          |  4.00 | 0.50 |     0.98 |      1.26
+    test split + 12 months forward                              |  2.38 | 0.65 |     1.27 |      1.64
+    test split + 24 months forward                              |  3.38 | 0.54 |     1.07 |      1.38
+
+(B) T2's requirement: the net annualised Sharpe the gate needs, by window, count and V
+    V registry: sd 0.627 a year (the 47 rows); V window: sd = the window's own standard error
+    N = 89 (p < 0.05): one forward-reading row
+      decision window 2021-02-01 → 2025-05-31 (read)              | V registry  2.35 (E[max] 1.56) | V window  1.99 (E[max] 1.20)
+      test split 2025-06-01 → 2026-10-15 (502 days)               | V registry  2.97 (E[max] 1.56) | V window  3.53 (E[max] 2.12)
+      forward, 12 months                                          | V registry  3.21 (E[max] 1.56) | V window  4.14 (E[max] 2.49)
+      forward, 24 months                                          | V registry  2.73 (E[max] 1.56) | V window  2.93 (E[max] 1.76)
+      forward, 36 months                                          | V registry  2.51 (E[max] 1.56) | V window  2.39 (E[max] 1.44)
+      forward, 48 months                                          | V registry  2.38 (E[max] 1.56) | V window  2.07 (E[max] 1.24)
+      test split + 12 months forward                              | V registry  2.63 (E[max] 1.56) | V window  2.69 (E[max] 1.62)
+      test split + 24 months forward                              | V registry  2.46 (E[max] 1.56) | V window  2.25 (E[max] 1.35)
+    N = 99 (p < 0.05): path A, the proposal's design: 1 paper trial + 1 + 3 + 6 replays at R12, R24 and R36
+      decision window 2021-02-01 → 2025-05-31 (read)              | V registry  2.38 (E[max] 1.58) | V window  2.01 (E[max] 1.21)
+      test split 2025-06-01 → 2026-10-15 (502 days)               | V registry  2.99 (E[max] 1.58) | V window  3.56 (E[max] 2.15)
+      forward, 12 months                                          | V registry  3.24 (E[max] 1.58) | V window  4.18 (E[max] 2.53)
+      forward, 24 months                                          | V registry  2.75 (E[max] 1.58) | V window  2.95 (E[max] 1.79)
+      forward, 36 months                                          | V registry  2.54 (E[max] 1.58) | V window  2.41 (E[max] 1.46)
+      forward, 48 months                                          | V registry  2.41 (E[max] 1.58) | V window  2.09 (E[max] 1.26)
+      test split + 12 months forward                              | V registry  2.65 (E[max] 1.58) | V window  2.71 (E[max] 1.64)
+      test split + 24 months forward                              | V registry  2.48 (E[max] 1.58) | V window  2.27 (E[max] 1.38)
+    N = 100 (p < 0.05): the last count at p < 0.05
+      decision window 2021-02-01 → 2025-05-31 (read)              | V registry  2.38 (E[max] 1.59) | V window  2.01 (E[max] 1.22)
+      test split 2025-06-01 → 2026-10-15 (502 days)               | V registry  2.99 (E[max] 1.59) | V window  3.57 (E[max] 2.16)
+      forward, 12 months                                          | V registry  3.24 (E[max] 1.59) | V window  4.19 (E[max] 2.53)
+      forward, 24 months                                          | V registry  2.75 (E[max] 1.59) | V window  2.96 (E[max] 1.79)
+      forward, 36 months                                          | V registry  2.54 (E[max] 1.59) | V window  2.41 (E[max] 1.46)
+      forward, 48 months                                          | V registry  2.41 (E[max] 1.59) | V window  2.09 (E[max] 1.27)
+      test split + 12 months forward                              | V registry  2.66 (E[max] 1.59) | V window  2.71 (E[max] 1.64)
+      test split + 24 months forward                              | V registry  2.48 (E[max] 1.59) | V window  2.28 (E[max] 1.38)
+    N = 104 (p < 0.01): path B: 1 paper trial + 6 on the test split + 3 at R12 + 6 at R24
+      decision window 2021-02-01 → 2025-05-31 (read)              | V registry  2.72 (E[max] 1.59) | V window  2.34 (E[max] 1.22)
+      test split 2025-06-01 → 2026-10-15 (502 days)               | V registry  3.59 (E[max] 1.59) | V window  4.17 (E[max] 2.17)
+      forward, 12 months                                          | V registry  3.93 (E[max] 1.59) | V window  4.89 (E[max] 2.54)
+      forward, 24 months                                          | V registry  3.25 (E[max] 1.59) | V window  3.45 (E[max] 1.80)
+      forward, 36 months                                          | V registry  2.94 (E[max] 1.59) | V window  2.82 (E[max] 1.47)
+      forward, 48 months                                          | V registry  2.76 (E[max] 1.59) | V window  2.44 (E[max] 1.27)
+      test split + 12 months forward                              | V registry  3.11 (E[max] 1.59) | V window  3.17 (E[max] 1.65)
+      test split + 24 months forward                              | V registry  2.87 (E[max] 1.59) | V window  2.66 (E[max] 1.38)
+    N = 108 (p < 0.01): the proposed ceiling: 20 forward- or test-reading rows
+      decision window 2021-02-01 → 2025-05-31 (read)              | V registry  2.72 (E[max] 1.60) | V window  2.35 (E[max] 1.23)
+      test split 2025-06-01 → 2026-10-15 (502 days)               | V registry  3.60 (E[max] 1.60) | V window  4.18 (E[max] 2.18)
+      forward, 12 months                                          | V registry  3.94 (E[max] 1.60) | V window  4.90 (E[max] 2.56)
+      forward, 24 months                                          | V registry  3.26 (E[max] 1.60) | V window  3.46 (E[max] 1.81)
+      forward, 36 months                                          | V registry  2.95 (E[max] 1.60) | V window  2.82 (E[max] 1.48)
+      forward, 48 months                                          | V registry  2.77 (E[max] 1.60) | V window  2.45 (E[max] 1.28)
+      test split + 12 months forward                              | V registry  3.12 (E[max] 1.60) | V window  3.18 (E[max] 1.66)
+      test split + 24 months forward                              | V registry  2.87 (E[max] 1.60) | V window  2.66 (E[max] 1.39)
+    N = 10 (p < 0.05): for comparison only, NOT offered: forward rows alone counted (a loosening of R1)
+      decision window 2021-02-01 → 2025-05-31 (read)              | V registry  1.78 (E[max] 0.99) | V window  1.55 (E[max] 0.76)
+      test split 2025-06-01 → 2026-10-15 (502 days)               | V registry  2.39 (E[max] 0.99) | V window  2.75 (E[max] 1.34)
+      forward, 12 months                                          | V registry  2.64 (E[max] 0.99) | V window  3.23 (E[max] 1.57)
+      forward, 24 months                                          | V registry  2.15 (E[max] 0.99) | V window  2.28 (E[max] 1.11)
+      forward, 36 months                                          | V registry  1.94 (E[max] 0.99) | V window  1.86 (E[max] 0.91)
+      forward, 48 months                                          | V registry  1.81 (E[max] 0.99) | V window  1.61 (E[max] 0.79)
+      test split + 12 months forward                              | V registry  2.06 (E[max] 0.99) | V window  2.09 (E[max] 1.02)
+      test split + 24 months forward                              | V registry  1.88 (E[max] 0.99) | V window  1.75 (E[max] 0.86)
+
+(C) power: P(the measured Sharpe clears the hurdle | true net Sharpe), iid se, at N = 99
+    window / hurdle                                     | SR 0.0 | SR 0.5 | SR 1.0 | SR 1.5 | SR 2.0 | SR 3.0
+    test split 2025-06-01 → 2026-10-15 (502 days)
+      T1                                                |   2.5% |   8.5% |  21.6% |  42.0% |  65.0% |  94.0%
+      T2, V registry                                    |   0.0% |   0.2% |   1.0% |   4.0% |  12.2% |  50.4%
+      T2, V window                                      |   0.0% |   0.0% |   0.1% |   0.8% |   3.3% |  25.4%
+      T1, T2 (V window) and T11 together                |   0.0% |   0.0% |   0.1% |   0.8% |   3.3% |  25.4%
+    forward, 6 months
+      T1                                                |   2.5% |   5.4% |  10.5% |  18.4% |  29.3% |  56.4%
+      T2, V registry                                    |   0.3% |   0.8% |   1.9% |   4.3% |   8.7% |  25.7%
+      T2, V window                                      |   0.0% |   0.0% |   0.0% |   0.1% |   0.3% |   1.9%
+      T1, T2 (V window) and T11 together                |   0.0% |   0.0% |   0.0% |   0.1% |   0.3% |   1.9%
+    forward, 12 months
+      T1                                                |   2.5% |   7.2% |  16.9% |  32.3% |  51.6% |  85.1%
+      T2, V registry                                    |   0.1% |   0.3% |   1.3% |   4.1% |  10.8% |  40.7%
+      T2, V window                                      |   0.0% |   0.0% |   0.1% |   0.4% |   1.5% |  11.8%
+      T1, T2 (V window) and T11 together                |   0.0% |   0.0% |   0.1% |   0.4% |   1.5% |  11.8%
+    forward, 24 months
+      T1                                                |   2.5% |  10.5% |  29.3% |  56.4% |  80.7% |  98.9%
+      T2, V registry                                    |   0.0% |   0.1% |   0.7% |   3.8% |  14.4% |  63.8%
+      T2, V window                                      |   0.0% |   0.0% |   0.3% |   2.0% |   8.9% |  52.6%
+      T1, T2 (V window) and T11 together                |   0.0% |   0.0% |   0.3% |   2.0% |   8.9% |  52.6%
+    forward, 36 months
+      T1                                                |   2.5% |  13.7% |  41.0% |  73.8% |  93.4% |  99.9%
+      T2, V registry                                    |   0.0% |   0.0% |   0.4% |   3.6% |  17.6% |  78.9%
+      T2, V window                                      |   0.0% |   0.0% |   0.7% |   5.7% |  23.8% |  84.6%
+      T1, T2 (V window) and T11 together                |   0.0% |   0.0% |   0.7% |   5.7% |  23.8% |  84.6%
+    forward, 48 months
+      T1                                                |   2.5% |  16.9% |  51.6% |  85.1% |  97.9% | 100.0%
+      T2, V registry                                    |   0.0% |   0.0% |   0.2% |   3.5% |  20.7% |  88.2%
+      T2, V window                                      |   0.0% |   0.1% |   1.5% |  12.0% |  43.0% |  96.6%
+      T1, T2 (V window) and T11 together                |   0.0% |   0.1% |   1.5% |  12.0% |  43.0% |  96.6%
+    test split + 12 months forward
+      T1                                                |   2.5% |  11.7% |  33.8% |  63.8% |  86.9% |  99.6%
+      T2, V registry                                    |   0.0% |   0.0% |   0.5% |   3.8% |  15.7% |  70.3%
+      T2, V window                                      |   0.0% |   0.0% |   0.4% |   3.1% |  13.7% |  67.2%
+      T1, T2 (V window) and T11 together                |   0.0% |   0.0% |   0.4% |   3.1% |  13.7% |  67.2%
+    test split + 24 months forward
+      T1                                                |   2.5% |  14.9% |  45.1% |  78.7% |  95.7% | 100.0%
+      T2, V registry                                    |   0.0% |   0.0% |   0.3% |   3.6% |  18.8% |  82.9%
+      T2, V window                                      |   0.0% |   0.1% |   1.0% |   7.8% |  30.8% |  90.9%
+      T1, T2 (V window) and T11 together                |   0.0% |   0.1% |   1.0% |   7.8% |  30.8% |  90.9%
+
+(D) how long a decision needs: years of unread data for the measured Sharpe to clear the hurdle with
+    probability 50 % and 80 %, by true net Sharpe (T1: (1.96 + z) / SR squared; T2 and the gate by bisection)
+    true SR | T1 50 % | T1 80 % | gate (T1, T2 V window, T11) 50 % | 80 % | T2 V registry 50 %
+        0.5 |    15.4 |    31.4 |    69.6 |   100.5 | never
+        1.0 |     3.8 |     7.8 |    17.4 |    25.1 | never
+        1.5 |     1.7 |     3.5 |     7.7 |    11.2 | never
+        2.0 |     1.0 |     2.0 |     4.4 |     6.3 |    15.7
+        3.0 |     0.4 |     0.9 |     1.9 |     2.8 |     1.4
+
+(E) E6 before the freeze: P(E6 fires) on a flat true surface (every firing a false kill), 5 × 3 grid at a
+    ×√2 step (docs/decisions/h6_proposal.md §3.2), grid_kill_simulation.py's own functions and kernel
+    burn-in 12 months (se 0.999) against development window 2020-08-01 → 2024-01-31 (3.50 years, se 0.534, the train split: train-only, not counted)
+    window, first-axis ρ                    | SR 0.0 | SR 0.5 | SR 1.0 | SR 1.5 | SR 2.0 | SR 3.0
+    burn-in, ρ 0.84                          |  97.9% |  94.0% |  86.1% |  73.1% |  57.4% |  27.0%
+      (h6 grid_kill_simulation.txt (A))       |  98.0% |  94.2% |  85.7% |  73.6% |  57.6% |  26.8%
+    development window, ρ 0.84               |  97.9% |  87.4% |  62.2% |  32.8% |  11.8% |   0.8%
+    burn-in, ρ 0.96                          |  87.0% |  73.7% |  55.6% |  36.4% |  20.7% |   3.8%
+      (h6 grid_kill_simulation.txt (A))       |  87.0% |  73.7% |  55.9% |  36.7% |  20.3% |   3.9%
+    development window, ρ 0.96               |  87.0% |  58.2% |  24.3% |   5.4% |   0.7% |   0.0%
+
+(F) the forward stages of the proposal's §4, on a strategy with a known true net Sharpe (an upper bound:
+    the cost re-runs, T6 against the twin, the tracking rule and every operational stop are left out)
+    path A, forward only: R12 continue if SR(12 m) > 0; R24 continue if T1 on 24 months (SR > 1.39), the earliest small live;
+      R36 the gate on 36 months (T1, T2 V window, T11 at N = 99: SR > 2.41; with V registry SR > 2.54)
+    path B, the test split read once at the freeze: kill if SR(test) ≤ 0; R12 T1 on test + 12 months (SR > 1.27),
+      the earliest small live; R24 the gate on test + 24 months (N = 104, p < 0.01: SR > 2.66)
+    probability                                               | SR 0.0 | SR 0.5 | SR 1.0 | SR 1.5 | SR 2.0 | SR 3.0
+    A R12 continue (SR 12 m > 0)                              |  50.0% |  69.2% |  84.0% |  93.3% |  97.7% |  99.9%
+    A R12 continue at SR 12 m > 0.5 (alternative)             |  30.8% |  50.1% |  69.2% |  84.2% |  93.3% |  99.4%
+    A R12 continue at SR 12 m > 1.0 (alternative)             |  15.8% |  30.9% |  50.1% |  69.2% |  84.1% |  97.7%
+    A small live at R24 (R12 and T1 on 24 m)                  |   2.4% |  10.4% |  29.0% |  56.0% |  80.3% |  98.8%
+    A PASS at R36, V window                                   |   0.0% |   0.0% |   0.7% |   5.7% |  23.7% |  84.7%
+    A PASS at R36, V registry                                 |   0.0% |   0.0% |   0.4% |   3.6% |  17.6% |  79.1%
+    A small live, E6 on dev first (ρ 0.84)                    |   0.1% |   1.3% |  11.0% |  37.7% |  70.8% |  98.0%
+    A small live, E6 on dev first (ρ 0.96)                    |   0.3% |   4.4% |  22.0% |  53.0% |  79.7% |  98.8%
+    A PASS at R36, E6 on dev first (ρ 0.96)                   |   0.0% |   0.0% |   0.5% |   5.4% |  23.5% |  84.7%
+    B test split continue (SR test > 0)                       |  50.1% |  71.9% |  88.0% |  96.0% |  99.1% | 100.0%
+    B small live at R12 (T1 on test + 12 m)                   |   2.5% |  11.6% |  33.7% |  63.6% |  86.9% |  99.6%
+    B PASS at R24 (gate)                                      |   0.0% |   0.0% |   0.1% |   1.7% |  11.4% |  73.8%
+
+(G) small live: one year of a book at a stated volatility, stopped for good when its equity falls a stated
+    share below the capital it started with; in % of that capital: P(stopped), the mean, the 5th percentile
+    and the 1st (daily returns, none below −100 %; a stop fills at the close of the day that breaches it)
+    daily law | vol a year | stop at | true SR | P(stopped) |  mean |   5 % |    1 %
+    normal    |         5% |     10% |     0.0 |       3.4% | +0.0% | -8.2% | -10.2%
+    normal    |         5% |     10% |     0.5 |       1.0% | +2.5% | -5.6% | -10.0%
+    normal    |         5% |     10% |     1.0 |       0.2% | +5.1% | -3.3% |  -6.4%
+    normal    |         5% |     20% |     0.0 |       0.0% | -0.0% | -8.1% | -11.0%
+    normal    |         5% |     20% |     0.5 |       0.0% | +2.5% | -5.6% |  -8.7%
+    normal    |         5% |     20% |     1.0 |       0.0% | +5.2% | -3.3% |  -6.6%
+    normal    |        10% |     10% |     0.0 |      29.7% | -0.1% | -10.5% | -10.8%
+    normal    |        10% |     10% |     0.5 |      16.3% | +4.7% | -10.3% | -10.7%
+    normal    |        10% |     10% |     1.0 |       7.9% | +10.2% | -10.1% | -10.5%
+    normal    |        10% |     20% |     0.0 |       2.9% | -0.2% | -16.2% | -20.3%
+    normal    |        10% |     20% |     0.5 |       0.9% | +5.2% | -11.3% | -18.8%
+    normal    |        10% |     20% |     1.0 |       0.2% | +10.6% | -6.6% | -13.3%
+    normal    |        20% |     10% |     0.0 |      61.1% | -0.1% | -11.3% | -11.9%
+    normal    |        20% |     10% |     0.5 |      44.9% | +7.7% | -11.1% | -11.8%
+    normal    |        20% |     10% |     1.0 |      30.8% | +18.1% | -11.0% | -11.6%
+    normal    |        20% |     20% |     0.0 |      28.1% | +0.1% | -20.9% | -21.5%
+    normal    |        20% |     20% |     0.5 |      14.9% | +10.2% | -20.5% | -21.2%
+    normal    |        20% |     20% |     1.0 |       7.0% | +21.5% | -20.2% | -20.9%
+    t(4)      |         5% |     10% |     0.0 |       3.4% | -0.0% | -8.4% | -10.2%
+    t(4)      |         5% |     10% |     0.5 |       1.2% | +2.5% | -5.7% | -10.0%
+    t(4)      |         5% |     10% |     1.0 |       0.3% | +5.1% | -3.3% |  -6.5%
+    t(4)      |         5% |     20% |     0.0 |       0.0% | +0.0% | -8.1% | -11.0%
+    t(4)      |         5% |     20% |     0.5 |       0.0% | +2.6% | -5.7% |  -8.8%
+    t(4)      |         5% |     20% |     1.0 |       0.0% | +5.1% | -3.4% |  -6.6%
+    t(4)      |        10% |     10% |     0.0 |      28.5% | -0.0% | -10.6% | -11.5%
+    t(4)      |        10% |     10% |     0.5 |      15.2% | +4.9% | -10.4% | -11.1%
+    t(4)      |        10% |     10% |     1.0 |       7.5% | +10.2% | -10.1% | -10.8%
+    t(4)      |        10% |     20% |     0.0 |       2.8% | -0.2% | -16.0% | -20.3%
+    t(4)      |        10% |     20% |     0.5 |       0.8% | +5.1% | -11.4% | -18.1%
+    t(4)      |        10% |     20% |     1.0 |       0.2% | +10.7% | -6.7% | -12.9%
+    t(4)      |        20% |     10% |     0.0 |      59.6% | +0.0% | -11.9% | -14.3%
+    t(4)      |        20% |     10% |     0.5 |      43.6% | +8.1% | -11.6% | -13.4%
+    t(4)      |        20% |     10% |     1.0 |      29.8% | +18.2% | -11.3% | -13.3%
+    t(4)      |        20% |     20% |     0.0 |      27.5% | +0.1% | -21.1% | -22.6%
+    t(4)      |        20% |     20% |     0.5 |      14.7% | +10.0% | -20.7% | -22.1%
+    t(4)      |        20% |     20% |     1.0 |       7.1% | +21.6% | -20.2% | -21.3%
+
+(H) the calendar. With the test split locked, a forward run's warm-up can hold no bar before 2026-10-16
+    (the loader checks the whole span, warm-up included: cts/backtest/dataset.py); H3's universe and
+    volatility rules need about 100 days of it (docs/HYPOTHESIS_H3.md §6), so the earliest clean start is
+    2027-02-01 (108 days of warm-up, 2026-10-16 → 2027-01-31). Each reading falls a few days
+    after its date, when Vision has published the month's funding file
+    2027-01-31  the latest freeze for this start (both paths); nothing after 2026-10-15 is fetched before it
+    2027-02-01  the forward window and paper trading start; path B only: the test split is read once
+    2028-02-01  path A R12 (kill or continue); path B R12, the earliest small live
+    2029-02-01  path A R24, the earliest small live; path B R24, the gate
+    2030-02-01  path A R36, the gate

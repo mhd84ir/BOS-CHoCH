@@ -166,6 +166,14 @@ Conclusions recorded before E0:
   exist before the test split is opened (Stage 5).
 * `scripts/mark_vs_close.py` currently supports 1h only; extend if the E1 timeframe rule moves H1 to 4h or 15m.
 
+**The re-run is refused past the boundary (E-72, 2026-11-21).** Since E-72 `scripts/backfill.py` refuses any month
+whose last day is after the test split's end (`config/splits.json`, 2026-10-15) before anything is fetched, and exits 3
+with one line `refused: …`; `cts.data.binance_vision.download` refuses any file past it. The re-run of the second
+item above would request the 2026-10 monthly files, which hold 2026-10-16 to 10-31, so it is refused, and the last
+month a backfill may name is 2026-09. The 2026-10 funding of 2026-10-01 to 10-15 exists on Vision only in that monthly
+file: a task that needs it before Stage 5 decides how. The bars of 2026-10-16 and 10-17 already in the store (§8)
+stay there, and the loader refuses them (`docs/decisions/program_closure.md` §9, the E-72 block).
+
 ---
 
 # Part II — the H3 universe: point-in-time symbols and multi-symbol data (E-42)

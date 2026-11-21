@@ -23,6 +23,8 @@ SCRATCH = ROOT / "docs" / "e71" / "evidence" / "scratch_deleted"
 CLOSURE_BEFORE_THIS_BLOCK_SHA256 = "7149508c2c076a8d95a2d50476db9e3701fe8c5eda2fd7a0a5a4d4acd872b3ab"
 FIRST = "**E-71 (2026-11-18).**"
 MARKER = "**E-71 (2026-11-19).**"
+#: the block appended after this one (E-72, 2026-11-21)
+NEXT_MARKER = "**E-72 (2026-11-21).**"
 ENDS = "a fresh registry counts 88 / 275."
 MERGES = (("#53", "67f2132"), ("#54", "4a82504"), ("#55", "a0c8bd0"))
 
@@ -32,7 +34,10 @@ def _flat(*parts: str) -> str:
 
 
 def _block() -> str:
-    return " ".join(CLOSURE.read_text(encoding="utf-8").split(MARKER, 1)[1].split())
+    """The block of 2026-11-19 alone. Moved at E-72: this read to the end of the record, which was the end of the
+    block until the E-72 block was appended after it; it now stops where that block begins."""
+    raw = CLOSURE.read_text(encoding="utf-8")
+    return " ".join(raw[raw.index(MARKER) + len(MARKER) : raw.index(NEXT_MARKER)].split())
 
 
 def test_the_block_is_appended_after_the_first_and_nothing_above_it_changed() -> None:
@@ -41,7 +46,12 @@ def test_the_block_is_appended_after_the_first_and_nothing_above_it_changed() ->
     before = raw[: raw.index(MARKER)]
     assert hashlib.sha256(before.encode("utf-8")).hexdigest() == CLOSURE_BEFORE_THIS_BLOCK_SHA256
     assert before.endswith(ENDS + "\n\n"), "the record as the block of 2026-11-18 left it, and one blank line"
-    assert raw.rstrip().endswith(ENDS), "the block is the record's last"
+    # Moved at E-72: this pinned that the block was the record's last. The E-72 block (2026-11-21, the forward-data
+    # guard, on the owner's «بله، بساز», "yes, build it") follows it, and ends with the same sentence, so the old
+    # assertion would still have passed while no longer true. It now pins that the block ends where it ended: the
+    # text up to the E-72 block ends with the sentence every block ends with, and one blank line.
+    assert raw.count(NEXT_MARKER) == 1 and raw.index(MARKER) < raw.index(NEXT_MARKER)
+    assert raw[: raw.index(NEXT_MARKER)].endswith(ENDS + "\n\n"), "the block of 2026-11-19 ends where it ended"
     block = _block()
     for phrase in (
         "What became of E-71 after its block of 2026-11-18, recorded on the owner's word; nothing above this block is "

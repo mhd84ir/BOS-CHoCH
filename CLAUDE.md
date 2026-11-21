@@ -14,6 +14,11 @@ Read this before working here. It holds rules and commands. The history lives in
   `config/family_decisions.json`), H2 was withdrawn and H5 closed before its freeze. The code refuses new
   validation-reading trials under them. No live or paper trading exists: no exchange client and no order path. Nothing
   reads `CTS_LIVE_TRADING_ENABLED`, which defaults to false.
+- A seventh family, H7 on data after the test split, was proposed and declined on 2026-11-20 («نه، توقف», "no, stop";
+  `docs/decisions/h7_proposal.md`). Since E-72 (2026-11-21) no window, run or fetch may reach past the test split's
+  end (2026-10-15, read from `config/splits.json`): the loader, both harnesses, `python -m cts.backtest` (exit 3) and
+  `scripts/backfill.py` (exit 3) refuse it under every id, and no document can admit it (the E-72 block of
+  `docs/decisions/program_closure.md` §9; `tests/test_forward_data_guard.py`).
 - E-71 (2026-11-11 to 2026-11-18) evaluated the whole system on the train split only: no strategy and no loss-control
   candidate passed, no verdict changed and nothing is proposed for adoption (`docs/E71_REPORT.md`; the two dated E-71
   blocks of `docs/decisions/program_closure.md` §9). It fixed five defects and left five behaviours as they are by
@@ -49,8 +54,8 @@ $PY/ruff format --check .
 $PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
 ```
 
-- Expected: main's count as the last merged task's hand-over note gives it (**1908 passed, 5 skipped, 6 xfailed** when
-  this line was written, 2026-11-19, at the last commit of E-71). The five skips are real-data tests that need the data store;
+- Expected: main's count as the last merged task's hand-over note gives it (**1965 passed, 5 skipped, 6 xfailed** when
+  this line was written, 2026-11-21, at the last commit of E-72; main's merge of E-71 gave 1908). The five skips are real-data tests that need the data store;
   never set `CTS_DATA_DIR` to make them run. The six expected failures are deliberate proofs (rule 8). A change that
   adds tests raises the passed count, and no count may drop.
 - The suite runs in parallel with `pytest-xdist` (E-64). `--dist loadfile` keeps each test file, with its

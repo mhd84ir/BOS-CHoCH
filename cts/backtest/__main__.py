@@ -41,6 +41,11 @@ Exit codes: 0, the run completed; 2, a bad input, one line ``error: …`` on std
 E-67 includes a damaged kline, mark or funding file (mis-ordered rows, a null price or funding rate) and a governing
 document whose trial ceiling is not an integer; 3, ``refused: …`` by a family guard, the test-split lock or the trial
 registry; a run that fails once registered (its row completed ``failed``) leaves as its exception, exit 1.
+
+Since E-72 a window that ends after the test split's end (``config/splits.json``, whatever ``--splits`` names) is
+refused under every ``--hypothesis-id`` and with or without ``--unlock-test``: exit 3, one line ``refused: …`` on
+stderr that names the window and ends with the rule, printed once every other input has been read and before the
+store, the trial registry or any data file is opened, so nothing is registered and no file is written.
 """
 
 from __future__ import annotations
@@ -59,10 +64,12 @@ from cts.backtest.splits import (
     DEFAULT_SPLITS_PATH,
     ClosedFamilyError,
     DecidedFamilyError,
+    ForwardDataError,
     LockedTestSplitError,
     Splits,
     UnfrozenPreregistrationError,
     WithdrawnFamilyError,
+    require_before_forward,
 )
 from cts.config.loader import ConfigError, load_risk_limits, load_strategy_config
 from cts.core.time import parse_utc
@@ -225,6 +232,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise HarnessError("--exchange-step-sizes needs a universe file (step_size column)")
         set_run = len(symbols) > 1 or args.symbols_file is not None or portfolio_run
         governing = governing_paths(args.hypothesis_id)
+        # E-72: a window past the test split's end is refused here, once every input above has been read and before
+        # the store, the registry or a data file is opened; the boundary is config/splits.json's, not --splits'
+        require_before_forward(start_ms, end_ms)
         store = SilverStore(
             args.data_dir,
             registry=symbol_registry,
@@ -324,6 +334,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 registry=registry,
             )
     except (
+        ForwardDataError,  # a window after the test split's end (E-72), before anything is opened or registered
         LockedTestSplitError,
         WithdrawnFamilyError,
         ClosedFamilyError,
