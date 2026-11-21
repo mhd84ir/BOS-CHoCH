@@ -368,6 +368,11 @@ Since E-73 (2026-11-21) the screen refuses a window whose end month is after 202
 read (`ForwardDataError`; the command exits 3). It does not ask the test-split lock: a window that ends in 2025-06 to
 2026-09 would read test-split bars, and the committed screen's window ends in 2025-05.
 
+Since E-74 (2026-11-21) the screen asks the test-split lock as well: a window, an end month or a read's end that
+touches the test split is refused before any file is listed or read (`LockedTestSplitError`, by the loader's rule with
+no unlock; the command exits 3), so the last end month a screen may name is 2025-05 and the sentence above that the
+module asserts it now holds. Both committed versions of the screen have the window 2020-02 → 2025-05.
+
 ## 8. 1h backfill of the union (`docs/data_quality_report_universe.json`)
 
 **Run.** `klines/1h`, `markPriceKlines/1h` and `fundingRate` for the 237 union symbols (perpetuals

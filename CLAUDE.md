@@ -22,7 +22,10 @@ Read this before working here. It holds rules and commands. The history lives in
   reads the store's files without the loader refuses it too: the universe screen (`scripts/build_universe_screen.py`,
   exit 3), `scripts/funding_intervals.py` and `scripts/aggregate_quality_report.py` (exit 3, a month past it by its
   name) and `data_manifest_hash` (the E-73 block; `tests/test_direct_readers_forward_guard.py`, whose inventory a new
-  direct reader of the store fails until it is decided).
+  direct reader of the store fails until it is decided). Since E-74 (2026-11-21) the universe screen also asks the
+  test-split lock: a window that touches the test split is refused before any file is read, and
+  `scripts/build_universe_screen.py` exits 3, so its last end month is 2025-05 (the E-74 block;
+  `tests/test_universe_screen_test_split_lock.py`, which also records each direct reader's decision for the test split).
 - E-71 (2026-11-11 to 2026-11-18) evaluated the whole system on the train split only: no strategy and no loss-control
   candidate passed, no verdict changed and nothing is proposed for adoption (`docs/E71_REPORT.md`; the two dated E-71
   blocks of `docs/decisions/program_closure.md` §9). It fixed five defects and left five behaviours as they are by
@@ -58,8 +61,8 @@ $PY/ruff format --check .
 $PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
 ```
 
-- Expected: main's count as the last merged task's hand-over note gives it (**1988 passed, 5 skipped, 6 xfailed** when
-  this line was written, 2026-11-21, at the last commit of E-73; main's merge of E-72 gave 1965). The five skips are real-data tests that need the data store;
+- Expected: main's count as the last merged task's hand-over note gives it (**2010 passed, 5 skipped, 6 xfailed** when
+  this line was written, 2026-11-21, at the last commit of E-74; main's merge of E-73 gave 1988). The five skips are real-data tests that need the data store;
   never set `CTS_DATA_DIR` to make them run. The six expected failures are deliberate proofs (rule 8). A change that
   adds tests raises the passed count, and no count may drop.
 - The suite runs in parallel with `pytest-xdist` (E-64). `--dist loadfile` keeps each test file, with its

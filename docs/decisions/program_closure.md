@@ -972,3 +972,60 @@ whose bytes include the bars of 2026-10-16 and 10-17; no bar's value enters any 
 locked, and changing it would move a recorded hash. The listing and `exchangeInfo` fetches are no dated window, and
 the proposal's §3.2 rule still binds them. **Nothing above this block changes.** No record, evidence file, row,
 threshold, kill level, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.
+
+**E-74 (2026-11-21).** The universe screen now asks the test-split lock. **What was open, since when and who found
+it.** The E-73 block above left it open on 2026-11-21: "The universe screen does not ask the test-split lock".
+`cts/data/universe_screen.py` reads `klines/1d` silver itself, without the loader, and its window is a parameter; since
+E-73 it refused only a window that ends after the test split's end, so a window that ended in 2025-06 to 2026-09 read
+test-split daily bars without an unlock, and the module's sentence that it asserts the screen never reads the test
+split was not enforced. The screen selects the symbols strategies trade, so such a read is look-ahead into the test
+split. **How the task started.** After PR #58 (E-73) was opened, the orchestrator session proposed this task as a
+proposal card in the app, and the owner started it from that card (the task session was created at 15:47:59 UTC on
+2026-11-21). The owner wrote no words for this task: starting it from the card is the owner's act. «بله، بساز» ("yes,
+build it") was the owner's word for E-72's guard, and «push و PR» ("push and PR") and «بله، برسان» ("yes, bring it
+over") were about E-73's branch and the main checkout, not about this task. The orchestrator session assigned the
+number E-74. The owner merged PR #58 at 15:59:43 UTC as main `8965767`, whose tree is the task's base `82d77b7` byte
+for byte. **The rule.** A screen window (`symbol_measures`), an end month (`daily_silver_paths`) or a read's end
+(`load_daily_quote_volume`) that touches the test split of the committed `config/splits.json` is refused with
+`LockedTestSplitError` before any file is listed or read, by the loader's rule: `require_outside_test_split` asks
+`check_test_unlock` with no unlock and no marker, so the lock refuses it every time, and a lock that admitted the
+screen would be refused all the same. The refusal names the span, the test split and the reason, and quotes the lock's
+own words. `scripts/build_universe_screen.py` refuses such a window before the universe file is read and exits 3 with
+one line `refused: …`; the last end month a screen may name is 2025-05, its default. The screen has no unlock and the
+command no `--unlock-test`: a screen is not a trial, and the single opening belongs to a registered trial of a frozen,
+undecided family. Every earlier refusal keeps its words and its place: the parameters' own, then E-73's forward
+refusal, which a window past the boundary meets first, then the lock, then the screen's refusals after a read. **The
+committed screen did not read the test split.** `config/universe_screen.json`, in both of its committed versions
+(`6b73916` and `0856657`, 2026-10-18), has the window 2020-02 → 2025-05, its last month-end list is 2025-05 and its last first day in the daily top
+is 2025-05-19, and its daily backfill ran to 2025-05 (`docs/DATA_NOTES.md` Part II); the screen's `ScreenError`
+refused any bar past the window it was given. No erratum is needed. **Each direct reader is decided for the test
+split.** The seven modules of E-73's inventory: the loader is the lock itself; the universe screen is closed here;
+`scripts/backfill.py` and `cts.data.binance_vision` are the ingestion, and `scripts/funding_intervals.py` and
+`scripts/aggregate_quality_report.py` write data facts, and these four read every month by recorded design: E-42 was
+"data only: no strategy, no backtest, nothing read from the validation or test split by any strategy code"
+(`docs/DATA_NOTES.md` Part II, with the union's backfill to 2026-10 and the facts of §8 and §9), and
+`docs/decisions/h7_proposal.md` §3.1 records that the test split was touched by the ingestion and its committed quality
+counts and funding-interval facts, and read by no strategy. No module of `cts/` or `scripts/` reads what those two
+scripts write, so they are no strategy input, and they stay as they are. `data_manifest_hash` hashes silver files'
+bytes, and both of its callers reach the loader's lock over the same window first; the test split starts on a month, so
+a window the lock admits without an unlock hashes no test-split month. **The measures**, on `82d77b7` before anything
+was changed: the whole suite with three workers under a probe that wrapped `require_before_forward` in the screen
+module and the command and logged, refusing nothing, every call that passed it with a span touching the test split
+(1988 passed, 5 skipped, 6 xfailed). It logged 6 calls in 4 tests, all of
+`tests/test_direct_readers_forward_guard.py::TestTheUniverseScreen`, the 4 predicted before it ran. With the rule in and
+nothing moved (`9ceb0a8`), the suite failed in those 4 and in a fifth that a probe of calls could not see:
+`tests/test_decided_families.py::TestWhatDoesNotPassThroughTheLock::test_the_lock_is_reached_from_the_registering_paths_only`,
+a static pin of the modules that name a guard, which the screen now does (5 failed, 2001 passed, 5 skipped, 6 xfailed).
+A search of every test that reads source and names `check_test_unlock` or the screen's files found no other. The five
+moved with their "Moved at E-74" reasons and their names kept (`b2b9dd5`). `tests/test_universe_screen_test_split_lock.py`
+pins the lock at each entry point and at the command, the forward refusal first, that the lock is asked and fails
+closed, that no marker is written, that the command has no `--unlock-test`, the committed screen's window, and each
+reader's decision. `docs/BACKTEST_PROTOCOL.md` §5 and `docs/DATA_NOTES.md` §7 have added sentences. Appending this
+block moves no pin above it; the E-73 test's "the block is the record's last" still passed, because every block ends
+with the same sentence, and was no longer true, so it now pins that the E-73 block ends where it ended, with its
+"Moved at E-74" reason, and its block reader stops at this block. **What it leaves open.** The lock's words that the
+screen quotes end "pass --unlock-test (unlock_test=True) deliberately", which the screen's own words before them say it
+does not have; an unlock for a screen is not built, and would be the owner's call. The ingestion and the two data-fact
+scripts still read test-split months by design, and a re-run of them would read them again. **Nothing above this block
+changes.** No record, evidence file, row, threshold, kill level, ceiling or count moved, the test split stays locked,
+and a fresh registry counts 88 / 275.

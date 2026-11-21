@@ -23,6 +23,7 @@ split holds garbage bytes, so a refusal by its name is also a proof that it was 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -289,3 +290,68 @@ class TestTheMovedPins:
             pinned = ("LockedTestSplitError", '"cts/data/universe_screen.py": {"check_test_unlock"}')
             assert any(what in body for what in pinned), name
             assert '"2026-09") == []' not in body and "end_ms=BOUNDARY).is_empty()" not in body, name
+
+
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+#: the dated block of E-74, and the SHA-256 of the text above it: the file as the base 82d77b7 left it, one blank line
+#: added, computed before the block was appended and found again after it
+CLOSURE_MARKER = "**E-74 (2026-11-21).**"
+CLOSURE_BEFORE_E74_SHA256 = "0e406290b994d744a408cbd625cfb0fdde867e0c5a73a3fe557fc164e98dcfec"
+ENDS = "a fresh registry counts 88 / 275."
+
+
+class TestTheRecords:
+    """E-74 (3): the dated block of the closing record, the protocol, the data notes, the moved record pin."""
+
+    def test_the_closing_record_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        assert raw.count(CLOSURE_MARKER) == 1 and raw.index("**E-73 (2026-11-21).**") < raw.index(CLOSURE_MARKER)
+        before = raw[: raw.index(CLOSURE_MARKER)]
+        assert hashlib.sha256(before.encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E74_SHA256
+        assert before.endswith(ENDS + "\n\n") and raw.endswith(ENDS + "\n"), "the block is the record's last"
+        block = _flat(raw[raw.index(CLOSURE_MARKER) :])
+        for phrase in (
+            "The universe screen now asks the test-split lock.",
+            '"The universe screen does not ask the test-split lock"',
+            "After PR #58 (E-73) was opened, the orchestrator session proposed this task as a proposal card in the "
+            "app, and the owner started it from that card (the task session was created at 15:47:59 UTC on "
+            "2026-11-21).",
+            "The owner wrote no words for this task: starting it from the card is the owner's act.",
+            "The orchestrator session assigned the number E-74.",
+            "by the loader's rule: `require_outside_test_split` asks `check_test_unlock` with no unlock and no marker",
+            "**The committed screen did not read the test split.**",
+            "(`6b73916` and `0856657`, 2026-10-18), has the window 2020-02 → 2025-05",
+            "No erratum is needed.",
+            "**Each direct reader is decided for the test split.**",
+            '"data only: no strategy, no backtest, nothing read from the validation or test split by any strategy '
+            'code"',
+            "It logged 6 calls in 4 tests",
+            "(5 failed, 2001 passed, 5 skipped, 6 xfailed)",
+            "`tests/test_decided_families.py::TestWhatDoesNotPassThroughTheLock::"
+            "test_the_lock_is_reached_from_the_registering_paths_only`",
+            "**What it leaves open.**",
+            "**Nothing above this block changes.** No record, evidence file, row, threshold, kill level, ceiling or "
+            "count moved, the test split stays locked, and a fresh registry counts 88 / 275.",
+        ):
+            assert phrase in block, phrase
+        for _path, name in TestTheMovedPins.MOVED[-1:]:
+            assert name in block, name
+
+    def test_the_protocol_and_the_data_notes_say_it(self) -> None:
+        protocol = _flat((ROOT / "docs" / "BACKTEST_PROTOCOL.md").read_text(encoding="utf-8"))
+        section = protocol.split("## 5. Trials and the registry")[1].split("## 6. ")[0]
+        assert section.index("**No forward data at the direct readers (E-73, 2026-11-21).**") < section.index(
+            "**The universe screen asks the test-split lock (E-74, 2026-11-21).**"
+        )
+        assert "the last end month a screen may name is 2025-05, and the screen has no unlock." in section
+        notes = _flat((ROOT / "docs" / "DATA_NOTES.md").read_text(encoding="utf-8"))
+        seven = notes.split("## 7. ")[1].split(" ## 8. ")[0]
+        assert seven.index("Since E-73 (2026-11-21) the screen refuses") < seven.index(
+            "Since E-74 (2026-11-21) the screen asks the test-split lock as well"
+        )
+        assert "Both committed versions of the screen have the window 2020-02 → 2025-05." in seven
+
+    def test_the_moved_record_pin_carries_its_reason(self) -> None:
+        text = (ROOT / "tests" / "test_direct_readers_forward_guard.py").read_text(encoding="utf-8")
+        assert "Moved at E-74: this pinned that the block was the record's last" in text
+        assert '"the E-73 block ends where it ended"' in text
