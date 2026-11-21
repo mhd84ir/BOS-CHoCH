@@ -731,8 +731,14 @@ class TestWhatDoesNotPassThroughTheLock:
             assert (trials.count_all(), trials.count_all(all_splits=True)) == (88, 275)
 
     def test_the_lock_is_reached_from_the_registering_paths_only(self) -> None:
-        """Who names the guards: the module that defines them, the two harnesses, the two campaign runners, and the
-        loader for the unlock. The registry, the gate, the analytics and every other script do not."""
+        """Who names the guards: the module that defines them, the two harnesses, the two campaign runners, the
+        loader for the unlock and, since E-74, the universe screen for the lock. The registry, the gate, the analytics
+        and every other script do not.
+
+        Moved at E-74: this pinned six modules; the universe screen now asks check_test_unlock, with no unlock, before
+        it lists or reads a daily file of a span that touches the test split, so it is the seventh. It names no other
+        guard, and nothing else in the list changes.
+        """
         callers: dict[str, set[str]] = {}
         names = ("guard_family_may_register", "guard_decided_family", "check_test_unlock", "family_decision")
         for base in ("cts", "scripts"):
@@ -746,6 +752,7 @@ class TestWhatDoesNotPassThroughTheLock:
             "cts/backtest/harness.py": {"guard_family_may_register", "check_test_unlock"},
             "cts/backtest/portfolio.py": {"guard_family_may_register", "check_test_unlock"},
             "cts/data/loader.py": {"check_test_unlock"},
+            "cts/data/universe_screen.py": {"check_test_unlock"},  # E-74: the lock, with no unlock
             "scripts/experiments/run_h3_campaign.py": {"guard_family_may_register", "guard_decided_family"},
             "scripts/experiments/run_e1_to_e7.py": {"guard_decided_family"},
         }

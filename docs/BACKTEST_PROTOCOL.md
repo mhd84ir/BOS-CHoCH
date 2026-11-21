@@ -275,6 +275,15 @@ of the committed `docs/data_quality_report_universe.json`, whose backfill reache
 the committed file stays as it is. `tests/test_direct_readers_forward_guard.py` keeps an inventory of every module that
 reads the store's files without the loader's window, so a new one has to be decided.
 
+**The universe screen asks the test-split lock (E-74, 2026-11-21).** The screen selects the symbols strategies trade,
+so a test-split bar it read would be look-ahead into the test split. A screen window, an end month or a read's end
+that touches the test split is refused with `LockedTestSplitError` before any file is listed or read, by the loader's
+rule (`check_test_unlock`, asked with no unlock, so it refuses every time), after E-73's forward refusal, and
+`scripts/build_universe_screen.py` exits 3 with one line `refused: …`; the last end month a screen may name is 2025-05,
+and the screen has no unlock. The committed screen's window ends in 2025-05. The ingestion and the data-fact scripts
+read every month by recorded design (`docs/DATA_NOTES.md` Part II) and are no strategy input;
+`tests/test_universe_screen_test_split_lock.py` pins each direct reader's decision.
+
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
 * **Returns.** Hourly simple returns of the equity curve, `r_t = E_t / E_{t−1} − 1` with

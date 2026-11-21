@@ -14,6 +14,11 @@ bars up to the end month are read, so with the default window the test split is 
 No forward data (E-73): a window whose end month's last day is after the test split's end
 (``config/splits.json``, 2026-10-15) is refused before the universe file or any silver file is read: the command
 prints one line ``refused: …`` on stderr and exits 3. So the last ``--end`` a screen may name is 2026-09.
+
+Never the test split (E-74): a window that touches the test split (``config/splits.json``, 2025-06-01 → 2026-10-15) is
+refused the same way, after the forward refusal and before anything is read, by the loader's rule
+(``cts.backtest.splits.check_test_unlock``). The command has no ``--unlock-test``: the screen is not a trial, so the
+lock refuses it every time, and the last ``--end`` a screen may name is 2025-05, the default.
 """
 
 from __future__ import annotations
@@ -28,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cts.backtest.splits import ForwardDataError, require_before_forward  # noqa: E402
+from cts.backtest.splits import LockedTestSplitError, require_before_forward  # noqa: E402
 from cts.data.binance_vision import utc_now_iso  # noqa: E402
 from cts.data.symbol_universe import DEFAULT_UNIVERSE_PATH, read_universe_csv  # noqa: E402
 from cts.data.universe_screen import (  # noqa: E402
@@ -37,6 +42,7 @@ from cts.data.universe_screen import (  # noqa: E402
     ScreenParams,
     build_screen,
     rank_candidates,
+    require_outside_test_split,
     symbol_measures,
 )
 
@@ -64,7 +70,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     try:
         require_before_forward(*params.window_ms, what="universe screen window")  # E-73: before anything is read
-    except ForwardDataError as exc:
+        require_outside_test_split(*params.window_ms, what="universe screen window")  # E-74: the lock, after it
+    except LockedTestSplitError as exc:  # ForwardDataError is one
         print(f"refused: {exc}", file=sys.stderr)
         return 3
     universe = read_universe_csv(args.universe)

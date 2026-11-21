@@ -39,6 +39,15 @@ day still traded.
 or read, so the last end month a screen may name is 2026-09. Until E-73 nothing here asked: an end month of 2026-10 or
 later listed and read the month files that hold bars after 2026-10-15, and :class:`ScreenError` saw only bars past
 the window it was given.
+
+**Never the test split (E-74).** The screen selects the symbols strategies trade, so a test-split bar read here is
+look-ahead into the test split. A screen window, an end month or a read's end that touches the test split
+(``config/splits.json``, 2025-06-01 → 2026-10-15) raises :class:`~cts.backtest.splits.LockedTestSplitError` before any
+file is listed or read, by the loader's rule (:func:`~cts.backtest.splits.check_test_unlock`): the screen passes no
+unlock, because it is not a trial and the single opening belongs to a registered trial of a frozen, undecided family,
+so the lock refuses it every time (:func:`require_outside_test_split`). The forward refusal of E-73 comes first and
+keeps its words. Until E-74 the screen asked nothing: a window that ended in 2025-06 to 2026-09 read test-split bars,
+and the sentence above that this module asserts it was not enforced. The committed screen's window ends in 2025-05.
 """
 
 from __future__ import annotations
@@ -51,8 +60,8 @@ from typing import Any, Final
 
 import polars as pl
 
-from cts.backtest.splits import require_before_forward
-from cts.core.time import MS_PER_DAY, month_bounds_ms
+from cts.backtest.splits import LockedTestSplitError, Splits, check_test_unlock, require_before_forward
+from cts.core.time import MS_PER_DAY, format_utc, month_bounds_ms
 from cts.data.binance_vision import Dataset
 from cts.data.bronze import layer_dir
 
@@ -101,6 +110,30 @@ class ScreenError(RuntimeError):
     """The daily data does not support the screen (wrong interval, bars past the window, …)."""
 
 
+def require_outside_test_split(start_ms: int, end_ms: int, *, what: str) -> None:
+    """Raise :class:`~cts.backtest.splits.LockedTestSplitError` if ``[start_ms, end_ms]`` touches the test split (E-74).
+
+    The splits are the committed ``config/splits.json``, read at each call. The loader's rule decides: the screen asks
+    :func:`~cts.backtest.splits.check_test_unlock` with no unlock and no marker, so it always refuses, and a lock that
+    admitted the screen would be refused all the same (fail closed). Callers ask it after the forward refusal of E-73.
+    """
+    test = Splits.load().test
+    if not test.overlaps(start_ms, end_ms):
+        return
+    try:
+        check_test_unlock(False, write_marker=False)  # the loader's rule with no unlock: it refuses
+    except LockedTestSplitError as exc:
+        lock = str(exc)
+    else:
+        lock = "it admitted a screen, which never unlocks"
+    raise LockedTestSplitError(
+        f"the {what} {format_utc(start_ms)} → {format_utc(end_ms)} touches the test split ({format_utc(test.start_ms)} "
+        f"→ {format_utc(test.end_ms)}, config/splits.json): the universe screen selects the symbols strategies trade, "
+        "so a test-split bar read here is look-ahead into the test split, and the universe screen has no unlock (no "
+        f"--unlock-test; E-74); the lock says: {lock}"
+    )
+
+
 # --------------------------------------------------------------------------------------
 # daily measure per symbol
 # --------------------------------------------------------------------------------------
@@ -110,9 +143,11 @@ def daily_silver_paths(data_dir: str | Path, symbol: str, *, end_month: str) -> 
     """Month files of ``klines/1d`` up to ``end_month`` inclusive (never a later month: the test-split guard).
 
     An ``end_month`` whose last day is after the test split's end raises
-    :class:`~cts.backtest.splits.ForwardDataError` before the directory is listed (E-73).
+    :class:`~cts.backtest.splits.ForwardDataError` before the directory is listed (E-73), and one whose month touches
+    the test split :class:`~cts.backtest.splits.LockedTestSplitError` after it (E-74).
     """
     require_before_forward(*month_bounds_ms(end_month), what=f"universe screen month {end_month}")
+    require_outside_test_split(*month_bounds_ms(end_month), what=f"universe screen month {end_month}")
     base = layer_dir(data_dir, "silver", symbol, Dataset.KLINES, "1d")
     if not base.is_dir():
         return []
@@ -123,9 +158,10 @@ def load_daily_quote_volume(paths: Sequence[Path], *, symbol: str, end_ms: int) 
     """``(symbol, day, quote_volume)`` from silver daily files, duplicates dropped, strictly inside ``end_ms``.
 
     An ``end_ms`` after the test split's end raises :class:`~cts.backtest.splits.ForwardDataError` before any file is
-    read (E-73).
+    read (E-73), and one inside the test split :class:`~cts.backtest.splits.LockedTestSplitError` after it (E-74).
     """
     require_before_forward(end_ms, end_ms, what=f"daily read of {symbol} ending")
+    require_outside_test_split(end_ms, end_ms, what=f"daily read of {symbol} ending")
     if not paths:
         return pl.DataFrame(schema={"symbol": pl.String, "day": pl.Date, "quote_volume": pl.Float64})
     lf = pl.scan_parquet([str(p) for p in paths]).filter(~pl.col("quality_flags").str.contains("duplicate"))
@@ -181,10 +217,12 @@ def symbol_measures(
     """Long frame of every symbol's daily measure inside the window, and the number of daily bars read per symbol.
 
     A window that ends after the test split's end raises :class:`~cts.backtest.splits.ForwardDataError` before any
-    symbol is read (E-73).
+    symbol is read (E-73), and one that touches the test split raises
+    :class:`~cts.backtest.splits.LockedTestSplitError` after it, before any file is listed (E-74).
     """
     start_ms, end_ms = params.window_ms
     require_before_forward(start_ms, end_ms, what="universe screen window")
+    require_outside_test_split(start_ms, end_ms, what="universe screen window")
     frames: list[pl.DataFrame] = []
     bars_read: dict[str, int] = {}
     for symbol in symbols:
@@ -322,6 +360,7 @@ __all__ = [
     "load_daily_quote_volume",
     "rank_candidates",
     "read_screen",
+    "require_outside_test_split",
     "symbol_measures",
     "trailing_measure",
 ]
