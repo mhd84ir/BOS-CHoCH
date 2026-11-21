@@ -60,6 +60,8 @@ DAY_MS = 24 * 3600 * 1000
 #: committed it (db70232), byte for byte
 DECISION = "**Item 1 decided (2026-11-20).**"
 PROPOSAL_BEFORE_DECISION_SHA256 = "0d82e6ca00e57d42b5640c8afc3de21246579438d0f955ee815425a05ce44f6e"
+#: the dated block of item 2, decided and built at E-72 (2026-11-21), appended after it
+ITEM_TWO = "**Item 2 decided and built (2026-11-21, E-72).**"
 
 
 def _text(path: Path) -> str:
@@ -251,12 +253,17 @@ class TestTheOwnersAnswerToItemOne:
         assert hashlib.sha256(above.encode("utf-8")).hexdigest() == PROPOSAL_BEFORE_DECISION_SHA256
 
     def test_the_block_is_the_files_last(self) -> None:
+        """Moved at E-72: this pinned that the block of 2026-11-20 was the file's last. The block of item 2, decided
+        and built at E-72 (2026-11-21), follows it, so this now pins that the block ends where it ended: the text up
+        to the E-72 block ends with its last sentence and one blank line, with no heading or rule in between. The
+        name stays: H7 proposal (3) names it."""
         raw = PROPOSAL.read_text(encoding="utf-8")
         start = raw.index(DECISION)
         assert raw.index("## 8. Decisions needed from the owner") < start
-        block = raw[start:]
+        assert raw.count(ITEM_TWO) == 1 and start < raw.index(ITEM_TWO)
+        block = raw[start : raw.index(ITEM_TWO)]
         assert "\n#" not in block and "\n---" not in block
-        assert block.endswith("pins\nthe text above it by its SHA-256.\n")
+        assert block.endswith("pins\nthe text above it by its SHA-256.\n\n")
 
     def test_the_owners_words_the_date_and_what_follows(self) -> None:
         block = _text(PROPOSAL)
@@ -275,6 +282,8 @@ class TestTheOwnersAnswerToItemOne:
             assert phrase in block, phrase
 
     def test_item_two_is_open(self) -> None:
+        """As the block of 2026-11-20 says it, of its date; since E-72 the block after it records item 2 decided and
+        built (``tests/test_forward_data_guard.py``)."""
         block = _text(PROPOSAL)
         block = block[block.index(DECISION) :]
         for phrase in (

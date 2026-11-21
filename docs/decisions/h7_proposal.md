@@ -357,3 +357,18 @@ owner has not answered it, and nothing is built. Until it is decided or built, n
 after 2026-10-15, the re-run of the 2026-10 backfill that `docs/DATA_NOTES.md` §5 lists included (section 3.2). The
 status line at the top of this file is of its date. Nothing above this block changes: `tests/test_h7_proposal.py` pins
 the text above it by its SHA-256.
+
+**Item 2 decided and built (2026-11-21, E-72).** The orchestrator session asked **«نگهبان داده‌های بعد از ۱۵ اکتبر
+۲۰۲۶ ساخته شود؟»** ("shall the guard on data after 2026-10-15 be built?"), and on 2026-11-21 (UTC) the owner answered
+**«بله، بساز»** ("yes, build it"); relayed and recorded by the orchestrator session. **Item 2 is decided, and the guard
+of section 5.1 item 1 is built at E-72.** A window that ends after the test split's end (read from
+`config/splits.json`, 2026-10-15T23:59:59.999Z) is refused by the loader, by both harnesses before a trial is
+registered, by `python -m cts.backtest` (exit 3) and by `scripts/backfill.py` (exit 3; the 2026-10 monthly files and
+the re-run that `docs/DATA_NOTES.md` §5 lists included), and `cts.data.binance_vision.download` fetches no file past
+it. The exception that section 5.1 item 1 allowed, a frozen, undecided document that declares a forward window, is not
+built: H7 was not opened and no document format declares one, so the guard refuses such a window under every id; a
+family that wants forward data needs its own task to add the declaration, its parser rule and its count under rule
+R1. The record is the dated E-72 block of `docs/decisions/program_closure.md` §9, and the tests are
+`tests/test_forward_data_guard.py`; the pin of section 1 item 6 that `tests/test_h7_proposal.py` held as open is
+moved, with its reason. Rule R1's count stays **88**, a fresh registry counts **88 / 275**, and the test split stays
+locked. The block of 2026-11-20 above is of its date. Nothing above this block changes.

@@ -18,6 +18,8 @@ read, run or fetched: **a window that ends after the test split's end is refused
 * The exception the proposal named ("a frozen, undecided document that declares a forward window") is not built: no
   document format declares one, so a frozen undecided document unlocking the test split is refused as well.
 * Refuse more, never less: every row of a fresh registry ends before the test split, so 88 / 275 do not move.
+* The records (E-72 (3)): the dated block of ``docs/decisions/program_closure.md`` §9 and the one at the end of the
+  proposal, each above an unchanged text pinned by its SHA-256, and the sentences of the protocol and the data notes.
 
 Synthetic bars and fakes only: no data store, no ``CTS_DATA_DIR``, no network, no real bar after 2026-10-15.
 """
@@ -25,6 +27,7 @@ Synthetic bars and fakes only: no data store, no ``CTS_DATA_DIR``, no network, n
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -64,6 +67,15 @@ BOUNDARY = Splits.load().test.end_ms
 FORWARD_START = parse_utc("2027-02-01T00:00:00.000Z")
 FORWARD_END = parse_utc("2030-01-31T23:59:59.999Z")
 RULE_END = "with a parser rule and its count under rule R1"
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+PROPOSAL = ROOT / "docs" / "decisions" / "h7_proposal.md"
+#: the dated blocks of E-72, and the SHA-256 of the text above each: the file as the base 2cfdb31 left it, one blank
+#: line added, computed before the block was appended and found again after it
+CLOSURE_MARKER = "**E-72 (2026-11-21).**"
+CLOSURE_BEFORE_E72_SHA256 = "caf4e5dbd347f378730952e59c2db8ab20187da74f961693cb42e512f22ee988"
+PROPOSAL_MARKER = "**Item 2 decided and built (2026-11-21, E-72).**"
+PROPOSAL_BEFORE_E72_SHA256 = "c7b894e8986806f173019a7f6db72139d1e47de2803a84b1e96af9a72c0a3869"
+ENDS = "a fresh registry counts 88 / 275."
 #: ids whose train-only trials the family guard admits: no document, decided ones, the never-opened H7
 ADMITTED_IDS = ("HY", "H1", "H3", "H4", "H7", "H7-dev")
 
@@ -450,3 +462,78 @@ class TestTheMovedPins:
             assert source.count(f"    def {name}(") == 1, (path, name)
             body = source.split(f"    def {name}(", 1)[1].split("\n    def ", 1)[0]
             assert "Moved at E-72" in body and "ForwardDataError" in body, (path, name)
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+class TestTheRecords:
+    """E-72 (3): the dated blocks of the closing record and of the proposal, the protocol, the data notes."""
+
+    def test_the_closing_record_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        assert raw.count(CLOSURE_MARKER) == 1 and raw.index("**E-71 (2026-11-19).**") < raw.index(CLOSURE_MARKER)
+        before = raw[: raw.index(CLOSURE_MARKER)]
+        assert hashlib.sha256(before.encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E72_SHA256
+        assert before.endswith(ENDS + "\n\n") and raw.rstrip().endswith(ENDS), "the block is the record's last"
+        block = _flat(raw[raw.index(CLOSURE_MARKER) :])
+        for phrase in (
+            "The data after the test split are protected in code: a window that ends after the test split's end is "
+            "refused at every entry point, under every family and id.",
+            '**«نه، توقف»** ("no, stop")',
+            '**«نگهبان داده‌های بعد از ۱۵ اکتبر ۲۰۲۶ ساخته شود؟»** ("shall the guard on data after 2026-10-15 be '
+            'built?")',
+            'on 2026-11-21 (UTC, about 03:15) the owner answered **«بله، بساز»** ("yes, build it"); relayed and '
+            "recorded by the orchestrator session",
+            "The proposal session, in `docs/decisions/h7_proposal.md` (2026-11-20, §1 items 6 and 7)",
+            "Nothing used the path: every row of a fresh registry ends before 2025-06-01.",
+            "**The exception the proposal named is not built.**",
+            "With the rule in and nothing moved (`ffff675`), the suite failed in exactly those two",
+            "`tests/test_forward_data_guard.py` pins the rule at every entry point",
+            "**What it leaves open.**",
+            "the backfill cannot fetch it: a task that needs it decides how.",
+            "`scripts/funding_intervals.py` and `scripts/aggregate_quality_report.py` read silver Parquet directly",
+            "**Nothing above this block changes.** No record, evidence file, row, threshold, kill level, ceiling or "
+            "count moved, the test split stays locked, and a fresh registry counts 88 / 275.",
+        ):
+            assert phrase in block, phrase
+        for _path, name in TestTheMovedPins.MOVED:
+            assert name in block, name
+
+    def test_the_proposal_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = PROPOSAL.read_text(encoding="utf-8")
+        assert raw.count(PROPOSAL_MARKER) == 1 and raw.index("**Item 1 decided (2026-11-20).**") < raw.index(
+            PROPOSAL_MARKER
+        )
+        before = raw[: raw.index(PROPOSAL_MARKER)]
+        assert hashlib.sha256(before.encode("utf-8")).hexdigest() == PROPOSAL_BEFORE_E72_SHA256
+        block = raw[raw.index(PROPOSAL_MARKER) :]
+        assert "\n#" not in block and "\n---" not in block and block.endswith("Nothing above this block changes.\n")
+        block = _flat(block)
+        for phrase in (
+            '**«بله، بساز»** ("yes, build it")',
+            "**Item 2 is decided, and the guard of section 5.1 item 1 is built at E-72.**",
+            "The exception that section 5.1 item 1 allowed, a frozen, undecided document that declares a forward "
+            "window, is not built",
+            "Rule R1's count stays **88**, a fresh registry counts **88 / 275**, and the test split stays locked.",
+        ):
+            assert phrase in block, phrase
+
+    def test_the_protocol_and_the_data_notes_say_it(self) -> None:
+        protocol = _flat((ROOT / "docs" / "BACKTEST_PROTOCOL.md").read_text(encoding="utf-8"))
+        section = protocol.split("## 5. Trials and the registry")[1].split("## 6. ")[0]
+        assert "**No forward data (E-72, 2026-11-21).**" in section
+        assert "no row of a fresh registry reaches it, so 88 / 275 did not move." in section
+        notes = _flat((ROOT / "docs" / "DATA_NOTES.md").read_text(encoding="utf-8"))
+        follow_ups = notes.split("## 5. Follow-ups noted, not done")[1].split("# Part II")[0]
+        assert "Re-run the backfill after 2026-11-01 so that 2026-10 funding" in follow_ups, "the item stays as it was"
+        assert "**The re-run is refused past the boundary (E-72, 2026-11-21).**" in follow_ups
+
+    def test_the_moved_record_pins_carry_their_reasons(self) -> None:
+        after = (ROOT / "tests" / "test_e71_closing_record_after.py").read_text(encoding="utf-8")
+        assert "Moved at E-72: this pinned that the block was the record's last." in after
+        assert "Moved at E-72: this read to the end of the record" in after
+        assert '"the block of 2026-11-19 ends where it ended"' in after
+        proposal = (ROOT / "tests" / "test_h7_proposal.py").read_text(encoding="utf-8")
+        assert "Moved at E-72: this pinned that the block of 2026-11-20 was the file's last." in proposal
