@@ -295,3 +295,17 @@ class TestTheInventory:
         ):
             text = (ROOT / path).read_text(encoding="utf-8")
             assert "require_before_forward" in text and "(E-73)" in text, path
+
+
+class TestTheMovedPins:
+    """E-73 (2): the one pin the probe predicted and the one that failed on E-73 (1)."""
+
+    MOVED = (("tests/test_universe_screen.py", "test_guards"),)
+
+    def test_each_moved_test_keeps_its_name_and_carries_its_reason(self) -> None:
+        for path, name in self.MOVED:
+            text = (ROOT / path).read_text(encoding="utf-8")
+            assert f"def {name}(" in text, name
+            body = text.split(f"def {name}(")[1].split("\n    def ")[0]
+            assert "Moved at E-73: this read with end_ms=10**13" in body, name
+            assert "end_ms=10**13)" not in body and "end_ms=DAY0 + 31 * MS_PER_DAY - 1" in body, name
