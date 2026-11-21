@@ -337,8 +337,17 @@ class TestTheRecords:
             "The forward-data guard of E-72 now also holds at the code that reads the store's files without the "
             "loader.",
             '"Code that reads the store\'s files without the loader is not guarded"',
-            'under the owner\'s «بله، بساز» ("yes, build it") of 2026-11-21 on the guard; its brief relays no new '
-            "word of the owner",
+            # Corrected at E-73 (4): this quoted the block's first account of how the task started ("under the
+            # owner's «بله، بساز» … on the guard; its brief relays no new word of the owner", and the number as
+            # proposed by the task). The owner started the task from the orchestrator's proposal card, wrote no words
+            # for it, and the orchestrator session assigned the number; the block's sentence was corrected and the
+            # pin with it.
+            "The owner merged PR #57 at 10:51:10 UTC on 2026-11-21 (main `fbb3aea`); the orchestrator session then "
+            "proposed this task, to close that gap by refusing more and never less, as a proposal card in the app, "
+            "and the owner started it from that card (the task session was created at 11:00:34 UTC on 2026-11-21).",
+            "The owner wrote no words for this task: starting it from the card is the owner's act, and «بله، بساز» "
+            "(\"yes, build it\") was the owner's word for E-72's guard, not for this task.",
+            "The orchestrator session assigned the number E-73.",
             "found two more readers: `cts/data/universe_screen.py` and `cts.backtest.harness.data_manifest_hash`.",
             "**Each reader is decided.**",
             "**the committed file is not touched and no statistic in it changes.**",
@@ -353,6 +362,9 @@ class TestTheRecords:
             assert phrase in block, phrase
         for path, _name in TestTheMovedPins.MOVED:
             assert path in block, path
+        assert "its brief relays no new word" not in block and "this task proposed" not in block, (
+            "corrected at E-73 (4)"
+        )
         for reader in DIRECT_READERS:
             if reader.startswith("scripts/") and reader != "scripts/backfill.py":
                 assert f"`{reader}`" in block, reader

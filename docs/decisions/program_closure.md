@@ -923,9 +923,11 @@ locked, and a fresh registry counts 88 / 275.
 **E-73 (2026-11-21).** The forward-data guard of E-72 now also holds at the code that reads the store's files without
 the loader. **What was open, since when and who found it.** The E-72 block above left it open on 2026-11-21: "Code
 that reads the store's files without the loader is not guarded", naming `scripts/funding_intervals.py` and
-`scripts/aggregate_quality_report.py`. The orchestrator session started this task on the same day to close that gap,
-refusing more and never less, under the owner's «بله، بساز» ("yes, build it") of 2026-11-21 on the guard; its brief
-relays no new word of the owner, and the number E-73 is the one this task proposed to the orchestrator session. A
+`scripts/aggregate_quality_report.py`. The owner merged PR #57 at 10:51:10 UTC on 2026-11-21 (main `fbb3aea`); the
+orchestrator session then proposed this task, to close that gap by refusing more and never less, as a proposal card
+in the app, and the owner started it from that card (the task session was created at 11:00:34 UTC on 2026-11-21).
+The owner wrote no words for this task: starting it from the card is the owner's act, and «بله، بساز» ("yes, build
+it") was the owner's word for E-72's guard, not for this task. The orchestrator session assigned the number E-73. A
 search of `cts/` and `scripts/` for every direct read of a store file found two more readers: `cts/data/universe_screen.py`
 and `cts.backtest.harness.data_manifest_hash`. **Each reader is decided.** The universe screen reads `klines/1d` silver
 itself, and its window is a parameter: an end month of 2026-10 or later listed and read the month files that hold bars
