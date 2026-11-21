@@ -919,3 +919,56 @@ command line is now refused as forward data and no longer as withdrawn. The harn
 read whose warm-up alone touched the test split, has no window left to serve; its code is kept. **Nothing above this
 block changes.** No record, evidence file, row, threshold, kill level, ceiling or count moved, the test split stays
 locked, and a fresh registry counts 88 / 275.
+
+**E-73 (2026-11-21).** The forward-data guard of E-72 now also holds at the code that reads the store's files without
+the loader. **What was open, since when and who found it.** The E-72 block above left it open on 2026-11-21: "Code
+that reads the store's files without the loader is not guarded", naming `scripts/funding_intervals.py` and
+`scripts/aggregate_quality_report.py`. The owner merged PR #57 at 10:51:10 UTC on 2026-11-21 (main `fbb3aea`); the
+orchestrator session then proposed this task, to close that gap by refusing more and never less, as a proposal card
+in the app, and the owner started it from that card (the task session was created at 11:00:34 UTC on 2026-11-21).
+The owner wrote no words for this task: starting it from the card is the owner's act, and «بله، بساز» ("yes, build
+it") was the owner's word for E-72's guard, not for this task. The orchestrator session assigned the number E-73. A
+search of `cts/` and `scripts/` for every direct read of a store file found two more readers: `cts/data/universe_screen.py`
+and `cts.backtest.harness.data_manifest_hash`. **Each reader is decided.** The universe screen reads `klines/1d` silver
+itself, and its window is a parameter: an end month of 2026-10 or later listed and read the month files that hold bars
+after 2026-10-15, and its `ScreenError` saw only bars past the window it was given. Now the window
+(`symbol_measures`), the end month (`daily_silver_paths`) and a read's end (`load_daily_quote_volume`) are refused
+before any file is listed or read, and `scripts/build_universe_screen.py` exits 3 with one line `refused: …` before
+the universe file is read; the last end month a screen may name is 2026-09, and the committed screen's window ends
+in 2025-05. `scripts/funding_intervals.py` reads every silver funding month of a symbol: a month whose last day is
+after the boundary is refused by its directory's name, for every symbol before any file is read, and the command
+exits 3 and writes nothing. The committed `docs/funding_intervals.json` (2026-10-18) ends every symbol on or before
+2026-09-30, so the refusal changes nothing it records. `scripts/aggregate_quality_report.py` reads each dataset's
+first and last bar from silver and sums the backfill reports' month statistics: a month past the boundary that a
+report or the set report names, or whose silver or bronze directory exists, is refused by its name before any silver
+file is read, and the command exits 3 and writes nothing. The committed `docs/data_quality_report_universe.json`
+(2026-10-18) was built from a backfill that reached 2026-10 and counts the store's bars of 2026-10-16 and 10-17
+(`docs/DATA_NOTES.md` §8), so a re-run of it is refused; **the committed file is not touched and no statistic in it
+changes.** A reader that counted up to the boundary and dropped the later days would change those statistics, so it
+is not built: that is the owner's call. `data_manifest_hash` hashes silver month files' bytes: a window past the
+boundary is refused before any file is opened, and every caller reaches it after the loader has admitted the same
+window, so no admitted run meets this refusal. The rest are stated and pinned as they are: the loader's own
+`SilverStore.scan` is reached only by `klines` and `funding`, after their guard; `read_zip_csv` reads only the ZIPs
+that `download` (E-72) fetched or verified, in `scripts/backfill.py` after its months are refused. Every refusal is
+`ForwardDataError` through `require_before_forward`, with E-72's words, and every earlier refusal keeps its words and
+its place. **The measures**, on `fbb3aea` before anything was changed: the whole suite with three workers under a
+probe that wrapped the six readers' functions, logged and refused nothing (1965 passed, 5 skipped, 6 xfailed; the
+wrappers made 98 calls on the readers' own tests). One call would have been refused, and the prediction was one test:
+`tests/test_universe_screen.py::TestMeasure::test_guards`, which read with an end of the year 2286. With the rule in
+and nothing moved (`3486b49`), the suite failed in exactly that one (1983 passed, 1 failed, 5 skipped, 6 xfailed). It
+moved with its "Moved at E-73" reason and its name kept (`6586623`): it pins the same "not 1d" refusal with an end
+inside the file's month. `tests/test_direct_readers_forward_guard.py` pins each reader's refusal, its message, that
+nothing is read or written before it, the commands' exit 3 and their one line, that the committed facts end before
+the boundary and that the committed report is refused as a set report and still counts the two days, and an
+inventory of every module of `cts/` and `scripts/` that reads the store's files without the loader's window: a new
+one fails it until it is decided. `docs/BACKTEST_PROTOCOL.md` §5 and `docs/DATA_NOTES.md` §5, §7, §8 and §9 have
+added sentences. Appending this block moves no pin above it; the E-72 test's "the block is the record's last" still
+passed, because every block ends with the same sentence, and was no longer true, so it now pins that the E-72 block
+ends where it ended, with its "Moved at E-73" reason, and its block reader stops at this block. **What it leaves
+open.** The universe screen does not ask the test-split lock: a window that ends in 2025-06 to 2026-09 reads bars of
+the test split without an unlock. No committed screen did (its window ends in 2025-05), and closing it is a task of its
+own. An admitted window that ends in 2026-10, on or before the boundary, still hashes the whole 2026-10 month file,
+whose bytes include the bars of 2026-10-16 and 10-17; no bar's value enters any result through it, the test split is
+locked, and changing it would move a recorded hash. The listing and `exchangeInfo` fetches are no dated window, and
+the proposal's §3.2 rule still binds them. **Nothing above this block changes.** No record, evidence file, row,
+threshold, kill level, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.

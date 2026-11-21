@@ -12,6 +12,14 @@ first and last bar read from silver, sizes on disk (raw ZIPs, bronze and silver 
 totals, symbols with failed files, symbols with missing months other than the running month, symbols
 whose mark-price klines start later than their klines, symbols with gaps, the symbols with the largest
 flagged share, and the set-level ``data_set_manifest_hash`` of the run.
+
+No forward data (E-73): the script reads the first and last bar of each dataset from silver without the loader, and
+the backfill reports count every month they name. So a month whose last day is after the test split's end
+(``config/splits.json``, 2026-10-15) is refused, before any silver file is read: a month a report or the set report
+names, and a silver or bronze month directory, by its name. The command prints one line ``refused: …`` on stderr,
+writes nothing and exits 3. A report of a backfill that reached 2026-10 is therefore refused as it stands: its
+statistics include bars after the boundary, and the committed ``docs/data_quality_report_universe.json`` built from
+one (2026-10-18) is left as it was committed.
 """
 
 from __future__ import annotations
@@ -29,7 +37,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cts.core.time import format_utc  # noqa: E402
+from cts.backtest.splits import ForwardDataError, require_before_forward  # noqa: E402
+from cts.core.time import format_utc, month_bounds_ms  # noqa: E402
 from cts.data.binance_vision import Dataset, utc_now_iso  # noqa: E402
 from cts.data.bronze import layer_dir  # noqa: E402
 from cts.data.silver import FUNDING_FLAG_PRECEDENCE, KLINE_FLAG_PRECEDENCE  # noqa: E402
@@ -50,7 +59,24 @@ def _first_last(paths: list[Path], time_col: str, end_col: str) -> tuple[int | N
     return (int(first) if first is not None else None), (int(last) if last is not None else None)
 
 
+def refuse_forward_months(symbol: str, d: dict[str, Any], data_dir: Path) -> None:
+    """Raise :class:`~cts.backtest.splits.ForwardDataError` for the first month past the test split's end that a
+    dataset's report names or whose silver or bronze directory exists, by its name and before any file is read
+    (E-73)."""
+    dataset = Dataset(d["dataset"])
+    interval = d["interval"]
+    label = f"{symbol} {dataset}" + (f" {interval}" if interval else "")
+    named = [*d["months_requested"], *(m["month"] for m in d["months"]), *d["months_missing"]]
+    for month in named:
+        require_before_forward(*month_bounds_ms(month), what=f"report month {month} of {label}")
+    for layer in ("silver", "bronze"):
+        for path in sorted(layer_dir(data_dir, layer, symbol, dataset, interval).glob("*/data.parquet")):
+            month = path.parent.name
+            require_before_forward(*month_bounds_ms(month), what=f"{layer} month {month} of {label}")
+
+
 def summarize_dataset(symbol: str, d: dict[str, Any], data_dir: Path, today_month: str) -> dict[str, Any]:
+    refuse_forward_months(symbol, d, data_dir)
     dataset = Dataset(d["dataset"])
     interval = d["interval"]
     silver_dir = layer_dir(data_dir, "silver", symbol, dataset, interval)
@@ -121,14 +147,20 @@ def aggregate(
 ) -> dict[str, Any]:
     today = str(set_report.get("today", "")) if set_report else ""
     today_month = today[:7]
-    per_symbol: dict[str, Any] = {}
+    for month in set_report.get("months", []) if set_report else []:  # E-73: before any report or file is read
+        require_before_forward(*month_bounds_ms(month), what=f"set report month {month}")
+    reports: dict[str, dict[str, Any]] = {}
     missing_reports: list[str] = []
     for symbol in symbols:
         path = report_dir / f"{symbol}.json"
         if not path.is_file():
             missing_reports.append(symbol)
             continue
-        rep = json.loads(path.read_text())
+        reports[symbol] = json.loads(path.read_text())
+        for d in reports[symbol]["datasets"]:  # E-73: every symbol's months, before any silver file is read
+            refuse_forward_months(symbol, d, data_dir)
+    per_symbol: dict[str, Any] = {}
+    for symbol, rep in reports.items():
         per_symbol[symbol] = {
             "datasets": {
                 (f"{d['dataset']}:{d['interval']}" if d["interval"] else d["dataset"]): summarize_dataset(
@@ -221,7 +253,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     symbols = read_symbol_list(args.symbols_file)
     set_report = json.loads(args.set_report.read_text()) if args.set_report else None
-    doc = aggregate(args.report_dir, symbols, args.data_dir, set_report)
+    try:
+        doc = aggregate(args.report_dir, symbols, args.data_dir, set_report)
+    except ForwardDataError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 3
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(doc, indent=1) + "\n")
     t, s = doc["totals"], doc["sizes"]

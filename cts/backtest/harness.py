@@ -217,8 +217,15 @@ def _file_sha256(path: Path) -> str:
 
 
 def data_manifest_hash(store: SilverStore, symbol: str, interval: str, start_ms: int, end_ms: int) -> str:
-    """SHA-256 over the sorted sha256 of every silver month file a run reads (plan F.4 item 9)."""
+    """SHA-256 over the sorted sha256 of every silver month file a run reads (plan F.4 item 9).
+
+    It hashes the files' bytes without the loader, so a window that ends after the test split's end raises
+    :class:`~cts.backtest.splits.ForwardDataError` before any file is opened (E-73). Every caller reaches it after the
+    loader has admitted the same window, so no admitted run meets this refusal.
+    """
     from cts.core.time import month_of
+
+    require_before_forward(start_ms, end_ms, what="data manifest window")
 
     months = {month_of(start_ms), month_of(end_ms)}
     t = start_ms

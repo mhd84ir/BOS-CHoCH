@@ -126,9 +126,13 @@ class TestMeasure:
     def test_guards(self, tmp_path: Path) -> None:
         bad = tmp_path / "bad"
         _write(bad, _daily_silver("HUSDT", 0, [1.0] * 5, interval="1h"), "HUSDT")
+        # Moved at E-73: this read with end_ms=10**13 (the year 2286), which load_daily_quote_volume admitted; a read
+        # that ends after the test split's end is now refused before any file is read (ForwardDataError,
+        # tests/test_direct_readers_forward_guard.py), so the "not 1d" refusal is pinned with an end inside the file's
+        # month, 2020-01, as the files read are.
         with pytest.raises(ScreenError, match="not 1d"):
             load_daily_quote_volume(
-                daily_silver_paths(bad, "HUSDT", end_month="2020-01"), symbol="HUSDT", end_ms=10**13
+                daily_silver_paths(bad, "HUSDT", end_month="2020-01"), symbol="HUSDT", end_ms=DAY0 + 31 * MS_PER_DAY - 1
             )
         late = tmp_path / "late"
         _write(late, _daily_silver("LUSDT", 0, [1.0] * 5), "LUSDT")

@@ -33,6 +33,12 @@ Only daily bars whose open time lies inside the window are read, so the screen n
 test split (``2025-06-01`` onwards) as long as the window ends in 2025-05; this module asserts it.
 Rows flagged ``duplicate`` are dropped (the retained copy stays); other flags are kept — a flagged
 day still traded.
+
+**No forward data (E-73).** A screen window, an end month or a read whose end is after the test split's end
+(``config/splits.json``, 2026-10-15) raises :class:`~cts.backtest.splits.ForwardDataError` before any file is listed
+or read, so the last end month a screen may name is 2026-09. Until E-73 nothing here asked: an end month of 2026-10 or
+later listed and read the month files that hold bars after 2026-10-15, and :class:`ScreenError` saw only bars past
+the window it was given.
 """
 
 from __future__ import annotations
@@ -45,6 +51,7 @@ from typing import Any, Final
 
 import polars as pl
 
+from cts.backtest.splits import require_before_forward
 from cts.core.time import MS_PER_DAY, month_bounds_ms
 from cts.data.binance_vision import Dataset
 from cts.data.bronze import layer_dir
@@ -100,7 +107,12 @@ class ScreenError(RuntimeError):
 
 
 def daily_silver_paths(data_dir: str | Path, symbol: str, *, end_month: str) -> list[Path]:
-    """Month files of ``klines/1d`` up to ``end_month`` inclusive (never a later month: the test-split guard)."""
+    """Month files of ``klines/1d`` up to ``end_month`` inclusive (never a later month: the test-split guard).
+
+    An ``end_month`` whose last day is after the test split's end raises
+    :class:`~cts.backtest.splits.ForwardDataError` before the directory is listed (E-73).
+    """
+    require_before_forward(*month_bounds_ms(end_month), what=f"universe screen month {end_month}")
     base = layer_dir(data_dir, "silver", symbol, Dataset.KLINES, "1d")
     if not base.is_dir():
         return []
@@ -108,7 +120,12 @@ def daily_silver_paths(data_dir: str | Path, symbol: str, *, end_month: str) -> 
 
 
 def load_daily_quote_volume(paths: Sequence[Path], *, symbol: str, end_ms: int) -> pl.DataFrame:
-    """``(symbol, day, quote_volume)`` from silver daily files, duplicates dropped, strictly inside ``end_ms``."""
+    """``(symbol, day, quote_volume)`` from silver daily files, duplicates dropped, strictly inside ``end_ms``.
+
+    An ``end_ms`` after the test split's end raises :class:`~cts.backtest.splits.ForwardDataError` before any file is
+    read (E-73).
+    """
+    require_before_forward(end_ms, end_ms, what=f"daily read of {symbol} ending")
     if not paths:
         return pl.DataFrame(schema={"symbol": pl.String, "day": pl.Date, "quote_volume": pl.Float64})
     lf = pl.scan_parquet([str(p) for p in paths]).filter(~pl.col("quality_flags").str.contains("duplicate"))
@@ -161,8 +178,13 @@ def trailing_measure(daily: pl.DataFrame, params: ScreenParams) -> pl.DataFrame:
 def symbol_measures(
     data_dir: str | Path, symbols: Iterable[str], params: ScreenParams
 ) -> tuple[pl.DataFrame, dict[str, int]]:
-    """Long frame of every symbol's daily measure inside the window, and the number of daily bars read per symbol."""
+    """Long frame of every symbol's daily measure inside the window, and the number of daily bars read per symbol.
+
+    A window that ends after the test split's end raises :class:`~cts.backtest.splits.ForwardDataError` before any
+    symbol is read (E-73).
+    """
     start_ms, end_ms = params.window_ms
+    require_before_forward(start_ms, end_ms, what="universe screen window")
     frames: list[pl.DataFrame] = []
     bars_read: dict[str, int] = {}
     for symbol in symbols:
