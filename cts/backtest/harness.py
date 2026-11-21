@@ -60,6 +60,7 @@ from cts.backtest.splits import (
     deferred_unlock_passed,
     git_sha,
     guard_family_may_register,
+    require_before_forward,
 )
 from cts.config.loader import (
     OPT_IN_RISK_LIMIT_KEYS,
@@ -521,6 +522,16 @@ class Backtest:
             registry.complete(self.trial_id, "failed", error=f"{type(exc).__name__}: {exc}")
             raise
 
+    def _guard_forward(self) -> None:
+        """No run reaches past the test split's end (E-72): neither its window nor the data it was given, whatever
+        its id, document or flags. After every earlier refusal, so each reads as it did, and before the trial is
+        registered, so a refused run leaves no row and no marker."""
+        require_before_forward(self.spec.start_ms, self.spec.end_ms, trial_id=self.trial_id)
+        last = self.data.bars[-1]
+        require_before_forward(
+            last.open_time_ms, last.close_time_ms, what="last bar of the run's data", trial_id=self.trial_id
+        )
+
     def _guard_family(self) -> None:
         """A withdrawn or closed family registers nothing; a draft one registers no validation read (E-47, E-57);
         neither does a decided one (H1, H3, H4), whose train-only trials stay admitted (E-60, ``DecidedFamilyError``),
@@ -597,6 +608,7 @@ class Backtest:
     def run(self) -> BacktestResult:
         self._guard_family()
         self._guard_test_split()
+        self._guard_forward()
         owns_registry = self.registry is None
         trials = self.registry if self.registry is not None else TrialRegistry(self.registry_path)
         try:

@@ -21,6 +21,9 @@ Since E-62 the unlock also asks the parser whether the governing document is a
 pre-registration it accepts, and refuses a record of another family than the
 document's; the parser is imported here for that alone (it hands its check to
 ``cts.backtest.splits`` when imported, and without it every unlock is refused).
+Since E-72 a window that ends after the test split's end is refused last, under any settings
+(:func:`~cts.backtest.splits.require_before_forward`, a
+:class:`~cts.backtest.splits.ForwardDataError`): a bar after it belongs to no split.
 """
 
 from __future__ import annotations
@@ -37,6 +40,8 @@ from cts.backtest.splits import (
     Splits,
     check_test_unlock,
     opening_marker_deferred,
+    reaches_forward,
+    require_before_forward,
 )
 from cts.core.time import FundingSchedule
 from cts.core.types import Bar
@@ -87,15 +92,23 @@ class SilverStore:
         Inside a harness run from this store (an opening declared with ``defer_marker=True``) the single-opening
         marker is left to the harness, which writes it once the trial is registered (E-38); any other read writes
         it at the first passing unlock, as always.
+
+        Since E-72 a window that ends after the test split's end is refused after the lock's own checks, whatever
+        this store's settings (:func:`~cts.backtest.splits.require_before_forward`). Such a window that also
+        touches the test split runs every check of the unlock first, so each refusal reads as it did, but writes no
+        marker: the read it would open is refused.
         """
+        forward = reaches_forward(end_ms)
         if self.splits.touches_test(start_ms, end_ms):
             check_test_unlock(
                 self.unlock_test,
                 self.hypothesis_path,
                 require_hash=self.require_hypothesis_hash,
                 record_path=self.preregistration_path,
-                write_marker=not opening_marker_deferred(),
+                write_marker=not opening_marker_deferred() and not forward,
             )
+        if forward:
+            require_before_forward(start_ms, end_ms)
 
     # ---- layout -----------------------------------------------------------------------
 

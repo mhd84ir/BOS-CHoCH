@@ -66,6 +66,17 @@ carry its trial ceiling, be frozen to the parser too and declare to it the famil
 (``cts.validation.hypothesis_doc``) hands its check down when it is imported (:func:`install_preregistration_check`),
 and a process in which it never was refuses, since nothing is admitted on a document nobody parsed. Train-only
 trials are not touched.
+
+No forward data (task E-72, 2026-11-21): a window that ends after the test split's end belongs to no split. Until
+E-72 it was admitted as a train-only trial is, under an id with no document and under the decided ids alike, and rule
+R1 did not count it (``docs/decisions/h7_proposal.md`` §1 item 6). Now it is refused everywhere a window is read, run
+or fetched: by the loader, by both harnesses before a trial is registered, by ``python -m cts.backtest`` and by
+``scripts/backfill.py`` with ``cts.data.binance_vision.download`` (:func:`require_before_forward`,
+:class:`ForwardDataError`). The boundary is the test split's end in ``config/splits.json``, read at each check
+(:func:`forward_boundary_ms`), whatever splits a caller was given. The refusal is unconditional: no id, document or
+flag admits a forward window, because no document format declares one; a family that wants forward data needs its own
+task to add that declaration, its parser rule and its count under rule R1. It comes after every refusal each entry
+point already made, so each of those reads as it did.
 """
 
 from __future__ import annotations
@@ -101,6 +112,10 @@ class SplitsError(ValueError):
 
 class LockedTestSplitError(PermissionError):
     """A read touched the test split without the pre-registered unlock conditions."""
+
+
+class ForwardDataError(LockedTestSplitError):
+    """A window, a run or a fetch reaches past the test split's end: data after it belong to no split (E-72)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +202,50 @@ class Splits:
 
     def touches_test(self, start_ms: int, end_ms: int) -> bool:
         return self.test.overlaps(start_ms, end_ms)
+
+
+# --------------------------------------------------------------------------------------
+# the forward-data boundary (E-72)
+# --------------------------------------------------------------------------------------
+
+#: What every E-72 refusal ends with: the rule, and what a family that wants forward data needs first.
+_NO_FORWARD_DATA: Final[str] = (
+    "a bar after it belongs to no split, and no window that reaches past it is read, run, registered or fetched, under "
+    "any family or id (E-72; docs/decisions/h7_proposal.md §5.1 item 1); a family that wants forward data needs its "
+    "own task to declare a forward window in its document, with a parser rule and its count under rule R1"
+)
+
+
+def forward_boundary_ms(splits_path: str | Path = DEFAULT_SPLITS_PATH) -> int:
+    """The last millisecond that a read, a run or a fetch may reach (E-72): the end of the test split.
+
+    It is read from ``config/splits.json`` at every call and written nowhere in the code. The splits a caller was
+    given (a test's, the command line's ``--splits``) do not move it: the boundary is the committed file's. A file
+    that cannot be read raises :class:`SplitsError`, so nothing passes without it.
+    """
+    return Splits.load(splits_path).test.end_ms
+
+
+def reaches_forward(end_ms: int) -> bool:
+    """Whether a window that ends at ``end_ms`` reaches past the test split's end (:func:`forward_boundary_ms`)."""
+    return end_ms > forward_boundary_ms()
+
+
+def require_before_forward(start_ms: int, end_ms: int, *, what: str = "window", trial_id: str = "") -> None:
+    """Raise :class:`ForwardDataError` when ``[start_ms, end_ms]`` ends after the test split's end (E-72).
+
+    A window that ends at the boundary itself passes. No id, document or flag is asked: the refusal is
+    unconditional, because no document format declares a forward window (``docs/decisions/h7_proposal.md`` §5.1
+    item 1 named that exception for a future family; H7 was not opened). ``what`` names the thing refused (a
+    window, a run's data, a backfill month, a Vision file) and ``trial_id`` the harness's trial.
+    """
+    boundary = forward_boundary_ms()
+    if end_ms > boundary:
+        label = f"trial {trial_id!r} is refused: " if trial_id else ""
+        raise ForwardDataError(
+            f"{label}the {what} {format_utc(start_ms)} → {format_utc(end_ms)} ends after the test split's end "
+            f"({format_utc(boundary)}, config/splits.json): {_NO_FORWARD_DATA}"
+        )
 
 
 # --------------------------------------------------------------------------------------
@@ -932,6 +991,7 @@ __all__ = [
     "DEFAULT_SPLITS_PATH",
     "DEFAULT_TEST_SPLIT_OPENED_PATH",
     "FAMILY_DECISIONS",
+    "ForwardDataError",
     "SPLIT_NAMES",
     "Split",
     "Splits",
@@ -958,6 +1018,7 @@ __all__ = [
     "document_is_draft",
     "document_status",
     "family_decision",
+    "forward_boundary_ms",
     "guard_decided_family",
     "guard_family_may_register",
     "git_sha",
@@ -966,8 +1027,10 @@ __all__ = [
     "load_family_decisions",
     "opening_marker_deferred",
     "parser_refusal",
+    "reaches_forward",
     "read_test_split_opening",
     "record_test_split_opening",
     "recorded_hypothesis_sha256",
+    "require_before_forward",
     "declare_test_split_opening",
 ]

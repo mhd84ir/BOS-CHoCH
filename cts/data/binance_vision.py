@@ -18,6 +18,11 @@ Provenance: every download attempt is recorded in ``state/manifest.db`` with
 URL, size, sha256, time and status (``ok`` / ``failed`` / ``missing``); the
 checksum must match before anything is written (plan F.4 item 1), with three
 attempts before ``failed``.
+
+No file whose period ends after the test split's end is requested, read from the
+cache or recorded (E-72, :func:`download`; ``cts.backtest.splits.require_before_forward``):
+a bar after it belongs to no split. The 2026-10 monthly files hold days after 2026-10-15,
+so they are refused, as is every daily file from 2026-10-16.
 """
 
 from __future__ import annotations
@@ -44,7 +49,8 @@ from typing import Final
 import certifi
 import polars as pl
 
-from cts.core.time import INTERVAL_MS, days_in_month
+from cts.backtest.splits import require_before_forward
+from cts.core.time import INTERVAL_MS, day_bounds_ms, days_in_month, month_bounds_ms
 
 BASE_URL: Final[str] = "https://data.binance.vision/data/futures/um"
 EXCHANGE: Final[str] = "binance"
@@ -110,6 +116,11 @@ class VisionFile:
     @property
     def month(self) -> str:
         return self.period[:7]
+
+    @property
+    def bounds_ms(self) -> tuple[int, int]:
+        """The first and the last millisecond the file covers: its month, or its day."""
+        return month_bounds_ms(self.period) if self.granularity == "monthly" else day_bounds_ms(self.period)
 
     @property
     def filename(self) -> str:
@@ -506,7 +517,11 @@ def download(
     * ``failed``: checksum mismatch ``retries`` times, a ZIP published without a ``.CHECKSUM``, or a
       transport error that persisted through ``retries`` attempts with exponential backoff (a single
       file never aborts a whole backfill; the manifest records the reason and a later run retries it).
+
+    A file whose period ends after the test split's end raises :class:`~cts.backtest.splits.ForwardDataError`
+    before anything is fetched, read or recorded (E-72).
     """
+    require_before_forward(*file.bounds_ms, what=f"Vision file {file.filename}")
     raw_dir = Path(raw_dir)
     zip_path, chk_path = local_paths(file, raw_dir)
     try:
