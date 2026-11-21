@@ -434,3 +434,19 @@ class TestTheCounts:
             for row in rows:
                 require_before_forward(row.window_start_ms, row.window_end_ms)  # none is refused
             assert max(row.window_end_ms for row in rows) < Splits.load().test.start_ms
+
+
+class TestTheMovedPins:
+    """E-72 (2): the two tests the guard failed, exactly the two the probe predicted, each with its reason."""
+
+    MOVED = (
+        ("tests/test_h7_proposal.py", "test_the_lock_sees_it_only_when_the_span_reaches_back_into_the_test_split"),
+        ("tests/test_harness_failure_paths.py", "test_run_from_store_whose_warmup_alone_reads_the_test_split"),
+    )
+
+    def test_each_moved_test_keeps_its_name_and_carries_its_reason(self) -> None:
+        for path, name in self.MOVED:
+            source = (ROOT / path).read_text(encoding="utf-8")
+            assert source.count(f"    def {name}(") == 1, (path, name)
+            body = source.split(f"    def {name}(", 1)[1].split("\n    def ", 1)[0]
+            assert "Moved at E-72" in body and "ForwardDataError" in body, (path, name)

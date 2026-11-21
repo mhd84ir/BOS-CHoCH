@@ -32,6 +32,7 @@ from cts.backtest.portfolio import (
 from cts.backtest.result import BacktestResult, PerBarLog
 from cts.backtest.splits import (
     DEFAULT_HYPOTHESIS_PATH,
+    ForwardDataError,
     LockedTestSplitError,
     OpeningRecord,
     check_test_unlock,
@@ -399,6 +400,12 @@ class TestRefusedRegistrationLeavesNoMarker:
         assert read_test_split_opening() is None
 
     def test_run_from_store_whose_warmup_alone_reads_the_test_split(self, tmp_path: Path) -> None:
+        # Moved at E-72: this pinned that a run whose window starts after the test split and whose warm-up alone lies
+        # inside it was refused as a duplicate without writing the marker, and recorded the opening once registered
+        # (E-38). Every such window ends after the test split's end, which the forward-data guard refuses since E-72:
+        # the loader refuses it before the registry is asked or the marker written, and the harness refuses the same
+        # run on the same bars in memory, before registration. It now pins those two refusals, no row and no marker.
+        # The name stays: E-72 (1) names it among the two failures the probe predicted.
         # the window starts after the test split; its twelve warm-up bars lie inside it
         bars = _test_split_bars(30, start_ms=TEST_END + 1 - 12 * MS_PER_HOUR)
         governing = _governing(tmp_path)
@@ -406,19 +413,15 @@ class TestRefusedRegistrationLeavesNoMarker:
         spec = _unlocked_spec(bars, "warmup-dup", start_index=12)
         assert spec.start_ms == TEST_END + 1 and not store.splits.touches_test(spec.start_ms, spec.end_ms)
         with TrialRegistry(tmp_path / "trials.db") as registry:
-            registry.register(
-                Backtest(
-                    spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry, **governing
-                ).trial_record()
-            )
-            with pytest.raises(RegistryError, match="already registered"):
+            # the store reads the warm-up too: its span starts twelve hours before the window
+            with pytest.raises(
+                ForwardDataError, match="the window 2026-10-15T12:00:00.000Z → 2026-10-16T17:59:59.999Z"
+            ):
                 run_from_store(store, spec, artifacts_dir=tmp_path / "art", registry=registry, **governing)
-            assert read_test_split_opening() is None
-            # registered, the same run records the opening, as the store's reads recorded it before
-            fresh = dataclasses.replace(spec, trial_id="warmup-run")
-            _, result = run_from_store(store, fresh, artifacts_dir=tmp_path / "art", registry=registry, **governing)
-            assert result.status == "completed"
-        assert _opening_without_time() == _expected_opening(tmp_path, "warmup-run")
+            with pytest.raises(ForwardDataError, match="^trial 'warmup-dup' is refused: the window"):
+                Backtest(spec, synthetic_market(bars), artifacts_dir=tmp_path, registry=registry, **governing).run()
+            assert registry.get("warmup-dup") is None and registry.count_all(all_splits=True) == 0
+        assert read_test_split_opening() is None
 
     def test_symbol_set_duplicate_trial_id_and_ceiling(self, tmp_path: Path) -> None:
         bars = {s: _test_split_bars(symbol=s, seed=i) for i, s in enumerate(("AAAUSDT", "BBBUSDT"))}

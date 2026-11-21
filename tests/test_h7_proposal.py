@@ -7,7 +7,9 @@ The proposal is for the owner's decision and pre-registers nothing. Four things 
    family guard admits it as a train-only trial: under an id with no document and under a decided id alike; only a
    withdrawn or closed document refuses it. A forward run whose warm-up reaches back into the test split is refused
    by the lock, which is why the proposal's earliest clean start is 2027-02-01. Whoever builds the forward-data guard
-   of the proposal's section 5.1 item 1 moves these pins, each with its reason.
+   of the proposal's section 5.1 item 1 moves these pins, each with its reason. E-72 built it (2026-11-21) and moved
+   the one that failed, the loader's, with its "Moved at E-72" reason; ``tests/test_forward_data_guard.py`` pins
+   the guard.
 2. **Nothing is pre-registered for H7**, and every committed trial row ends before the test split starts.
 3. **The evidence.** The figures the proposal quotes from ``power_forward_h7.txt`` are in that file, and its
    closed-form part (the registry's inputs, the windows' standard errors and T1, and T2 and T11 at the proposal's
@@ -34,6 +36,7 @@ import pytest
 
 from cts.backtest.splits import (
     ClosedFamilyError,
+    ForwardDataError,
     LockedTestSplitError,
     Splits,
     UnfrozenPreregistrationError,
@@ -72,7 +75,13 @@ def _script() -> ModuleType:
 
 
 class TestTheForwardGap:
-    """Pinned as open (the proposal's section 1 item 6): moved by the forward-data guard of its section 5.1 item 1."""
+    """Pinned as open (the proposal's section 1 item 6): moved by the forward-data guard of its section 5.1 item 1.
+
+    Moved at E-72 (2026-11-21): the guard is built. One test failed and is moved (the loader's). The other three hold
+    as they were: no split overlaps a window after the test split (E-72 adds none), the family guard takes no window
+    and admits train-only trials as before (the forward refusal sits beside it in both harnesses), and the proposal's
+    sentences are the proposal's.
+    """
 
     def test_a_window_after_the_test_split_overlaps_no_split(self) -> None:
         splits = Splits.load()
@@ -82,11 +91,19 @@ class TestTheForwardGap:
             assert not splits.touches_test(start, FORWARD_END)
 
     def test_the_lock_sees_it_only_when_the_span_reaches_back_into_the_test_split(self, tmp_path: Path) -> None:
+        """Moved at E-72: this pinned that the loader admitted a window after the test split (from 2027-02-01, and
+        with 108 days of warm-up from 2026-10-16) and refused one only when its warm-up reached back into the test
+        split. Since E-72 the loader refuses every window that ends after the test split's end
+        (:class:`ForwardDataError`, its message citing E-72), and a span that reaches back into the test split meets
+        the lock's own refusal first, word for word as before. The name stays: E-72 (1) names it among the two
+        failures the probe predicted."""
         store = SilverStore(tmp_path / "data")
-        store.require_unlocked(FORWARD_START, FORWARD_END)  # no refusal: the window is in no split
-        store.require_unlocked(Splits.load().test.end_ms + 1, FORWARD_END)  # 108 days of warm-up from 2026-10-16
-        with pytest.raises(LockedTestSplitError, match="locked"):
+        for start in (FORWARD_START, Splits.load().test.end_ms + 1):  # the window alone; 108 days of warm-up
+            with pytest.raises(ForwardDataError, match=r"\(E-72"):
+                store.require_unlocked(start, FORWARD_END)
+        with pytest.raises(LockedTestSplitError, match="locked") as caught:
             store.require_unlocked(FORWARD_START - 120 * DAY_MS, FORWARD_END)  # a warm-up from 2026-10-04
+        assert not isinstance(caught.value, ForwardDataError), "the lock's refusal comes first"
 
     def test_the_family_guard_admits_it_as_a_train_only_trial(self) -> None:
         for hypothesis_id in ("H7", "H7-dev", "H1", "H3", "H4"):
