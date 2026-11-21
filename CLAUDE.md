@@ -18,7 +18,11 @@ Read this before working here. It holds rules and commands. The history lives in
   `docs/decisions/h7_proposal.md`). Since E-72 (2026-11-21) no window, run or fetch may reach past the test split's
   end (2026-10-15, read from `config/splits.json`): the loader, both harnesses, `python -m cts.backtest` (exit 3) and
   `scripts/backfill.py` (exit 3) refuse it under every id, and no document can admit it (the E-72 block of
-  `docs/decisions/program_closure.md` §9; `tests/test_forward_data_guard.py`).
+  `docs/decisions/program_closure.md` §9; `tests/test_forward_data_guard.py`). Since E-73 (2026-11-21) the code that
+  reads the store's files without the loader refuses it too: the universe screen (`scripts/build_universe_screen.py`,
+  exit 3), `scripts/funding_intervals.py` and `scripts/aggregate_quality_report.py` (exit 3, a month past it by its
+  name) and `data_manifest_hash` (the E-73 block; `tests/test_direct_readers_forward_guard.py`, whose inventory a new
+  direct reader of the store fails until it is decided).
 - E-71 (2026-11-11 to 2026-11-18) evaluated the whole system on the train split only: no strategy and no loss-control
   candidate passed, no verdict changed and nothing is proposed for adoption (`docs/E71_REPORT.md`; the two dated E-71
   blocks of `docs/decisions/program_closure.md` §9). It fixed five defects and left five behaviours as they are by
@@ -54,8 +58,8 @@ $PY/ruff format --check .
 $PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
 ```
 
-- Expected: main's count as the last merged task's hand-over note gives it (**1965 passed, 5 skipped, 6 xfailed** when
-  this line was written, 2026-11-21, at the last commit of E-72; main's merge of E-71 gave 1908). The five skips are real-data tests that need the data store;
+- Expected: main's count as the last merged task's hand-over note gives it (**1988 passed, 5 skipped, 6 xfailed** when
+  this line was written, 2026-11-21, at the last commit of E-73; main's merge of E-72 gave 1965). The five skips are real-data tests that need the data store;
   never set `CTS_DATA_DIR` to make them run. The six expected failures are deliberate proofs (rule 8). A change that
   adds tests raises the passed count, and no count may drop.
 - The suite runs in parallel with `pytest-xdist` (E-64). `--dist loadfile` keeps each test file, with its

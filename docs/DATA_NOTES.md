@@ -174,6 +174,12 @@ month a backfill may name is 2026-09. The 2026-10 funding of 2026-10-01 to 10-15
 file: a task that needs it before Stage 5 decides how. The bars of 2026-10-16 and 10-17 already in the store (§8)
 stay there, and the loader refuses them (`docs/decisions/program_closure.md` §9, the E-72 block).
 
+**The direct readers refuse it too (E-73, 2026-11-21).** The scripts that read the store's files without the loader
+refuse the same boundary before any file is read: `scripts/build_universe_screen.py` a window whose end month is
+after 2026-09 (§7), `scripts/aggregate_quality_report.py` a month past it that a backfill report names or whose
+silver or bronze directory exists (§8), and `scripts/funding_intervals.py` a funding month past it (§9); each exits 3
+with one line `refused: …` and writes nothing (`docs/decisions/program_closure.md` §9, the E-73 block).
+
 ---
 
 # Part II — the H3 universe: point-in-time symbols and multi-symbol data (E-42)
@@ -358,6 +364,10 @@ list gained `DYDXUSDT`, already in the union).
 Five union symbols have 1h klines before their first funding file (`BNXUSDT`, `ICPUSDT`, `TLMUSDT`
 by 10–19 months; `QTUMUSDT`, `JUPUSDT` by one), see §6.
 
+Since E-73 (2026-11-21) the screen refuses a window whose end month is after 2026-09 before any file is listed or
+read (`ForwardDataError`; the command exits 3). It does not ask the test-split lock: a window that ends in 2025-06 to
+2026-09 would read test-split bars, and the committed screen's window ends in 2025-05.
+
 ## 8. 1h backfill of the union (`docs/data_quality_report_universe.json`)
 
 **Run.** `klines/1h`, `markPriceKlines/1h` and `fundingRate` for the 237 union symbols (perpetuals
@@ -449,6 +459,11 @@ has more bars than the klines because the three renamed names (`EOSUSDT`, `FRONT
   input for any liquidity or quality filter E-44/E-45 may add.
 * Funding: no duplicate, no missing rate; the 142 `interval_anomaly` flags are the instants where
   the settlement spacing does not match the declared interval — the interval changes of §9.
+
+Since E-73 (2026-11-21) `scripts/aggregate_quality_report.py` refuses a month whose last day is after 2026-10-15
+(2026-10 and later) that a backfill report names or whose silver or bronze directory exists, so the report above,
+which counts the bars of 2026-10-16 and 10-17, cannot be regenerated from its backfill; it stays as it was committed
+on 2026-10-18.
 
 ## 9. Funding-interval facts (`docs/funding_intervals.json`)
 
@@ -595,6 +610,10 @@ full record including unchanged symbols is `docs/funding_intervals.json`):
 | ZILUSDT | 7778 | 2020-06-17 | 2026-09-30 | 1, 4, 8 | 8→1 @ 2026-02-02T17:00Z; 1→4 @ 2026-02-12T04:00Z | 1.0, 4.0, 8.0 | 8.0→1.0 @ 2026-02-02T17:00Z; 1.0→4.0 @ 2026-02-12T04:00Z; 4.0→4.0 @ 2026-06-24T12:00Z |
 | ZROUSDT | 4993 | 2024-06-20 | 2026-09-30 | 4 | — | 4.0 | 4.0→4.0 @ 2026-06-24T12:00Z |
 | ZRXUSDT | 7824 | 2020-06-24 | 2026-09-30 | 1, 4, 8 | 8→1 @ 2025-12-30T09:00Z; 1→4 @ 2026-01-06T20:00Z | 1.0, 4.0, 8.0 | 8.0→1.0 @ 2025-12-30T09:00Z; 1.0→4.0 @ 2026-01-06T20:00Z; 4.0→4.0 @ 2026-06-24T12:00Z |
+
+Since E-73 (2026-11-21) `scripts/funding_intervals.py` refuses a funding month whose last day is after 2026-10-15,
+by its directory's name and before any file is read. Every symbol above ends on or before 2026-09-30, so the facts
+are unchanged by it.
 
 ## 10. Known gaps, and what the measurements say about proposal §4
 

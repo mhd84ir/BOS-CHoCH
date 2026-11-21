@@ -309,3 +309,72 @@ class TestTheMovedPins:
             body = text.split(f"def {name}(")[1].split("\n    def ")[0]
             assert "Moved at E-73: this read with end_ms=10**13" in body, name
             assert "end_ms=10**13)" not in body and "end_ms=DAY0 + 31 * MS_PER_DAY - 1" in body, name
+
+
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+#: the dated block of E-73, and the SHA-256 of the text above it: the file as the base fbb3aea left it, one blank line
+#: added, computed before the block was appended and found again after it
+CLOSURE_MARKER = "**E-73 (2026-11-21).**"
+CLOSURE_BEFORE_E73_SHA256 = "16942e3b3faec6d41a6c0126eb9649258c7241f870f2e313fc6867d1e44c3026"
+ENDS = "a fresh registry counts 88 / 275."
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+class TestTheRecords:
+    """E-73 (3): the dated block of the closing record, the protocol, the data notes, the moved record pin."""
+
+    def test_the_closing_record_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        assert raw.count(CLOSURE_MARKER) == 1 and raw.index("**E-72 (2026-11-21).**") < raw.index(CLOSURE_MARKER)
+        before = raw[: raw.index(CLOSURE_MARKER)]
+        assert hashlib.sha256(before.encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E73_SHA256
+        assert before.endswith(ENDS + "\n\n") and raw.endswith(ENDS + "\n"), "the block is the record's last"
+        block = _flat(raw[raw.index(CLOSURE_MARKER) :])
+        for phrase in (
+            "The forward-data guard of E-72 now also holds at the code that reads the store's files without the "
+            "loader.",
+            '"Code that reads the store\'s files without the loader is not guarded"',
+            'under the owner\'s «بله، بساز» ("yes, build it") of 2026-11-21 on the guard; its brief relays no new '
+            "word of the owner",
+            "found two more readers: `cts/data/universe_screen.py` and `cts.backtest.harness.data_manifest_hash`.",
+            "**Each reader is decided.**",
+            "**the committed file is not touched and no statistic in it changes.**",
+            "A reader that counted up to the boundary and dropped the later days would change those statistics, so "
+            "it is not built: that is the owner's call.",
+            "`tests/test_universe_screen.py::TestMeasure::test_guards`",
+            "the suite failed in exactly that one (1983 passed, 1 failed, 5 skipped, 6 xfailed)",
+            "**What it leaves open.** The universe screen does not ask the test-split lock",
+            "**Nothing above this block changes.** No record, evidence file, row, threshold, kill level, ceiling or "
+            "count moved, the test split stays locked, and a fresh registry counts 88 / 275.",
+        ):
+            assert phrase in block, phrase
+        for path, _name in TestTheMovedPins.MOVED:
+            assert path in block, path
+        for reader in DIRECT_READERS:
+            if reader.startswith("scripts/") and reader != "scripts/backfill.py":
+                assert f"`{reader}`" in block, reader
+
+    def test_the_protocol_and_the_data_notes_say_it(self) -> None:
+        protocol = _flat((ROOT / "docs" / "BACKTEST_PROTOCOL.md").read_text(encoding="utf-8"))
+        section = protocol.split("## 5. Trials and the registry")[1].split("## 6. ")[0]
+        assert section.index("**No forward data (E-72, 2026-11-21).**") < section.index(
+            "**No forward data at the direct readers (E-73, 2026-11-21).**"
+        )
+        assert "so a new one has to be decided." in section
+        notes = _flat((ROOT / "docs" / "DATA_NOTES.md").read_text(encoding="utf-8"))
+        follow_ups = notes.split("## 5. Follow-ups noted, not done")[1].split("# Part II")[0]
+        assert "**The direct readers refuse it too (E-73, 2026-11-21).**" in follow_ups
+        for heading, phrase in (
+            ("## 7. ", "Since E-73 (2026-11-21) the screen refuses a window whose end month is after 2026-09"),
+            ("## 8. ", "cannot be regenerated from its backfill; it stays as it was committed on 2026-10-18."),
+            ("## 9. ", "Every symbol above ends on or before 2026-09-30, so the facts are unchanged by it."),
+        ):
+            assert phrase in notes.split(heading)[1].split("\n## ")[0].split(" ## ")[0], heading
+
+    def test_the_moved_record_pin_carries_its_reason(self) -> None:
+        e72 = (ROOT / "tests" / "test_forward_data_guard.py").read_text(encoding="utf-8")
+        assert "Moved at E-73: this pinned that the block was the record's last" in e72
+        assert '"the E-72 block ends where it ended"' in e72

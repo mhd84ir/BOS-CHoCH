@@ -265,6 +265,16 @@ admitted: a family that wants forward data needs its own task to add that declar
 under rule R1. Until E-72 such a window was admitted as a train-only trial and not counted
 (`docs/decisions/h7_proposal.md` §1 item 6); no row of a fresh registry reaches it, so 88 / 275 did not move.
 
+**No forward data at the direct readers (E-73, 2026-11-21).** The code that reads the store's files without the
+loader refuses the same boundary, before any file is read: the universe screen (`cts/data/universe_screen.py`) refuses
+a window, an end month or a read that ends after it, and `scripts/build_universe_screen.py` exits 3, so the last end
+month a screen may name is 2026-09; `scripts/funding_intervals.py` and `scripts/aggregate_quality_report.py` refuse a
+month past it by its name (a silver or bronze month directory, or a month a backfill report names) and exit 3 with one
+line `refused: …`, writing nothing; `data_manifest_hash` refuses a window past it before any file is opened. A re-run
+of the committed `docs/data_quality_report_universe.json`, whose backfill reached 2026-10, is therefore refused, and
+the committed file stays as it is. `tests/test_direct_readers_forward_guard.py` keeps an inventory of every module that
+reads the store's files without the loader's window, so a new one has to be decided.
+
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
 * **Returns.** Hourly simple returns of the equity curve, `r_t = E_t / E_{t−1} − 1` with

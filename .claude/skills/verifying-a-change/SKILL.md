@@ -40,8 +40,8 @@ $PY/python -m pytest -q -p no:cacheprovider -n 3 --dist loadfile > "$SCRATCH/sui
   (5–14 minutes), or the failing file alone. Report both results. A test that fails only in parallel is a finding to
   explain, never one to retry away. An environment built from a lock older than E-64 has no `pytest-xdist`, and `-n`
   fails there with "unrecognized arguments: -n": run serially in it.
-- Expected: main's count as the last merged task's hand-over note gives it (**1965 passed, 5 skipped, 6 xfailed**,
-  exit 0, when this line was written, 2026-11-21, at the last commit of E-72; main's merge of E-71 gave 1908). The five skips are real-data
+- Expected: main's count as the last merged task's hand-over note gives it (**1988 passed, 5 skipped, 6 xfailed**,
+  exit 0, when this line was written, 2026-11-21, at the last commit of E-73; main's merge of E-72 gave 1965). The five skips are real-data
   tests that need the data store. Do not set `CTS_DATA_DIR` to make them run. The six expected failures are the
   `xfail(strict=True)` proofs of `tests/test_e71_defects.py` (S1, S2, S3 twice, S4 and S14): behaviours the owner
   keeps by default (`CLAUDE.md` rule 8). Never make one pass. Your count is that number plus the tests you added. A
