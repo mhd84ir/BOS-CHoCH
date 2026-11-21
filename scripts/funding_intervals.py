@@ -10,6 +10,11 @@ the column existed) with the first and last settlement carrying each value, the 
 (declared value *and* observed spacing between consecutive nominal settlements), and the counts.
 The H3 signal window is time-based, so a change from 8-hour to 4-hour funding changes how many
 settlements fall in a window; this table is the record of where that happens.
+
+No forward data (E-73): the script reads every silver funding month of a symbol without the loader, so a month
+whose last day is after the test split's end (``config/splits.json``, 2026-10-15) is refused by its directory's name,
+for every symbol, before any file is read: the command prints one line ``refused: …`` on stderr, writes nothing and
+exits 3. So the last funding month it may read is 2026-09.
 """
 
 from __future__ import annotations
@@ -27,7 +32,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cts.core.time import MS_PER_HOUR, format_utc  # noqa: E402
+from cts.backtest.splits import ForwardDataError, require_before_forward  # noqa: E402
+from cts.core.time import MS_PER_HOUR, format_utc, month_bounds_ms  # noqa: E402
 from cts.data.binance_vision import Dataset, utc_now_iso  # noqa: E402
 from cts.data.bronze import layer_dir  # noqa: E402
 from cts.data.symbol_universe import read_symbol_list  # noqa: E402
@@ -45,9 +51,18 @@ def _runs(values: list[Any], times: list[int]) -> list[dict[str, Any]]:
     return runs
 
 
+def funding_month_paths(data_dir: Path, symbol: str) -> list[Path]:
+    """The symbol's silver funding month files; a month whose last day is after the test split's end raises
+    :class:`~cts.backtest.splits.ForwardDataError` by its directory's name, before any file is read (E-73)."""
+    paths = sorted(layer_dir(data_dir, "silver", symbol, Dataset.FUNDING_RATE, None).glob("*/data.parquet"))
+    for path in paths:
+        month = path.parent.name
+        require_before_forward(*month_bounds_ms(month), what=f"silver month {month} of {symbol} fundingRate")
+    return paths
+
+
 def symbol_intervals(data_dir: Path, symbol: str, *, min_run: int = 3) -> dict[str, Any] | None:
-    base = layer_dir(data_dir, "silver", symbol, Dataset.FUNDING_RATE, None)
-    paths = sorted(base.glob("*/data.parquet"))
+    paths = funding_month_paths(data_dir, symbol)
     if not paths:
         return None
     df = (
@@ -120,9 +135,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--markdown", type=Path, default=None)
     args = parser.parse_args(argv)
 
+    symbols = read_symbol_list(args.symbols_file)
+    try:
+        for symbol in symbols:  # E-73: every symbol's months, before any file is read
+            funding_month_paths(args.data_dir, symbol)
+    except ForwardDataError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 3
     facts: dict[str, dict[str, Any]] = {}
     missing: list[str] = []
-    for symbol in read_symbol_list(args.symbols_file):
+    for symbol in symbols:
         f = symbol_intervals(args.data_dir, symbol, min_run=args.min_run)
         if f is None:
             missing.append(symbol)

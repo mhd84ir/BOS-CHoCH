@@ -10,6 +10,10 @@ The rule is documented in :mod:`cts.data.universe_screen` and ``docs/DATA_NOTES.
 E-42 data-selection screen, not a pre-registered parameter, perpetuals only, and its month-end lists
 are a backfill superset, not a causal trading universe (``causality`` in the document). Only daily
 bars up to the end month are read, so with the default window the test split is never touched.
+
+No forward data (E-73): a window whose end month's last day is after the test split's end
+(``config/splits.json``, 2026-10-15) is refused before the universe file or any silver file is read: the command
+prints one line ``refused: …`` on stderr and exits 3. So the last ``--end`` a screen may name is 2026-09.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from cts.backtest.splits import ForwardDataError, require_before_forward  # noqa: E402
 from cts.data.binance_vision import utc_now_iso  # noqa: E402
 from cts.data.symbol_universe import DEFAULT_UNIVERSE_PATH, read_universe_csv  # noqa: E402
 from cts.data.universe_screen import (  # noqa: E402
@@ -57,6 +62,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         start_month=args.start,
         end_month=args.end,
     )
+    try:
+        require_before_forward(*params.window_ms, what="universe screen window")  # E-73: before anything is read
+    except ForwardDataError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 3
     universe = read_universe_csv(args.universe)
     symbols = universe.symbols(kinds=SCREEN_KINDS)  # perpetuals only: settled histories are never candidates
     long, bars_read = symbol_measures(args.data_dir, symbols, params)

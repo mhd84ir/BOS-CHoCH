@@ -1,0 +1,297 @@
+"""E-73: the forward-data guard of E-72 at the readers that bypass the loader.
+
+E-72 refused a window that ends after the test split's end at every entry point a window is read, run or fetched
+through, and its record left one gap open: "Code that reads the store's files without the loader is not guarded"
+(``docs/decisions/program_closure.md`` §9, the E-72 block). E-73 decides each such reader:
+
+* ``cts.data.universe_screen`` reads ``klines/1d`` silver itself. Its window is a parameter, and an end month of
+  2026-10 or later listed and read the month files that hold bars after 2026-10-15 (its :class:`ScreenError` saw only
+  bars past the window it was given). Now the window, the end month and a read's end are refused before any file is
+  listed or read, and ``scripts/build_universe_screen.py`` exits 3 before the universe file is read.
+* ``scripts/funding_intervals.py`` reads every silver funding month of a symbol. A month whose last day is after the
+  boundary is refused by its directory's name, for every symbol, before any file is read; the command exits 3.
+* ``scripts/aggregate_quality_report.py`` reads the first and last bar of each dataset from silver and sums the
+  backfill reports' month statistics. A month past the boundary that a report or the set report names, or whose silver
+  or bronze directory exists, is refused by its name before any silver file is read; the command exits 3. The
+  committed ``docs/data_quality_report_universe.json`` (2026-10-18) was built from a backfill that reached 2026-10, so
+  a re-run of it is refused, and the committed file stays as it was.
+* ``cts.backtest.harness.data_manifest_hash`` hashes silver month files' bytes. A window past the boundary is refused
+  before any file is opened; every caller reaches it after the loader admitted the same window.
+* Every other reader of the store's files is named here, and a new one fails :class:`TestTheInventory`.
+
+Refuse more, never less: every earlier refusal keeps its words and its place. Synthetic files only: no data store,
+no ``CTS_DATA_DIR``, no network, no real bar after 2026-10-15. A silver file this file writes past the boundary holds
+garbage bytes, so that a refusal by its name is also a proof that it was not read.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+import polars as pl
+import pytest
+
+import cts.backtest.harness as harness
+import cts.data.universe_screen as universe_screen
+import scripts.aggregate_quality_report as aggregate
+import scripts.build_universe_screen as screen_script
+import scripts.funding_intervals as intervals
+from cts.backtest.splits import ForwardDataError, Splits
+from cts.core.time import MS_PER_DAY
+from cts.data.binance_vision import Dataset
+from cts.data.bronze import layer_dir
+from cts.data.loader import SilverStore
+from cts.data.universe_screen import (
+    ScreenError,
+    ScreenParams,
+    daily_silver_paths,
+    load_daily_quote_volume,
+    symbol_measures,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+BOUNDARY = Splits.load().test.end_ms
+TAIL = "ends after the test split's end (2026-10-15T23:59:59.999Z, config/splits.json): "
+RULE_END = "with a parser rule and its count under rule R1"
+OCTOBER = "2026-10-01T00:00:00.000Z → 2026-10-31T23:59:59.999Z"
+
+
+def _garbage_month(data_dir: Path, layer: str, symbol: str, dataset: Dataset, interval: str | None, month: str) -> Path:
+    """A month directory whose ``data.parquet`` is not Parquet: a read fails, so a refusal by name proves no read."""
+    path = layer_dir(data_dir, layer, symbol, dataset, interval) / month / "data.parquet"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"not parquet: a read of this file fails")
+    return path
+
+
+def _one_refused_line(err: str, what: str) -> None:
+    assert err.startswith(f"refused: the {what} ") and TAIL in err, err
+    assert err.rstrip("\n").endswith(RULE_END) and err.count("\n") == 1, err
+
+
+class TestTheUniverseScreen:
+    def test_a_window_past_the_boundary_is_refused_before_any_symbol_is_read(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def no_read(*_args: object, **_kwargs: object) -> None:
+            raise AssertionError("a silver file was read")
+
+        monkeypatch.setattr(universe_screen.pl, "scan_parquet", no_read)
+        monkeypatch.setattr(universe_screen, "layer_dir", no_read)
+        for end in ("2026-10", "2026-11", "2030-01"):
+            params = ScreenParams(start_month="2020-02", end_month=end)
+            with pytest.raises(ForwardDataError, match=r"^the universe screen window 2020-02-01T00:00:00.000Z → "):
+                symbol_measures(tmp_path / "data", ["BTCUSDT"], params)
+
+    def test_a_window_that_ends_in_2026_09_is_not_refused(self, tmp_path: Path) -> None:
+        params = ScreenParams(start_month="2020-02", end_month="2026-09")
+        with pytest.raises(ScreenError, match="no daily data for any symbol"):  # the empty store's own refusal
+            symbol_measures(tmp_path / "data", ["BTCUSDT"], params)
+
+    def test_the_end_month_is_refused_before_the_directory_is_listed(self, tmp_path: Path) -> None:
+        _garbage_month(tmp_path / "data", "silver", "BTCUSDT", Dataset.KLINES, "1d", "2026-10")
+        with pytest.raises(ForwardDataError, match=rf"^the universe screen month 2026-10 {OCTOBER} {re.escape(TAIL)}"):
+            daily_silver_paths(tmp_path / "data", "BTCUSDT", end_month="2026-10")
+        assert daily_silver_paths(tmp_path / "data", "BTCUSDT", end_month="2026-09") == []
+
+    def test_a_read_past_the_boundary_is_refused_before_any_file_is_read(self, tmp_path: Path) -> None:
+        garbage = _garbage_month(tmp_path / "data", "silver", "BTCUSDT", Dataset.KLINES, "1d", "2026-10")
+        with pytest.raises(ForwardDataError, match=r"^the daily read of BTCUSDT ending 2026-10-16T00:00:00.000Z"):
+            load_daily_quote_volume([garbage], symbol="BTCUSDT", end_ms=BOUNDARY + 1)
+        assert load_daily_quote_volume([], symbol="BTCUSDT", end_ms=BOUNDARY).is_empty()  # at the boundary: passes
+
+    def test_the_command_exits_3_before_the_universe_is_read(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        out = tmp_path / "screen.json"
+        missing = tmp_path / "no_universe.csv"  # reading it would fail: the refusal comes first
+        base = ["--data-dir", str(tmp_path / "data"), "--universe", str(missing), "--out", str(out)]
+        for end in ("2026-10", "2027-01"):
+            assert screen_script.main([*base, "--end", end]) == 3
+            _one_refused_line(capsys.readouterr().err, "universe screen window 2020-02-01T00:00:00.000Z →")
+        assert not out.exists() and not (tmp_path / "data").exists()
+        with pytest.raises(Exception) as caught:  # 2026-09 is not refused: the missing universe file is
+            screen_script.main([*base, "--end", "2026-09"])
+        assert not isinstance(caught.value, ForwardDataError) and "no_universe.csv" in str(caught.value)
+
+
+class TestTheFundingIntervals:
+    def test_a_month_past_the_boundary_is_refused_by_its_name(self, tmp_path: Path) -> None:
+        data = tmp_path / "data"
+        for month in ("2026-09", "2026-10"):
+            _garbage_month(data, "silver", "BTCUSDT", Dataset.FUNDING_RATE, None, month)
+        expected = rf"^the silver month 2026-10 of BTCUSDT fundingRate {OCTOBER} {re.escape(TAIL)}"
+        for call in (intervals.funding_month_paths, intervals.symbol_intervals):
+            with pytest.raises(ForwardDataError, match=expected):
+                call(data, "BTCUSDT")
+
+    def test_months_up_to_2026_09_are_read_as_before(self, tmp_path: Path) -> None:
+        data = tmp_path / "data"
+        path = _garbage_month(data, "silver", "BTCUSDT", Dataset.FUNDING_RATE, None, "2026-09")
+        assert intervals.funding_month_paths(data, "BTCUSDT") == [path]
+        with pytest.raises(pl.exceptions.PolarsError):  # not refused: the garbage file is read and fails
+            intervals.symbol_intervals(data, "BTCUSDT")
+        assert intervals.symbol_intervals(data, "NODATAUSDT") is None
+
+    def test_the_command_exits_3_before_any_symbol_is_read(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        data = tmp_path / "data"
+        _garbage_month(data, "silver", "AAAUSDT", Dataset.FUNDING_RATE, None, "2026-09")  # read first, it would fail
+        _garbage_month(data, "silver", "BBBUSDT", Dataset.FUNDING_RATE, None, "2026-11")
+        (tmp_path / "symbols.txt").write_text("AAAUSDT\nBBBUSDT\n")
+        out, table = tmp_path / "facts.json", tmp_path / "facts.md"
+        args = ["--symbols-file", str(tmp_path / "symbols.txt"), "--data-dir", str(data), "--out", str(out)]
+        assert intervals.main([*args, "--markdown", str(table)]) == 3
+        _one_refused_line(capsys.readouterr().err, "silver month 2026-11 of BBBUSDT fundingRate")
+        assert not out.exists() and not table.exists()
+
+    def test_the_committed_facts_end_before_the_boundary(self) -> None:
+        """So the refusal changes nothing the committed ``docs/funding_intervals.json`` (2026-10-18) records."""
+        doc = json.loads((ROOT / "docs" / "funding_intervals.json").read_text(encoding="utf-8"))
+        lasts = [facts["last_utc"] for facts in doc["per_symbol"].values()]
+        assert len(lasts) == doc["symbols"] == 237
+        assert max(lasts) <= "2026-09-30T23:59:59.999Z"
+
+
+def _report(months: list[str], *, missing: tuple[str, ...] = (), dataset: str = "klines", interval: str | None = "1h"):
+    requested = sorted({*months, *missing})
+    return {
+        "dataset": dataset,
+        "interval": interval,
+        "months_requested": requested,
+        "months": [
+            {"month": m, "flags": {}, "bars": 0, "expected_bars": 0, "missing_bars_inside_month": 0} for m in months
+        ],
+        "months_missing": list(missing),
+        "files": [],
+    }
+
+
+class TestTheQualityReport:
+    def test_a_month_a_report_names_past_the_boundary_is_refused(self, tmp_path: Path) -> None:
+        aggregate.refuse_forward_months("BTCUSDT", _report(["2026-08", "2026-09"]), tmp_path / "data")
+        for report in (_report(["2026-09", "2026-10"]), _report(["2026-09"], missing=("2026-10",))):
+            with pytest.raises(ForwardDataError, match=rf"^the report month 2026-10 of BTCUSDT klines 1h {OCTOBER}"):
+                aggregate.refuse_forward_months("BTCUSDT", report, tmp_path / "data")
+        report = {**_report(["2026-09"]), "months": [{"month": "2026-10"}]}  # a month with data the request omits
+        with pytest.raises(ForwardDataError, match=r"^the report month 2026-10 of BTCUSDT klines 1h"):
+            aggregate.refuse_forward_months("BTCUSDT", report, tmp_path / "data")
+
+    def test_a_silver_or_bronze_month_past_the_boundary_is_refused_by_its_name(self, tmp_path: Path) -> None:
+        for layer in ("silver", "bronze"):
+            data = tmp_path / layer
+            _garbage_month(data, layer, "BTCUSDT", Dataset.FUNDING_RATE, None, "2026-10")
+            with pytest.raises(ForwardDataError, match=rf"^the {layer} month 2026-10 of BTCUSDT fundingRate {OCTOBER}"):
+                aggregate.refuse_forward_months(
+                    "BTCUSDT", _report(["2026-09"], dataset="fundingRate", interval=None), data
+                )
+            with pytest.raises(ForwardDataError):
+                aggregate.summarize_dataset(
+                    "BTCUSDT", _report(["2026-09"], dataset="fundingRate", interval=None), data, "2026-10"
+                )
+
+    def test_the_set_report_and_every_symbol_are_checked_before_any_silver_file_is_read(self, tmp_path: Path) -> None:
+        data, reports = tmp_path / "data", tmp_path / "reports"
+        reports.mkdir()
+        _garbage_month(data, "silver", "AAAUSDT", Dataset.KLINES, "1h", "2026-09")  # read first, it would fail
+        (reports / "AAAUSDT.json").write_text(json.dumps({"datasets": [_report(["2026-09"])]}))
+        (reports / "BBBUSDT.json").write_text(json.dumps({"datasets": [_report(["2026-09", "2026-10"])]}))
+        with pytest.raises(ForwardDataError, match=r"^the report month 2026-10 of BBBUSDT klines 1h"):
+            aggregate.aggregate(reports, ["AAAUSDT", "BBBUSDT"], data, None)
+        with pytest.raises(ForwardDataError, match=rf"^the set report month 2026-10 {OCTOBER}"):
+            aggregate.aggregate(reports, ["AAAUSDT"], data, {"today": "2026-10-18", "months": ["2020-01", "2026-10"]})
+        with pytest.raises(pl.exceptions.PolarsError):  # not refused: AAAUSDT's 2026-09 file is read and fails
+            aggregate.aggregate(reports, ["AAAUSDT"], data, {"today": "2026-10-15", "months": ["2020-01", "2026-09"]})
+
+    def test_the_command_exits_3_and_writes_nothing(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        reports = tmp_path / "reports"
+        reports.mkdir()
+        (reports / "BTCUSDT.json").write_text(json.dumps({"datasets": [_report(["2026-09", "2026-10"])]}))
+        (tmp_path / "symbols.txt").write_text("BTCUSDT\n")
+        out = tmp_path / "quality.json"
+        args = ["--report-dir", str(reports), "--symbols-file", str(tmp_path / "symbols.txt")]
+        assert aggregate.main([*args, "--data-dir", str(tmp_path / "data"), "--out", str(out)]) == 3
+        _one_refused_line(capsys.readouterr().err, "report month 2026-10 of BTCUSDT klines 1h")
+        assert not out.exists()
+
+    def test_the_committed_report_is_refused_as_a_set_report_and_stays_as_committed(self, tmp_path: Path) -> None:
+        """The committed report counted the store's bars of 2026-10-16 and 10-17 (``docs/DATA_NOTES.md`` §8): a
+        re-run from the same backfill is refused, and nothing here rewrites the committed file."""
+        doc = json.loads((ROOT / "docs" / "data_quality_report_universe.json").read_text(encoding="utf-8"))
+        source = doc["source"]
+        assert source["months"] == ["2020-01", "2026-10"] and source["today"] == "2026-10-18"
+        btc = doc["per_symbol"]["BTCUSDT"]["datasets"]["klines:1h"]
+        assert btc["last_utc"] == "2026-10-17T23:59:59.999Z", "the committed entry still counts the two days"
+        with pytest.raises(ForwardDataError, match="the set report month 2026-10"):
+            aggregate.aggregate(tmp_path, [], tmp_path, source)
+
+
+class TestTheManifestHash:
+    def test_a_window_past_the_boundary_is_refused_before_any_file_is_opened(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        store = SilverStore(tmp_path / "data")
+        _garbage_month(tmp_path / "data", "silver", "BTCUSDT", Dataset.KLINES, "1h", "2026-10")
+
+        def no_open(_path: Path) -> str:
+            raise AssertionError("a silver file was opened")
+
+        monkeypatch.setattr(harness, "_file_sha256", no_open)
+        with pytest.raises(ForwardDataError, match=r"^the data manifest window 2026-10-01T00:00:00.000Z → "):
+            harness.data_manifest_hash(store, "BTCUSDT", "1h", BOUNDARY + 1 - 15 * MS_PER_DAY, BOUNDARY + 1)
+        with pytest.raises(ForwardDataError, match="the data manifest window"):
+            harness.data_set_manifest_hash(store, ["BTCUSDT"], "1h", BOUNDARY - 1, BOUNDARY + 1)
+
+    def test_a_window_that_ends_at_the_boundary_hashes_as_before(self, tmp_path: Path) -> None:
+        store = SilverStore(tmp_path / "data")
+        path = _garbage_month(tmp_path / "data", "silver", "BTCUSDT", Dataset.KLINES, "1h", "2026-10")
+        digest = harness.data_manifest_hash(store, "BTCUSDT", "1h", BOUNDARY - 1, BOUNDARY)
+        inner = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert digest == hashlib.sha256(inner.encode("ascii")).hexdigest()
+
+
+#: every module of ``cts/`` and ``scripts/`` that reads the store's files without the loader's window, and why it
+#: cannot reach a bar after the boundary (E-73). A new direct reader fails :class:`TestTheInventory` until decided.
+DIRECT_READERS = {
+    "cts/data/loader.py": "the loader: SilverStore.scan is reached only by klines and funding, after require_unlocked",
+    "cts/data/universe_screen.py": "E-73: the window, the end month and the read's end are refused",
+    "cts/data/binance_vision.py": "read_zip_csv reads the ZIPs download (E-72) fetched or verified",
+    "cts/backtest/harness.py": "E-73: data_manifest_hash refuses a window past the boundary",
+    "scripts/backfill.py": "read_zip_csv on the files download returned, months refused first (E-72)",
+    "scripts/funding_intervals.py": "E-73: a month past the boundary is refused by its name",
+    "scripts/aggregate_quality_report.py": "E-73: a month past the boundary is refused by its name",
+}
+_DIRECT_READ = re.compile(r"scan_parquet|read_parquet|ParquetFile|ZipFile|read_zip_csv\(|_file_sha256\(|\.scan\(")
+
+
+class TestTheInventory:
+    def test_every_direct_reader_of_the_store_is_decided(self) -> None:
+        found = {
+            path.relative_to(ROOT).as_posix()
+            for top in ("cts", "scripts")
+            for path in sorted((ROOT / top).rglob("*.py"))
+            if _DIRECT_READ.search(path.read_text(encoding="utf-8"))
+        }
+        assert found == set(DIRECT_READERS), found ^ set(DIRECT_READERS)
+
+    def test_the_loaders_scan_is_called_only_after_its_guard(self) -> None:
+        loader = (ROOT / "cts" / "data" / "loader.py").read_text(encoding="utf-8")
+        assert loader.count("self.scan(") == 2
+        for method in ("def klines(", "def funding("):
+            body = loader.split(method)[1].split("\n    def ")[0]
+            assert body.index("self._guard(") < body.index("self.scan("), method
+
+    def test_each_guarded_reader_says_so(self) -> None:
+        for path in (
+            "cts/data/universe_screen.py",
+            "scripts/build_universe_screen.py",
+            "scripts/funding_intervals.py",
+            "scripts/aggregate_quality_report.py",
+            "cts/backtest/harness.py",
+        ):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            assert "require_before_forward" in text and "(E-73)" in text, path
