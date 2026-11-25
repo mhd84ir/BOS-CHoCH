@@ -15,6 +15,7 @@ from cts.strategies.baselines.tsm import TimeSeriesMomentumStrategy
 from cts.strategies.bos_choch import BosChochStrategy
 from cts.strategies.carry import PORTFOLIO_STRATEGY_CLASSES as H3_STRATEGY_CLASSES
 from cts.strategies.carry import PortfolioStrategyBase
+from cts.strategies.lowvol import LOWVOL_STRATEGY_CLASSES
 from cts.strategies.momentum import MOMENTUM_STRATEGY_CLASSES
 from cts.strategies.tsm import TSM_STRATEGY_CLASSES
 
@@ -24,19 +25,20 @@ STRATEGY_CLASSES: Final[Mapping[str, type[BaseStrategy]]] = {
 }
 
 #: Every portfolio strategy by name: family H3 and its baselines (E-44, ``cts.strategies.carry``), family H4
-#: (E-51, ``cts.strategies.momentum``) and family H5 (E-54, ``cts.strategies.tsm``); the modules keep their own
-#: tables, this is their union.
+#: (E-51, ``cts.strategies.momentum``), family H5 (E-54, ``cts.strategies.tsm``) and family H7 (E-76,
+#: ``cts.strategies.lowvol``); the modules keep their own tables, this is their union.
 PORTFOLIO_STRATEGY_CLASSES: Final[Mapping[str, type[PortfolioStrategyBase]]] = {
     **H3_STRATEGY_CLASSES,
     **MOMENTUM_STRATEGY_CLASSES,
     **TSM_STRATEGY_CLASSES,
+    **LOWVOL_STRATEGY_CLASSES,
 }
 
 CONFIG_DIR: Final[Path] = Path(__file__).resolve().parents[2] / "config" / "strategies"
 
 
 def strategy_ids() -> tuple[str, ...]:
-    """Single-symbol ids, then the portfolio (E-44, E-51, E-54) ids; ``flat`` appears in both catalogs."""
+    """Single-symbol ids, then the portfolio (E-44, E-51, E-54, E-76) ids; ``flat`` appears in both catalogs."""
     single = tuple(f"{name}/{v}" for name, cls in STRATEGY_CLASSES.items() for v in cls.variants)
     portfolio = tuple(f"{name}/{v}" for name, cls in PORTFOLIO_STRATEGY_CLASSES.items() for v in cls.variants)
     return single + tuple(p for p in portfolio if p not in single)
@@ -44,7 +46,7 @@ def strategy_ids() -> tuple[str, ...]:
 
 def is_portfolio_strategy(name: str) -> bool:
     """True for a :class:`~cts.strategies.portfolio.PortfolioStrategy`: family H3 and its baselines (E-44), family
-    H4 (E-51), family H5 (E-54).
+    H4 (E-51), family H5 (E-54), family H7 (E-76).
 
     A symbol-set run of such a strategy goes through the weights allocator; ``flat`` is in both catalogs
     and runs as a portfolio strategy on a set (the same result: no exposure).

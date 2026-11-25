@@ -25,8 +25,10 @@ and handed to the harness through its own ``decision_source`` seam.
   sized by the position and never by the unit.
 
 What it refuses (exit 2): any id but ``E71`` (``docs/E71_PROTOCOL.md`` section 3.2), a window that is not wholly
-inside the train split, and every cell the protocol excludes (the overlay builders refuse them). There is no
-``--split`` and no ``--unlock-test``. A refusal by a family guard or by the registry is exit 3, as in the CLI.
+inside the train split, and every cell the protocol excludes (the overlay builders refuse them). Since E-76 also a
+strategy added to the catalog after E-71 (:data:`cts.research.e71_launcher.ADDED_AFTER_E71`, family H7's), which had
+no configuration file before and was refused then. There is no ``--split`` and no ``--unlock-test``. A refusal by a
+family guard or by the registry is exit 3, as in the CLI.
 """
 
 from __future__ import annotations
@@ -67,6 +69,7 @@ from cts.data.universe_screen import read_screen
 from cts.execution.sim import SimConfig
 from cts.portfolio.allocator import Allocator, unit_notional_from_config
 from cts.portfolio.weights import AllocatorLimits, SizingConfig, WeightsAllocator
+from cts.research.e71_launcher import ADDED_AFTER_E71
 from cts.research.e71_shift_null import ShiftNullError, replay_schedule, run_path, unit_of
 from cts.strategies.base import BaseStrategy, StrategyError
 from cts.strategies.catalog import (
@@ -213,6 +216,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.hypothesis_id != OVERLAY_ID:
             raise HarnessError(f"an overlay run registers under {OVERLAY_ID}, not {args.hypothesis_id!r}")
+        if args.strategy in ADDED_AFTER_E71:
+            # E-76: before family H7's strategies were in the catalog load_strategy refused them (exit 2); still refused
+            raise HarnessError(
+                f"{args.strategy} was added to the catalog after E-71 (E-76) and is not run under {OVERLAY_ID}"
+            )
         base = load_strategy(args.strategy, args.variant, config_dir=CONFIG_DIR)
         params = parse_params(args.overlay_param)
         risk_limits = load_risk_limits(args.risk_config)

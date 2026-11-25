@@ -383,6 +383,21 @@ def _merge(base: Mapping[str, object], overrides: Mapping[str, object]) -> dict[
     return out
 
 
+def request_strategy_config(req: H3RunRequest) -> StrategyConfig:
+    """The configuration of a request: the strategy's committed YAML (variant ``default``) with the request's overrides
+    merged in, its source naming them. Moved out of :meth:`H3Campaign.strategy_config` unchanged (task E-76), so that
+    family H7's development grid (:mod:`cts.research.campaign_h7`) builds its points as the campaign builds a grid
+    point's."""
+    base = load_strategy(req.strategy, "default")
+    if not req.param_overrides:
+        return base
+    params = _merge(base.params, req.param_overrides)
+    return StrategyConfig.from_mapping(
+        {"strategy": base.strategy, "variant": base.variant, "params": params},
+        source=f"{base.source}#overrides={json.dumps(_jsonable(dict(req.param_overrides)), sort_keys=True)}",
+    )
+
+
 class H3Campaign:
     """Plans, registers and executes a portfolio family's §9 campaign on a symbol set; evaluates and writes the
     artifacts. The family (H3 or H4) is the document's; :attr:`spec` carries its plan (task E-52a)."""
@@ -588,14 +603,7 @@ class H3Campaign:
         return H3RunRequest(f"inv-{label}", strategy, 1.0, "inverted_signal", {"invert_direction": True})
 
     def strategy_config(self, req: H3RunRequest) -> StrategyConfig:
-        base = load_strategy(req.strategy, "default")
-        if not req.param_overrides:
-            return base
-        params = _merge(base.params, req.param_overrides)
-        return StrategyConfig.from_mapping(
-            {"strategy": base.strategy, "variant": base.variant, "params": params},
-            source=f"{base.source}#overrides={json.dumps(_jsonable(dict(req.param_overrides)), sort_keys=True)}",
-        )
+        return request_strategy_config(req)
 
     def adopt(self, label: str, trial_id: str) -> RunArtifacts:
         """Stand the plan's ``label`` on the completed, registered run ``trial_id`` (same strategy, costs, window, an
@@ -1403,4 +1411,5 @@ __all__ = [
     "PlannedTrial",
     "exchange_step_sizes_default",
     "family_spec_for",
+    "request_strategy_config",
 ]

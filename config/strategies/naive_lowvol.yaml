@@ -1,0 +1,29 @@
+# Baseline naive_lowvol — the mechanistic twin of H7a for T6 (docs/decisions/h6_proposal.md §3.2, which
+# docs/decisions/h7_proposal.md §4 takes unchanged; task E-76): long every universe name whose realised volatility is below
+# the day's median, short every one above it, equal weights ±1/n over the n held names, no quantile, no β; sized through
+# the same volatility target as lowvol_beta_balanced so that the comparison with H7a isolates the quantile legs and the β
+# balance. docs/HYPOTHESIS_H7.md fixes the values before its freeze; nothing here was tuned on data. The interval,
+# decision hour, universe and sizing blocks are copied verbatim from naive_carry.yaml. config_hash = canonical-JSON
+# SHA-256 of this mapping. Research scale: config/execution/h3_research.yaml (10,000 USD).
+strategy: naive_lowvol
+variant: default
+params:
+  interval: 1h
+  decision_hour_utc: 0
+  volatility:
+    lookback_days: 30
+    annualisation_days: 365
+  universe:
+    top_n: 30
+    trailing_days: 30
+    min_history_days: 60
+    min_window_obs: 20
+  sizing:
+    gross_fraction: 1.0
+    vol_target:
+      enabled: true
+      sigma_target_annual: 0.05
+      lookback_days: 30
+      warmup_gross_fraction: 0
+      annualisation_days: 365
+    min_notional_default_usd: 5

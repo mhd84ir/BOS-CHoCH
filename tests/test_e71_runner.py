@@ -281,15 +281,23 @@ def test_only_the_four_ids_of_the_protocol_run(family_id: str) -> None:
 def test_a_catalog_strategy_runs_under_its_own_familys_id_and_no_other(
     strategy: str, variant: str, own: tuple[str, ...], others: tuple[str, ...]
 ) -> None:
-    """Section 3.2 as a check: a strategy that nothing wraps is never filed under another family's id or under E71."""
+    """Section 3.2 as a check: a strategy that nothing wraps is never filed under another family's id or under E71.
+
+    Moved at E-76: the last assertion compared the launcher's ids with the whole catalog; family H7's two strategies
+    joined the catalog after E-71, and the launcher checks an entry against the catalog as E-71 ran it
+    (``e71_strategy_ids``, which leaves out ``ADDED_AFTER_E71``), so it compares with that. An entry naming an H7
+    strategy is still refused as before E-76 (``tests/test_lowvol_strategies.py::TestE71ToolsStillRefuseThem``)."""
     for family_id in own:
         launcher.check_entry(_entry(strategy=strategy, variant=variant, hypothesis_id=family_id), POLICY)
     for family_id in others:
         with pytest.raises(LauncherError, match="nothing is relabelled under another id"):
             launcher.check_entry(_entry(strategy=strategy, variant=variant, hypothesis_id=family_id), POLICY)
     assert set(launcher.FAMILY_IDS) | set(launcher.TSM_STRATEGY_CLASSES) == {
-        s.split("/")[0] for s in launcher.strategy_ids()
-    }, "every strategy of the catalog has its id here, or is refused as H5"
+        s.split("/")[0] for s in launcher.e71_strategy_ids()
+    }, "every strategy of E-71's catalog has its id here, or is refused as H5"
+    assert {s.split("/")[0] for s in launcher.strategy_ids()} - {
+        s.split("/")[0] for s in launcher.e71_strategy_ids()
+    } == set(launcher.ADDED_AFTER_E71), "the rest of the catalog came after E-71"
 
 
 def _overlay(name: str, params: dict[str, str], **changes: object) -> Entry:
