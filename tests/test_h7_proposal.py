@@ -10,7 +10,8 @@ The proposal is for the owner's decision and pre-registers nothing. Four things 
    of the proposal's section 5.1 item 1 moves these pins, each with its reason. E-72 built it (2026-11-21) and moved
    the one that failed, the loader's, with its "Moved at E-72" reason; ``tests/test_forward_data_guard.py`` pins
    the guard.
-2. **Nothing is pre-registered for H7**, and every committed trial row ends before the test split starts.
+2. **Nothing is pre-registered for H7**, and every committed trial row ends before the test split starts. Since E-75
+   (2026-11-25) H7 is opened, and still nothing is pre-registered for it until its freeze.
 3. **The evidence.** The figures the proposal quotes from ``power_forward_h7.txt`` are in that file, and its
    closed-form part (the registry's inputs, the windows' standard errors and T1, and T2 and T11 at the proposal's
    counts) is recomputed here with the script's own functions, which call the gate's. The simulations are not run
@@ -108,6 +109,9 @@ class TestTheForwardGap:
         assert not isinstance(caught.value, ForwardDataError), "the lock's refusal comes first"
 
     def test_the_family_guard_admits_it_as_a_train_only_trial(self) -> None:
+        """Moved at E-75: this pinned the guard of a never-opened H7. The owner opened H7 on 2026-11-25, and it has no
+        document until its freeze, so every assertion holds as it was: its train-only trials are admitted and a
+        validation read under it is refused because its document does not exist. The name stays."""
         for hypothesis_id in ("H7", "H7-dev", "H1", "H3", "H4"):
             # no validation read, so no frozen document is asked for and a decided family does not refuse
             guard_family_may_register(hypothesis_id, hypothesis_document_for(hypothesis_id), reads_validation=False)
@@ -132,6 +136,10 @@ class TestTheForwardGap:
 
 class TestNothingIsPreregistered:
     def test_no_document_record_or_configuration_for_h7(self) -> None:
+        """Moved at E-75: this pinned that nothing was pre-registered for H7 while it was not opened. The owner opened
+        H7 on 2026-11-25 (the proposal's block of that date), and E-75 writes no document, record or configuration for
+        it, so the assertions hold as they were: they now pin that nothing is pre-registered for the opened H7 before
+        the tasks that write its document and freeze it. Whoever writes ``docs/HYPOTHESIS_H7.md`` moves this pin."""
         assert not list((ROOT / "docs").glob("HYPOTHESIS_H7*"))
         assert not list((ROOT / "config").rglob("*h7*"))
 

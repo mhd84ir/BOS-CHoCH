@@ -17,6 +17,12 @@ Since E-62 the parser's acceptance is a condition of the family guards, not only
 hands it to :mod:`cts.backtest.splits` when it is imported (``install_preregistration_check``), because that module
 reads text only and sits below this one. A validation-reading trial is registered, and the test split is unlocked,
 only under a document this function accepts.
+
+Since E-75 a §8.1 block may declare a ``forward_window`` (:class:`ForwardWindow`, :func:`forward_window_of`): the one
+span after the test split's end that a frozen document's trials may read, which the harnesses admit and rule R1 counts
+(``cts.backtest.splits.require_before_forward``). A block without the key parses exactly as before; a block whose
+declaration breaks the rule does not parse at all, so it governs nothing (fail closed). The reading is handed down to
+``cts.backtest.splits`` with the check (``install_forward_window_reader``).
 """
 
 from __future__ import annotations
@@ -33,8 +39,11 @@ from cts.backtest.splits import (
     DEFAULT_HYPOTHESIS_PATH,
     STATUS_WITHDRAWN,
     document_status,
+    forward_boundary_ms,
+    install_forward_window_reader,
     install_preregistration_check,
 )
+from cts.core.time import MS_PER_DAY, format_utc, parse_utc
 from cts.validation.families import family_of, hypothesis_document_for
 
 _SECTION_RE: Final[re.Pattern[str]] = re.compile(r"^###\s+8\.1\b.*$", re.MULTILINE)
@@ -94,6 +103,86 @@ DRAFT_MARKERS: Final[tuple[str, ...]] = ("", "DRAFT", "draft", "UNSET", "unset")
 
 
 @dataclass(frozen=True, slots=True)
+class ForwardWindow:
+    """The §8.1 ``forward_window`` of a document (E-75): ``[start_ms, end_ms]``, end-inclusive, after the test split.
+
+    Written in the block as two quoted timestamps in the form ``format_utc`` writes::
+
+        forward_window:
+          start: "2027-02-01T00:00:00.000Z"
+          end: "2030-01-31T23:59:59.999Z"
+
+    The rule (:func:`_forward_window`): exactly the keys ``start`` and ``end``; ``start`` a 00:00 UTC strictly after
+    the test split's end (read from ``config/splits.json`` at each parse); ``end`` the last millisecond of a UTC day,
+    after ``start``; and, once the document is frozen, ``start`` not before its ``registered_utc``, so that nothing
+    the window holds can have been seen when the configuration was frozen. A draft may declare one; it admits nothing
+    until it is frozen and parses.
+    """
+
+    start_ms: int
+    end_ms: int
+
+
+def _utc_text(value: object, key: str) -> int:
+    """A quoted timestamp in ``format_utc``'s form (``2027-02-01T00:00:00.000Z``), else an error: no other spelling."""
+    if not isinstance(value, str):
+        raise HypothesisDocumentError(
+            f"8.1 block: {key!r} must be a quoted UTC timestamp written as YYYY-MM-DDTHH:MM:SS.sssZ, not {value!r}"
+        )
+    try:
+        ms = parse_utc(value)
+    except ValueError as exc:
+        raise HypothesisDocumentError(f"8.1 block: {key!r} is not a UTC timestamp: {value!r}") from exc
+    if format_utc(ms) != value:
+        raise HypothesisDocumentError(
+            f"8.1 block: {key!r} must be written as YYYY-MM-DDTHH:MM:SS.sssZ ({format_utc(ms)!r}), not {value!r}"
+        )
+    return ms
+
+
+def _forward_window(data: Mapping[str, object]) -> ForwardWindow | None:
+    """The block's ``forward_window`` by the rule of :class:`ForwardWindow`; ``None`` when the key is absent (E-75).
+
+    Any declaration that breaks the rule raises :class:`HypothesisDocumentError`, so the whole block does not parse:
+    a document whose forward window cannot be read governs nothing, and a key that is present is never ignored.
+    """
+    if "forward_window" not in data:
+        return None
+    value = data["forward_window"]
+    if not isinstance(value, Mapping) or set(value) != {"start", "end"}:
+        raise HypothesisDocumentError("8.1 block: 'forward_window' must be a mapping of exactly 'start' and 'end'")
+    start_ms = _utc_text(value["start"], "forward_window.start")
+    end_ms = _utc_text(value["end"], "forward_window.end")
+    boundary = forward_boundary_ms()
+    if start_ms % MS_PER_DAY != 0:
+        raise HypothesisDocumentError("8.1 block: 'forward_window.start' must be 00:00:00.000 UTC")
+    if start_ms <= boundary:
+        raise HypothesisDocumentError(
+            f"8.1 block: 'forward_window.start' {format_utc(start_ms)} must be after the test split's end "
+            f"({format_utc(boundary)}, config/splits.json)"
+        )
+    if (end_ms + 1) % MS_PER_DAY != 0 or end_ms <= start_ms:
+        raise HypothesisDocumentError(
+            "8.1 block: 'forward_window.end' must be the last millisecond of a UTC day (23:59:59.999Z) after its start"
+        )
+    registered = data.get("registered_utc")
+    if registered is not None and str(registered).strip() not in DRAFT_MARKERS:
+        try:
+            frozen_ms = parse_utc(str(registered))
+        except ValueError as exc:
+            raise HypothesisDocumentError(
+                f"8.1 block: 'registered_utc' {registered!r} is not a UTC timestamp, so the forward window cannot be "
+                "checked against the freeze"
+            ) from exc
+        if start_ms < frozen_ms:
+            raise HypothesisDocumentError(
+                f"8.1 block: 'forward_window.start' {format_utc(start_ms)} is before the freeze ('registered_utc' "
+                f"{registered!r}): a forward window starts on or after its document's freeze"
+            )
+    return ForwardWindow(start_ms, end_ms)
+
+
+@dataclass(frozen=True, slots=True)
 class Preregistered:
     """Typed view of the §8.1 block; ``raw`` keeps the full mapping."""
 
@@ -115,6 +204,8 @@ class Preregistered:
     trial_budget: Mapping[str, object]
     test_split_rule: str
     registered_utc: str | None = None
+    #: E-75: the declared forward window, ``None`` for a block without the key (every document before H7's freeze)
+    forward_window: ForwardWindow | None = None
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, object]) -> Preregistered:
@@ -146,6 +237,7 @@ class Preregistered:
             trial_budget=_mapping(data, "trial_budget"),
             test_split_rule=_str(data, "test_split_rule"),
             registered_utc=None if data.get("registered_utc") is None else str(data["registered_utc"]),
+            forward_window=_forward_window(data),
         )
 
     @property
@@ -304,15 +396,30 @@ def preregistration_refusal(path: str | Path, family: str) -> str | None:
     return None
 
 
-# splits.py reads text and sits below this module: the parser's check is handed down, not imported there (E-62)
+def forward_window_of(path: str | Path) -> tuple[int, int] | None:
+    """The ``forward_window`` that ``path``'s §8.1 block declares, as ``(start_ms, end_ms)``, or ``None`` (E-75).
+
+    Raises :class:`HypothesisDocumentError` when the block does not parse, a broken declaration included. Whether the
+    document may govern a forward read at all (frozen, undecided, the id's family) is
+    ``cts.backtest.splits.governing_forward_window``'s question, which asks this one last.
+    """
+    window = load_preregistered(path).forward_window
+    return None if window is None else (window.start_ms, window.end_ms)
+
+
+# splits.py reads text and sits below this module: the parser's check is handed down, not imported there (E-62), and
+# so is its reading of a forward window (E-75)
 install_preregistration_check(preregistration_refusal)
+install_forward_window_reader(forward_window_of)
 
 
 __all__ = [
     "DRAFT_MARKERS",
+    "ForwardWindow",
     "HypothesisDocumentError",
     "Preregistered",
     "extract_preregistered_yaml",
+    "forward_window_of",
     "load_preregistered",
     "preregistration_refusal",
     "trial_ceiling_for",

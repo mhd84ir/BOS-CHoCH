@@ -372,3 +372,40 @@ R1. The record is the dated E-72 block of `docs/decisions/program_closure.md` §
 `tests/test_forward_data_guard.py`; the pin of section 1 item 6 that `tests/test_h7_proposal.py` held as open is
 moved, with its reason. Rule R1's count stays **88**, a fresh registry counts **88 / 275**, and the test split stays
 locked. The block of 2026-11-20 above is of its date. Nothing above this block changes.
+
+**Items 1, 3, 4, 5 and 6 decided, and H7 opened (2026-11-25, E-75).** All of what follows happened on 2026-11-25 (UTC,
+the orchestrator session's clock), in the orchestrator session, which relayed and recorded it. The owner asked
+**«خب الان سیستم به اون بلوغ برای معامله رسیده؟»** ("so has the system now reached the maturity for trading?"). The
+orchestrator session answered no: no family passed, the test split was never opened, and there is no exchange client
+or order path. The owner wrote **«یکاری کن که اوکی بشه»** ("do something so that it becomes OK"). The orchestrator
+session answered that no change can make a failed strategy pass, that the only honest route is this proposal, and that
+opening H7 needs an exception to E-72's guard, for H7's frozen document only, and asked whether to reopen H7 as the
+route to trading. **Item 1.** The owner answered **«H7 را باز کن»** ("open H7"). The block of 2026-11-20 above, the
+owner's «نه، توقف» ("no, stop") to the same item, stays as of its date. The orchestrator session then asked items 3 to
+6 as multiple-choice questions, each listing this proposal's recommendation first, marked «پیشنهادی» ("recommended"),
+and the owner chose: **item 3**, «H7 روی کدام داده تصمیم بگیرد؟» ("on which data does H7 decide?"):
+**«فقط داده‌ی آینده (پیشنهادی)»** ("forward data only (recommended)"), so the test split stays locked; **item 4**,
+«کدام سازوکار؟ (فقط یک پیکربندی قفل می‌شود)» ("which mechanism? (only one configuration is frozen)"):
+**«ضد نوسان، β-خنثی (پیشنهادی)»** ("against volatility, β-neutral (recommended)"), that is betting against volatility,
+β-balanced, one configuration (section 4); **item 5**, «آزمون شکنندگی پیش از قفل (E6) روی کدام پنجره؟» ("on which
+window is the pre-freeze fragility test (E6)?"): **«پنجره‌ی ۳٫۵ ساله (پیشنهادی)»** ("the 3.5-year window
+(recommended)"), that is E6 on the development window 2020-08-01 → 2024-01-31 with the kill levels unchanged; **item
+6**, «نقطه‌ی پایان H7 چه باشد؟» ("what is H7's end point?"): **«معامله‌ی کوچک بعد از R24 (پیشنهادی)»** ("small trading
+after R24 (recommended)"), that is small live trading after R24 only if T1 passes on 24 months, at about 10,000 USD
+with a 10 % permanent stop. The option's text told the owner that it also requires them to be legally able to hold a
+Binance futures account where they live, which only the owner can settle (section 5.1 item 7); this answer does not
+settle it. The orchestrator session started task E-75 on these answers and assigned its number; the owner wrote
+nothing else for it. **H7 is opened.** **What that does not do yet.** No `docs/HYPOTHESIS_H7.md` is drafted, no
+`config/preregistration_h7.json` is written, and no trial is registered under `H7` or `H7-dev`. Rule R1's count stays
+**88**, a fresh registry counts **88 / 275**, and the test split stays locked. **The date.** The freeze must come by
+2027-01-31 for the forward window to start on 2027-02-01 (sections 3.2 and 8). **Section 3.2's rule binds from now**:
+no session fetches, opens or computes anything on a bar after 2026-10-15 before the freeze, which means no backfill
+month after 2026-09 (`docs/DATA_NOTES.md` §5's re-run included), no daily file after 2026-10-17, no new listing or
+`exchangeInfo` snapshot, no price lookup and no statistic; the forward window starts at the first 00:00 UTC on or
+after its earliest clean start, after the freeze tag, with a warm-up of bars after 2026-10-15 only; nothing frozen
+changes after the freeze; and readings happen on fixed dates only. **What E-75 builds.** The exception that section
+5.1 item 1 allowed and the block of 2026-11-21 left unbuilt: a frozen document may declare a forward window in its
+§8.1 block, and a trial under it is admitted past the test split's end and counted under rule R1 as a validation read
+is (the E-75 block of `docs/decisions/program_closure.md` §9). No document declares one until H7's freeze, so today
+it admits nothing. The status line at the top of this file and the blocks above are of their dates.
+Nothing above this block changes.

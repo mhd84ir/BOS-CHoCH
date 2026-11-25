@@ -46,6 +46,12 @@ Since E-72 a window that ends after the test split's end (``config/splits.json``
 refused under every ``--hypothesis-id`` and with or without ``--unlock-test``: exit 3, one line ``refused: …`` on
 stderr that names the window and ends with the rule, printed once every other input has been read and before the
 store, the trial registry or any data file is opened, so nothing is registered and no file is written.
+
+Since E-75 one such window runs: the governing document of ``--hypothesis-id`` is a frozen, undecided, parsed
+pre-registration of its family that declares a forward window, the window lies inside it, and the window with its
+``--warmup-bars`` begins after the test split's end. The trial is registered and counted under rule R1 as a validation
+read is. A declared forward window that does not admit the window refuses with exit 3 and a line that names it; every
+other case is refused as before. No document declares one until H7's freeze.
 """
 
 from __future__ import annotations
@@ -65,14 +71,16 @@ from cts.backtest.splits import (
     ClosedFamilyError,
     DecidedFamilyError,
     ForwardDataError,
+    ForwardTrial,
     LockedTestSplitError,
     Splits,
     UnfrozenPreregistrationError,
     WithdrawnFamilyError,
+    reaches_forward,
     require_before_forward,
 )
 from cts.config.loader import ConfigError, load_risk_limits, load_strategy_config
-from cts.core.time import parse_utc
+from cts.core.time import interval_to_ms, parse_utc
 from cts.data.loader import DataIntegrityError, SilverStore
 from cts.data.symbol_registry import SymbolNotListedError, SymbolRegistry, SymbolRegistryError, UnknownSymbolError
 from cts.data.symbol_universe import DEFAULT_UNIVERSE_PATH, SymbolUniverseError, read_symbol_list, read_universe_csv
@@ -233,8 +241,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         set_run = len(symbols) > 1 or args.symbols_file is not None or portfolio_run
         governing = governing_paths(args.hypothesis_id)
         # E-72: a window past the test split's end is refused here, once every input above has been read and before
-        # the store, the registry or a data file is opened; the boundary is config/splits.json's, not --splits'
-        require_before_forward(start_ms, end_ms)
+        # the store, the registry or a data file is opened; the boundary is config/splits.json's, not --splits'.
+        # E-75: unless the id's governing document declares a forward window that admits it, warm-up included
+        forward_trial = ForwardTrial(args.hypothesis_id, governing.document, start_ms, end_ms)
+        require_before_forward(start_ms, end_ms, trial=forward_trial)
+        if reaches_forward(end_ms):
+            warm_start = start_ms - args.warmup_bars * interval_to_ms(args.interval)
+            require_before_forward(warm_start, end_ms, what="window with its warm-up", trial=forward_trial)
         store = SilverStore(
             args.data_dir,
             registry=symbol_registry,

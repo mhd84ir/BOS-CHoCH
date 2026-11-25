@@ -180,6 +180,14 @@ after 2026-09 (§7), `scripts/aggregate_quality_report.py` a month past it that 
 silver or bronze directory exists (§8), and `scripts/funding_intervals.py` a funding month past it (§9); each exits 3
 with one line `refused: …` and writes nothing (`docs/decisions/program_closure.md` §9, the E-73 block).
 
+**The backfill stays refused after H7's opening (E-75, 2026-11-25).** Since E-75 a frozen document may declare a
+forward window, and the loader admits bars after 2026-10-15 to a trial run under it alone. H7's warm-up, 2026-10-16 →
+2027-01-31 (`docs/decisions/h7_proposal.md` §3.2), would hold the bars of 2026-10-16 and 10-17 already in the store
+(§8), which the proposal's §5.1 item 1 treats as forward data like the rest. The backfill and `cts.data.binance_vision.download` still refuse every month and file past the boundary, so
+nothing after it is fetched until a forward-ingestion task after H7's freeze (§5.1 item 4), and the proposal's §3.2
+rule binds from 2026-11-25: no session fetches anything after 2026-10-15 before the freeze, the re-run of the second
+item above included (`docs/decisions/program_closure.md` §9, the E-75 block).
+
 ---
 
 # Part II — the H3 universe: point-in-time symbols and multi-symbol data (E-42)

@@ -24,6 +24,9 @@ document's; the parser is imported here for that alone (it hands its check to
 Since E-72 a window that ends after the test split's end is refused last, under any settings
 (:func:`~cts.backtest.splits.require_before_forward`, a
 :class:`~cts.backtest.splits.ForwardDataError`): a bar after it belongs to no split.
+Since E-75 the loader admits one such window: a read made inside a harness's run from this store for a trial whose
+frozen document declares a forward window that admits it (:func:`~cts.backtest.splits.declare_forward_trial`); the
+store's settings never do, and every other read is refused as before.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from cts.backtest.splits import (
     DEFAULT_PREREGISTRATION_PATH,
     Splits,
     check_test_unlock,
+    declared_forward_trial,
     opening_marker_deferred,
     reaches_forward,
     require_before_forward,
@@ -97,6 +101,10 @@ class SilverStore:
         this store's settings (:func:`~cts.backtest.splits.require_before_forward`). Such a window that also
         touches the test split runs every check of the unlock first, so each refusal reads as it did, but writes no
         marker: the read it would open is refused.
+
+        Since E-75 a read made inside a harness's run from this store names the run's trial
+        (:func:`~cts.backtest.splits.declared_forward_trial`), and is admitted past the test split's end when that
+        trial's document declares a forward window that admits the trial and the read; a read outside one names none.
         """
         forward = reaches_forward(end_ms)
         if self.splits.touches_test(start_ms, end_ms):
@@ -108,7 +116,7 @@ class SilverStore:
                 write_marker=not opening_marker_deferred() and not forward,
             )
         if forward:
-            require_before_forward(start_ms, end_ms)
+            require_before_forward(start_ms, end_ms, trial=declared_forward_trial())
 
     # ---- layout -----------------------------------------------------------------------
 

@@ -308,8 +308,15 @@ class TestTheRecords:
         assert raw.count(CLOSURE_MARKER) == 1 and raw.index("**E-73 (2026-11-21).**") < raw.index(CLOSURE_MARKER)
         before = raw[: raw.index(CLOSURE_MARKER)]
         assert hashlib.sha256(before.encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E74_SHA256
-        assert before.endswith(ENDS + "\n\n") and raw.endswith(ENDS + "\n"), "the block is the record's last"
-        block = _flat(raw[raw.index(CLOSURE_MARKER) :])
+        # Moved at E-75: this pinned that the block was the record's last (raw.endswith(ENDS + "\n")). It still passed
+        # once the E-75 block was appended, because every block ends with the same sentence, and was no longer true;
+        # it now pins that the E-74 block ends where it ended, right above the E-75 block. The block reader read to
+        # the end of the record and now stops at the E-75 block.
+        after = raw.index("**E-75 (2026-11-25).**")
+        assert before.endswith(ENDS + "\n\n") and raw[:after].endswith(ENDS + "\n\n"), (
+            "the E-74 block ends where it ended"
+        )
+        block = _flat(raw[raw.index(CLOSURE_MARKER) : after])
         for phrase in (
             "The universe screen now asks the test-split lock.",
             '"The universe screen does not ask the test-split lock"',

@@ -54,12 +54,16 @@ import polars as pl
 from cts.backtest.columns import BarColumns, MarkBars
 from cts.backtest.result import BacktestResult, DecisionRecord, EquityPoint, PerBarLog, PerBarRow
 from cts.backtest.splits import (
+    ForwardTrial,
     Splits,
     check_test_unlock,
+    declare_forward_trial,
     declare_test_split_opening,
+    declared_forward_trial,
     deferred_unlock_passed,
     git_sha,
     guard_family_may_register,
+    reaches_forward,
     require_before_forward,
 )
 from cts.config.loader import (
@@ -221,11 +225,14 @@ def data_manifest_hash(store: SilverStore, symbol: str, interval: str, start_ms:
 
     It hashes the files' bytes without the loader, so a window that ends after the test split's end raises
     :class:`~cts.backtest.splits.ForwardDataError` before any file is opened (E-73). Every caller reaches it after the
-    loader has admitted the same window, so no admitted run meets this refusal.
+    loader has admitted the same window, so no admitted run meets this refusal. Since E-75 that includes a forward
+    trial's window, inside a run from a store that declared the trial
+    (:func:`~cts.backtest.splits.declare_forward_trial`): the hash asks the loader's question on the same trial's
+    behalf; outside such a run it is refused as before.
     """
     from cts.core.time import month_of
 
-    require_before_forward(start_ms, end_ms, what="data manifest window")
+    require_before_forward(start_ms, end_ms, what="data manifest window", trial=declared_forward_trial())
 
     months = {month_of(start_ms), month_of(end_ms)}
     t = start_ms
@@ -529,14 +536,33 @@ class Backtest:
             registry.complete(self.trial_id, "failed", error=f"{type(exc).__name__}: {exc}")
             raise
 
+    def forward_trial(self) -> ForwardTrial:
+        """This run as the trial a read past the test split's end would be made for (E-75)."""
+        return ForwardTrial(self.spec.hypothesis_id, Path(self.hypothesis_path), self.spec.start_ms, self.spec.end_ms)
+
     def _guard_forward(self) -> None:
         """No run reaches past the test split's end (E-72): neither its window nor the data it was given, whatever
         its id, document or flags. After every earlier refusal, so each reads as it did, and before the trial is
-        registered, so a refused run leaves no row and no marker."""
-        require_before_forward(self.spec.start_ms, self.spec.end_ms, trial_id=self.trial_id)
-        last = self.data.bars[-1]
+        registered, so a refused run leaves no row and no marker.
+
+        Since E-75 one run is admitted: its governing document is a frozen, undecided, parsed pre-registration of its
+        id's family that declares a forward window, its window lies inside that window, and all its data, warm-up
+        included, lie after the test split's end and not after its window
+        (:func:`~cts.backtest.splits.require_before_forward` with this trial). Every other run is refused as before.
+        """
+        trial = self.forward_trial()
+        require_before_forward(self.spec.start_ms, self.spec.end_ms, trial_id=self.trial_id, trial=trial)
+        first, last = self.data.bars[0], self.data.bars[-1]
         require_before_forward(
-            last.open_time_ms, last.close_time_ms, what="last bar of the run's data", trial_id=self.trial_id
+            last.open_time_ms,
+            last.close_time_ms,
+            what="last bar of the run's data",
+            trial_id=self.trial_id,
+            trial=trial,
+        )
+        # E-75: an admitted forward run's whole data, its warm-up included (no earlier call can reach past the boundary)
+        require_before_forward(
+            first.open_time_ms, last.close_time_ms, what="run's data", trial_id=self.trial_id, trial=trial
         )
 
     def _guard_family(self) -> None:
@@ -557,6 +583,11 @@ class Backtest:
         """Whether the run window intersects the validation split (the counting rule of HYPOTHESIS.md §9)."""
         return "validation" in self._splits().overlapping(self.spec.start_ms, self.spec.end_ms)
 
+    def reads_forward(self) -> bool:
+        """Whether the run window reaches past the test split's end: a forward trial, which :meth:`_guard_forward`
+        admits under its document's forward window alone and which rule R1 counts as a validation read (E-75)."""
+        return reaches_forward(self.spec.end_ms)
+
     def trial_record(self) -> TrialRecord:
         """The registry row of this run as registered before the first bar (status ``running``)."""
         spec = self.spec
@@ -574,8 +605,11 @@ class Backtest:
             git_sha=self.git_sha,
             symbol=spec.symbol,
             interval=spec.interval,
-            split=spec.split or "+".join(self._splits().overlapping(spec.start_ms, spec.end_ms)) or "none",
-            reads_validation=self.reads_validation(),
+            # E-75: a forward trial is recorded as such and counted under rule R1 as a validation read is
+            split=spec.split
+            or "+".join(self._splits().overlapping(spec.start_ms, spec.end_ms))
+            or ("forward" if self.reads_forward() else "none"),
+            reads_validation=self.reads_validation() or self.reads_forward(),
             window_start_ms=spec.start_ms,
             window_end_ms=spec.end_ms,
             warmup_bars=spec.warmup_bars,
@@ -979,7 +1013,11 @@ def _run_from_store(
     keep_per_bar: bool = False,
 ) -> tuple[Backtest, BacktestResult]:
     if data is None:
-        data = load_market_data(store, spec.symbol, spec.interval, spec.start_ms, spec.end_ms, spec.warmup_bars)
+        # E-75: the store's reads are made for this trial, so a span past the test split's end is admitted to them
+        # only as the harness's own guard admits it, under the run's governing document
+        document = hypothesis_path if hypothesis_path is not None else governing_paths(spec.hypothesis_id).document
+        with declare_forward_trial(ForwardTrial(spec.hypothesis_id, document, spec.start_ms, spec.end_ms)):
+            data = load_market_data(store, spec.symbol, spec.interval, spec.start_ms, spec.end_ms, spec.warmup_bars)
     bt = Backtest(
         spec,
         data,
