@@ -364,6 +364,10 @@ class TestCatalog:
             "tsm_vol_scaled/default",
             "tsm_vol_scaled_banded/default",
             "naive_tsm/default",
+            # the H7 catalog of E-76 (``cts.strategies.lowvol``). Moved at E-76: the set held the ids up to E-54's; H7a
+            # and its twin join it, and every earlier id stays
+            "lowvol_beta_balanced/default",
+            "naive_lowvol/default",
         }
         assert is_portfolio_strategy("rank_carry") and is_portfolio_strategy("flat")
         assert is_portfolio_strategy("rank_momentum") and is_portfolio_strategy("naive_momentum")
