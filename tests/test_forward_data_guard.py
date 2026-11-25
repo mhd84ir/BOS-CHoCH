@@ -76,7 +76,10 @@ CLOSURE_BEFORE_E72_SHA256 = "caf4e5dbd347f378730952e59c2db8ab20187da74f961693cb4
 PROPOSAL_MARKER = "**Item 2 decided and built (2026-11-21, E-72).**"
 PROPOSAL_BEFORE_E72_SHA256 = "c7b894e8986806f173019a7f6db72139d1e47de2803a84b1e96af9a72c0a3869"
 ENDS = "a fresh registry counts 88 / 275."
-#: ids whose train-only trials the family guard admits: no document, decided ones, the never-opened H7
+#: ids whose train-only trials the family guard admits: no document, decided ones, and H7, which has no document.
+#: Moved at E-75: this said "the never-opened H7". The owner opened H7 on 2026-11-25, and it has no document until its
+#: freeze, so it declares no forward window and its forward runs keep E-72's refusal word for word; the ids are as they
+#: were (tests/test_forward_window_declaration.py pins the one admission, under a document that declares one).
 ADMITTED_IDS = ("HY", "H1", "H3", "H4", "H7", "H7-dev")
 
 

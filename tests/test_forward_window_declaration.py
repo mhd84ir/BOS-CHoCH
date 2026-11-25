@@ -924,3 +924,24 @@ class TestTheInertStateToday:
             assert (registry.count_all(), registry.count_all(all_splits=True)) == (88, 275)
             rows = registry.trials()
             assert all(row.split != "forward" and row.window_end_ms <= BOUNDARY for row in rows)
+
+
+class TestTheMovedPins:
+    """E-75 (2): no pin moved for the rule (the probe predicted none and none failed). The pins whose words said H7 was
+    not opened are reworded, each with its reason: their assertions hold as they were, because H7 has no document."""
+
+    MOVED = (
+        ("tests/test_forward_data_guard.py", "ADMITTED_IDS = "),
+        ("tests/test_h7_proposal.py", "def test_the_family_guard_admits_it_as_a_train_only_trial("),
+        ("tests/test_h7_proposal.py", "def test_no_document_record_or_configuration_for_h7("),
+    )
+
+    def test_each_reworded_pin_carries_its_reason(self) -> None:
+        for path, anchor in self.MOVED:
+            text = (ROOT / path).read_text(encoding="utf-8")
+            assert text.count(anchor) == 1, anchor
+            head, body = text.split(anchor)
+            near = head[-700:] if anchor.startswith("ADMITTED") else body.split("\n    def ")[0]
+            assert "Moved at E-75: this " in near and "2026-11-25" in near, anchor
+        e72_file = (ROOT / "tests" / "test_forward_data_guard.py").read_text(encoding="utf-8")
+        assert "decided ones, the never-opened H7\n" not in e72_file, "the old words stand only as quoted"
