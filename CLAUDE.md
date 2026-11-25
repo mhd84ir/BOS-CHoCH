@@ -10,22 +10,35 @@ Read this before working here. It holds rules and commands. The history lives in
   family is a frozen document (`docs/HYPOTHESIS*.md`) whose bytes are pinned by SHA-256. Every backtest is a trial
   registered in `state/trials.db`. Trials that read the validation split are counted (rule R1, `N` = 88, never reset).
   The test split is locked.
-- State: the family search is **closed** (`docs/decisions/program_closure.md`). H1, H3 and H4 are FAIL (decided in
+- State: the family search was **closed** (`docs/decisions/program_closure.md`) and reopened on 2026-11-25 for H7
+  alone (E-75, below). H1, H3 and H4 are FAIL (decided in
   `config/family_decisions.json`), H2 was withdrawn and H5 closed before its freeze. The code refuses new
   validation-reading trials under them. No live or paper trading exists: no exchange client and no order path. Nothing
   reads `CTS_LIVE_TRADING_ENABLED`, which defaults to false.
 - A seventh family, H7 on data after the test split, was proposed and declined on 2026-11-20 («نه، توقف», "no, stop";
-  `docs/decisions/h7_proposal.md`). Since E-72 (2026-11-21) no window, run or fetch may reach past the test split's
-  end (2026-10-15, read from `config/splits.json`): the loader, both harnesses, `python -m cts.backtest` (exit 3) and
-  `scripts/backfill.py` (exit 3) refuse it under every id, and no document can admit it (the E-72 block of
-  `docs/decisions/program_closure.md` §9; `tests/test_forward_data_guard.py`). Since E-73 (2026-11-21) the code that
-  reads the store's files without the loader refuses it too: the universe screen (`scripts/build_universe_screen.py`,
+  `docs/decisions/h7_proposal.md`), and opened on 2026-11-25 («H7 را باز کن», "open H7"): forward data only with the
+  test split kept locked, betting against volatility β-balanced, E6 on the 3.5-year development window, small live
+  only after R24 (the proposal's block of 2026-11-25). H7 has no document, record or trial yet; its freeze must come by
+  2027-01-31 for its forward window to start on 2027-02-01, and the proposal's §3.2 rule binds now: nothing after
+  2026-10-15 is fetched, opened or computed before the freeze. Since E-72 (2026-11-21) no window, run or fetch may
+  reach past the test split's end (2026-10-15, read from `config/splits.json`): the loader, both harnesses,
+  `python -m cts.backtest` (exit 3) and `scripts/backfill.py` (exit 3) refuse it under every id (the E-72 block of
+  `docs/decisions/program_closure.md` §9; `tests/test_forward_data_guard.py`). Since E-75 (2026-11-25) one case is
+  admitted, the program's first rule that admits what an earlier guard refused: a frozen, undecided, parsed document
+  may declare `forward_window` in its §8.1 block (`cts/validation/hypothesis_doc.py`), and a trial under the family's
+  own id whose window lies inside it, with everything it reads after the boundary, is admitted by both harnesses, the
+  command and the loader inside a harness's run from a store, and counted under rule R1 (split `forward`). No document
+  declares one until H7's freeze, so today nothing is admitted (the E-75 block;
+  `tests/test_forward_window_declaration.py`). Since E-73 (2026-11-21) the code that reads the store's files without
+  the loader refuses it too: the universe screen (`scripts/build_universe_screen.py`,
   exit 3), `scripts/funding_intervals.py` and `scripts/aggregate_quality_report.py` (exit 3, a month past it by its
   name) and `data_manifest_hash` (the E-73 block; `tests/test_direct_readers_forward_guard.py`, whose inventory a new
   direct reader of the store fails until it is decided). Since E-74 (2026-11-21) the universe screen also asks the
   test-split lock: a window that touches the test split is refused before any file is read, and
   `scripts/build_universe_screen.py` exits 3, so its last end month is 2025-05 (the E-74 block;
   `tests/test_universe_screen_test_split_lock.py`, which also records each direct reader's decision for the test split).
+  After E-75 the backfill, `download` and these direct readers still refuse a forward span whatever is declared, except
+  `data_manifest_hash` inside a harness's run from a store, for the window the loader admitted.
 - E-71 (2026-11-11 to 2026-11-18) evaluated the whole system on the train split only: no strategy and no loss-control
   candidate passed, no verdict changed and nothing is proposed for adoption (`docs/E71_REPORT.md`; the two dated E-71
   blocks of `docs/decisions/program_closure.md` §9). It fixed five defects and left five behaviours as they are by
@@ -61,8 +74,8 @@ $PY/ruff format --check .
 $PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
 ```
 
-- Expected: main's count as the last merged task's hand-over note gives it (**2010 passed, 5 skipped, 6 xfailed** when
-  this line was written, 2026-11-21, at the last commit of E-74; main's merge of E-73 gave 1988). The five skips are real-data tests that need the data store;
+- Expected: main's count as the last merged task's hand-over note gives it (**2057 passed, 5 skipped, 6 xfailed** when
+  this line was written, 2026-11-25, at the last commit of E-75; main's merge of E-74 gave 2010). The five skips are real-data tests that need the data store;
   never set `CTS_DATA_DIR` to make them run. The six expected failures are deliberate proofs (rule 8). A change that
   adds tests raises the passed count, and no count may drop.
 - The suite runs in parallel with `pytest-xdist` (E-64). `--dist loadfile` keeps each test file, with its
@@ -113,6 +126,8 @@ frozen contract of `cts/core/types.py`.
    never corrected.
 3. **No behaviour change without a task.** A behaviour change means a change to numerics, thresholds, counts, guards,
    CLI exit codes or printed text. Results are reproduced byte for byte. A guard only ever refuses more, never less.
+   The one exception on record is E-75's forward window, on the owner's «H7 را باز کن» ("open H7") of 2026-11-25:
+   it admits a window past the test split's end only under a frozen document that declares it (the E-75 block).
 4. **Phrase pins.** `README.md`, `docs/BACKTEST_PROTOCOL.md` and other docs are pinned by phrase. You may add text to
    them, but leave a pinned sentence as it is. Never edit an existing test assertion to make your change pass, unless
    the task is to move that pin (see the `changing-pinned-behaviour` skill). The README's `--hypothesis-id` values are

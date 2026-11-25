@@ -284,6 +284,22 @@ and the screen has no unlock. The committed screen's window ends in 2025-05. The
 read every month by recorded design (`docs/DATA_NOTES.md` Part II) and are no strategy input;
 `tests/test_universe_screen_test_split_lock.py` pins each direct reader's decision.
 
+**One forward window (E-75, 2026-11-25).** The owner opened H7 on forward data only, with the test split kept locked
+(`docs/decisions/h7_proposal.md`, the block of 2026-11-25). A frozen document may declare `forward_window` in its §8.1
+block: a quoted `start` at 00:00 UTC strictly after the test split's end and not before the document's
+`registered_utc`, and a quoted `end` at the last millisecond of a UTC day after it, written as `2027-02-01T00:00:00.000Z`;
+a declaration that breaks the rule makes the block unparseable, so the document governs nothing. A window past the
+test split's end is then admitted only for a trial whose governing document would admit a validation read under its
+id (frozen, undecided, the id's family, parsed), declares a forward window, and is run under the family's own id (not
+`-dev`), with its window inside the forward window and everything it reads, warm-up included, after the test split's
+end and not after its window: by both harnesses before the trial is registered, by `python -m cts.backtest` (the window
+with its `--warmup-bars`), and by the loader and the manifest hash inside a harness's run from a store. Such a trial is
+registered with `reads_validation` set and the split `forward`, so rule R1 counts it as a validation read and the
+family's ceiling bounds it. Every other case is refused with E-72's words; a declared window that does not admit a
+trial refuses with its own, ending "(E-75; …)". The backfill, `download` and the direct readers refuse as before, and
+the test-split lock is unchanged. No document declares a forward window until H7's freeze, so today nothing is
+admitted and a fresh registry still counts 88 / 275.
+
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
 * **Returns.** Hourly simple returns of the equity curve, `r_t = E_t / E_{t−1} − 1` with

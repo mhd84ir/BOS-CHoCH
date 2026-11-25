@@ -945,3 +945,129 @@ class TestTheMovedPins:
             assert "Moved at E-75: this " in near and "2026-11-25" in near, anchor
         e72_file = (ROOT / "tests" / "test_forward_data_guard.py").read_text(encoding="utf-8")
         assert "decided ones, the never-opened H7\n" not in e72_file, "the old words stand only as quoted"
+
+
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+PROPOSAL = ROOT / "docs" / "decisions" / "h7_proposal.md"
+#: the dated blocks of E-75, and the SHA-256 of the text above each: the file as the base 42660b6 left it, one blank
+#: line added, computed before the block was appended and found again after it
+CLOSURE_MARKER = "**E-75 (2026-11-25).**"
+CLOSURE_BEFORE_E75_SHA256 = "68c9c088a3e2e4b94a26b7863882c0a732934e85781951259933df52eea2b4d8"
+PROPOSAL_MARKER = "**Items 1, 3, 4, 5 and 6 decided, and H7 opened (2026-11-25, E-75).**"
+PROPOSAL_BEFORE_E75_SHA256 = "8b63cd08f518ca31ad7b78c5e679f4c1bd1dac78dea23f172f30b395f21bfacc"
+ENDS = "a fresh registry counts 88 / 275."
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+class TestTheRecords:
+    """E-75 (3): the dated blocks of the proposal and of the closing record, the protocol, the data notes."""
+
+    def test_the_proposal_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = PROPOSAL.read_text(encoding="utf-8")
+        assert raw.count(PROPOSAL_MARKER) == 1
+        assert raw.index("**Item 2 decided and built (2026-11-21, E-72).**") < raw.index(PROPOSAL_MARKER)
+        before = raw[: raw.index(PROPOSAL_MARKER)]
+        assert hashlib.sha256(before.encode("utf-8")).hexdigest() == PROPOSAL_BEFORE_E75_SHA256
+        block = raw[raw.index(PROPOSAL_MARKER) :]
+        assert "\n#" not in block and "\n---" not in block and block.endswith("Nothing above this block changes.\n")
+        block = _flat(block)
+        for phrase in (
+            "All of what follows happened on 2026-11-25 (UTC, the orchestrator session's clock), in the orchestrator "
+            "session, which relayed and recorded it.",
+            '**«خب الان سیستم به اون بلوغ برای معامله رسیده؟»** ("so has the system now reached the maturity for '
+            'trading?")',
+            '**«یکاری کن که اوکی بشه»** ("do something so that it becomes OK")',
+            "that no change can make a failed strategy pass, that the only honest route is this proposal, and that "
+            "opening H7 needs an exception to E-72's guard, for H7's frozen document only",
+            '**Item 1.** The owner answered **«H7 را باز کن»** ("open H7").',
+            'The block of 2026-11-20 above, the owner\'s «نه، توقف» ("no, stop") to the same item, stays as of its '
+            "date.",
+            '**«فقط داده‌ی آینده (پیشنهادی)»** ("forward data only (recommended)"), so the test split stays locked',
+            '**«ضد نوسان، β-خنثی (پیشنهادی)»** ("against volatility, β-neutral (recommended)")',
+            '**«پنجره‌ی ۳٫۵ ساله (پیشنهادی)»** ("the 3.5-year window (recommended)"), that is E6 on the development '
+            "window 2020-08-01 → 2024-01-31 with the kill levels unchanged",
+            '**«معامله‌ی کوچک بعد از R24 (پیشنهادی)»** ("small trading after R24 (recommended)"), that is small live '
+            "trading after R24 only if T1 passes on 24 months, at about 10,000 USD with a 10 % permanent stop.",
+            "which only the owner can settle (section 5.1 item 7); this answer does not settle it.",
+            "the owner wrote nothing else for it. **H7 is opened.**",
+            "No `docs/HYPOTHESIS_H7.md` is drafted, no `config/preregistration_h7.json` is written, and no trial is "
+            "registered under `H7` or `H7-dev`. Rule R1's count stays **88**, a fresh registry counts **88 / 275**, "
+            "and the test split stays locked.",
+            "The freeze must come by 2027-01-31 for the forward window to start on 2027-02-01",
+            "**Section 3.2's rule binds from now**",
+            "No document declares one until H7's freeze, so today it admits nothing.",
+        ):
+            assert phrase in block, phrase
+
+    def test_the_closing_record_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        assert raw.count(CLOSURE_MARKER) == 1 and raw.index("**E-74 (2026-11-21).**") < raw.index(CLOSURE_MARKER)
+        before = raw[: raw.index(CLOSURE_MARKER)]
+        assert hashlib.sha256(before.encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E75_SHA256
+        assert before.endswith(ENDS + "\n\n") and raw.endswith(ENDS + "\n"), "the block is the record's last"
+        block = _flat(raw[raw.index(CLOSURE_MARKER) :])
+        for phrase in (
+            "The family search reopens for H7 alone, on forward data, and for the first time the program admits "
+            "something an earlier guard refused: a window after the test split's end, under a frozen document that "
+            "declares it.",
+            '"A family that wants forward data needs its own task to add that declaration, its parser rule and its '
+            'count under rule R1" (2026-11-21)',
+            '**«یکاری کن که اوکی بشه»** ("do something so that it becomes OK")',
+            '**«H7 را باز کن»** ("open H7")',
+            "The orchestrator session started this task on those answers and assigned the number E-75; the owner "
+            "wrote nothing else for it.",
+            "**The search reopens under §7's rule, for H7 only.**",
+            "H1 to H5 stay as recorded: H1, H3 and H4 FAIL, H2 withdrawn, H5 closed, and every guard on their ids "
+            "refuses as before. No other family is opened.",
+            "**The declaration and its parser rule.**",
+            "**The one admission.**",
+            "Every other case is refused with E-72's words, word for word and in its place.",
+            "**The count.** Such a trial is registered before it runs, with the counting flag `reads_validation` set "
+            "and the split `forward`",
+            "**What stays refused.**",
+            "The test-split lock does not change: item 3 is forward only, with no unlock.",
+            "**The first admission.** Every guard change before this one only refused more "
+            '("refuse more, never less").',
+            "and it admits only under a frozen document that declares a forward window. None exists until H7's "
+            "freeze, so today it admits nothing",
+            "It logged 78 calls past the boundary in 33 tests of five files",
+            "the suite gave 2052 passed, 5 skipped, 6 xfailed, exit 0",
+            "**Moved pins.** None for the rule.",
+            "**What it leaves open.** The test-split lock does not know item 3",
+            "**Nothing above this block changes.** No record, evidence file, row, threshold, kill level, ceiling or "
+            "count moved, the test split stays locked, and a fresh registry counts 88 / 275.",
+        ):
+            assert phrase in block, phrase
+        for path, _anchor in TestTheMovedPins.MOVED:
+            assert path in block, path
+        assert "`tests/test_universe_screen_test_split_lock.py`" in block and "`df5e264`" in block
+
+    def test_the_protocol_and_the_data_notes_say_it(self) -> None:
+        protocol = _flat((ROOT / "docs" / "BACKTEST_PROTOCOL.md").read_text(encoding="utf-8"))
+        section = protocol.split("## 5. Trials and the registry")[1].split("## 6. ")[0]
+        assert section.index("**The universe screen asks the test-split lock (E-74, 2026-11-21).**") < section.index(
+            "**One forward window (E-75, 2026-11-25).**"
+        )
+        for phrase in (
+            "The owner opened H7 on forward data only, with the test split kept locked",
+            "so rule R1 counts it as a validation read and the family's ceiling bounds it.",
+            "No document declares a forward window until H7's freeze, so today nothing is admitted and a fresh "
+            "registry still counts 88 / 275.",
+        ):
+            assert phrase in section, phrase
+        notes = _flat((ROOT / "docs" / "DATA_NOTES.md").read_text(encoding="utf-8"))
+        follow_ups = notes.split("## 5. Follow-ups noted, not done")[1].split("# Part II")[0]
+        assert follow_ups.index("**The direct readers refuse it too (E-73, 2026-11-21).**") < follow_ups.index(
+            "**The backfill stays refused after H7's opening (E-75, 2026-11-25).**"
+        )
+        assert "the re-run of the second item above included" in follow_ups
+
+    def test_the_moved_record_pins_carry_their_reasons(self) -> None:
+        e74 = (ROOT / "tests" / "test_universe_screen_test_split_lock.py").read_text(encoding="utf-8")
+        assert "Moved at E-75: this pinned that the block was the record's last" in e74
+        assert '"the E-74 block ends where it ended"' in e74
+        e72 = (ROOT / "tests" / "test_forward_data_guard.py").read_text(encoding="utf-8")
+        assert "Moved at E-75: this read the block to the end of the file" in e72

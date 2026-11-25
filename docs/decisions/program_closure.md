@@ -1029,3 +1029,92 @@ does not have; an unlock for a screen is not built, and would be the owner's cal
 scripts still read test-split months by design, and a re-run of them would read them again. **Nothing above this block
 changes.** No record, evidence file, row, threshold, kill level, ceiling or count moved, the test split stays locked,
 and a fresh registry counts 88 / 275.
+
+**E-75 (2026-11-25).** The family search reopens for H7 alone, on forward data, and for the first time the program
+admits something an earlier guard refused: a window after the test split's end, under a frozen document that declares
+it. **What was open, and since when.** E-72's block above said of the guard it built that "A family that wants forward
+data needs its own task to add that declaration, its parser rule and its count under rule R1" (2026-11-21), and
+`docs/decisions/h7_proposal.md` §5.1 item 1 had named that exception on 2026-11-20: "unless a frozen, undecided
+document governs it and declares a forward window that starts at or after its freeze". **The owner's words.** On
+2026-11-25 (UTC), to the orchestrator session, which relayed and recorded them: asked whether the system had reached
+the maturity for trading, and told no (no family passed, the test split was never opened, there is no exchange client
+or order path), the owner wrote **«یکاری کن که اوکی بشه»** ("do something so that it becomes OK"); told that no change
+can make a failed strategy pass, that the only honest route is the H7 proposal, and that opening H7 needs an exception
+to E-72's guard for H7's frozen document only, the owner answered **«H7 را باز کن»** ("open H7"), item 1 of the
+proposal's §8, which the owner had answered «نه، توقف» ("no, stop") on 2026-11-20; then, to items 3 to 6, each the
+proposal's recommendation: **«فقط داده‌ی آینده (پیشنهادی)»** ("forward data only (recommended)"), **«ضد نوسان،
+β-خنثی (پیشنهادی)»** ("against volatility, β-neutral (recommended)"), **«پنجره‌ی ۳٫۵ ساله (پیشنهادی)»** ("the 3.5-year
+window (recommended)") and **«معامله‌ی کوچک بعد از R24 (پیشنهادی)»** ("small trading after R24 (recommended)"). The
+questions, the answers and what each means are recorded in the proposal's block of 2026-11-25, which is appended
+after its blocks of 2026-11-20 and 2026-11-21 and changes nothing above it. The orchestrator session started this task
+on those answers and assigned the number E-75; the owner wrote nothing else for it. **The search reopens under §7's
+rule, for H7 only.** A new proposal (`docs/decisions/h7_proposal.md`, for the owner's decision on 2026-11-20), `N`
+resumed at 88, every record disclosed (the proposal's §6, and H7's document when it is written), and data the earlier
+survey did not have: the data after 2026-10-15, which nobody has read. H1 to H5 stay as recorded: H1, H3 and H4 FAIL,
+H2 withdrawn, H5 closed, and every guard on their ids refuses as before. No other family is opened. H7 has no document,
+record or trial yet: rule R1's count stays 88, a fresh registry counts 88 / 275, and the test split stays locked.
+**The declaration and its parser rule.** A §8.1 block may declare `forward_window` with a quoted `start` and `end`
+written as `format_utc` writes a timestamp (`cts/validation/hypothesis_doc.py::ForwardWindow`): exactly those two
+keys; `start` a 00:00 UTC strictly after the test split's end, read from `config/splits.json` at each parse; `end` the
+last millisecond of a UTC day, after `start`; and, once the document is frozen, `start` not before its
+`registered_utc`, so that nothing the window holds can have been seen when the configuration was frozen. A draft may
+declare one and admits nothing. A declaration that breaks the rule makes the whole §8.1 block unparseable, so the
+document gets no ceiling, no validation read, no unlock and no forward read: it fails closed, and a key that is
+present is never ignored. A block without the key parses exactly as before: the five hypothesis documents parse to
+the same fields, byte for byte in their `repr`, as at the base `42660b6`. The parser hands its reading down to
+`cts/backtest/splits.py` as it hands its check (`install_forward_window_reader`); without it nothing is admitted.
+**The one admission.** `require_before_forward` admits a span past the test split's end only for a caller that names
+the trial it reads for (`ForwardTrial`: the two harnesses' `_guard_forward`, `python -m cts.backtest`, and the loader
+and `data_manifest_hash` inside a harness's run from a store, which declares its trial around the loading of its data,
+`declare_forward_trial`), and only when all of these hold: the trial's governing document would admit a validation
+read under its id (frozen, not withdrawn or closed, undecided, declaring the id's family, and parsed: the refusals of
+E-47 to E-62, asked through `guard_family_may_register`); it declares a forward window; the trial runs under the
+family's own id (`H7`, not `H7-dev`: the registry counts a ceiling per id, and the `-dev` ids are the train-only
+development lane); its window lies inside the forward window; and everything it reads, warm-up included, lies after
+the test split's end and not after its window (the harnesses check the window, the data's last bar and the whole data;
+the command checks the window and the window with its `--warmup-bars`; the loader checks each read). Every other case
+is refused with E-72's words, word for word and in its place. A declared forward window that does not admit a trial
+refuses with its own words, naming the window and the reason, ending "(E-75; …)"; no document declares one, so no
+such refusal can happen today. **The count.** Such a trial is registered before it runs, with the counting flag
+`reads_validation` set and the split `forward`, so `count_all()`, rule R1's `N`, counts it as a validation read and the
+family's ceiling bounds it; a refused trial leaves no row. **What stays refused.** `scripts/backfill.py`,
+`cts.data.binance_vision.download`, the universe screen, `scripts/funding_intervals.py` and
+`scripts/aggregate_quality_report.py` name no trial and refuse a forward span as before, whatever is declared around
+them: forward ingestion is a later task (the proposal's §5.1 item 4). `data_manifest_hash`, one of E-73's direct
+readers, admits only inside a harness's run from a store, under the trial the loader admitted, for the same window
+(E-74 decided it as reached only after the loader's lock admitted that window); outside such a run it is refused as
+before, and E-73's pins of it are unchanged. The test-split lock does not change: item 3 is forward only, with no
+unlock. **The first admission.** Every guard change before this one only refused more ("refuse more, never less").
+This rule admits what E-72's guard refused, on the owner's **«H7 را باز کن»** ("open H7") and **«فقط داده‌ی آینده (پیشنهادی)»** ("forward data only
+(recommended)"), and it admits only under a frozen document that declares a forward window. None exists until H7's
+freeze, so today it admits nothing: no document in the repository declares one, and every id, H1 to H7 and their
+`-dev` ids, is refused with E-72's words. **The measures.** A logging probe that refused nothing wrapped
+`require_before_forward` at every module that imports it and the §8.1 parser, and ran the whole suite on a clean
+checkout of the base `42660b6` (three workers: 2010 passed, 5 skipped, 6 xfailed). It logged 78 calls past the boundary
+in 33 tests of five files, every one a refusal that a test pins, none under a document that declares a forward
+window (39 under no document the caller held, 39 under one that declares none), and no parsed block with the key. The
+prediction, written before it ran, was that the rule changes no existing outcome: no runtime failure, and no
+source-reading pin if the call sites the pins read (`data_manifest_hash(store, …)`, `store.require_unlocked(…)`, the
+loader's two scans, the guards' callers, `splits.py`'s imports) stay as they are. With the rule in and nothing moved
+(`df5e264`), the suite gave 2052 passed, 5 skipped, 6 xfailed, exit 0: the base's 2010 and the 42
+new tests, none failing. **Moved pins.** None for the rule. The pins whose words said H7 was not opened
+are reworded with their reasons (`660325a`): the ids "the never-opened H7" of `tests/test_forward_data_guard.py` (H7 is
+opened and still has no document, so its forward runs keep E-72's refusal), and in `tests/test_h7_proposal.py` the
+family guard's pin and "nothing is pre-registered for H7" (still true: E-75 writes no document, record or
+configuration; whoever writes `docs/HYPOTHESIS_H7.md` moves it). Appending this block and the proposal's moves no pin above
+them; two pins that read to the end of a record still passed and were no longer true, so each now pins that its
+block ends where it ended, with its "Moved at E-75" reason: E-74's "the block is the record's last"
+(`tests/test_universe_screen_test_split_lock.py`) and the reader of E-72's block of the proposal
+(`tests/test_forward_data_guard.py`). `tests/test_forward_window_declaration.py` pins the parser rule,
+every refusal kept and the one admission at each entry point (the two harnesses, both runs from a store, the command),
+the count, the ceiling, the readers that stay refused inside a declared run, and the inert state. **What it leaves
+open.** The test-split lock does not know item 3: a frozen, undecided document that declares a forward window could
+still unlock the test split, as any such document can; item 3 binds H7 by its document (its `test_split_rule`) and by
+this record, not yet by the code, and the test pins it as open. A trial that the registry refuses at registration (its
+ceiling reached) has read its data from the store before the refusal, as a run that unlocks the test split does
+(E-38); nothing is computed on them. E-72's refusal keeps its words, "a family that wants forward data needs its own
+task to declare a forward window in its document", which is now done for the format and still to do for H7's document.
+H7's document, the E6 grid on the development window, the freeze by 2027-01-31, forward ingestion, the paper runner,
+the tracking check and everything before small live are later tasks (the proposal's §5.1 items 2 to 12), and the venue
+precondition (§5.1 item 7) is the owner's. **Nothing above this block changes.** No record, evidence file, row,
+threshold, kill level, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.

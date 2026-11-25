@@ -518,8 +518,14 @@ class TestTheRecords:
         )
         before = raw[: raw.index(PROPOSAL_MARKER)]
         assert hashlib.sha256(before.encode("utf-8")).hexdigest() == PROPOSAL_BEFORE_E72_SHA256
-        block = raw[raw.index(PROPOSAL_MARKER) :]
-        assert "\n#" not in block and "\n---" not in block and block.endswith("Nothing above this block changes.\n")
+        # Moved at E-75: this read the block to the end of the file and pinned that it ended there
+        # (block.endswith("Nothing above this block changes.\n")). It still passed once the block of 2026-11-25 (E-75)
+        # was appended, because that block ends with the same sentence, and was no longer true; the reader now stops at
+        # the E-75 block and pins that the E-72 block ends where it ended, with its last sentence and one blank line.
+        block = raw[
+            raw.index(PROPOSAL_MARKER) : raw.index("**Items 1, 3, 4, 5 and 6 decided, and H7 opened (2026-11-25")
+        ]
+        assert "\n#" not in block and "\n---" not in block and block.endswith("Nothing above this block changes.\n\n")
         block = _flat(block)
         for phrase in (
             '**«بله، بساز»** ("yes, build it")',
