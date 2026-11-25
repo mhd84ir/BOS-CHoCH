@@ -61,6 +61,7 @@ from typing import IO, Final
 from cts.backtest.splits import Splits
 from cts.core.time import format_utc, parse_utc
 from cts.strategies.catalog import is_portfolio_strategy, strategy_ids
+from cts.strategies.lowvol import LOWVOL_STRATEGY_CLASSES
 from cts.strategies.overlays import (
     BOOK_BRAKE,
     BOOK_LAGGED,
@@ -100,6 +101,10 @@ FAMILY_IDS: Final[Mapping[str, tuple[str, ...]]] = {
     "rank_momentum_buffered": ("H4-dev",),
     "naive_momentum": ("H4-dev",),
 }
+#: E-76: the strategies added to the catalog after E-71 ran (family H7, ``cts.strategies.lowvol``). They are not in the
+#: catalog this launcher checks an entry against (:func:`e71_strategy_ids`), so an entry naming one is refused as it was
+#: before they existed, with the same words: E-71 is closed, and a new strategy is never run under its ids
+ADDED_AFTER_E71: Final[frozenset[str]] = frozenset(LOWVOL_STRATEGY_CLASSES)
 #: the module a child process runs: the CLI, or the overlay runner for an entry that names an overlay
 CLI_MODULE: Final[str] = "cts.backtest"
 OVERLAY_MODULE: Final[str] = "cts.research.e71_overlay_run"
@@ -310,6 +315,11 @@ class WindowPolicy:
             )
 
 
+def e71_strategy_ids() -> tuple[str, ...]:
+    """The catalog as E-71 ran it: :func:`~cts.strategies.catalog.strategy_ids` without :data:`ADDED_AFTER_E71`."""
+    return tuple(s for s in strategy_ids() if s.split("/", 1)[0] not in ADDED_AFTER_E71)
+
+
 def check_entry(entry: Entry, policy: WindowPolicy, *, root: Path = ROOT) -> None:
     """Raise :class:`LauncherError` unless ``entry`` is a run this launcher may make."""
     label = f"manifest entry {entry.trial_id!r}"
@@ -319,7 +329,7 @@ def check_entry(entry: Entry, policy: WindowPolicy, *, root: Path = ROOT) -> Non
         raise LauncherError(f"{label}: id {entry.hypothesis_id!r} is not one of {', '.join(ADMITTED_IDS)}")
     if entry.strategy in TSM_STRATEGY_CLASSES:
         raise LauncherError(f"{label}: {entry.strategy!r} is a strategy of the closed family H5 and is never run")
-    if f"{entry.strategy}/{entry.variant}" not in strategy_ids():
+    if f"{entry.strategy}/{entry.variant}" not in e71_strategy_ids():
         raise LauncherError(f"{label}: {entry.strategy}/{entry.variant} is not in the strategy catalog")
     if entry.overlay is None:
         family = FAMILY_IDS.get(entry.strategy, ())
