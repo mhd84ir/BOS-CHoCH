@@ -92,12 +92,15 @@ from cts.backtest.result import (
     write_jsonl,
 )
 from cts.backtest.splits import (
+    ForwardTrial,
     Splits,
     check_test_unlock,
+    declare_forward_trial,
     declare_test_split_opening,
     deferred_unlock_passed,
     git_sha,
     guard_family_may_register,
+    reaches_forward,
     require_before_forward,
 )
 from cts.config.loader import (
@@ -868,10 +871,18 @@ class PortfolioBacktest:
             registry.complete(self.trial_id, "failed", error=f"{type(exc).__name__}: {exc}")
             raise
 
+    def forward_trial(self) -> ForwardTrial:
+        """This run as the trial a read past the test split's end would be made for (E-75)."""
+        return ForwardTrial(self.spec.hypothesis_id, Path(self.hypothesis_path), self.spec.start_ms, self.spec.end_ms)
+
     def _guard_forward(self) -> None:
         """As in the single-symbol harness (E-72): neither the run's window nor its data's last close reaches past
-        the test split's end, checked after every earlier refusal and before the trial is registered."""
-        require_before_forward(self.spec.start_ms, self.spec.end_ms, trial_id=self.trial_id)
+        the test split's end, checked after every earlier refusal and before the trial is registered. Since E-75 the
+        one admission is the single-symbol harness's (:meth:`cts.backtest.harness.Backtest._guard_forward`): the
+        window inside its document's forward window, and all its data, warm-up included, after the test split's end
+        and not after its window."""
+        trial = self.forward_trial()
+        require_before_forward(self.spec.start_ms, self.spec.end_ms, trial_id=self.trial_id, trial=trial)
         if not self.data.closes:
             return  # a set without bars is the run's own error to raise, as before
         last_close = self.data.last_close_ms
@@ -880,6 +891,15 @@ class PortfolioBacktest:
             last_close,
             what="last bar of the run's data",
             trial_id=self.trial_id,
+            trial=trial,
+        )
+        # E-75: an admitted forward run's whole data, its warm-up included (no earlier call can reach past the boundary)
+        require_before_forward(
+            self.data.closes[0] - self.data.interval_ms + 1,
+            last_close,
+            what="run's data",
+            trial_id=self.trial_id,
+            trial=trial,
         )
 
     def _guard_family(self) -> None:
@@ -898,6 +918,11 @@ class PortfolioBacktest:
 
     def reads_validation(self) -> bool:
         return "validation" in self._splits().overlapping(self.spec.start_ms, self.spec.end_ms)
+
+    def reads_forward(self) -> bool:
+        """A forward trial: admitted by :meth:`_guard_forward` alone, counted under rule R1 as a validation read is
+        (E-75; :meth:`cts.backtest.harness.Backtest.reads_forward`)."""
+        return reaches_forward(self.spec.end_ms)
 
     def trial_record(self) -> TrialRecord:
         spec = self.spec
@@ -931,8 +956,11 @@ class PortfolioBacktest:
             git_sha=self.git_sha,
             symbol=spec.symbol_label,
             interval=spec.interval,
-            split=spec.split or "+".join(self._splits().overlapping(spec.start_ms, spec.end_ms)) or "none",
-            reads_validation=self.reads_validation(),
+            # E-75: a forward trial is recorded as such and counted under rule R1 as a validation read is
+            split=spec.split
+            or "+".join(self._splits().overlapping(spec.start_ms, spec.end_ms))
+            or ("forward" if self.reads_forward() else "none"),
+            reads_validation=self.reads_validation() or self.reads_forward(),
             window_start_ms=spec.start_ms,
             window_end_ms=spec.end_ms,
             warmup_bars=spec.warmup_bars,
@@ -1500,15 +1528,18 @@ def _run_set_from_store(
     keep_per_bar: bool = False,
 ) -> tuple[PortfolioBacktest, PortfolioResult]:
     if data is None:
-        data = load_market_data_set(
-            store,
-            spec.symbols,
-            spec.interval,
-            spec.start_ms,
-            spec.end_ms,
-            spec.warmup_bars,
-            universe_source=spec.universe_source or None,
-        )
+        # E-75: the store's reads are made for this trial (cts.backtest.harness._run_from_store)
+        document = hypothesis_path if hypothesis_path is not None else governing_paths(spec.hypothesis_id).document
+        with declare_forward_trial(ForwardTrial(spec.hypothesis_id, document, spec.start_ms, spec.end_ms)):
+            data = load_market_data_set(
+                store,
+                spec.symbols,
+                spec.interval,
+                spec.start_ms,
+                spec.end_ms,
+                spec.warmup_bars,
+                universe_source=spec.universe_source or None,
+            )
     bt = PortfolioBacktest(
         spec,
         data,

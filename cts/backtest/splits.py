@@ -77,6 +77,20 @@ or fetched: by the loader, by both harnesses before a trial is registered, by ``
 flag admits a forward window, because no document format declares one; a family that wants forward data needs its own
 task to add that declaration, its parser rule and its count under rule R1. It comes after every refusal each entry
 point already made, so each of those reads as it did.
+
+One admission (task E-75, 2026-11-25): the owner opened H7 on forward data only (``docs/decisions/h7_proposal.md``,
+the block of 2026-11-25). A frozen document may now declare a ``forward_window`` in its §8.1 block, and the parser
+reads it (``cts.validation.hypothesis_doc``, which hands its reading down as it hands its check,
+:func:`install_forward_window_reader`). :func:`require_before_forward` admits a span past the test split's end only for
+a caller that names the trial it reads for (:class:`ForwardTrial`: the two harnesses, ``python -m cts.backtest``, and
+the loader inside a harness's run from a store, :func:`declare_forward_trial`), and only when that trial's governing
+document would admit a validation read under its id (frozen, undecided, the id's family, parsed: E-47 to E-62), it
+declares a forward window, the trial's window lies inside it and the span, warm-up included, lies after the test
+split's end and not after the trial's window (:func:`governing_forward_window`). The harnesses register such a trial
+with the counting flag set, so rule R1 counts it as a validation read and the family's ceiling bounds it. Every other
+case is refused as E-72 refused it, with its words; the fetchers and the direct readers of the store name no trial and
+are refused whatever is declared. No document declares a forward window until H7's freeze, so today nothing is
+admitted.
 """
 
 from __future__ import annotations
@@ -231,21 +245,142 @@ def reaches_forward(end_ms: int) -> bool:
     return end_ms > forward_boundary_ms()
 
 
-def require_before_forward(start_ms: int, end_ms: int, *, what: str = "window", trial_id: str = "") -> None:
+def require_before_forward(
+    start_ms: int, end_ms: int, *, what: str = "window", trial_id: str = "", trial: ForwardTrial | None = None
+) -> None:
     """Raise :class:`ForwardDataError` when ``[start_ms, end_ms]`` ends after the test split's end (E-72).
 
-    A window that ends at the boundary itself passes. No id, document or flag is asked: the refusal is
-    unconditional, because no document format declares a forward window (``docs/decisions/h7_proposal.md`` §5.1
-    item 1 named that exception for a future family; H7 was not opened). ``what`` names the thing refused (a
-    window, a run's data, a backfill month, a Vision file) and ``trial_id`` the harness's trial.
+    A window that ends at the boundary itself passes. Without ``trial`` no id, document or flag is asked: the refusal
+    is unconditional, as E-72 made it. ``what`` names the thing refused (a window, a run's data, a backfill month, a
+    Vision file) and ``trial_id`` the harness's trial.
+
+    Since E-75 a caller that reads for a trial names it (``trial``: the two harnesses, ``python -m cts.backtest`` and
+    the loader inside a run from a store); the fetchers and the direct readers of the store never do. The span is then
+    admitted when the trial's governing document declares a forward window that governs it
+    (:func:`governing_forward_window`), the trial runs under the family's own id (``H7``, not ``H7-dev``: the
+    registry counts a ceiling per id, and the ``-dev`` ids are the train-only development lane), the trial's window
+    lies inside that forward window, and ``[start_ms, end_ms]`` begins after the test split's end and ends at or before
+    the trial's window end. A document that declares none (every document today) leaves E-72's refusal word for word;
+    a declared window that does not admit the trial or the span refuses with a message that names it (E-75).
     """
     boundary = forward_boundary_ms()
-    if end_ms > boundary:
-        label = f"trial {trial_id!r} is refused: " if trial_id else ""
-        raise ForwardDataError(
-            f"{label}the {what} {format_utc(start_ms)} → {format_utc(end_ms)} ends after the test split's end "
-            f"({format_utc(boundary)}, config/splits.json): {_NO_FORWARD_DATA}"
+    if end_ms <= boundary:
+        return
+    label = f"trial {trial_id!r} is refused: " if trial_id else ""
+    head = (
+        f"{label}the {what} {format_utc(start_ms)} → {format_utc(end_ms)} ends after the test split's end "
+        f"({format_utc(boundary)}, config/splits.json)"
+    )
+    declared = governing_forward_window(trial) if trial is not None else None
+    if trial is None or declared is None:
+        raise ForwardDataError(f"{head}: {_NO_FORWARD_DATA}")
+    forward_start, forward_end = declared
+    family = _family_of_id(trial.hypothesis_id)
+    if trial.hypothesis_id != family:
+        reason = f"the trial's id {trial.hypothesis_id!r} is not the family's own id {family!r}"
+    elif trial.start_ms < forward_start or trial.end_ms > forward_end:
+        reason = (
+            f"the trial's window {format_utc(trial.start_ms)} → {format_utc(trial.end_ms)} does not lie inside the "
+            "forward window"
         )
+    elif start_ms <= boundary:
+        reason = (
+            "it does not begin after the test split's end, and a forward trial reads nothing up to it, warm-up included"
+        )
+    elif end_ms > trial.end_ms:
+        reason = f"it ends after the trial's window, which ends {format_utc(trial.end_ms)}"
+    else:
+        return
+    raise ForwardDataError(
+        f"{head}, and the forward window that {trial.hypothesis_path} declares for family {family} "
+        f"({format_utc(forward_start)} → {format_utc(forward_end)}) does not admit it: {reason} (E-75; a forward "
+        "trial runs under its family's own id, its window lies inside its document's forward window, and all it reads "
+        "lies after the test split's end and not after the trial's window)"
+    )
+
+
+# --------------------------------------------------------------------------------------
+# the one admission past the boundary: a frozen document's forward window (task E-75)
+# --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class ForwardTrial:
+    """The trial a read past the test split's end is made for (E-75): the hypothesis id it is registered and counted
+    under, its governing document, and its window ``[start_ms, end_ms]`` (end-inclusive, the warm-up before it)."""
+
+    hypothesis_id: str
+    hypothesis_path: Path
+    start_ms: int
+    end_ms: int
+
+
+#: The parser's reading of a document's forward window (E-75): ``(start_ms, end_ms)``, or ``None`` when its §8.1
+#: block declares none; it raises when the block does not parse.
+ForwardWindowReader = Callable[[Path], tuple[int, int] | None]
+_FORWARD_WINDOW_READER: ForwardWindowReader | None = None
+
+
+def install_forward_window_reader(reader: ForwardWindowReader) -> None:
+    """Hand this module the parser's reading of a ``forward_window`` (E-75), as :func:`install_preregistration_check`
+    hands it the parser's check; ``cts.validation.hypothesis_doc`` installs both when imported. Until it has, no
+    document declares a forward window here, and nothing past the test split's end is admitted. Installed once: a
+    second, different reader is an error (the same function installed again, a module reload, is accepted)."""
+    global _FORWARD_WINDOW_READER
+    current = _FORWARD_WINDOW_READER
+    if current is not None and _qualified_name(current) != _qualified_name(reader):
+        raise RuntimeError(
+            f"the forward-window reader is already installed ({_qualified_name(current)}); "
+            f"{_qualified_name(reader)} cannot replace it (E-75)"
+        )
+    _FORWARD_WINDOW_READER = reader
+
+
+def governing_forward_window(trial: ForwardTrial) -> tuple[int, int] | None:
+    """The forward window ``(start_ms, end_ms)`` that governs ``trial``, or ``None`` when its document admits nothing
+    past the test split's end (E-75).
+
+    A document admits a forward read only where it would admit a validation read under the trial's id: frozen, not
+    withdrawn or closed, not decided, declaring the id's family, and parsed as that family's pre-registration
+    (:func:`guard_family_may_register` with ``reads_validation=True``: E-47, E-57, E-60, E-61, E-62). Then the parser
+    must read a ``forward_window`` from its §8.1 block that starts after the test split's end. Fail closed: a refusal
+    of the guard, a document that cannot be read or parsed, no reader installed, all give ``None``.
+    """
+    reader = _FORWARD_WINDOW_READER
+    if reader is None:
+        return None
+    try:
+        guard_family_may_register(trial.hypothesis_id, trial.hypothesis_path, reads_validation=True)
+        declared = reader(Path(trial.hypothesis_path))
+    except (OSError, ValueError):  # the guard's refusals are PermissionErrors, a parse error is a ValueError
+        return None
+    if declared is None or declared[0] <= forward_boundary_ms() or declared[1] < declared[0]:
+        return None
+    return declared
+
+
+_FORWARD_TRIAL: contextvars.ContextVar[ForwardTrial | None] = contextvars.ContextVar("cts_forward_trial", default=None)
+
+
+@contextmanager
+def declare_forward_trial(trial: ForwardTrial) -> Iterator[None]:
+    """Declare the trial that the store's reads inside are made for (E-75).
+
+    The two harnesses' runs from a store declare it around the loading of the run's data, so that the loader and the
+    manifest hash ask :func:`require_before_forward` on its behalf (:func:`declared_forward_trial`) and admit a span
+    past the test split's end only as the harness itself would. A read outside such a block names no trial and is
+    refused as E-72 refused it.
+    """
+    reset = _FORWARD_TRIAL.set(trial)
+    try:
+        yield
+    finally:
+        _FORWARD_TRIAL.reset(reset)
+
+
+def declared_forward_trial() -> ForwardTrial | None:
+    """The trial declared with :func:`declare_forward_trial` around the current read, or ``None``."""
+    return _FORWARD_TRIAL.get()
 
 
 # --------------------------------------------------------------------------------------
@@ -512,7 +647,7 @@ PreregistrationCheck = Callable[[Path, str], str | None]
 _PREREGISTRATION_CHECK: PreregistrationCheck | None = None
 
 
-def _qualified_name(check: PreregistrationCheck) -> str:
+def _qualified_name(check: Callable[..., object]) -> str:
     return f"{getattr(check, '__module__', '?')}.{getattr(check, '__qualname__', repr(check))}"
 
 
@@ -992,6 +1127,8 @@ __all__ = [
     "DEFAULT_TEST_SPLIT_OPENED_PATH",
     "FAMILY_DECISIONS",
     "ForwardDataError",
+    "ForwardTrial",
+    "ForwardWindowReader",
     "SPLIT_NAMES",
     "Split",
     "Splits",
@@ -1013,7 +1150,9 @@ __all__ = [
     "WithdrawnFamilyError",
     "check_test_unlock",
     "current_opening_token",
+    "declare_forward_trial",
     "declared_family",
+    "declared_forward_trial",
     "deferred_unlock_passed",
     "document_is_draft",
     "document_status",
@@ -1022,7 +1161,9 @@ __all__ = [
     "guard_decided_family",
     "guard_family_may_register",
     "git_sha",
+    "governing_forward_window",
     "hypothesis_sha256",
+    "install_forward_window_reader",
     "install_preregistration_check",
     "load_family_decisions",
     "opening_marker_deferred",

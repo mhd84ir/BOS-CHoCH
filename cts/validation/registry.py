@@ -175,7 +175,11 @@ def _retry_locked(action: Callable[[], object], *, total_seconds: float = BUSY_T
 
 @dataclass(frozen=True, slots=True)
 class TrialRecord:
-    """One registry row. ``reads_validation`` is the counting flag of HYPOTHESIS.md §9."""
+    """One registry row. ``reads_validation`` is the counting flag of HYPOTHESIS.md §9.
+
+    Since E-75 the harnesses also set it for a forward trial (split ``forward``: a window after the test split's end,
+    admitted under its frozen document's forward window), which rule R1 counts as a validation read is.
+    """
 
     trial_id: str
     created_utc: str
