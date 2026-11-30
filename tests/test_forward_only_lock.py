@@ -515,3 +515,21 @@ class TestTheInertStateToday:
         refused: their unlocks and validation reads are refused or admitted as before (their own files pin it)."""
         for name in ("HYPOTHESIS.md", "HYPOTHESIS_H2.md", "HYPOTHESIS_H3.md", "HYPOTHESIS_H4.md", "HYPOTHESIS_H5.md"):
             assert forward_only_refusal(ROOT / "docs" / name) is None, name
+
+
+class TestTheMovedPins:
+    """E-77 (2): the two pins of E-75's file that E-77 (1) failed, as the probe predicted, each with its reason."""
+
+    MOVED = (
+        "test_a_document_that_declares_a_forward_window_could_still_unlock_the_test_split",
+        "test_the_test_split_lock_does_not_change",
+    )
+
+    def test_each_moved_pin_keeps_its_name_and_carries_its_reason(self) -> None:
+        text = (ROOT / "tests" / "test_forward_window_declaration.py").read_text(encoding="utf-8")
+        for name in self.MOVED:
+            assert text.count(f"def {name}(") == 1, name
+            body = text.split(f"def {name}(")[1].split("\n    def ")[0].split("\nclass ")[0]
+            assert "Moved at E-77: this pinned " in body and "the name stays" in body, name
+        assert 'assert "forward" not in body.lower()' not in text
+        assert "(Moved at E-77: a document that declares a\n  forward window now unlocks no test split" in text
