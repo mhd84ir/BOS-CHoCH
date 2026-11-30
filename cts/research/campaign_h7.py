@@ -31,7 +31,7 @@ from typing import Final
 
 from cts.backtest.splits import Splits
 from cts.config.loader import StrategyConfig
-from cts.core.time import parse_utc
+from cts.core.time import format_utc, parse_utc
 from cts.research.campaign_h3 import H3RunRequest, request_strategy_config
 from cts.research.experiments import ExperimentError
 
@@ -126,6 +126,13 @@ class DevGridSpec:
             raise ExperimentError(
                 f"the {self.family} development grid runs under {self.hypothesis_id} on the train split only; "
                 f"the window touches {', '.join(overlapping) or 'no split'}"
+            )
+        # E-78: overlapping() asks for an intersection, so a window that begins before the train split's start (in no
+        # split) touched the train split alone and was admitted; "wholly inside" is containment
+        if start_ms < splits.train.start_ms:
+            raise ExperimentError(
+                f"the {self.family} development grid runs under {self.hypothesis_id} on the train split only; "
+                f"{format_utc(start_ms)} is before its start {splits.train.start_utc}"
             )
 
 

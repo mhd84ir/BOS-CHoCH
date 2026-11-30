@@ -131,6 +131,16 @@ class TestTheWindow:
         with pytest.raises(ExperimentError, match="must end after it starts"):
             H7_DEV_SPEC.check_window(SPLITS, start, start)
 
+    def test_a_window_that_begins_before_the_train_split_is_refused(self) -> None:
+        """E-78: ``DevGridSpec.check_window`` (E-76) admitted a window that begins in no split before the train split
+        and ends inside it, because ``Splits.overlapping`` names only the train split for it; it refuses it now, and
+        every window it refused before keeps its words (the cases above)."""
+        start, end = parse_utc("2020-01-15T00:00:00.000Z"), parse_utc("2020-03-01T23:59:59.999Z")
+        assert SPLITS.overlapping(start, end) == ("train",)
+        with pytest.raises(ExperimentError, match="2020-01-15T00:00:00.000Z is before its start 2020-02-01"):
+            H7_DEV_SPEC.check_window(SPLITS, start, end)
+        H7_DEV_SPEC.check_window(SPLITS, SPLITS.train.start_ms, end)  # from the train split's first millisecond
+
 
 class TestTheSpecRefuses:
     @pytest.mark.parametrize(
