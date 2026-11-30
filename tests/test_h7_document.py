@@ -436,3 +436,33 @@ class TestTheProse:
             assert phrase in head, phrase
         assert "**this answer does not settle it**" in _section("0")
         assert "**If the answer is no, paper trading is the end point on this venue.**" in _section("10")
+
+
+class TestTheMovedPins:
+    """E-78 (2): the four pins that failed on E-78 (1), each predicted before the document existed (a grep of the tests
+    for every glob of ``docs/HYPOTHESIS*``, ``*h7*`` and ``forward_window:``, and every use of ``H7`` as an id); none
+    other failed. Each keeps its name and says why it moved."""
+
+    MOVED = (
+        ("tests/test_h7_proposal.py", "def test_no_document_record_or_configuration_for_h7("),
+        ("tests/test_h7_proposal.py", "def test_the_family_guard_admits_it_as_a_train_only_trial("),
+        ("tests/test_forward_window_declaration.py", "def test_every_existing_document_parses_exactly_as_before("),
+        (
+            "tests/test_forward_window_declaration.py",
+            "def test_no_document_in_the_repository_declares_a_forward_window(",
+        ),
+    )
+
+    def test_each_moved_pin_keeps_its_name_and_carries_its_reason(self) -> None:
+        for path, anchor in self.MOVED:
+            text = (ROOT / path).read_text(encoding="utf-8")
+            assert text.count(anchor) == 1, anchor
+            body = text.split(anchor)[1].split("\n    def ")[0]
+            assert "Moved at E-78: this pinned" in body and "docs/HYPOTHESIS_H7.md" in body, anchor
+
+    def test_the_comments_that_said_h7_has_no_document_are_reworded(self) -> None:
+        guard = (ROOT / "tests" / "test_forward_data_guard.py").read_text(encoding="utf-8")
+        assert "and H7, which has no document." not in guard and "and H7, a draft since E-78." in guard
+        declaration = (ROOT / "tests" / "test_forward_window_declaration.py").read_text(encoding="utf-8")
+        assert "# opened on 2026-11-25, and no document until its freeze" not in declaration
+        assert "# opened 2026-11-25; a draft since E-78, governing nothing" in declaration

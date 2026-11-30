@@ -11,7 +11,8 @@ The proposal is for the owner's decision and pre-registers nothing. Four things 
    the one that failed, the loader's, with its "Moved at E-72" reason; ``tests/test_forward_data_guard.py`` pins
    the guard.
 2. **Nothing is pre-registered for H7**, and every committed trial row ends before the test split starts. Since E-75
-   (2026-11-25) H7 is opened, and still nothing is pre-registered for it until its freeze.
+   (2026-11-25) H7 is opened, and still nothing is pre-registered for it until its freeze. Since E-78 its document,
+   ``docs/HYPOTHESIS_H7.md``, is a draft, which pre-registers nothing until it is frozen.
 3. **The evidence.** The figures the proposal quotes from ``power_forward_h7.txt`` are in that file, and its
    closed-form part (the registry's inputs, the windows' standard errors and T1, and T2 and T11 at the proposal's
    counts) is recomputed here with the script's own functions, which call the gate's. The simulations are not run
@@ -36,17 +37,20 @@ from types import ModuleType
 import pytest
 
 from cts.backtest.splits import (
+    STATUS_DRAFT,
     ClosedFamilyError,
     ForwardDataError,
     LockedTestSplitError,
     Splits,
     UnfrozenPreregistrationError,
     WithdrawnFamilyError,
+    document_status,
     guard_family_may_register,
 )
 from cts.core.time import parse_utc
 from cts.data.loader import SilverStore
-from cts.validation.families import hypothesis_document_for
+from cts.validation.families import governing_paths, hypothesis_document_for
+from cts.validation.hypothesis_doc import load_preregistered
 from cts.validation.registry import registered_trial_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -111,13 +115,19 @@ class TestTheForwardGap:
     def test_the_family_guard_admits_it_as_a_train_only_trial(self) -> None:
         """Moved at E-75: this pinned the guard of a never-opened H7. The owner opened H7 on 2026-11-25, and it has no
         document until its freeze, so every assertion holds as it was: its train-only trials are admitted and a
-        validation read under it is refused because its document does not exist. The name stays."""
+        validation read under it is refused because its document does not exist. The name stays.
+
+        Moved at E-78: this pinned that H7 had no document, so that its validation read was refused because the
+        document "does not exist". E-78 writes ``docs/HYPOTHESIS_H7.md`` as a draft (the proposal's §5.1 item 3), so
+        the read is refused, under ``H7`` and ``H7-dev`` alike, because the document is a draft ("is a DRAFT"); the
+        train-only trials are admitted as before (``tests/test_h7_document.py``)."""
         for hypothesis_id in ("H7", "H7-dev", "H1", "H3", "H4"):
             # no validation read, so no frozen document is asked for and a decided family does not refuse
             guard_family_may_register(hypothesis_id, hypothesis_document_for(hypothesis_id), reads_validation=False)
-        assert not hypothesis_document_for("H7").exists()
-        with pytest.raises(UnfrozenPreregistrationError, match="does not exist"):
-            guard_family_may_register("H7", hypothesis_document_for("H7"), reads_validation=True)
+        assert document_status(hypothesis_document_for("H7")) == STATUS_DRAFT
+        for hypothesis_id in ("H7", "H7-dev"):
+            with pytest.raises(UnfrozenPreregistrationError, match="is a DRAFT"):
+                guard_family_may_register(hypothesis_id, hypothesis_document_for(hypothesis_id), reads_validation=True)
         with pytest.raises(WithdrawnFamilyError):
             guard_family_may_register("H2", hypothesis_document_for("H2"), reads_validation=False)
         with pytest.raises(ClosedFamilyError):
@@ -139,8 +149,16 @@ class TestNothingIsPreregistered:
         """Moved at E-75: this pinned that nothing was pre-registered for H7 while it was not opened. The owner opened
         H7 on 2026-11-25 (the proposal's block of that date), and E-75 writes no document, record or configuration for
         it, so the assertions hold as they were: they now pin that nothing is pre-registered for the opened H7 before
-        the tasks that write its document and freeze it. Whoever writes ``docs/HYPOTHESIS_H7.md`` moves this pin."""
-        assert not list((ROOT / "docs").glob("HYPOTHESIS_H7*"))
+        the tasks that write its document and freeze it. Whoever writes ``docs/HYPOTHESIS_H7.md`` moves this pin.
+
+        Moved at E-78: this pinned that no ``docs/HYPOTHESIS_H7*`` existed. E-78 writes ``docs/HYPOTHESIS_H7.md`` as a
+        draft, so it now pins that the one H7 document is that draft, to the text and to the parser, and that nothing
+        is pre-registered: no record ``config/preregistration_h7.json`` and no configuration file named for H7 until the
+        freeze (``tests/test_h7_document.py``). The name stays: E-75 (2) names it."""
+        assert [p.name for p in (ROOT / "docs").glob("HYPOTHESIS_H7*")] == ["HYPOTHESIS_H7.md"]
+        document = hypothesis_document_for("H7")
+        assert document_status(document) == STATUS_DRAFT and not load_preregistered(document).is_frozen
+        assert not governing_paths("H7").record.exists()
         assert not list((ROOT / "config").rglob("*h7*"))
 
     def test_every_committed_row_ends_before_the_test_split(self) -> None:
