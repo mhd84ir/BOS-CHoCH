@@ -91,6 +91,19 @@ with the counting flag set, so rule R1 counts it as a validation read and the fa
 case is refused as E-72 refused it, with its words; the fetchers and the direct readers of the store name no trial and
 are refused whatever is declared. No document declares a forward window until H7's freeze, so today nothing is
 admitted.
+
+Forward data only (task E-77, 2026-11-30): the owner's item 3 for H7, "forward data only (recommended)"
+(``docs/decisions/h7_proposal.md``, the block of 2026-11-25), is that H7 decides on data after the test split's end
+only and that the test split stays locked. E-75 bound it by H7's document and the record alone: a document that
+declares a forward window could still unlock the test split, and it admitted a validation read. Now it does neither.
+:func:`check_test_unlock` refuses to unlock the test split under such a document, and :func:`guard_family_may_register`
+refuses a trial that reads the validation split under it, under the family's own id and its ``-dev`` id alike
+(:class:`ForwardOnlyFamilyError`). Each is the last refusal its function makes, so every earlier one reads as it did,
+and each fails closed: a document whose forward window cannot be read is refused as one that declares one
+(:func:`forward_only_refusal`). Train-only trials stay admitted under such a document, so its development lane runs,
+and the one forward admission of E-75 asks every refusal of the guard but this one, which the forward window itself
+makes (:func:`governing_forward_window`). No document declares a forward window until H7's freeze, so today nothing
+that was admitted is refused.
 """
 
 from __future__ import annotations
@@ -345,14 +358,23 @@ def governing_forward_window(trial: ForwardTrial) -> tuple[int, int] | None:
     (:func:`guard_family_may_register` with ``reads_validation=True``: E-47, E-57, E-60, E-61, E-62). Then the parser
     must read a ``forward_window`` from its §8.1 block that starts after the test split's end. Fail closed: a refusal
     of the guard, a document that cannot be read or parsed, no reader installed, all give ``None``.
+
+    Since E-77 the guard refuses that validation read itself, last, because the document declares a forward window
+    (:class:`ForwardOnlyFamilyError`): the one refusal that the window a forward read needs makes. It is the only one
+    not asked here; every refusal before it still gives ``None``.
     """
     reader = _FORWARD_WINDOW_READER
     if reader is None:
         return None
     try:
         guard_family_may_register(trial.hypothesis_id, trial.hypothesis_path, reads_validation=True)
+    except ForwardOnlyFamilyError:
+        pass  # E-77: the guard's last refusal, so every earlier one passed; the window is read below
+    except (OSError, ValueError):  # the guard's refusals are PermissionErrors
+        return None
+    try:
         declared = reader(Path(trial.hypothesis_path))
-    except (OSError, ValueError):  # the guard's refusals are PermissionErrors, a parse error is a ValueError
+    except (OSError, ValueError):  # a parse error is a ValueError
         return None
     if declared is None or declared[0] <= forward_boundary_ms() or declared[1] < declared[0]:
         return None
@@ -435,6 +457,13 @@ class UnfrozenPreregistrationError(PermissionError):
 
 class DecidedFamilyError(PermissionError):
     """A validation-reading trial was attempted under a family whose record is decided (E-60)."""
+
+
+class ForwardOnlyFamilyError(UnfrozenPreregistrationError):
+    """A validation-reading trial was attempted under a frozen pre-registration that declares a forward window (E-77):
+    such a family decides on data after the test split's end only, and no validation read is pre-registered under it.
+    A kind of :class:`UnfrozenPreregistrationError`, so every caller that refuses a validation read under no
+    pre-registration that admits one refuses this one the same way (``python -m cts.backtest`` exits 3)."""
 
 
 class FamilyDecisionsError(ValueError):
@@ -704,6 +733,45 @@ _NEEDS_A_FROZEN_DOCUMENT: Final[str] = (
 )
 
 
+# --------------------------------------------------------------------------------------
+# forward data only (task E-77)
+# --------------------------------------------------------------------------------------
+
+#: The owner's words that every E-77 refusal quotes: item 3 of ``docs/decisions/h7_proposal.md`` §8, answered on
+#: 2026-11-25 and recorded in the proposal's block of that date (``\u200c`` is the zero-width non-joiner of the record).
+_FORWARD_DATA_ONLY: Final[str] = (
+    'the owner\'s item 3 of 2026-11-25, «فقط داده\u200cی آینده (پیشنهادی)» ("forward data only (recommended)"), '
+    "docs/decisions/h7_proposal.md"
+)
+
+
+def forward_only_refusal(path: str | Path) -> str | None:
+    """Why ``path`` is a forward-only pre-registration (E-77), in one clause, or ``None`` when its §8.1 block declares
+    no forward window to the parser.
+
+    A document that declares a forward window decides on data after the test split's end only: it unlocks no test
+    split (:func:`check_test_unlock`) and admits no validation read (:func:`guard_family_may_register`). Both ask this
+    last, of a document the parser has accepted, so its block parses. Fail closed: with no reader installed
+    (:func:`install_forward_window_reader`), or a reading that fails, nothing shows that the document declares none,
+    and the clause says so.
+    """
+    reader = _FORWARD_WINDOW_READER
+    if reader is None:
+        return (
+            "no parser has read whether it declares a forward window (cts.validation.hypothesis_doc, which installs "
+            "the reading on import, was not imported in this process)"
+        )
+    try:
+        declared = reader(Path(path))
+    except (OSError, ValueError) as exc:
+        return (
+            f"whether it declares a forward window cannot be read ({type(exc).__name__}: {' '.join(str(exc).split())})"
+        )
+    if declared is None:
+        return None
+    return f"it declares a forward window ({format_utc(declared[0])} → {format_utc(declared[1])})"
+
+
 def guard_family_may_register(
     hypothesis_id: str, hypothesis_path: str | Path, *, reads_validation: bool, trial_id: str = ""
 ) -> None:
@@ -740,6 +808,15 @@ def guard_family_may_register(
     carry its ceiling, be frozen and declare the id's family to the parser too, or the trial is refused
     (:class:`UnfrozenPreregistrationError`, naming what the parser said). It comes after every refusal above, so each
     of those reads as it did, and it is not asked of a train-only trial.
+
+    Since E-77 a document that declares a **forward window** admits no validation read either: its family decides on
+    data after the test split's end only (the owner's item 3 for H7, "forward data only (recommended)"), and no
+    validation read is pre-registered under it. The trial is refused (:class:`ForwardOnlyFamilyError`, naming the
+    window) under the family's own id and its ``-dev`` id alike, as the very last question, after the parser's, so
+    every refusal above reads as it did; a document whose forward window cannot be read is refused the same way
+    (:func:`forward_only_refusal`). Train-only trials under such a document stay admitted: that is the development
+    lane. The forward reads it admits are :func:`require_before_forward`'s, which the harnesses ask with a window that
+    reads no validation data.
     """
     status = document_status(hypothesis_path)
     label = f"trial {trial_id!r} " if trial_id else ""
@@ -788,6 +865,15 @@ def guard_family_may_register(
                 f"{label}under family {hypothesis_id!r} reads the validation split but {hypothesis_path} reads as "
                 f"frozen and the parser does not accept it as the pre-registration of family {family} ({reason}): "
                 f"{_NEEDS_A_PARSED_DOCUMENT}"
+            )
+        # frozen, undecided, the id's own and parsed; and forward only? (E-77)
+        forward_only = forward_only_refusal(hypothesis_path)
+        if forward_only is not None:
+            raise ForwardOnlyFamilyError(
+                f"{label}under family {hypothesis_id!r} reads the validation split but {hypothesis_path} is a "
+                f"forward-only pre-registration: {forward_only}, and a family that declares one decides on data after "
+                f"the test split's end only and reads no validation split (E-77; {_FORWARD_DATA_ONLY}); train-only "
+                "windows are allowed"
             )
 
 
@@ -1010,6 +1096,13 @@ def check_test_unlock(
     ``config/preregistration_<f>.json``, for a family without one) is refused before its trial is registered. The hash
     rule stays Stage 5's: at Stage ≤ 4 the family's own record is not asked for a hash, so one without a valid hash,
     or with another document's, still unlocks and the marker carries that record's hash, or ``None``.
+
+    Since E-77 a document that declares a **forward window** never unlocks the test split: its family decides on data
+    after the test split's end only, with the test split kept locked (the owner's item 3 for H7, "forward data only
+    (recommended)"). The refusal is the last, after every refusal above and the Stage 5 hash rule, so each of those
+    reads as it did, and before anything is written; with or without an id, at both stages, so at every path that
+    unlocks (both harnesses, the loader, ``python -m cts.backtest --unlock-test``). A document whose forward window
+    cannot be read is refused the same way (:func:`forward_only_refusal`).
     """
     if not unlock_test:
         raise LockedTestSplitError(
@@ -1099,6 +1192,14 @@ def check_test_unlock(
                 f"{hp} (sha256 {actual[:12]}…) differs from the pre-registered hash ({expected[:12]}…); "
                 "the hypothesis document was edited after registration"
             )
+    # every refusal above passed; and forward only? (E-77) Before the marker is written or the deferred opening passes
+    forward_only = forward_only_refusal(hp)
+    if forward_only is not None:
+        raise LockedTestSplitError(
+            f"the test split cannot be unlocked for family {document_family} with {hp}: {forward_only}, and a family "
+            "that declares one decides on data after the test split's end only, with the test split kept locked "
+            f"(E-77; {_FORWARD_DATA_ONLY})"
+        )
     if existing is None and not write_marker:
         deferred = _DEFERRED_OPENING.get()
         if deferred is not None and deferred.token == token:
@@ -1146,6 +1247,7 @@ __all__ = [
     "DecidedFamilyError",
     "FamilyDecision",
     "FamilyDecisionsError",
+    "ForwardOnlyFamilyError",
     "UnfrozenPreregistrationError",
     "WithdrawnFamilyError",
     "check_test_unlock",
@@ -1158,6 +1260,7 @@ __all__ = [
     "document_status",
     "family_decision",
     "forward_boundary_ms",
+    "forward_only_refusal",
     "guard_decided_family",
     "guard_family_may_register",
     "git_sha",
