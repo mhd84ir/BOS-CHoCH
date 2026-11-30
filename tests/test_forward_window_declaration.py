@@ -19,7 +19,9 @@ declaration, its parser rule and its count under rule R1". This file pins that t
 * **The count.** Such a trial is registered with the counting flag set (split ``forward``), so ``count_all()`` counts it
   as a validation read and the family's ceiling bounds it. A fresh registry still counts 88 / 275.
 * **What stays refused.** The backfill, ``download`` and every direct reader of E-73 and E-74 name no trial and refuse
-  whatever is declared around them. The test-split lock does not change.
+  whatever is declared around them. The test-split lock does not change. (Moved at E-77: a document that declares a
+  forward window now unlocks no test split and admits no validation read, ``tests/test_forward_only_lock.py``; the
+  two pins of the lock below say so.)
 * **The inert state today.** No document in the repository declares a forward window, so nothing is admitted until H7's
   freeze.
 
@@ -876,7 +878,14 @@ class TestWhatStaysRefused:
 
     def test_the_test_split_lock_does_not_change(self, tmp_path: Path) -> None:
         """Item 3 is forward only: a run whose window touches the test split meets the lock as before, inside a run's
-        declaration and under a document that declares a forward window, and the lock's code asks nothing of one."""
+        declaration and under a document that declares a forward window.
+
+        Moved at E-77: this pinned that the lock's code asked nothing of a forward window ("forward" not in
+        check_test_unlock's body). E-77 adds the refusal item 3 asks for: a document that declares one unlocks
+        nothing, asked once, last (after the Stage 5 hash rule) and before the marker is written, so every earlier
+        refusal reads as it did. It now pins that place, and still that the lock's first refusal meets such a run
+        (the name stays, as E-75 gave it: what does not change is every refusal the lock made before).
+        """
         document, record = forward_family(tmp_path / "hx", EARLIEST_WINDOW)
         store = SilverStore(tmp_path / "empty", hypothesis_path=document, preregistration_path=record)
         test_start = Splits.load().test.start_ms
@@ -886,14 +895,34 @@ class TestWhatStaysRefused:
         assert not isinstance(caught.value, ForwardDataError)
         lock = (ROOT / "cts" / "backtest" / "splits.py").read_text(encoding="utf-8")
         body = lock.split("def check_test_unlock(")[1].split("\n__all__")[0].split("\ndef ")[0]
-        assert "forward" not in body.lower()
+        code = body.split('"""')[2]  # after the docstring
+        assert code.count("forward_only_refusal(") == 1
+        asked = code.index("forward_only_refusal(hp)")
+        assert code.index("recorded_hypothesis_sha256(record_path)") < asked < code.index("record_test_split_opening(")
+        assert asked < code.index("deferred.unlocked = True")
 
     def test_a_document_that_declares_a_forward_window_could_still_unlock_the_test_split(self, tmp_path: Path) -> None:
         """Pinned as open (E-75 leaves the lock as it is): the lock asks what it asked before, so a frozen, undecided
         document admits the single opening whether or not it declares a forward window. Item 3 ("forward data only")
-        binds H7 by its document and the record, not yet by the code; whoever adds that refusal moves this pin."""
+        binds H7 by its document and the record, not yet by the code; whoever adds that refusal moves this pin.
+
+        Moved at E-77: this pinned as open that such a document could still unlock the test split. E-77 adds the
+        refusal, on the owner's item 3 of 2026-11-25 ("forward data only (recommended)"): a document that declares a
+        forward window unlocks nothing, with or without an id, at both stages, and writes nothing
+        (``tests/test_forward_only_lock.py``). It now pins that refusal (the name stays: the E-75 hand-over cites it).
+        """
         document, record = forward_family(tmp_path / "hx")
-        check_test_unlock(True, document, record_path=record, write_marker=False, hypothesis_id=UNDECIDED_ID)
+        for hypothesis_id in (UNDECIDED_ID, None):
+            with pytest.raises(LockedTestSplitError) as caught:
+                check_test_unlock(True, document, record_path=record, write_marker=False, hypothesis_id=hypothesis_id)
+            message = str(caught.value)
+            assert message.startswith(
+                f"the test split cannot be unlocked for family HX with {document}: it declares a forward window "
+                "(2027-02-01T00:00:00.000Z → 2030-01-31T23:59:59.999Z)"
+            ), message
+            assert "(E-77; the owner's item 3 of 2026-11-25" in message and not isinstance(
+                caught.value, ForwardDataError
+            )
         assert read_test_split_opening() is None
 
 
@@ -1007,8 +1036,15 @@ class TestTheRecords:
         assert raw.count(CLOSURE_MARKER) == 1 and raw.index("**E-74 (2026-11-21).**") < raw.index(CLOSURE_MARKER)
         before = raw[: raw.index(CLOSURE_MARKER)]
         assert hashlib.sha256(before.encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E75_SHA256
-        assert before.endswith(ENDS + "\n\n") and raw.endswith(ENDS + "\n"), "the block is the record's last"
-        block = _flat(raw[raw.index(CLOSURE_MARKER) :])
+        # Moved at E-77: this pinned that the block was the record's last (raw.endswith(ENDS + "\n")). It still passed
+        # once the E-77 block was appended, because every block ends with the same sentence, and was no longer true;
+        # it now pins that the E-75 block ends where it ended, right above the E-77 block. The block reader read to
+        # the end of the record and now stops at the E-77 block.
+        after = raw.index("**E-77 (2026-11-30).**")
+        assert before.endswith(ENDS + "\n\n") and raw[:after].endswith(ENDS + "\n\n"), (
+            "the E-75 block ends where it ended"
+        )
+        block = _flat(raw[raw.index(CLOSURE_MARKER) : after])
         for phrase in (
             "The family search reopens for H7 alone, on forward data, and for the first time the program admits "
             "something an earlier guard refused: a window after the test split's end, under a frozen document that "

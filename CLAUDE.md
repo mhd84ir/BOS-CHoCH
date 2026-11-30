@@ -38,7 +38,11 @@ Read this before working here. It holds rules and commands. The history lives in
   `scripts/build_universe_screen.py` exits 3, so its last end month is 2025-05 (the E-74 block;
   `tests/test_universe_screen_test_split_lock.py`, which also records each direct reader's decision for the test split).
   After E-75 the backfill, `download` and these direct readers still refuse a forward span whatever is declared, except
-  `data_manifest_hash` inside a harness's run from a store, for the window the loader admitted.
+  `data_manifest_hash` inside a harness's run from a store, for the window the loader admitted. Since E-77
+  (2026-11-30) a document that declares a forward window decides on forward data only, as item 3 says: it never
+  unlocks the test split, and no trial that reads the validation split is registered under it, under the family's own
+  id or its `-dev` id (`ForwardOnlyFamilyError`, exit 3); train-only trials stay admitted under both ids, and the
+  forward admission is unchanged (the E-77 block; `tests/test_forward_only_lock.py`).
 - E-71 (2026-11-11 to 2026-11-18) evaluated the whole system on the train split only: no strategy and no loss-control
   candidate passed, no verdict changed and nothing is proposed for adoption (`docs/E71_REPORT.md`; the two dated E-71
   blocks of `docs/decisions/program_closure.md` §9). It fixed five defects and left five behaviours as they are by
@@ -74,8 +78,9 @@ $PY/ruff format --check .
 $PY/python -m mypy                                       # [tool.mypy] files = cts, simulator, scripts (what CI checks)
 ```
 
-- Expected: main's count as the last merged task's hand-over note gives it (**2057 passed, 5 skipped, 6 xfailed** when
-  this line was written, 2026-11-25, at the last commit of E-75; main's merge of E-74 gave 2010). The five skips are real-data tests that need the data store;
+- Expected: main's count as the last merged task's hand-over note gives it (**2158 passed, 5 skipped, 6 xfailed** when
+  this line was written, 2026-11-30, at the last commit of E-77; main `1642804`, the merge of E-75 and E-76, gave 2135.
+  E-75 wrote 2057 here, its own tip's count, which left out E-76's 78 tests). The five skips are real-data tests that need the data store;
   never set `CTS_DATA_DIR` to make them run. The six expected failures are deliberate proofs (rule 8). A change that
   adds tests raises the passed count, and no count may drop.
 - The suite runs in parallel with `pytest-xdist` (E-64). `--dist loadfile` keeps each test file, with its
