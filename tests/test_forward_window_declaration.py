@@ -206,13 +206,21 @@ def _fingerprint(document: Path) -> tuple[str, str | None]:
 
 class TestTheParserRule:
     def test_every_existing_document_parses_exactly_as_before(self) -> None:
+        """Moved at E-78: this pinned that the hypothesis documents were the five of the base 42660b6, none declaring a
+        forward window. E-78 adds ``docs/HYPOTHESIS_H7.md``, a draft that declares H7's window, so it now pins that the
+        five parse exactly as before and that the sixth is that draft: the parser reads its declaration, and it is
+        refused as a draft's, so it governs nothing (``tests/test_h7_document.py``). The name stays."""
         documents = [p for p in sorted((ROOT / "docs").glob("HYPOTHESIS*.md")) if "ERRATA" not in p.name]
-        assert [p.name for p in documents] == list(BASE_PARSE)
-        for document in documents:
+        assert [p.name for p in documents] == [*BASE_PARSE, "HYPOTHESIS_H7.md"]
+        for document in documents[:-1]:
             assert _fingerprint(document) == BASE_PARSE[document.name], document.name
             raw = extract_preregistered_yaml(document.read_text(encoding="utf-8"))
             assert "forward_window" not in raw, document.name
             assert load_preregistered(document).forward_window is None and forward_window_of(document) is None
+        h7 = documents[-1]
+        assert load_preregistered(h7).forward_window == ForwardWindow(FORWARD_START, FORWARD_END)
+        assert forward_window_of(h7) == (FORWARD_START, FORWARD_END)
+        assert _fingerprint(h7)[1] == "8.1 block: 'registered_utc' is 'DRAFT' to the parser, a draft's"
 
     def test_a_declared_forward_window_is_read(self, tmp_path: Path) -> None:
         document, _record = forward_family(tmp_path / "fw")
@@ -378,7 +386,7 @@ class TestTheAdmission:
         plain, _ = undecided_family(tmp_path / "plain")
         cases: list[tuple[str, Path]] = [
             ("HY", hypothesis_document_for("HY")),  # no document
-            ("H7", hypothesis_document_for("H7")),  # opened on 2026-11-25, and no document until its freeze
+            ("H7", hypothesis_document_for("H7")),  # opened 2026-11-25; a draft since E-78, governing nothing
             ("H7-dev", hypothesis_document_for("H7-dev")),
             ("H1", hypothesis_document_for("H1")),  # decided
             ("H3", hypothesis_document_for("H3")),
@@ -765,7 +773,7 @@ class TestTheCommandLine:
         )
         write_registry(tmp_path / "symbols.csv", {"BTCUSDT": (FORWARD_START - MS_PER_DAY, None)})
         start, end = FORWARD_START, parse_utc("2027-02-02T23:59:59.999Z")
-        for hypothesis_id in ("HY", "H7", "H1"):  # no document, or a decided one: E-72's line
+        for hypothesis_id in ("HY", "H7", "H1"):  # no document, a draft (H7, E-78) or a decided one: E-72's line
             assert cli.main(self._args(tmp_path, "--hypothesis-id", hypothesis_id, "--warmup-bars", "24")) == 3
             assert capsys.readouterr().err == f"refused: {e72('window', start, end)}\n", hypothesis_id
         # the declared window: the default warm-up of 8,760 bars reaches back into the test split, and the -dev lane
@@ -928,6 +936,10 @@ class TestWhatStaysRefused:
 
 class TestTheInertStateToday:
     def test_no_document_in_the_repository_declares_a_forward_window(self) -> None:
+        """Moved at E-78: this pinned that no document declared a forward window and that no H7 file existed. E-78
+        writes ``docs/HYPOTHESIS_H7.md`` as a draft that declares H7's window, so it now pins that this draft is the one
+        document that declares one, and that nothing else is named for H7; a draft's declaration admits nothing, which
+        ``test_so_today_no_id_is_admitted`` keeps pinning, now with that draft in place. The name stays."""
         declaring = [
             path.relative_to(ROOT).as_posix()
             for top in ("docs", "config")
@@ -936,8 +948,10 @@ class TestTheInertStateToday:
             and path.suffix in (".md", ".json", ".yaml", ".yml")
             and re.search(r"^\s*forward_window\s*:", path.read_text(encoding="utf-8"), re.MULTILINE)
         ]
-        assert declaring == []
-        assert not list((ROOT / "docs").glob("HYPOTHESIS_H7*")) and not list((ROOT / "config").rglob("*h7*"))
+        assert declaring == ["docs/HYPOTHESIS_H7.md"]
+        assert document_status(ROOT / "docs" / "HYPOTHESIS_H7.md") == STATUS_DRAFT
+        assert [p.name for p in (ROOT / "docs").glob("HYPOTHESIS_H7*")] == ["HYPOTHESIS_H7.md"]
+        assert not list((ROOT / "config").rglob("*h7*"))
 
     def test_so_today_no_id_is_admitted(self) -> None:
         for family in ("H1", "H2", "H3", "H4", "H5", "H6", "H7", "HX", "HY"):
