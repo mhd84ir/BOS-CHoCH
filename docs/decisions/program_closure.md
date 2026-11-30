@@ -1118,3 +1118,61 @@ H7's document, the E6 grid on the development window, the freeze by 2027-01-31, 
 the tracking check and everything before small live are later tasks (the proposal's §5.1 items 2 to 12), and the venue
 precondition (§5.1 item 7) is the owner's. **Nothing above this block changes.** No record, evidence file, row,
 threshold, kill level, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.
+
+**E-77 (2026-11-30).** A document that declares a forward window now decides on forward data only, in code: it unlocks
+no test split and admits no validation read. **What was open, since when and who found it.** The owner's item 3 for H7,
+**«فقط داده‌ی آینده (پیشنهادی)»** ("forward data only (recommended)", 2026-11-25; E-75's block above and the proposal's
+block of that date), is that H7 decides on data after the test split's end only, with the test split kept locked. E-75
+built the forward window and left the rest of item 3 to H7's document and to the records: its block above says that "the
+test-split lock does not know item 3: a frozen, undecided document that declares a forward window could still unlock the
+test split", and its test pinned that as open
+(`test_a_document_that_declares_a_forward_window_could_still_unlock_the_test_split`). Such a document also still
+admitted a trial that reads the validation split, which E-75 did not name: the proposal's design has no validation read
+for H7: the rows it adds to rule R1's count are all forward ones, the paper trial and the replays that take `N` from 88
+to 99 at the gate (the proposal's section 4). E-75 named the first; the orchestrator session's brief for this task named
+the second. Both were open from E-75 (2026-11-25) until this block. **The owner's words.** The orchestrator session
+started this task and assigned its number on the owner's **«ادامه بده»** ("continue") of 2026-11-25, after the owner had
+merged PRs #60 (E-75) and #61 (E-76) and had been shown the H7 plan with this step in it; relayed and recorded by the
+orchestrator session. The rule itself is item 3's, which the owner chose on 2026-11-25; the owner wrote nothing else for
+E-77. **What changed.** `cts/backtest/splits.py::check_test_unlock` refuses to unlock the test split under a document
+whose §8.1 block declares a `forward_window` (`LockedTestSplitError`), as its last refusal: after every earlier one and
+after the Stage 5 hash rule, so each of those reads as it did, and before the single-opening marker is written or a
+deferred opening passes; with or without an id and at both stages, so at every path that unlocks, all of which ask this
+function: both harnesses before a trial is registered, the loader, and `python -m cts.backtest --unlock-test` (exit 3).
+`guard_family_may_register` refuses a trial that reads the validation split under such a document
+(`ForwardOnlyFamilyError`, a kind of `UnfrozenPreregistrationError`, so the command exits 3 as for the other family
+refusals), as its last refusal, after the parser's (E-62), under the family's own id and its `-dev` id alike. Each
+message names its case, the window, the owner's item 3 words with their gloss and "E-77". Both fail closed: the window
+is read through the parser's reader (`forward_only_refusal`), and a process without it, or a reading that fails, refuses
+as a declared window does. **What stays admitted.** Train-only trials under such a document, under both ids: H7's
+development grid runs under `H7-dev` on the train split (the proposal's E6 on the development window 2020-08-01 →
+2024-01-31). E-75's one admission is unchanged: `governing_forward_window` asks every refusal of the guard but this one,
+which the forward window itself makes, so a forward trial is admitted, registered and counted under rule R1 as before,
+and its refusals keep their words. A document that declares no forward window, every document in the repository today,
+unlocks and admits as before, so nothing that was admitted is refused today. **The measures.** A logging probe that
+refused nothing wrapped `check_test_unlock` and `guard_family_may_register` in their module before any test imported
+them and ran the whole suite on the base `1642804` (three workers: 2135 passed, 5 skipped, 6 xfailed, exit 0). It logged
+1,128 calls: of the 97 unlocks that pass today, one is under a document that declares a forward window (the open pin);
+of the 151 validation reads that pass today, 71 are, every one asked by `governing_forward_window` in 13 tests of
+`tests/test_forward_window_declaration.py`, which the rule keeps admitted; no reader was missing or failed. The
+prediction, written before it ran and before any code: the open pin fails at runtime, and so does one source-reading
+pin, "forward" not in `check_test_unlock`'s body; nothing else. With the rule in and nothing moved (`8c45142`), the
+suite gave 2 failed, 2152 passed, 5 skipped, 6 xfailed (the base's 2135, less those two, and 19 new tests): the two
+failures were those two, and nothing else. **Moved pins.** In `tests/test_forward_window_declaration.py` (`33da02d`),
+each with its "Moved at E-77" reason and its name kept (E-75's hand-over cites the first):
+`test_a_document_that_declares_a_forward_window_could_still_unlock_the_test_split` now pins the refusal, and
+`test_the_test_split_lock_does_not_change` now pins that the lock asks item 3 once, after the hash rule and before the
+marker, and that a run whose window touches the test split still meets its first refusal. Appending this block moves one
+more: E-75's "the block is the record's last", which still passed, because every block ends with the same sentence, and
+was no longer true; it now pins that the E-75 block ends where it ended, and its reader stops at this block.
+`tests/test_forward_only_lock.py` pins both refusals at every entry point, every earlier refusal kept, the train-only
+lane under both ids, the forward admission, the fail-closed cases, the messages and this block. **What it leaves open.**
+E-75's block keeps its words as of their date: its "the test-split lock does not change" and the first item it leaves
+open describe E-75, and this block closes that item. The code decides by the `forward_window` key alone and reads no
+`test_split_rule`: no document format now admits both a forward window and a test-split opening or a validation read, so
+a family that wants both (path B of the proposal's section 3.3, which the owner did not choose) needs its own task. H7's
+document, which declares its window and its `test_split_rule`, is E-78's; until it is frozen no document declares a
+forward window, so the two refusals refuse nothing that is run today. The expected count that E-75 wrote into
+`CLAUDE.md` and the `verifying-a-change` skill (2057) was its own tip's and left out E-76's 78 tests: main `1642804`
+gave 2135, and both now give the count after this task. **Nothing above this block changes.** No record, evidence file,
+row, threshold, kill level, ceiling or count moved, the test split stays locked, and a fresh registry counts 88 / 275.

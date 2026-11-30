@@ -30,6 +30,7 @@ directories only: no data store, no ``CTS_DATA_DIR``, nothing written to ``confi
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -533,3 +534,75 @@ class TestTheMovedPins:
             assert "Moved at E-77: this pinned " in body and "the name stays" in body, name
         assert 'assert "forward" not in body.lower()' not in text
         assert "(Moved at E-77: a document that declares a\n  forward window now unlocks no test split" in text
+
+
+CLOSURE = ROOT / "docs" / "decisions" / "program_closure.md"
+#: the dated block of E-77, and the SHA-256 of the text above it: the file as the base 1642804 left it, one blank line
+#: added, computed before the block was appended and found again after it
+CLOSURE_MARKER = "**E-77 (2026-11-30).**"
+CLOSURE_BEFORE_E77_SHA256 = "cc9c7552077ee59d2084ff9c8e1f4bb9a953f66acdf6a7a1962a66fa44542ef5"
+ENDS = "a fresh registry counts 88 / 275."
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+class TestTheRecords:
+    """E-77 (3): the dated block of the closing record, the protocol, the moved record pin."""
+
+    def test_the_closing_record_block_is_appended_and_nothing_above_it_changed(self) -> None:
+        raw = CLOSURE.read_text(encoding="utf-8")
+        assert raw.count(CLOSURE_MARKER) == 1 and raw.index("**E-75 (2026-11-25).**") < raw.index(CLOSURE_MARKER)
+        before = raw[: raw.index(CLOSURE_MARKER)]
+        assert hashlib.sha256(before.encode("utf-8")).hexdigest() == CLOSURE_BEFORE_E77_SHA256
+        assert before.endswith(ENDS + "\n\n") and raw.endswith(ENDS + "\n"), "the block is the record's last"
+        block = _flat(raw[raw.index(CLOSURE_MARKER) :])
+        for phrase in (
+            "A document that declares a forward window now decides on forward data only, in code: it unlocks no test "
+            "split and admits no validation read.",
+            f'**{ITEM_3}** ("forward data only (recommended)", 2026-11-25;',
+            "a frozen, undecided document that declares a forward window could still unlock the test split",
+            "the rows it adds to rule R1's count are all forward ones, the paper trial and the replays that take `N` "
+            "from 88 to 99 at the gate",
+            '**«ادامه بده»** ("continue") of 2026-11-25',
+            "relayed and recorded by the orchestrator session",
+            "the owner wrote nothing else for E-77.",
+            "as its last refusal: after every earlier one and after the Stage 5 hash rule",
+            "(`ForwardOnlyFamilyError`, a kind of `UnfrozenPreregistrationError`, so the command exits 3",
+            "under the family's own id and its `-dev` id alike.",
+            "**What stays admitted.** Train-only trials under such a document, under both ids",
+            "E-75's one admission is unchanged",
+            "It logged 1,128 calls: of the 97 unlocks that pass today, one is under a document that declares a forward "
+            "window (the open pin); of the 151 validation reads that pass today, 71 are",
+            "the suite gave 2 failed, 2152 passed, 5 skipped, 6 xfailed",
+            "`test_a_document_that_declares_a_forward_window_could_still_unlock_the_test_split` now pins the refusal",
+            "E-75's \"the block is the record's last\"",
+            "no document format now admits both a forward window and a test-split opening or a validation read",
+            "(2057) was its own tip's and left out E-76's 78 tests: main `1642804` gave 2135",
+            "**Nothing above this block changes.** No record, evidence file, row, threshold, kill level, ceiling or "
+            "count moved, the test split stays locked, and a fresh registry counts 88 / 275.",
+        ):
+            assert phrase in block, phrase
+        for commit in ("`1642804`", "`8c45142`", "`33da02d`"):
+            assert commit in block, commit
+
+    def test_the_protocol_says_it(self) -> None:
+        protocol = _flat((ROOT / "docs" / "BACKTEST_PROTOCOL.md").read_text(encoding="utf-8"))
+        section = protocol.split("## 5. Trials and the registry")[1].split("## 6. ")[0]
+        assert section.index("**One forward window (E-75, 2026-11-25).**") < section.index(
+            "**Forward data only (E-77, 2026-11-30).**"
+        )
+        for phrase in (
+            "it never unlocks the test split, and no trial that reads the validation split is registered under it, "
+            "under the family's own id or its `-dev` id.",
+            "so every earlier refusal reads as it did",
+            "Train-only trials under such a document stay admitted, so its development lane runs, and so does the one "
+            "forward admission of E-75.",
+        ):
+            assert phrase in section, phrase
+
+    def test_the_moved_record_pin_carries_its_reason(self) -> None:
+        e75 = (ROOT / "tests" / "test_forward_window_declaration.py").read_text(encoding="utf-8")
+        assert "Moved at E-77: this pinned that the block was the record's last" in e75
+        assert '"the E-75 block ends where it ended"' in e75

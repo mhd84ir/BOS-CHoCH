@@ -300,6 +300,15 @@ trial refuses with its own, ending "(E-75; …)". The backfill, `download` and t
 the test-split lock is unchanged. No document declares a forward window until H7's freeze, so today nothing is
 admitted and a fresh registry still counts 88 / 275.
 
+**Forward data only (E-77, 2026-11-30).** A document that declares a forward window decides on data after the test
+split's end only, as the owner chose for H7 ("forward data only (recommended)", item 3 of
+`docs/decisions/h7_proposal.md` §8): it never unlocks the test split, and no trial that reads the validation split is
+registered under it, under the family's own id or its `-dev` id. Each is the last refusal of its guard
+(`check_test_unlock` after the Stage 5 hash rule and before the marker is written, `guard_family_may_register` after the
+parser), so every earlier refusal reads as it did, and each refuses as well when the window cannot be read. Train-only
+trials under such a document stay admitted, so its development lane runs, and so does the one forward admission of E-75.
+No document declares a forward window until H7's freeze, so nothing admitted before is refused today.
+
 ## 6. Statistics (plan G.5; HYPOTHESIS.md §8 preamble) as implemented in E-19
 
 * **Returns.** Hourly simple returns of the equity curve, `r_t = E_t / E_{t−1} − 1` with
